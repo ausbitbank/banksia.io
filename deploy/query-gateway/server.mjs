@@ -7,6 +7,7 @@
 
 import http from 'node:http'
 import { createHash } from 'node:crypto'
+import { isIP } from 'node:net'
 import { pathToFileURL } from 'node:url'
 import {
   DEFAULT_HAFBE_ORIGIN,
@@ -61,12 +62,43 @@ function normalizePositiveNumber (value, fallback, name, max = null) {
   return max === null ? rounded : Math.min(rounded, max)
 }
 
+function normalizeIp (value) {
+  if (typeof value !== 'string') return null
+  let normalized = value.trim().toLowerCase()
+  if (!normalized || normalized.length > 64) return null
+  const zoneIndex = normalized.indexOf('%')
+  if (zoneIndex !== -1) normalized = normalized.slice(0, zoneIndex)
+  if (normalized.startsWith('::ffff:')) {
+    const mapped = normalized.slice(7)
+    if (isIP(mapped) === 4) normalized = mapped
+  }
+  return isIP(normalized) ? normalized : null
+}
+
+function normalizeTrustProxy (value) {
+  if (value === undefined || value === null || value === false) return null
+  if (value === true) return true
+  const entries = Array.isArray(value) ? value : (typeof value === 'string' ? value.split(',') : null)
+  if (!entries) throw new TypeError('trustProxy must be false, true, or an IP allowlist')
+  const allowlist = new Set()
+  for (const entry of entries) {
+    if (typeof entry !== 'string') throw new TypeError('trustProxy allowlist entries must be strings')
+    const trimmed = entry.trim()
+    if (!trimmed) continue
+    const normalized = normalizeIp(trimmed)
+    if (!normalized) throw new RangeError(`trustProxy allowlist contains an invalid IP address: ${trimmed.slice(0, 64)}`)
+    allowlist.add(normalized)
+  }
+  return allowlist.size ? allowlist : null
+}
+
 function normalizeConfig (deps) {
   if (!isPlainObject(deps)) throw new TypeError('Gateway dependencies must be an object')
   const execute = deps.executeQuery === undefined ? defaultExecuteQuery : deps.executeQuery
   if (typeof execute !== 'function') throw new TypeError('executeQuery must be a function')
   const now = deps.now === undefined ? () => Date.now() : deps.now
   if (typeof now !== 'function') throw new TypeError('now must be a function')
+  const trustProxy = normalizeTrustProxy(deps.trustProxy)
   let rateLimit = null
   if (deps.rateLimit !== false && deps.rateLimit !== null) {
     const input = deps.rateLimit === undefined ? {} : deps.rateLimit
@@ -91,7 +123,8 @@ function normalizeConfig (deps) {
     origin: deps.origin || DEFAULT_QUERY_ORIGIN,
     hafbeOrigin: deps.hafbeOrigin || DEFAULT_HAFBE_ORIGIN,
     timeoutMs: normalizePositiveNumber(deps.timeoutMs, QUERY_DEFAULT_TIMEOUT_MS, 'timeoutMs', QUERY_MAX_TIMEOUT_MS),
-    rateLimit
+    rateLimit,
+    trustProxy
   }
 }
 
@@ -140,12 +173,16 @@ function errorPayload (code, message) {
   return { error: { code, message } }
 }
 
-function clientIp (req) {
+function clientIp (req, trustProxy) {
+  const socketIp = normalizeIp(req?.socket?.remoteAddress) ||
+    normalizeIp(req?.connection?.remoteAddress) ||
+    'unknown'
+  if (!trustProxy) return socketIp
+  if (trustProxy !== true && !trustProxy.has(socketIp)) return socketIp
   const header = req?.headers?.['x-real-ip']
-  const fromHeader = Array.isArray(header) ? header[0] : header
-  const raw = fromHeader || req?.socket?.remoteAddress || req?.connection?.remoteAddress || 'unknown'
-  const ip = String(raw).replace(/^::ffff:/, '').trim().slice(0, 64)
-  return ip || 'unknown'
+  if (Array.isArray(header) ? header.length !== 1 : typeof header !== 'string') return socketIp
+  const forwarded = normalizeIp(Array.isArray(header) ? header[0] : header)
+  return forwarded || socketIp
 }
 
 function createRateLimiter ({ windowMs, max, now }) {
@@ -359,7 +396,7 @@ export function createGatewayHandler (deps = {}) {
         return
       }
       if (checkRate) {
-        const verdict = checkRate(clientIp(req))
+        const verdict = checkRate(clientIp(req, config.trustProxy))
         if (!verdict.allowed) {
           sendJson(res, 429, errorPayload('rate_limited', 'Too many requests. Try again later.'), {
             headers: { 'retry-after': String(verdict.retryAfter) },
@@ -383,7 +420,13 @@ export function createGatewayHandler (deps = {}) {
         if ([...url.searchParams.keys()].length > 0) {
           throw new QueryValidationError('Health endpoint does not accept query parameters')
         }
-        sendJson(res, 200, { ok: true, service: 'banksia-query-gateway', readOnly: true }, { head })
+        sendJson(res, 200, {
+          ok: true,
+          service: 'banksia-query-gateway',
+          readOnly: true,
+          check: 'liveness',
+          upstream: 'not_checked'
+        }, { head })
         return
       }
       const query = queryFromParams(url.searchParams, route)
@@ -427,6 +470,7 @@ export function startQueryGateway (options = {}) {
   const {
     port = Number(process.env.QUERY_GATEWAY_PORT || 8788),
     host = process.env.QUERY_GATEWAY_HOST || '127.0.0.1',
+    trustProxy = process.env.QUERY_GATEWAY_TRUST_PROXY,
     ...handlerOptions
   } = options
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
@@ -439,7 +483,7 @@ export function startQueryGateway (options = {}) {
   return new Promise((resolve, reject) => {
     let handler
     try {
-      handler = createGatewayHandler({ ...handlerOptions, logger })
+      handler = createGatewayHandler({ ...handlerOptions, trustProxy, logger })
     } catch (error) {
       reject(error)
       return

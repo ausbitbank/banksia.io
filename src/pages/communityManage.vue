@@ -438,6 +438,7 @@ import {
   invalidateCommunityCache
 } from 'src/services/chain/chainData'
 import { broadcastOperations, isValidWif, toPublicKey } from 'src/services/hive/hiveTx'
+import { guardDirectSigning } from 'src/services/security/signingGate'
 import { communityAvatarUrl } from 'src/services/community/communityAssets'
 import { communityTypeLabel, COMMUNITY_TYPES } from 'src/services/community/communityIdentity'
 import {
@@ -842,6 +843,12 @@ export default {
           .some(entry => Array.isArray(entry) && entry[0] === publicKey)
         if (!matches) throw new Error('That key is not the current posting key for @' + this.communityName + '.')
         const operation = setCommunityRoleOperation(this.communityName, this.communityName, account, 'admin')
+        const gate = await guardDirectSigning(this, {
+          account: this.loggedInUser,
+          keyType: 'posting',
+          operations: [operation]
+        })
+        if (!gate.ok) return
         await broadcastOperations([operation], key)
         invalidateCommunityCache(this.communityName)
         this.ownerAction = { account: '', key: '', busy: false }

@@ -203,6 +203,9 @@ function normalizeStoredItem (raw, { now = Date.now() } = {}) {
   if (!id || !name || !price) return null
   const createdAt = parseTimestamp(raw.createdAt) || now
   const updatedAt = parseTimestamp(raw.updatedAt) || createdAt
+  const revision = Number.isInteger(Number(raw.revision)) && Number(raw.revision) >= 0
+    ? Math.floor(Number(raw.revision))
+    : 0
   const sku = cleanText(raw.sku, 64)
   const item = {
     id,
@@ -211,7 +214,8 @@ function normalizeStoredItem (raw, { now = Date.now() } = {}) {
     price,
     active: raw.active !== false,
     createdAt,
-    updatedAt
+    updatedAt,
+    revision
   }
   return item
 }
@@ -333,6 +337,16 @@ function normalizeStoredSale (raw, { account = '', now = Date.now() } = {}) {
   if (voidReason) sale.voidReason = voidReason
   const unmatchedReason = cleanText(raw.unmatchedReason, 300)
   if (unmatchedReason) sale.unmatchedReason = unmatchedReason
+  const derivedUpdatedAt = Math.max(
+    createdAt,
+    parseTimestamp(raw.updatedAt) || 0,
+    sale.payment?.matchedAt || 0,
+    sale.refundedAt || 0,
+    sale.voidedAt || 0
+  )
+  sale.updatedAt = derivedUpdatedAt
+  const revision = Number(raw.revision)
+  sale.revision = Number.isInteger(revision) && revision >= 0 ? Math.floor(revision) : 0
   return sale
 }
 
@@ -348,7 +362,8 @@ export function emptyTillLedger (account = '', defaultAsset = 'HBD') {
     },
     catalog: [],
     sales: [],
-    updatedAt: 0
+    updatedAt: 0,
+    revision: 0
   }
 }
 
@@ -394,6 +409,7 @@ export function normalizeTillLedger (raw, { account = '', now = Date.now() } = {
     if (Number.isFinite(number) && number >= nextNumber) nextNumber = number + 1
   }
 
+  const rawRevision = Number(raw.revision)
   return {
     version: TILL_VERSION,
     account: ledgerAccount,
@@ -404,7 +420,8 @@ export function normalizeTillLedger (raw, { account = '', now = Date.now() } = {
     },
     catalog,
     sales,
-    updatedAt: parseTimestamp(raw.updatedAt) || 0
+    updatedAt: parseTimestamp(raw.updatedAt) || 0,
+    revision: Number.isInteger(rawRevision) && rawRevision >= 0 ? Math.floor(rawRevision) : 0
   }
 }
 
@@ -483,26 +500,193 @@ export function loadTillLedger (account, options = {}) {
   return normalizeTillLedger(parsed, { account: name, now: safeNow(opts.now) })
 }
 
-/** Save one account's ledger in a single localStorage write. Returns false on failure. */
-export function saveTillLedger (ledger, options = {}) {
-  const opts = storageOptions(options)
-  const normalized = normalizeTillLedger(ledger, {
-    account: ledger?.account || ledger?.settings?.account,
-    now: safeNow(opts.now)
-  })
-  const name = normalizeStoredAccount(normalized.account)
-  if (!name) return false
-  normalized.account = name
-  normalized.settings.account = name
-  const storage = resolveStorage(opts.storage)
-  if (!storage) return false
-  let payload
+function entityUpdatedAt (entity) {
+  return parseTimestamp(entity?.updatedAt) || 0
+}
+
+function compareEntityVersions (a, b) {
+  const aRevision = Math.max(0, Math.floor(Number(a?.revision) || 0))
+  const bRevision = Math.max(0, Math.floor(Number(b?.revision) || 0))
+  if (aRevision !== bRevision) return aRevision - bRevision
+  // Revision 0 marks legacy records written before per-entity revisions; use
+  // updatedAt only for those. Real revisions must never be overwritten by a
+  // same-revision edit from another tab even if its clock is later.
+  if (aRevision === 0) return entityUpdatedAt(a) - entityUpdatedAt(b)
+  return 0
+}
+
+function sameEntity (a, b) {
   try {
-    payload = JSON.stringify(normalized)
+    return JSON.stringify(a) === JSON.stringify(b)
   } catch {
     return false
   }
-  return writeRaw(storage, tillStorageKey(name), payload)
+}
+
+function mergeEntityLists (localList, remoteList, kind, conflicts) {
+  const merged = new Map()
+  for (const entity of Array.isArray(localList) ? localList : []) {
+    if (entity && entity.id) merged.set(entity.id, entity)
+  }
+  for (const remote of Array.isArray(remoteList) ? remoteList : []) {
+    if (!remote || !remote.id) continue
+    if (!merged.has(remote.id)) {
+      merged.set(remote.id, remote)
+      continue
+    }
+    const local = merged.get(remote.id)
+    if (sameEntity(local, remote)) continue
+    const comparison = compareEntityVersions(local, remote)
+    if (comparison > 0) continue
+    if (comparison < 0) {
+      merged.set(remote.id, remote)
+      continue
+    }
+    // Same entity revision with different contents: both tabs edited from the
+    // same base. Reject instead of letting one tab clobber the other.
+    conflicts.push({ kind, id: remote.id })
+    merged.set(remote.id, remote)
+  }
+  return [...merged.values()]
+}
+
+function resolveDuplicateSaleRefs (sales, nextNumber, now) {
+  const ordered = sales.slice().sort((a, b) => b.createdAt - a.createdAt || String(b.id).localeCompare(String(a.id)))
+  const used = new Set()
+  let number = Math.max(1, Math.floor(Number(nextNumber) || 1))
+  let changed = false
+  const resolved = ordered.map(sale => {
+    if (!used.has(sale.saleRef)) {
+      used.add(sale.saleRef)
+      return sale
+    }
+    const datePart = tillDateKey(sale.createdAt || now).replace(/-/g, '')
+    let saleRef
+    do {
+      saleRef = `TILL-${datePart}-${String(number).padStart(4, '0')}`
+      number += 1
+    } while (used.has(saleRef))
+    used.add(saleRef)
+    changed = true
+    return {
+      ...sale,
+      saleRef,
+      updatedAt: Math.max(entityUpdatedAt(sale), now),
+      revision: Math.max(0, Number(sale.revision) || 0) + 1
+    }
+  })
+  return { sales: resolved, nextNumber: Math.max(number, Math.floor(Number(nextNumber) || 1)), changed }
+}
+
+/**
+ * Merge two ledgers for the same account. Catalog items and sales (including
+ * refund rows and invoice/payment updates) resolve per entity id by revision,
+ * then updatedAt. Identical-version but different-content conflicts are
+ * reported so persistence can reject them instead of clobbering a tab.
+ */
+export function mergeTillLedgersDetailed (localLedger, remoteLedger, { now = Date.now() } = {}) {
+  const time = safeNow(now)
+  const local = normalizeTillLedger(localLedger, { account: localLedger?.account || localLedger?.settings?.account, now: time })
+  const remote = normalizeTillLedger(remoteLedger, { account: remoteLedger?.account || remoteLedger?.settings?.account || local.account, now: time })
+  const account = local.account || remote.account
+  const conflicts = []
+  const catalog = mergeEntityLists(local.catalog, remote.catalog, 'catalog', conflicts)
+  const sales = mergeEntityLists(local.sales, remote.sales, 'sale', conflicts)
+  let defaultAsset = local.settings.defaultAsset
+  if (local.settings.defaultAsset !== remote.settings.defaultAsset) {
+    if (remote.revision === 0) {
+      defaultAsset = local.settings.defaultAsset
+    } else if (local.revision === 0) {
+      defaultAsset = remote.settings.defaultAsset
+    } else {
+      // Settings are a single scalar without their own entity revision. Two
+      // mutated ledgers with different assets are concurrent edits, not a
+      // safely rebasable merge.
+      conflicts.push({ kind: 'settings', id: 'defaultAsset' })
+      defaultAsset = remote.settings.defaultAsset
+    }
+  }
+  const nextNumber = Math.max(local.settings.nextNumber, remote.settings.nextNumber)
+  const refs = resolveDuplicateSaleRefs(sales, nextNumber, time)
+  const merged = normalizeTillLedger({
+    version: TILL_VERSION,
+    account,
+    settings: {
+      account,
+      defaultAsset,
+      nextNumber: refs.nextNumber
+    },
+    catalog,
+    sales: refs.sales,
+    updatedAt: Math.max(local.updatedAt, remote.updatedAt),
+    revision: Math.max(local.revision, remote.revision)
+  }, { account, now: time })
+  return { ledger: merged, conflicts }
+}
+
+/** Merge two same-account ledgers, returning only the merged ledger. */
+export function mergeTillLedgers (localLedger, remoteLedger, options = {}) {
+  return mergeTillLedgersDetailed(localLedger, remoteLedger, options).ledger
+}
+
+/**
+ * Save one account's ledger with a read-merge-write so concurrent Till/POS
+ * tabs do not overwrite each other's catalog, sales, invoices, payments or
+ * refunds. Returns details for callers that need to rebase their UI state.
+ */
+export function saveTillLedgerDetailed (ledger, options = {}) {
+  const opts = storageOptions(options)
+  const time = safeNow(opts.now)
+  const normalized = normalizeTillLedger(ledger, {
+    account: ledger?.account || ledger?.settings?.account,
+    now: time
+  })
+  const name = normalizeStoredAccount(normalized.account)
+  if (!name) return { ok: false, error: 'A valid Hive account is required to save the Till.', ledger: normalized, conflict: false }
+  normalized.account = name
+  normalized.settings.account = name
+  const storage = resolveStorage(opts.storage)
+  if (!storage) return { ok: false, error: 'Local storage is unavailable.', ledger: normalized, conflict: false }
+  let merged = normalized
+  const rawText = readRaw(storage, tillStorageKey(name))
+  if (rawText) {
+    try {
+      const parsed = JSON.parse(rawText)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const stored = normalizeTillLedger(parsed, { account: name, now: time })
+        const result = mergeTillLedgersDetailed(normalized, stored, { now: time })
+        if (result.conflicts.length > 0) {
+          return {
+            ok: false,
+            error: 'This Till ledger changed in another tab and conflicts with your change. Reload the Till and try again.',
+            ledger: normalized,
+            conflict: true,
+            conflicts: result.conflicts
+          }
+        }
+        merged = result.ledger
+      }
+    } catch {
+      // Corrupt stored text is replaced by this normalized ledger.
+    }
+  }
+  merged.account = name
+  merged.settings.account = name
+  let payload
+  try {
+    payload = JSON.stringify(merged)
+  } catch {
+    return { ok: false, error: 'Could not serialize the Till ledger.', ledger: normalized, conflict: false }
+  }
+  if (!writeRaw(storage, tillStorageKey(name), payload)) {
+    return { ok: false, error: 'Could not save to local storage. Check browser storage and quota, and export a backup before continuing.', ledger: normalized, conflict: false }
+  }
+  return { ok: true, error: '', ledger: merged, conflict: false, conflicts: [] }
+}
+
+/** Save one account's ledger in a single localStorage write. Returns false on failure. */
+export function saveTillLedger (ledger, options = {}) {
+  return saveTillLedgerDetailed(ledger, options).ok
 }
 
 // ---------------------------------------------------------------------------
@@ -520,12 +704,14 @@ function ledgerParts (ledger) {
     defaultAsset: normalizeTillAsset(rawSettings.defaultAsset) || 'HBD',
     nextNumber: Math.max(1, Math.floor(Number(rawSettings.nextNumber) || 1))
   }
+  const rawRevision = Number(source.revision)
   return {
     account,
     settings,
     catalog: Array.isArray(source.catalog) ? source.catalog : [],
     sales: Array.isArray(source.sales) ? source.sales : [],
-    updatedAt: parseTimestamp(source.updatedAt) || 0
+    updatedAt: parseTimestamp(source.updatedAt) || 0,
+    revision: Number.isInteger(rawRevision) && rawRevision >= 0 ? Math.floor(rawRevision) : 0
   }
 }
 
@@ -542,7 +728,10 @@ function buildLedger (parts, changes = {}) {
     },
     catalog: changes.catalog || parts.catalog,
     sales: changes.sales || parts.sales,
-    updatedAt: changes.updatedAt !== undefined ? changes.updatedAt : parts.updatedAt
+    updatedAt: changes.updatedAt !== undefined ? changes.updatedAt : parts.updatedAt,
+    revision: changes.revision !== undefined
+      ? changes.revision
+      : Math.max(0, Math.floor(Number(parts.revision) || 0)) + 1
   }
 }
 
@@ -632,7 +821,8 @@ function validateCatalogFields (input, { existing = null, id = '', now }) {
     price,
     active,
     createdAt,
-    updatedAt: now
+    updatedAt: now,
+    revision: existing ? Math.max(0, Number(existing.revision) || 0) + 1 : 1
   }
   return { item }
 }
@@ -678,7 +868,12 @@ export function archiveCatalogItem (ledger, input = {}, { now } = {}) {
   if (index < 0) return fail(ledger, 'Catalog item not found.')
   const existing = parts.catalog[index]
   if (!existing.active) return { ok: true, error: '', ledger, item: existing }
-  const item = { ...existing, active: false, updatedAt: time }
+  const item = {
+    ...existing,
+    active: false,
+    updatedAt: time,
+    revision: Math.max(0, Number(existing.revision) || 0) + 1
+  }
   const catalog = parts.catalog.slice()
   catalog[index] = item
   const next = buildLedger(parts, { catalog, updatedAt: time })
@@ -784,7 +979,9 @@ export function createSale (ledger, input = {}, { now } = {}) {
     total: { asset: saleAsset, amount: totalAmount },
     memo: cleanText(source.memo, 300),
     status: 'open',
-    payment: {}
+    payment: {},
+    updatedAt: time,
+    revision: 1
   }
   const sales = trimSales([sale, ...parts.sales], new Set([sale.id]))
   const next = buildLedger(parts, {
@@ -803,10 +1000,16 @@ function updateSaleInLedger (ledger, saleId, updater, { now } = {}) {
   if (index < 0) return fail(ledger, 'Sale not found.')
   const updated = updater(parts.sales[index])
   if (updated?.error) return fail(ledger, updated.error)
+  const currentRevision = Math.max(0, Number(parts.sales[index].revision) || 0)
+  const revisedSale = {
+    ...updated.sale,
+    updatedAt: time,
+    revision: currentRevision + 1
+  }
   const sales = parts.sales.slice()
-  sales[index] = updated.sale
+  sales[index] = revisedSale
   const next = buildLedger(parts, { sales, updatedAt: time })
-  return { ok: true, error: '', ledger: next, sale: updated.sale }
+  return { ok: true, error: '', ledger: next, sale: revisedSale }
 }
 
 export function recordInvoice (ledger, input = {}, { now } = {}) {
@@ -932,6 +1135,8 @@ export function refundSale (ledger, input = {}, { now } = {}) {
     ...original,
     status: 'refunded',
     refundedAt: time,
+    updatedAt: time,
+    revision: Math.max(0, Number(original.revision) || 0) + 1,
     ...(reason ? { refundReason: reason } : {})
   }
   const { saleRef, nextNumber } = nextSaleRef(parts.settings, parts.sales, time)
@@ -956,6 +1161,8 @@ export function refundSale (ledger, input = {}, { now } = {}) {
     payment: {},
     refundOf: original.id,
     refundedAt: time,
+    updatedAt: time,
+    revision: 1,
     ...(reason ? { refundReason: reason } : {})
   }
   const updatedSales = parts.sales.slice()
@@ -1514,6 +1721,58 @@ export function receiptText (sale) {
 export function recordPaidFromPos (ledger, input = {}, { now } = {}) {
   const time = safeNow(now)
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
+  const requestedSaleId = cleanText(source.saleId, 100)
+  if (requestedSaleId) {
+    const existing = (Array.isArray(ledger?.sales) ? ledger.sales : []).find(sale => sale && sale.id === requestedSaleId)
+    if (!existing) return fail(ledger, 'POS sale was not found in this Till ledger.')
+    if (source.account) {
+      const requestedAccount = normalizeStoredAccount(source.account)
+      const ledgerAccount = normalizeStoredAccount(ledger?.account || ledger?.settings?.account)
+      if (requestedAccount && ledgerAccount && requestedAccount !== ledgerAccount) {
+        return fail(ledger, 'POS sale belongs to a different account.')
+      }
+    }
+    if (source.currency !== undefined || source.receiveCurrency !== undefined) {
+      const currencyAsset = tillAssetFromPosCurrency(source.currency ?? source.receiveCurrency)
+      if (!currencyAsset) return fail(ledger, 'Unsupported point-of-sale currency.')
+      if (currencyAsset !== existing.total.asset) return fail(ledger, 'Point-of-sale currency does not match the sale asset.')
+    }
+    if (source.asset !== undefined) {
+      const requestedAsset = normalizeTillAsset(source.asset)
+      if (!requestedAsset) return fail(ledger, 'Unsupported point-of-sale currency.')
+      if (requestedAsset !== existing.total.asset) return fail(ledger, 'Point-of-sale asset does not match the sale asset.')
+    }
+    if (source.amount !== undefined) {
+      const amount = Number(source.amount)
+      if (!Number.isFinite(amount) || amount <= 0) return fail(ledger, 'Enter a POS amount greater than zero.')
+      if (Math.abs(roundTillAmount(amount, existing.total.asset) - existing.total.amount) > 0.000001) {
+        return fail(ledger, 'POS amount does not match the existing sale total.')
+      }
+    }
+    let current = ledger
+    let sale = existing
+    if (source.invoice) {
+      const invoiced = recordInvoice(current, { saleId: sale.id, invoice: source.invoice }, { now: time })
+      if (!invoiced.ok) return fail(ledger, invoiced.error)
+      current = invoiced.ledger
+      sale = invoiced.sale
+    }
+    if (source.paid === false) return { ok: true, error: '', ledger: current, sale }
+    if (sale.status === 'paid') return { ok: true, error: '', ledger: current, sale }
+    const txId = cleanText(source.txId || sale.invoice?.rHash || sale.invoice?.paymentHash || '', 160)
+    const paymentInput = {
+      saleId: sale.id,
+      txId,
+      from: source.from || '',
+      amount: source.amountPaid !== undefined ? source.amountPaid : sale.total.amount,
+      asset: source.assetPaid !== undefined ? source.assetPaid : sale.total.asset
+    }
+    const paid = txId
+      ? markSalePaidByReference(current, { ...paymentInput, method: source.method || 'bridge' }, { now: time })
+      : recordManualPayment(current, paymentInput, { now: time })
+    if (!paid.ok) return fail(ledger, paid.error)
+    return { ok: true, error: '', ledger: paid.ledger, sale: paid.sale }
+  }
   const currencyAsset = tillAssetFromPosCurrency(source.currency ?? source.receiveCurrency)
   const requestedAsset = source.asset !== undefined ? normalizeTillAsset(source.asset) : currencyAsset
   if (!requestedAsset) return fail(ledger, 'Unsupported point-of-sale currency.')

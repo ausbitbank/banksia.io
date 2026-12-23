@@ -95,7 +95,7 @@
               </div>
 
               <div class="recipes-params">
-                <template v-if="triggerType === 'price' || triggerType === 'balance'">
+                <template v-if="triggerType === 'price'">
                   <q-input
                     v-model="triggerAsset"
                     dense
@@ -112,92 +112,11 @@
                     label="Direction"
                   />
                   <q-input
-                    v-if="triggerType === 'price'"
                     v-model="triggerThreshold"
                     dense
                     outlined
                     type="number"
                     label="Threshold"
-                  />
-                  <q-input
-                    v-else
-                    v-model="triggerAmount"
-                    dense
-                    outlined
-                    type="number"
-                    label="Amount"
-                  />
-                </template>
-
-                <template v-else-if="triggerType === 'saved-search'">
-                  <q-input
-                    v-model="savedSearchQueryId"
-                    dense
-                    outlined
-                    label="Saved search query id"
-                  />
-                  <q-input
-                    v-model="savedSearchName"
-                    dense
-                    outlined
-                    label="Saved search name"
-                  />
-                  <q-input
-                    v-model="savedSearchMatch"
-                    dense
-                    outlined
-                    label="Match event (optional)"
-                  />
-                </template>
-
-                <template v-else-if="triggerType === 'account-tx'">
-                  <q-input
-                    v-model="account"
-                    dense
-                    outlined
-                    label="Account"
-                  />
-                  <q-input
-                    v-model="opTypes"
-                    dense
-                    outlined
-                    label="Operation types (comma separated)"
-                  />
-                </template>
-
-                <template v-else-if="triggerType === 'proposal'">
-                  <q-input
-                    v-model="proposalId"
-                    dense
-                    outlined
-                    label="Proposal id"
-                  />
-                  <q-input
-                    v-model="proposalStatus"
-                    dense
-                    outlined
-                    label="Status (optional)"
-                  />
-                </template>
-
-                <template v-else-if="triggerType === 'witness'">
-                  <q-input
-                    v-model="witness"
-                    dense
-                    outlined
-                    label="Witness account"
-                  />
-                  <q-input
-                    v-model="witnessStatus"
-                    dense
-                    outlined
-                    label="Status (optional)"
-                  />
-                  <q-input
-                    v-model="witnessMissed"
-                    dense
-                    outlined
-                    label="Missed (optional true/false or count)"
                   />
                 </template>
 
@@ -297,7 +216,13 @@
                   <div class="action-row__fields">
                     <q-input v-model="action.title" dense outlined label="Title / label (optional)" />
                     <q-input v-model="action.body" dense outlined label="Message / body (optional)" />
-                    <q-input v-model="action.tags" dense outlined label="Tags (optional, comma separated)" />
+                    <q-input
+                      v-if="actionSupportsTags(action.type)"
+                      v-model="action.tags"
+                      dense
+                      outlined
+                      label="Tags (optional, comma separated)"
+                    />
                   </div>
                 </div>
               </div>
@@ -370,7 +295,7 @@
               <q-icon name="auto_awesome" size="30px" aria-hidden="true" />
               <h3 class="recipes-empty__title">No recipes yet</h3>
               <p class="recipes-empty__text">
-                Build a recipe above to watch a price, balance, saved search, account transaction, proposal or witness.
+                Build a recipe above to watch a price or to keep a manual rule for explicit runs.
               </p>
             </div>
 
@@ -398,7 +323,7 @@
                   />
                   <q-btn flat dense round icon="edit" :aria-label="'Edit ' + rule.name" title="Edit" @click="startEdit(rule)" />
                   <q-btn flat dense round icon="play_arrow" :aria-label="'Test ' + rule.name" title="Test with sample event" @click="testRecipe(rule)" />
-                  <q-btn flat dense round icon="bolt" :aria-label="'Run now ' + rule.name" title="Run now" @click="runNow(rule)" />
+                  <q-btn flat dense round icon="science" :aria-label="'Simulate ' + rule.name" title="Simulate with sample event" @click="simulateRecipe(rule)" />
                   <q-btn flat dense round icon="delete_outline" :aria-label="'Delete ' + rule.name" title="Delete" @click="removeRecipe(rule)" />
                 </div>
               </li>
@@ -490,7 +415,6 @@ import {
   readRecipesState,
   recipeSummary,
   removeRecipeInboxItem,
-  runRecipes,
   sampleEventForRecipe,
   toggleRecipe,
   updateRecipe,
@@ -500,11 +424,6 @@ import {
 
 const TRIGGER_LABELS = {
   price: 'Price',
-  balance: 'Balance',
-  'saved-search': 'Saved search',
-  'account-tx': 'Account transaction',
-  proposal: 'Proposal',
-  witness: 'Witness',
   manual: 'Manual'
 }
 
@@ -525,17 +444,6 @@ function defaultForm () {
     triggerAsset: 'HIVE',
     triggerDirection: 'above',
     triggerThreshold: '',
-    triggerAmount: '',
-    savedSearchQueryId: '',
-    savedSearchName: '',
-    savedSearchMatch: '',
-    account: '',
-    opTypes: 'transfer',
-    proposalId: '',
-    proposalStatus: '',
-    witness: '',
-    witnessStatus: '',
-    witnessMissed: '',
     conditions: [],
     actions: [{ type: 'notify', title: '', body: '', tags: '' }],
     cooldownSeconds: '0',
@@ -558,7 +466,6 @@ export default {
       notificationsEnabled: false,
       notificationPermission: 'default',
       lastResult: null,
-      runSequence: 0,
       ...defaultForm()
     }
   },
@@ -605,7 +512,7 @@ export default {
     }
     setPageMeta({
       title: 'Banksia Recipes — banksia.io',
-      description: 'Declarative local automation recipes for prices, balances and account events. Recipes never sign, queue or broadcast.',
+      description: 'Declarative local automation recipes for prices and manual rules. Recipes never sign, queue or broadcast.',
       url: '/recipes',
       noindex: true
     })
@@ -670,47 +577,6 @@ export default {
           threshold: this.toNumericInput(this.triggerThreshold)
         }
       }
-      if (this.triggerType === 'balance') {
-        return {
-          asset,
-          direction,
-          amount: this.toNumericInput(this.triggerAmount)
-        }
-      }
-      if (this.triggerType === 'saved-search') {
-        const params = {}
-        const queryId = String(this.savedSearchQueryId || '').trim()
-        const name = String(this.savedSearchName || '').trim()
-        const match = String(this.savedSearchMatch || '').trim()
-        if (queryId) params.queryId = queryId
-        if (name) params.name = name
-        if (match) params.match = match
-        return params
-      }
-      if (this.triggerType === 'account-tx') {
-        return {
-          account: String(this.account || '').trim(),
-          opTypes: String(this.opTypes || '').split(/[,\s]+/).map(item => item.trim()).filter(Boolean)
-        }
-      }
-      if (this.triggerType === 'proposal') {
-        const params = { proposalId: this.toNumericInput(this.proposalId) }
-        const status = String(this.proposalStatus || '').trim()
-        if (status) params.status = status
-        return params
-      }
-      if (this.triggerType === 'witness') {
-        const params = { witness: String(this.witness || '').trim() }
-        const status = String(this.witnessStatus || '').trim()
-        if (status) params.status = status
-        const missed = String(this.witnessMissed || '').trim().toLowerCase()
-        if (missed) {
-          if (missed === 'true') params.missed = true
-          else if (missed === 'false') params.missed = false
-          else params.missed = this.toNumericInput(missed)
-        }
-        return params
-      }
       return {}
     },
     parseConditionValue (row) {
@@ -728,6 +594,9 @@ export default {
       if (raw && Number.isFinite(number) && /^-?\d+(?:\.\d+)?$/.test(raw)) return number
       return raw
     },
+    actionSupportsTags (type) {
+      return type === 'draft' || type === 'prefill' || type === 'save'
+    },
     buildActions () {
       return this.actions.map(action => {
         const type = action.type
@@ -741,9 +610,7 @@ export default {
           else params.body = body
         }
         if (type === 'history' && title && !body) params.message = title
-        if (type === 'save' || type === 'prefill' || type === 'draft') {
-          if (tags) params.tags = tags
-        }
+        if (this.actionSupportsTags(type) && tags) params.tags = tags
         return { type, params }
       })
     },
@@ -815,25 +682,10 @@ export default {
       this.enabled = normalized.enabled !== false
       this.triggerType = normalized.trigger.type
       const params = normalized.trigger.params || {}
-      if (normalized.trigger.type === 'price' || normalized.trigger.type === 'balance') {
+      if (normalized.trigger.type === 'price') {
         this.triggerAsset = params.asset || ''
         this.triggerDirection = params.direction || 'above'
-        if (normalized.trigger.type === 'price') this.triggerThreshold = String(params.threshold ?? '')
-        else this.triggerAmount = String(params.amount ?? '')
-      } else if (normalized.trigger.type === 'saved-search') {
-        this.savedSearchQueryId = params.queryId || ''
-        this.savedSearchName = params.name || ''
-        this.savedSearchMatch = params.match !== undefined ? String(params.match) : ''
-      } else if (normalized.trigger.type === 'account-tx') {
-        this.account = params.account || ''
-        this.opTypes = (params.opTypes || []).join(', ')
-      } else if (normalized.trigger.type === 'proposal') {
-        this.proposalId = params.proposalId !== undefined ? String(params.proposalId) : ''
-        this.proposalStatus = params.status || ''
-      } else if (normalized.trigger.type === 'witness') {
-        this.witness = params.witness || ''
-        this.witnessStatus = params.status || ''
-        this.witnessMissed = params.missed !== undefined ? String(params.missed) : ''
+        this.triggerThreshold = String(params.threshold ?? '')
       }
       this.conditions = (normalized.conditions || []).map(condition => ({
         field: condition.field,
@@ -927,29 +779,23 @@ export default {
       )
       this.tab = 'rules'
     },
-    runNow (rule) {
+    simulateRecipe (rule) {
       const now = Date.now()
       const recipe = normalizeRecipe(rule, now)
       if (!recipe) {
-        this.setResult('Run · ' + (rule?.name || 'Recipe'), 'run', false, 'invalid-recipe', [], null)
+        this.setResult('Simulate · ' + (rule?.name || 'Recipe'), 'simulate', false, 'invalid-recipe', [], null)
         return
       }
       const event = sampleEventForRecipe(recipe, now)
-      this.runSequence += 1
-      event.key = 'manual-run:' + recipe.id + ':' + now.toString(36) + ':' + this.runSequence.toString(36)
-      const result = runRecipes({ rules: [rule], event, now })
-      const fired = result.fired?.[0]
-      const skipped = result.skipped?.[0]
-      const reason = fired ? 'matched' : (skipped?.reason || result.error || 'no-match')
+      const evaluation = evaluateRecipe({ recipe, event, now })
       this.setResult(
-        'Run now · ' + recipe.name,
-        'run',
-        Boolean(fired),
-        reason,
-        fired ? fired.actions.map(action => action.type) : [],
+        'Simulate · ' + recipe.name,
+        'simulate',
+        evaluation.matched,
+        evaluation.reason,
+        evaluation.actions.map(action => action.type),
         event
       )
-      this.refresh()
       this.tab = 'rules'
     },
     toggleRule (rule, value) {

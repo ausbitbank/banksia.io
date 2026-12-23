@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   LOCAL_NOTES_STORAGE_KEY,
   MAX_CONTEXT_LENGTH,
@@ -537,6 +537,34 @@ describe('local notes storage', () => {
     expect(listed).toHaveLength(1)
     expect(listed[0]).toMatchObject({ id: 'good', body: 'valid note', postAuthor: 'alice' })
   })
+
+  it('reports persistence failures from add, resolve and remove instead of claiming success', () => {
+    const saved = addLocalNote({
+      postAuthor: 'alice',
+      postPermlink: 'post-one',
+      anchor: simpleAnchor(),
+      body: 'Keep me'
+    })
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    try {
+      expect(addLocalNote({
+        postAuthor: 'alice',
+        postPermlink: 'post-one',
+        anchor: simpleAnchor({ quote: 'another passage' }),
+        body: 'Cannot persist'
+      })).toBeNull()
+      expect(markResolved(saved.id, true, { postAuthor: 'alice', postPermlink: 'post-one' })).toBeNull()
+      expect(removeLocalNote(saved.id, { postAuthor: 'alice', postPermlink: 'post-one' })).toBe(false)
+    } finally {
+      setItem.mockRestore()
+    }
+
+    const listed = listLocalNotes({ postAuthor: 'alice', postPermlink: 'post-one' })
+    expect(listed).toHaveLength(1)
+    expect(listed[0]).toMatchObject({ id: saved.id, body: 'Keep me', resolved: false })
+  })
 })
 
 describe('local note fragments and share URLs', () => {
@@ -626,6 +654,18 @@ describe('local note fragments and share URLs', () => {
       hash: 'n-bob-re-post-1'
     })
     expect(parseShareNoteUrl('https://banksia.io' + published).postAuthor).toBe('alice')
+    expect(parseShareNoteUrl('/@alice/my-post/notes?note=bob%2Fre-post-1')).toMatchObject({
+      note: { author: 'bob', permlink: 're-post-1' },
+      hash: ''
+    })
+    expect(parseShareNoteUrl('/@alice/my-post/notes#n-bob-re-post-1')).toMatchObject({
+      note: null,
+      hash: 'n-bob-re-post-1'
+    })
+    expect(parseShareNoteUrl('/@hive.fund/my-post/notes?note=bob%2Fre-post-1#n-bob-re-post-1')).toMatchObject({
+      postAuthor: 'hive.fund',
+      note: { author: 'bob', permlink: 're-post-1' }
+    })
 
     const local = shareNoteUrl({
       postAuthor: 'alice',
@@ -654,6 +694,7 @@ describe('local note fragments and share URLs', () => {
 
     expect(parseShareNoteUrl('/@alice/my-post/notes#anchor=m1.bad.bad')).toBeNull()
     expect(parseShareNoteUrl('/@alice/my-post/other#anchor=x')).toBeNull()
+    expect(parseShareNoteUrl('/@alice/my-post/notes?note=not-a-ref#n-bad')).toMatchObject({ note: null })
     expect(parseShareNoteUrl('/@alice/not a permlink/notes')).toBeNull()
     expect(parseShareNoteUrl('')).toBeNull()
     expect(parseShareNoteUrl(null)).toBeNull()

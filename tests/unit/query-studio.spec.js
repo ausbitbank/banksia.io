@@ -93,7 +93,6 @@ const COMMUNITY = {
   title: 'Hive',
   about: 'About Hive',
   subscribers: 10,
-  posts: 20,
   created_at: '2020-01-01T00:00:00'
 }
 
@@ -113,9 +112,7 @@ const PROPOSAL = {
 const WITNESS = {
   owner: 'Alice',
   created: '2020-01-01T00:00:00',
-  rank: '5',
   votes: '100.5',
-  running: true,
   total_missed: 3,
   last_hbd_exchange_update: '2026-01-01T00:00:00',
   url: 'https://witness.example'
@@ -139,8 +136,7 @@ const BLOCK = {
   previous: 'prev',
   timestamp: '2026-01-01T00:00:00',
   witness: 'Alice',
-  transaction_merkle_root: 'root',
-  signing_key: 'key'
+  transaction_merkle_root: 'root'
 }
 
 describe('query syntax, validation and sharing', () => {
@@ -304,7 +300,7 @@ describe('executeQuery', () => {
         query: { entity: 'communities', filters: { query: 'hive', sort: 'subs' }, limit: 2 },
         method: 'bridge.list_communities',
         params: { last: '', limit: 2, query: 'hive', sort: 'subs' },
-        expected: { name: 'hive-123456', title: 'Hive', subscribers: 10, posts: 20 }
+        expected: { name: 'hive-123456', title: 'Hive', subscribers: 10 }
       },
       {
         query: { entity: 'community', filters: { name: 'hive-123456' } },
@@ -336,7 +332,7 @@ describe('executeQuery', () => {
         query: { entity: 'witnesses', limit: 2 },
         method: 'condenser_api.get_witnesses_by_vote',
         params: ['', 2],
-        expected: { owner: 'alice', rank: 5, votes: 100.5, running: true, totalMissed: 3 }
+        expected: { owner: 'alice', rank: 1, votes: 100.5, totalMissed: 3 }
       },
       {
         query: { entity: 'network' },
@@ -358,7 +354,7 @@ describe('executeQuery', () => {
         query: { entity: 'block', filters: { number: 12345 } },
         method: 'condenser_api.get_block_header',
         params: [12345],
-        expected: { number: 12345, previous: 'prev', witness: 'alice', signingKey: 'key' }
+        expected: { number: 12345, previous: 'prev', witness: 'alice', transactionMerkleRoot: 'root' }
       }
     ]
 
@@ -376,6 +372,68 @@ describe('executeQuery', () => {
       expect(body.method, item.method).toBe(item.method)
       expect(body.params, item.method).toEqual(item.params)
     }
+  })
+
+  it('sends order-specific proposal start bounds for every sort while preserving the page limit', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ jsonrpc: '2.0', id: 1, result: { proposals: [] } }))
+    const cases = [
+      ['total_votes', 'by_total_votes', ['-1']],
+      ['start_date', 'by_start_date', ['']],
+      ['end_date', 'by_end_date', ['']],
+      ['creator', 'by_creator', ['zzzzzzzzzzzzzzzz']]
+    ]
+    for (const [sort, order, start] of cases) {
+      const result = await executeQuery(
+        { entity: 'proposals', filters: { status: 'active', sort }, limit: 3 },
+        { fetchImpl, cache: null }
+      )
+      expect(result.rows).toEqual([])
+      const call = fetchImpl.mock.calls.at(-1)
+      expect(call[0], sort).toBe(DEFAULT_QUERY_ORIGIN)
+      expect(JSON.parse(call[1].body).params, sort).toEqual({
+        start,
+        limit: 3,
+        order,
+        order_direction: 'descending',
+        status: 'active'
+      })
+    }
+  })
+
+  it('derives witness rank from response order and never fabricates running status', async () => {
+    const fetchImpl = rpcFetch({
+      'condenser_api.get_witnesses_by_vote': [
+        { owner: 'Bob', votes: '90', total_missed: 1 },
+        { owner: 'Carol', votes: '80', total_missed: 2, running: true },
+        { owner: 'Alice', votes: '70', total_missed: 3, running: 1 }
+      ]
+    })
+    const result = await executeQuery({ entity: 'witnesses', limit: 3 }, { fetchImpl, cache: null })
+    expect(result.rows.map(row => [row.owner, row.rank])).toEqual([
+      ['bob', 1],
+      ['carol', 2],
+      ['alice', 3]
+    ])
+    expect(result.rows[0]).not.toHaveProperty('running')
+    expect(result.rows[1].running).toBe(true)
+    expect(result.rows[2]).not.toHaveProperty('running')
+  })
+
+  it('does not fabricate community post counts or block signing keys', async () => {
+    const fetchImpl = rpcFetch({
+      'bridge.list_communities': [COMMUNITY],
+      'condenser_api.get_block_header': BLOCK
+    })
+    const communities = await executeQuery(
+      { entity: 'communities', filters: { query: 'hive' } },
+      { fetchImpl, cache: null }
+    )
+    expect(communities.rows[0]).not.toHaveProperty('posts')
+    const block = await executeQuery(
+      { entity: 'block', filters: { number: 12345 } },
+      { fetchImpl, cache: null }
+    )
+    expect(block.rows[0]).not.toHaveProperty('signingKey')
   })
 
   it('encodes and validates cursors and sends the cursor position on the next page', async () => {
@@ -437,6 +495,22 @@ describe('executeQuery', () => {
             }
           },
           timestamp: '2026-01-01T00:00:00'
+        }, {
+          op: {
+            type: 'comment_operation',
+            value: {
+              author: 'alice',
+              permlink: 'hello-world',
+              title: 'Older fallback post',
+              category: 'hive-123456',
+              tags: ['hive'],
+              created: '2025-01-01T00:00:00',
+              payout: 1,
+              net_votes: 1,
+              children: 0
+            }
+          },
+          timestamp: '2025-01-01T00:00:00'
         }]
       })
     })
@@ -457,7 +531,7 @@ describe('executeQuery', () => {
     const fallbackCall = fetchImpl.mock.calls[1]
     expect(fallbackCall[0]).toBe(
       `${DEFAULT_HAFBE_ORIGIN}/accounts/alice/operations/comments/hello-world` +
-      '?operation-types=1&direction=asc&page=1&page-size=1'
+      '?operation-types=1&direction=desc&page=1&page-size=1'
     )
     expect(fallbackCall[1].method).toBe('GET')
     expect(fallbackCall[1].body).toBeUndefined()
@@ -615,13 +689,16 @@ describe('Query Gateway HTTP handler', () => {
     expect(await health.json()).toEqual({
       ok: true,
       service: 'banksia-query-gateway',
-      readOnly: true
+      readOnly: true,
+      check: 'liveness',
+      upstream: 'not_checked'
     })
 
     const healthHead = await fetch(`${base}/api/v1/health`, { method: 'HEAD' })
     expect(healthHead.status).toBe(200)
     expect(await healthHead.text()).toBe('')
     expect(Number(healthHead.headers.get('content-length'))).toBeGreaterThan(0)
+    expect(executeQuery).not.toHaveBeenCalled()
 
     const preflight = await fetch(`${base}/api/v1/posts`, { method: 'OPTIONS' })
     expect(preflight.status).toBe(204)
@@ -801,14 +878,104 @@ describe('Query Gateway HTTP handler', () => {
     expect(limited.headers.get('access-control-allow-origin')).toBe('*')
     expect((await limited.json()).error.code).toBe('rate_limited')
 
-    const otherIp = await fetch(`${base}/api/v1/health`, {
+    const spoofed = await fetch(`${base}/api/v1/health`, {
       headers: { 'x-real-ip': '203.0.113.5' }
     })
-    expect(otherIp.status).toBe(200)
+    expect(spoofed.status).toBe(429)
 
     current += 60001
     const afterWindow = await fetch(`${base}/api/v1/health`)
     expect(afterWindow.status).toBe(200)
+  })
+
+  it('trusts x-real-ip only from a configured proxy allowlist and parses it safely', async () => {
+    const executeQuery = vi.fn(async () => ({
+      rows: [],
+      cursor: null,
+      source: 'network',
+      etag: null,
+      fetchedAt: '2026-01-01T00:00:00.000Z'
+    }))
+    expect(() => createGatewayHandler({
+      executeQuery,
+      trustProxy: '127.0.0.1, not-an-ip'
+    })).toThrow(RangeError)
+
+    const base = await listen(createGatewayHandler({
+      executeQuery,
+      cache: null,
+      rateLimit: { windowMs: 60000, max: 1 },
+      trustProxy: ['127.0.0.1'],
+      logger: null
+    }))
+    const forwarded = await fetch(`${base}/api/v1/health`, {
+      headers: { 'x-real-ip': '203.0.113.10' }
+    })
+    expect(forwarded.status).toBe(200)
+    const forwardedRepeat = await fetch(`${base}/api/v1/health`, {
+      headers: { 'x-real-ip': '203.0.113.10' }
+    })
+    expect(forwardedRepeat.status).toBe(429)
+    const otherForwarded = await fetch(`${base}/api/v1/health`, {
+      headers: { 'x-real-ip': '198.51.100.10' }
+    })
+    expect(otherForwarded.status).toBe(200)
+    const malformed = await fetch(`${base}/api/v1/health`, {
+      headers: { 'x-real-ip': '203.0.113.10, 198.51.100.10' }
+    })
+    expect(malformed.status).toBe(200)
+    const malformedRepeat = await fetch(`${base}/api/v1/health`, {
+      headers: { 'x-real-ip': 'not-an-ip' }
+    })
+    expect(malformedRepeat.status).toBe(429)
+
+    const untrustedBase = await listen(createGatewayHandler({
+      executeQuery,
+      cache: null,
+      rateLimit: { windowMs: 60000, max: 1 },
+      trustProxy: ['198.51.100.99'],
+      logger: null
+    }))
+    const first = await fetch(`${untrustedBase}/api/v1/health`, {
+      headers: { 'x-real-ip': '203.0.113.20' }
+    })
+    expect(first.status).toBe(200)
+    const second = await fetch(`${untrustedBase}/api/v1/health`, {
+      headers: { 'x-real-ip': '203.0.113.21' }
+    })
+    expect(second.status).toBe(429)
+  })
+
+  it('reads the trusted proxy allowlist from QUERY_GATEWAY_TRUST_PROXY', async () => {
+    const previous = process.env.QUERY_GATEWAY_TRUST_PROXY
+    process.env.QUERY_GATEWAY_TRUST_PROXY = '127.0.0.1, ::1'
+    try {
+      const server = await startQueryGateway({
+        port: 0,
+        host: '127.0.0.1',
+        executeQuery: vi.fn(),
+        cache: null,
+        rateLimit: { windowMs: 60000, max: 1 },
+        logger: null
+      })
+      servers.push(server)
+      const base = `http://127.0.0.1:${server.address().port}`
+      const first = await fetch(`${base}/api/v1/health`, {
+        headers: { 'x-real-ip': '203.0.113.30' }
+      })
+      expect(first.status).toBe(200)
+      const repeat = await fetch(`${base}/api/v1/health`, {
+        headers: { 'x-real-ip': '203.0.113.30' }
+      })
+      expect(repeat.status).toBe(429)
+      const other = await fetch(`${base}/api/v1/health`, {
+        headers: { 'x-real-ip': '203.0.113.31' }
+      })
+      expect(other.status).toBe(200)
+    } finally {
+      if (previous === undefined) delete process.env.QUERY_GATEWAY_TRUST_PROXY
+      else process.env.QUERY_GATEWAY_TRUST_PROXY = previous
+    }
   })
 
   it('returns 502 for upstream failure, timeout and malformed results', async () => {
@@ -899,7 +1066,9 @@ describe('Query Gateway HTTP handler', () => {
     expect(await response.json()).toEqual({
       ok: true,
       service: 'banksia-query-gateway',
-      readOnly: true
+      readOnly: true,
+      check: 'liveness',
+      upstream: 'not_checked'
     })
   })
 })

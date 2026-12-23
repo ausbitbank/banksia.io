@@ -244,6 +244,22 @@ describe('income, opening balances and missing prices', () => {
     expect(result.warnings.some(line => /Unmatched sell quantity/.test(line))).toBe(true)
   })
 
+  it('marks totals incomplete when invalid events are skipped', () => {
+    const events = [
+      makeEvent('buy-1', { timestamp: BASE, quantity: 1, priceUsd: 10 }),
+      { id: 'broken-event', timestamp: BASE + DAY, type: 'not-a-type', asset: 'HIVE', quantity: 1 }
+    ]
+    const result = computeCostBasis({ events })
+    expect(result.coverage.invalidEvents).toBe(1)
+    expect(result.totals.complete).toBe(false)
+    expect(result.warnings.some(line => /Skipped invalid event/.test(line))).toBe(true)
+
+    const csv = resultToTaxCsv(result)
+    const summaryRows = csv.split('\n').slice(4).map(line => line.split(','))
+    const completeRow = summaryRows.find(item => item[0] === 'complete')
+    expect(completeRow[2]).toBe('false')
+  })
+
   it('leaves unknown price values null and flags both acquisition and disposal gaps', () => {
     const events = [
       makeEvent('buy-unknown', { timestamp: BASE, quantity: 2, priceUsd: null }),

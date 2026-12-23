@@ -8,7 +8,7 @@
 import http from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { createMemoryCache, handle, handleCspReport } from './metadata-core.mjs'
+import { configureHiveRpcs, createMemoryCache, handle, handleCspReport } from './metadata-core.mjs'
 import { createHostResolver } from '../custom-domains/store.mjs'
 
 const PORT = Number(process.env.PORT || 8790)
@@ -16,6 +16,7 @@ const HOST = process.env.HOST || '127.0.0.1'
 const APP_ROOT = process.env.APP_ROOT || '/var/www/banksia.io'
 const SHELL_PATH = join(APP_ROOT, 'index.html')
 const CSP_LIMIT = 8192
+const HIVE_RPC_URLS = configureHiveRpcs(process.env.HIVE_RPC_URLS || '')
 const CUSTOM_DOMAIN_STORE = process.env.CUSTOM_DOMAIN_STORE || '/var/lib/banksia-custom-domains/domains.json'
 const resolveCustomHost = createHostResolver({
   file: CUSTOM_DOMAIN_STORE,
@@ -209,7 +210,7 @@ server.keepAliveTimeout = 5000
 server.headersTimeout = 10_000
 
 server.listen(PORT, HOST, () => {
-  console.log(JSON.stringify({ type: 'metadata-start', host: HOST, port: PORT, shell: SHELL_PATH }))
+  console.log(JSON.stringify({ type: 'metadata-start', host: HOST, port: PORT, shell: SHELL_PATH, hiveRpcs: HIVE_RPC_URLS.length }))
 })
 
 function shutdown (signal) {

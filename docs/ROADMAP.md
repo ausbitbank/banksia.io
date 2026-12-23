@@ -30,11 +30,11 @@ index is the canonical implementation history.
 
 ### Feature waves W224–W229
 
-- **W224 Trust layer:** `src/services/security/signingGuard.js` (Guard policy/audit and queue gate), `src/services/security/passkeyApprovals.js` (digest-bound approvals/grants), `src/services/security/deviceTrust.js` (revocable device registry), pages `guard`, `passkeyApprovals`, `devices`.
+- **W224 Trust layer:** `src/services/security/signingGuard.js` and `src/services/security/signingGate.js` (Guard policy/audit and pre-signer gate for queue and direct signing), `src/services/security/passkeyApprovals.js` (digest-bound approvals/grants), `src/services/security/deviceTrust.js` (revocable device registry), pages `guard`, `passkeyApprovals`, `devices`.
 - **W225 Portable data:** `src/services/kit/banksiaKit.js`, `src/services/publishing/draftRooms.js`, `src/services/media/mediaVault.js` and their pages; all local/encrypted.
 - **W226 Creator money:** `src/services/wallet/costBasis.js`, `src/services/wallet/treasuryDesk.js`, `src/services/publishing/payoutStudio.js`, `src/services/shop/till.js` and pages; Treasury uses real TAPOS transactions and explicit broadcast.
 - **W227 Publishing 2.0:** `src/services/publishing/wire.js`, `src/services/composerSuggestions.js`, `src/services/publishing/marginNotes.js`, `deploy/embeds/server.mjs` and builder page.
-- **W228 Automation and open web:** `src/services/automation/recipes.js`, `src/services/automation/recipeRuntime.js` (lazy boot), `src/services/actions/actionLinks.js`, `src/services/query/queryStudio.js`, `deploy/query-gateway/server.mjs`.
+- **W228 Automation and open web:** `src/services/automation/recipes.js`, `src/services/automation/recipeRuntime.js` (price/manual triggers, lazy boot), `src/services/actions/actionLinks.js`, `src/services/query/queryStudio.js`, `deploy/query-gateway/server.mjs`.
 - **W229 Self-hosting:** `deploy/home/banksia-home.mjs` CLI and runbook.
 
 ## Priorities

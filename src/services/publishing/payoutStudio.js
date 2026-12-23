@@ -599,13 +599,19 @@ function estimateAuthorPayoutHbd (post) {
 /**
  * Resolve a post's author reward into HIVE (liquid), HBD and HP.
  *
- * Paid posts use the exact `author_reward` operation when available. Otherwise
- * the author payout is estimated from the post's HBD-denominated payout,
+ * Paid posts use the exact `author_reward` operation when available. A paid
+ * post without that operation is reported as `status: 'unknown'`: its current
+ * `percent_hbd`, `hdb_print_rate` and price do not describe the historical
+ * split, so no HIVE/HBD/HP amounts are inferred for it.
+ *
+ * Pending posts are estimated from the post's HBD-denominated pending payout,
  * `percent_hbd` (where 20000 = 100% of the liquid half; the other half is
  * always HP), `hbd_print_rate` (the HBD share of the liquid half; the rest is
- * paid as liquid HIVE) and the current HBD-per-HIVE median price.
+ * paid as liquid HIVE) and the current HBD-per-HIVE median price, and returned
+ * with `status: 'estimate'`.
  *
- * Returns null when an estimate is needed but no valid price was supplied.
+ * Returns null when a pending estimate is needed but no valid price was
+ * supplied.
  */
 export function resolvePostRewardBreakdown (post, {
   authorReward = null,
@@ -614,14 +620,27 @@ export function resolvePostRewardBreakdown (post, {
 } = {}) {
   if (authorReward) {
     return {
+      status: 'exact',
       HIVE: Math.max(0, parseAmount(authorReward.HIVE)),
       HBD: Math.max(0, parseAmount(authorReward.HBD)),
       HP: Math.max(0, vestsToHp(authorReward.VESTS, globalProps))
     }
   }
 
+  const postIsPaid = post?.is_paidout === true || parseAmount(post?.author_payout_value) > 0
+  if (postIsPaid) {
+    const authorPayoutHbd = estimateAuthorPayoutHbd(post)
+    return {
+      status: 'unknown',
+      HIVE: null,
+      HBD: null,
+      HP: null,
+      authorPayoutHbd: authorPayoutHbd > 0 ? authorPayoutHbd : parseAmount(post?.author_payout_value)
+    }
+  }
+
   const authorPayoutHbd = estimateAuthorPayoutHbd(post)
-  if (!(authorPayoutHbd > 0)) return { HIVE: 0, HBD: 0, HP: 0 }
+  if (!(authorPayoutHbd > 0)) return { status: 'none', HIVE: 0, HBD: 0, HP: 0 }
 
   const pricePerHive = Number(price)
   if (!(pricePerHive > 0)) return null
@@ -638,6 +657,7 @@ export function resolvePostRewardBreakdown (post, {
   const hp = (authorPayoutHbd - liquidHbdValue) / pricePerHive
 
   return {
+    status: 'estimate',
     HIVE: Math.max(0, hive),
     HBD: Math.max(0, hbd),
     HP: Math.max(0, hp)

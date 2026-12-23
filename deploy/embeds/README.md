@@ -1,8 +1,8 @@
 # Banksia Embeds
 
 Read-only Hive cards for authors, apps and docs: server-rendered HTML embeds plus
-an oEmbed 1.0 endpoint. Zero new dependencies — one Node ESM file using `node:http`
-and the public Hive RPC API.
+an oEmbed 1.0 endpoint. Zero new dependencies — one Node ESM entrypoint using
+`node:http`, the public Hive RPC API and the shared account-name validator.
 
 The service never signs, requests keys, queues or broadcasts anything, and never
 reads Vault, drafts or private data. It serves escaped HTML with no scripts and
@@ -41,7 +41,7 @@ and `HEAD`; the public RPC method and parameters are fixed by route.
 | `GET /embed/v1/market` | HBD/HIVE ticker summary (latest, 24h change, bid/ask, volume) |
 | `GET /oembed?url=...` | oEmbed 1.0 JSON (`type: "rich"`) wrapping the matching `/embed/v1/...` iframe |
 
-Post, account and block embeds accept `?theme=light|dark` and `?compact=1`.
+All embeds accept `?theme=light|dark` and `?compact=1`.
 oEmbed accepts `maxwidth`, `maxheight`, `theme` and `compact=1` options and
 understands public post/account/block URLs on `https://banksia.io`,
 `https://www.banksia.io`, `https://hive.blog` and `https://www.hive.blog`
@@ -152,8 +152,8 @@ and keep `HEAD`/405 behaviour intact.
 ## Tests and validation
 
 ```sh
-npx vitest run tests/unit/embeds.spec.js
-npx eslint deploy/embeds/server.mjs src/pages/embedBuilder.vue tests/unit/embeds.spec.js
+npx vitest run tests/unit/banksia-embeds.spec.js
+npx eslint deploy/embeds/server.mjs src/pages/embedBuilder.vue tests/unit/banksia-embeds.spec.js
 ```
 
 Tests inject `fetchImpl`, `now` and `cache` so no network or real clock is used.

@@ -22,6 +22,7 @@ Environment variables:
 | --- | --- | --- |
 | `QUERY_GATEWAY_HOST` | `127.0.0.1` | Bind host. Put a TLS reverse proxy in front for public deployments. |
 | `QUERY_GATEWAY_PORT` | `8788` | Bind port. |
+| `QUERY_GATEWAY_TRUST_PROXY` | unset | Comma-separated allowlist of reverse-proxy IPs trusted to supply `x-real-ip`. When unset, `x-real-ip` is ignored and the socket remote address is used. Invalid entries fail startup. |
 
 Programmatic usage:
 
@@ -37,11 +38,12 @@ const handler = createGatewayHandler({
   hafbeOrigin: 'https://api.syncad.com/hafbe-api',
   timeoutMs: 8000,
   rateLimit: { windowMs: 60000, max: 60 },
+  trustProxy: ['127.0.0.1'], // only trust x-real-ip from these proxy IPs
   cache: undefined // defaults to a bounded LRU query cache
 })
 ```
 
-Handler dependencies: `executeQuery` (injectable, defaults to the shared query layer), `cache` (object with `get`/`set`, or `null` to disable), `now`, `logger` (defaults to silent for `createGatewayHandler`; `console` for `startQueryGateway`), `origin`, `hafbeOrigin`, `timeoutMs` and `rateLimit` (`false`/`null` disables limiting). Upstream origins are server configuration only and are never accepted from query parameters.
+Handler dependencies: `executeQuery` (injectable, defaults to the shared query layer), `cache` (object with `get`/`set`, or `null` to disable), `now`, `logger` (defaults to silent for `createGatewayHandler`; `console` for `startQueryGateway`), `origin`, `hafbeOrigin`, `timeoutMs`, `trustProxy` and `rateLimit` (`false`/`null` disables limiting). `trustProxy` defaults to ignoring `x-real-ip`; pass an allowlist of proxy IPs (or set `QUERY_GATEWAY_TRUST_PROXY`) or `true` only when direct traffic cannot reach the listener. Upstream origins are server configuration only and are never accepted from query parameters.
 
 Smoke test:
 
@@ -83,7 +85,7 @@ All endpoints return JSON. Paths are exact; trailing slashes are tolerated. Unkn
 
 | Method(s) | Path | Query parameters |
 | --- | --- | --- |
-| `GET`, `HEAD` | `/api/v1/health` | None. Returns `{"ok":true,"service":"banksia-query-gateway","readOnly":true}`. |
+| `GET`, `HEAD` | `/api/v1/health` | None. Liveness only: does not check upstream availability or readiness. Returns `{"ok":true,"service":"banksia-query-gateway","readOnly":true,"check":"liveness","upstream":"not_checked"}`. |
 | `GET`, `HEAD` | `/api/v1/query` | Unified query: required `entity` (one of `posts`, `account`, `accounts`, `communities`, `community`, `proposals`, `witnesses`, `network`, `block`) plus that entity's filters, `limit`, `cursor`. |
 | `GET`, `HEAD` | `/api/v1/posts` | `author`, `permlink`, `tag`, `community`, `sort`, `limit`, `cursor`. `permlink` requires `author`; `author` cannot be combined with `tag`/`community`; `tag` and `community` are alternatives. |
 | `GET`, `HEAD` | `/api/v1/accounts` | `query` (required account-name prefix), `limit`. |
@@ -95,6 +97,8 @@ All endpoints return JSON. Paths are exact; trailing slashes are tolerated. Unkn
 | `GET`, `HEAD` | `/api/v1/network` | None. Returns one dynamic global properties snapshot. |
 | `GET`, `HEAD` | `/api/v1/block/{number}` | Block number as a positive whole number. `/api/v1/block?number=...` and `/api/v1/blocks/{number}` are also accepted. |
 | `OPTIONS` | any | CORS preflight, `204 No Content`. |
+
+`/api/v1/health` is a liveness check for the gateway process only: it returns `200` even when upstreams are unavailable. Entity routes surface upstream failures as `502 upstream_error`; use those for readiness.
 
 Allowed query parameter names are fixed to: `entity`, `limit`, `cursor`, `author`, `permlink`, `tag`, `community`, `query`, `sort`, `status`, `name`, `number`. The per-entity validator in `src/services/query/queryStudio.js` then rejects any field not valid for that entity. There is no raw method, raw RPC, URL, callback or path passthrough.
 
@@ -136,12 +140,12 @@ Example filters:
 - `posts`: `author`, `permlink`, `title`, `community`, `tags`, `created`, `payout`, `votes`, `children`
 - `account`: `name`, `created`, `reputation`, `postCount`, `balance`, `hbdBalance`, `vestingShares`, `witnessVotes`
 - `accounts`: `name`
-- `communities`: `name`, `title`, `about`, `subscribers`, `posts`, `created`
+- `communities`: `name`, `title`, `about`, `subscribers`, `created`
 - `community`: same fields as `communities`
 - `proposals`: `id`, `creator`, `receiver`, `subject`, `permlink`, `dailyPay`, `totalVotes`, `status`, `startDate`, `endDate`
-- `witnesses`: `owner`, `created`, `rank`, `votes`, `running`, `totalMissed`, `lastHbdUpdate`, `url`
+- `witnesses`: `owner`, `created`, `rank` (1-based position in the upstream response order), `votes`, `totalMissed`, `lastHbdUpdate`, `url`; `running` is included only when the upstream returns a real boolean value (the fixed `condenser_api.get_witnesses_by_vote` method does not)
 - `network`: `headBlock`, `headBlockId`, `time`, `currentWitness`, `lastIrreversibleBlock`, `totalVestingFundHive`, `totalVestingShares`, `virtualSupply`, `currentSupply`, `currentHbdSupply`
-- `block`: `number`, `previous`, `timestamp`, `witness`, `transactionMerkleRoot`, `signingKey`
+- `block`: `number`, `previous`, `timestamp`, `witness`, `transactionMerkleRoot`
 
 ### Cursor pagination
 
@@ -151,7 +155,7 @@ Example filters:
 
 - **Limits:** `limit` 1–50; query parameters bounded and validated before any network call. Request bodies are never read. Only fixed upstream methods per entity are used.
 - **Timeouts:** `timeoutMs` defaults to `8000` ms per upstream request (clamped to 30 s). The gateway also enforces a hard execution deadline of `min(2 × timeoutMs, 30 s)` around an injected executor. Timeout aborts the fetch and counts as a primary error, so a fallback may be attempted once.
-- **Rate limit:** default `60` requests per `60000` ms window per client IP, using `x-real-ip` when present and the socket remote address otherwise. Buckets are held in a bounded map (10,000 keys) so memory cannot grow without bound. Limited requests get `429` with `Retry-After` seconds and JSON error `rate_limited`. Configure or disable with `rateLimit: { windowMs, max }` / `rateLimit: false`.
+- **Rate limit:** default `60` requests per `60000` ms window per client IP, derived from the socket remote address. `x-real-ip` is used only when the socket peer is in the configured `trustProxy` allowlist (or when `trustProxy: true` is explicitly set); a malformed or multi-value header falls back to the socket address. Buckets are held in a bounded map (10,000 keys) so memory cannot grow without bound. Limited requests get `429` with `Retry-After` seconds and JSON error `rate_limited`. Configure or disable with `rateLimit: { windowMs, max }` / `rateLimit: false`.
 - **CORS:** every response sends `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET, HEAD, OPTIONS`, `Access-Control-Allow-Headers: If-None-Match, Accept`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. Preflight `OPTIONS` returns `204` with `Access-Control-Max-Age: 600`. No cookies and no credentials are used.
 - **Cache:** `executeQuery` is cache-first with a TTL LRU (`createQueryCache`, defaults `ttlMs=60000`, `maxEntries=200`). The gateway defaults to a 30 s TTL, 500-entry LRU (injectable, or `null` to disable). Fresh entries are served as `source: "cache"` without touching the network. Stale cache entries remain available for conditional upstream requests: the service sends `If-None-Match` with the cached ETag, and a `304` refreshes the cached entry's freshness and returns `source: "cache"`.
 - **HTTP caching/ETag:** successful responses include an ETag, `Cache-Control: public, max-age=30, stale-while-revalidate=30`, `X-Query-Source` (`network`/`cache`/`fallback`) and `X-Query-Degraded: 1` when degraded. The gateway reuses a valid upstream ETag when one exists; otherwise it hashes the stable result representation (`entity`, `rows`, `cursor`, `degraded`, `warning`). If `If-None-Match` matches (weak comparison or `*`), the gateway returns `304 Not Modified` with ETag and `Cache-Control`, no body. `If-None-Match` is not a substitute for query validation; invalid queries still return `400`.
@@ -179,7 +183,7 @@ The primary upstream is fixed to `origin` (default `https://api.hive.blog`) and 
 | `accounts` | `condenser_api.lookup_accounts` | Params `[prefix, limit]`. |
 | `communities` | `bridge.list_communities` | `last`, `limit`, `query`, `sort`. |
 | `community` | `bridge.get_community` | `name`, `observer: null`. |
-| `proposals` | `database_api.list_proposals` | `start: ["-1"]`, `limit`, mapped order (`by_total_votes`, `by_start_date`, `by_end_date`, `by_creator`), `order_direction: "descending"`, `status`. |
+| `proposals` | `database_api.list_proposals` | Order-specific `start`: `by_total_votes` uses `["-1"]`, `by_start_date` and `by_end_date` use `[""]`, and `by_creator` uses `["zzzzzzzzzzzzzzzz"]`; `limit`, mapped order, `order_direction: "descending"`, `status`. |
 | `witnesses` | `condenser_api.get_witnesses_by_vote` | Params `["", limit]`. |
 | `network` | `condenser_api.get_dynamic_global_properties` | Params `[]`. |
 | `block` | `condenser_api.get_block_header` | Params `[number]`. |
@@ -187,8 +191,8 @@ The primary upstream is fixed to `origin` (default `https://api.hive.blog`) and 
 The **only** fallback path is when the primary request errors (network error, HTTP error, RPC error, invalid response/JSON, timeout). Validation errors never fall back.
 
 - **Single post (`posts` with `author` + `permlink`)**: HAFBE REST GET to
-  `${hafbeOrigin}/accounts/{url-encoded author}/operations/comments/{url-encoded permlink}?operation-types=1&direction=asc&page=1&page-size={limit}`
-  where `hafbeOrigin` defaults to `https://api.syncad.com/hafbe-api`. The response's `operations_result` is scanned for the latest matching `comment_operation`; its `value` (plus operation timestamp) is normalised into the normal post row.
+  `${hafbeOrigin}/accounts/{url-encoded author}/operations/comments/{url-encoded permlink}?operation-types=1&direction=desc&page=1&page-size={limit}`
+  where `hafbeOrigin` defaults to `https://api.syncad.com/hafbe-api`. The response's `operations_result` is requested newest-first and the first matching `comment_operation` is used; its `value` (plus operation timestamp) is normalised into the normal post row.
 - **All other entities**: the same allowlisted JSON-RPC method is retried once against `new URL(hafbeOrigin).origin` (default `https://api.syncad.com`).
 
 If the fallback succeeds, the result has `source: "fallback"`, `degraded: true` and a `warning` explaining that the primary source failed. If both primary and fallback fail, the gateway returns `502 upstream_error` and logs only a concise warning through its logger (never rows, cookies or request bodies). Fallback responses also use ETag/304 handling with cached entries where available.

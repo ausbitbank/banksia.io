@@ -692,8 +692,9 @@ import {
   refundSale,
   refundTransferOperation,
   roundTillAmount,
-  saveTillLedger,
+  saveTillLedgerDetailed,
   tillDateKey,
+  tillStorageKey,
   tillStatusLabel,
   updateCatalogItem,
   updateTillSettings,
@@ -846,6 +847,12 @@ export default {
       this.resetSaleDetailFields()
     }
   },
+  mounted () {
+    if (typeof window !== 'undefined') window.addEventListener('storage', this.onTillStorage)
+  },
+  beforeUnmount () {
+    if (typeof window !== 'undefined') window.removeEventListener('storage', this.onTillStorage)
+  },
   methods: {
     setMeta () {
       if (!this.validAccount) return
@@ -925,15 +932,33 @@ export default {
       if (name === this.account) return
       this.$router.push('/@' + name + '/till').catch(() => {})
     },
+    onTillStorage (event) {
+      if (!this.validAccount) return
+      if (event && event.key && event.key !== tillStorageKey(this.account)) return
+      this.ledger = loadTillLedger(this.account)
+      this.saleAsset = this.ledger.settings.defaultAsset || this.saleAsset || 'HBD'
+      if (this.selectedSaleId && !this.ledger.sales.some(sale => sale.id === this.selectedSaleId)) {
+        this.selectedSaleId = ''
+      }
+      if (this.editingItemId && !this.ledger.catalog.some(item => item.id === this.editingItemId)) {
+        this.editingItemId = ''
+        this.resetItemForm()
+      }
+    },
     commit (ledger) {
-      this.ledger = ledger
-      const saved = saveTillLedger(ledger)
-      if (!saved) {
-        this.storageError = 'Could not save to local storage. Check browser storage and quota, and export a backup before continuing.'
+      const result = saveTillLedgerDetailed(ledger)
+      if (!result.ok) {
+        this.storageError = result.error || 'Could not save to local storage. Check browser storage and quota, and export a backup before continuing.'
         return false
       }
+      this.ledger = result.ledger
       this.storageError = ''
       return true
+    },
+    commitOrNotify (ledger) {
+      if (this.commit(ledger)) return true
+      this.notifyError(this.storageError)
+      return false
     },
     resetItemForm () {
       this.itemForm = { name: '', sku: '', priceAmount: '', priceAsset: this.saleAsset || 'HBD' }
@@ -966,7 +991,7 @@ export default {
         this.notifyError(result.error)
         return
       }
-      this.commit(result.ledger)
+      if (!this.commitOrNotify(result.ledger)) return
       this.editingItemId = ''
       this.resetItemForm()
       this.notifySuccess(wasEditing ? 'Item updated.' : 'Item added.')
@@ -977,7 +1002,7 @@ export default {
         this.notifyError(result.error)
         return
       }
-      this.commit(result.ledger)
+      if (!this.commitOrNotify(result.ledger)) return
       this.notifySuccess('Item archived.')
     },
     restoreItem (item) {
@@ -986,7 +1011,7 @@ export default {
         this.notifyError(result.error)
         return
       }
-      this.commit(result.ledger)
+      if (!this.commitOrNotify(result.ledger)) return
       this.notifySuccess('Item restored.')
     },
     setDefaultAsset (asset) {
@@ -997,8 +1022,10 @@ export default {
         return
       }
       if (this.commit(result.ledger)) {
-        if (!this.cart.length) this.saleAsset = asset
-        if (!this.editingItemId) this.itemForm.priceAsset = asset
+        if (!this.cart.length) this.saleAsset = result.ledger.settings.defaultAsset || asset
+        if (!this.editingItemId) this.itemForm.priceAsset = result.ledger.settings.defaultAsset || asset
+      } else {
+        this.notifyError(this.storageError)
       }
     },
     lineSubtotal (line) {
@@ -1062,7 +1089,7 @@ export default {
         this.notifyError(result.error)
         return
       }
-      this.commit(result.ledger)
+      if (!this.commitOrNotify(result.ledger)) return
       this.cart = []
       this.saleMemo = ''
       this.selectedSaleId = result.sale.id
@@ -1132,7 +1159,7 @@ export default {
         this.notifyError(result.error)
         return
       }
-      this.commit(result.ledger)
+      if (!this.commitOrNotify(result.ledger)) return
       this.manualTxId = ''
       this.manualFrom = ''
       this.manualAmount = String(result.sale.total.amount)
@@ -1149,7 +1176,7 @@ export default {
         this.notifyError(result.error)
         return
       }
-      this.commit(result.ledger)
+      if (!this.commitOrNotify(result.ledger)) return
       this.notifySuccess('Sale flagged unmatched.')
     },
     confirmVoid () {
@@ -1170,7 +1197,7 @@ export default {
           this.notifyError(result.error)
           return
         }
-        this.commit(result.ledger)
+        if (!this.commitOrNotify(result.ledger)) return
         this.notifySuccess('Sale voided.')
       })
     },
@@ -1247,7 +1274,7 @@ export default {
         this.notifyError(result.error)
         return
       }
-      this.commit(result.ledger)
+      if (!this.commitOrNotify(result.ledger)) return
       this.manualTxId = ''
       this.manualFrom = ''
       this.notifySuccess('Sale marked paid from transfer ' + transfer.txId + '.')
@@ -1270,7 +1297,7 @@ export default {
           this.notifyError(result.error)
           return
         }
-        this.commit(result.ledger)
+        if (!this.commitOrNotify(result.ledger)) return
         this.refundReason = ''
         this.notifySuccess('Refund recorded. Review the explicit transfer below.')
       })

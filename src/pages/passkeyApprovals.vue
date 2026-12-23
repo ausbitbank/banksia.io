@@ -28,11 +28,17 @@
           a grant.
         </p>
         <p class="approvals-note">
-          Passkey integration: <code>requestApprovalAssertion</code> asks the browser's passkey
-          PRF extension to evaluate a salt derived from this digest, and
-          <code>digestChallengeBytes</code> exposes the exact challenge bytes. The WebAuthn
-          assertion itself is verified by the browser and authenticator; Banksia never fakes
-          that verification.
+          Passkey integration: <code>requestApprovalAssertion</code> requests a WebAuthn
+          assertion from a passkey PRF extension using a salt derived from this digest.
+          Banksia does not independently verify the WebAuthn assertion signature — it treats
+          the returned PRF output as the passkey secret and proves the seal by calling
+          <code>openApprovalWithPrf</code>, which fails closed unless the decrypted payload
+          matches the token metadata.
+        </p>
+        <p class="approvals-note">
+          Envelope verification is structural only: it checks the token shape, digest binding,
+          expected origin and expiry without the PRF output, so it cannot authenticate the
+          sealed ciphertext. Use <strong>Open with passkey</strong> to prove the seal opens.
         </p>
       </section>
 
@@ -195,6 +201,68 @@
         </p>
       </section>
 
+      <section class="approvals-section" aria-labelledby="approvals-create-title">
+        <h2 id="approvals-create-title" class="approvals-section__title">Create an approval token</h2>
+        <q-card flat bordered class="approvals-card">
+          <q-card-section>
+            <div class="approvals-grid">
+              <q-input
+                v-model.trim="createForm.account"
+                dense
+                outlined
+                label="Account"
+                placeholder="alice"
+              />
+              <q-select
+                v-model="createForm.keyType"
+                :options="approvalRoles"
+                dense
+                outlined
+                label="Role"
+                emit-value
+                map-options
+              />
+              <q-input
+                v-model.trim="createForm.origin"
+                dense
+                outlined
+                label="Origin"
+                placeholder="https://banksia.io"
+              />
+              <q-input
+                v-model="createForm.ttlMinutes"
+                type="number"
+                min="1"
+                dense
+                outlined
+                label="Lifetime (minutes)"
+              />
+            </div>
+            <q-input
+              v-model="createForm.operationsText"
+              type="textarea"
+              outlined
+              autogrow
+              label="Approved operations (JSON)"
+              input-class="approvals-code"
+              hint='[["transfer",{"from":"alice","to":"bob","amount":"1.000 HBD","memo":""}]]'
+            />
+            <div class="approvals-actions">
+              <q-btn
+                no-caps
+                color="primary"
+                icon="enhanced_encryption"
+                label="Create and seal with passkey"
+                @click="createApprovalToken"
+              />
+            </div>
+            <p v-if="createError" class="approvals-error" role="alert">{{ createError }}</p>
+            <p v-if="createNotice" class="approvals-success" role="status">{{ createNotice }}</p>
+            <pre v-if="createdTokenText" class="approvals-code approvals-token" aria-label="Sealed approval token JSON">{{ createdTokenText }}</pre>
+          </q-card-section>
+        </q-card>
+      </section>
+
       <section class="approvals-section" aria-labelledby="approvals-verify-title">
         <h2 id="approvals-verify-title" class="approvals-section__title">Verify an approval token</h2>
         <q-card flat bordered class="approvals-card">
@@ -246,15 +314,24 @@
                 no-caps
                 color="primary"
                 icon="verified_user"
-                label="Verify token"
+                label="Verify structure"
                 @click="verifyToken"
+              />
+              <q-btn
+                no-caps
+                color="secondary"
+                icon="lock_open"
+                label="Open with passkey"
+                @click="openTokenWithPasskey"
               />
             </div>
             <p v-if="verifyError" class="approvals-error" role="alert">{{ verifyError }}</p>
             <div v-if="verifyResult" class="approvals-result" role="status">
               <p class="approvals-success">
-                Envelope verified for the expected account, role, origin and operations. This
-                check does not sign or broadcast anything.
+                Envelope structure and metadata bindings match the expected account, role,
+                origin and operations. This is structural-only: the sealed ciphertext is not
+                authenticated until opened with the passkey. This check does not sign or
+                broadcast anything.
               </p>
               <dl class="approvals-facts">
                 <dt>Account</dt>
@@ -268,7 +345,7 @@
                 <dt>Credential</dt>
                 <dd><code>{{ verifyResult.credentialId }}</code></dd>
                 <dt>Sealed</dt>
-                <dd>{{ verifyResult.sealed ? 'Present (passkey PRF required to open)' : 'Missing' }}</dd>
+                <dd>{{ verifyResult.sealPresent ? 'Present (not authenticated until opened with passkey)' : 'Missing' }}</dd>
                 <dt>Grant match</dt>
                 <dd>
                   <template v-if="verifyResult.grantMatch && verifyResult.grantMatch.matched">
@@ -283,6 +360,10 @@
                 Match reasons: {{ verifyResult.grantMatch.reasons.join(' ') }}
               </p>
             </div>
+            <p v-if="openedResult" class="approvals-success approvals-opened" role="status">
+              Passkey opened the seal: the PRF output decrypted the token and the sealed payload
+              matches its metadata. This still does not sign or broadcast anything.
+            </p>
           </q-card-section>
         </q-card>
       </section>
@@ -293,14 +374,19 @@
 <script>
 import PageHeader from 'components/ui/PageHeader.vue'
 import {
+  createApprovalRequest,
   createGrant,
   evaluateGrant,
   GRANT_KEY_TYPES,
   GRANTS_STORAGE_KEY,
   listGrants,
+  openApprovalWithPrf,
+  requestApprovalAssertion,
   revokeGrant as revokeSigningGrant,
+  sealApprovalWithPrf,
   verifyApprovalEnvelope
 } from 'src/services/security/passkeyApprovals'
+import { listPasskeySlots } from 'src/components/smartlock/store.js'
 
 function pad2 (value) {
   return String(value).padStart(2, '0')
@@ -316,6 +402,29 @@ function currentOrigin () {
     return (typeof window !== 'undefined' && window.location && window.location.origin) || ''
   } catch {
     return ''
+  }
+}
+
+function passkeyCredentialFor (account, preferredCredentialId = '') {
+  try {
+    const slots = listPasskeySlots(account)
+    if (!Array.isArray(slots) || !slots.length) {
+      return preferredCredentialId ? { credentialId: preferredCredentialId, transports: [] } : {}
+    }
+    if (preferredCredentialId) {
+      const slot = slots.find(item => item.credentialId === preferredCredentialId)
+      return {
+        credentialId: preferredCredentialId,
+        transports: Array.isArray(slot?.transports) ? slot.transports : []
+      }
+    }
+    const slot = slots[0]
+    return {
+      credentialId: slot.credentialId,
+      transports: Array.isArray(slot.transports) ? slot.transports : []
+    }
+  } catch {
+    return preferredCredentialId ? { credentialId: preferredCredentialId, transports: [] } : {}
   }
 }
 
@@ -343,6 +452,17 @@ export default {
       grantsAccount: '',
       grantKeyTypes: GRANT_KEY_TYPES,
       grantsStorageKey: GRANTS_STORAGE_KEY,
+      createForm: {
+        account: '',
+        keyType: 'posting',
+        origin,
+        operationsText: '',
+        ttlMinutes: 5
+      },
+      createError: '',
+      createNotice: '',
+      createdToken: null,
+      createdTokenText: '',
       verifyForm: {
         token: '',
         account: '',
@@ -352,7 +472,8 @@ export default {
       },
       approvalRoles: ['posting', 'active', 'owner'],
       verifyError: '',
-      verifyResult: null
+      verifyResult: null,
+      openedResult: null
     }
   },
   methods: {
@@ -433,6 +554,108 @@ export default {
         return null
       }
     },
+    parseExpectedOperations (text, label = 'expected') {
+      let operations
+      try {
+        operations = JSON.parse(text)
+      } catch {
+        throw new Error(`The ${label} operations must be valid JSON.`)
+      }
+      if (!Array.isArray(operations) || !operations.length) {
+        throw new Error(`The ${label} operations must be a non-empty JSON array of Hive operations.`)
+      }
+      return operations
+    },
+    async createApprovalToken () {
+      this.createError = ''
+      this.createNotice = ''
+      this.createdToken = null
+      this.createdTokenText = ''
+      try {
+        const account = String(this.createForm.account || '').trim().replace(/^@+/, '').toLowerCase()
+        const operations = this.parseExpectedOperations(this.createForm.operationsText, 'approved')
+        const ttlMinutes = Number(this.createForm.ttlMinutes)
+        if (!Number.isFinite(ttlMinutes) || ttlMinutes <= 0) {
+          throw new Error('Enter a positive approval lifetime in minutes.')
+        }
+        const now = Date.now()
+        const approval = await createApprovalRequest({
+          account,
+          keyType: this.createForm.keyType,
+          operations,
+          origin: this.createForm.origin,
+          ttlMs: Math.round(ttlMinutes * 60 * 1000),
+          now
+        })
+        const credential = passkeyCredentialFor(approval.account)
+        const assertion = await requestApprovalAssertion({
+          digest: approval.digest,
+          ...credential
+        })
+        const token = await sealApprovalWithPrf({
+          approval,
+          prfOutput: assertion.prfOutput,
+          credentialId: assertion.credentialId
+        })
+        await openApprovalWithPrf({
+          token,
+          prfOutput: assertion.prfOutput,
+          account: approval.account,
+          keyType: approval.keyType,
+          operations,
+          origin: approval.origin,
+          now: Date.now()
+        })
+        this.createdToken = token
+        this.createdTokenText = JSON.stringify(token, null, 2)
+        this.createNotice = 'Approval sealed and opened with your passkey. The token below is bound to this account, role, operations and origin.'
+        return token
+      } catch (error) {
+        this.createError = error?.message || 'The passkey approval could not be created.'
+        return null
+      }
+    },
+    async openTokenWithPasskey () {
+      this.verifyError = ''
+      this.openedResult = null
+      try {
+        let token
+        try {
+          token = JSON.parse(this.verifyForm.token)
+        } catch {
+          throw new Error('Paste the approval token as valid JSON.')
+        }
+        const operations = this.parseExpectedOperations(this.verifyForm.operationsText)
+        const result = await verifyApprovalEnvelope(token, {
+          account: this.verifyForm.account,
+          keyType: this.verifyForm.keyType,
+          operations,
+          origin: this.verifyForm.origin,
+          now: Date.now()
+        })
+        const credential = passkeyCredentialFor(this.verifyForm.account, result.credentialId)
+        const assertion = await requestApprovalAssertion({
+          digest: result.digest,
+          ...credential
+        })
+        const opened = await openApprovalWithPrf({
+          token,
+          prfOutput: assertion.prfOutput,
+          account: this.verifyForm.account,
+          keyType: this.verifyForm.keyType,
+          operations,
+          origin: this.verifyForm.origin,
+          now: Date.now()
+        })
+        const grantMatch = this.matchGrantForToken(result, operations)
+        this.verifyResult = { ...result, grantMatch }
+        this.openedResult = opened
+        return opened
+      } catch (error) {
+        this.verifyError = error?.message || 'The approval token could not be opened with the passkey.'
+        return null
+      }
+    },
     matchGrantForToken (result, operations) {
       try {
         const grants = listGrants(result.account)
@@ -454,6 +677,7 @@ export default {
     async verifyToken () {
       this.verifyError = ''
       this.verifyResult = null
+      this.openedResult = null
       try {
         let token
         try {

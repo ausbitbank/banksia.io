@@ -64,10 +64,13 @@ services:
       - "{{home}}/data/custom-domains:/var/lib/banksia-custom-domains:ro"
     ports:
       - "127.0.0.1:{{metadataPort}}:8790"
+    env_file:
+      - "{{home}}/.env"
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: "8790"
+      HIVE_RPC_URLS: "${HIVE_RPC_URLS:-}"
       APP_ROOT: /var/www/banksia.io
       CUSTOM_DOMAIN_STORE: /var/lib/banksia-custom-domains/domains.json
       CUSTOM_DOMAIN_GRACE_HOURS: "24"

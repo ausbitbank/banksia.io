@@ -756,6 +756,49 @@ describe('draft rooms: merging room revisions', () => {
     expect(saved.revisions[3].contentHash).toBe(await hashRoomContent(saved.base))
   })
 
+  it('reports field conflicts even when the body merges cleanly', async () => {
+    const baseRoom = await seededRoom({ id: 'room-field-conflict' })
+    const them = await addRevision(baseRoom, {
+      title: 'Their title',
+      body: 'alpha\nBETA\ngamma',
+      tags: ['draft', 'theirs'],
+      beneficiaries: [{ account: 'bob', weight: 500 }]
+    }, T0 + 10)
+    const us = await addRevision(them, {
+      title: 'Our title',
+      body: 'ALPHA\nbeta\ngamma',
+      tags: ['draft', 'ours'],
+      beneficiaries: [{ account: 'carol', weight: 750 }]
+    }, T0 + 20)
+
+    const merged = mergeRoomRevisions({
+      room: us,
+      oursRevision: us.revisions[2].id,
+      theirsRevision: them.revisions[1].id,
+      base: baseRoom.revisions[0].id
+    })
+
+    expect(merged.clean).toBe(false)
+    expect(merged.conflicts).toEqual([])
+    expect(merged.text).toBe('ALPHA\nBETA\ngamma')
+    expect(merged.fieldConflicts).toEqual([
+      { field: 'title', base: 'Draft', ours: 'Our title', theirs: 'Their title' },
+      { field: 'tags', base: ['draft'], ours: ['draft', 'ours'], theirs: ['draft', 'theirs'] },
+      {
+        field: 'beneficiaries',
+        base: [{ account: 'alice', weight: 500 }],
+        ours: [{ account: 'carol', weight: 750 }],
+        theirs: [{ account: 'bob', weight: 500 }]
+      }
+    ])
+    expect(merged.draft).toEqual({
+      title: 'Our title',
+      body: 'ALPHA\nBETA\ngamma',
+      tags: ['draft', 'ours'],
+      beneficiaries: [{ account: 'carol', weight: 750 }]
+    })
+  })
+
   it('reports conflicts, defaults the base to the latest revision, and accepts revision objects', async () => {
     const baseRoom = await seededRoom({
       id: 'room-conflict',
@@ -934,6 +977,23 @@ describe('draft rooms: sealed .banksia-room bundles', () => {
     ]) {
       await expect(sealRoom({ room, passphrase: PASS, iterations })).rejects.toMatchObject({ code: 'invalid-input' })
     }
+  })
+
+  it('requires an 8-character passphrase for new seals', async () => {
+    const room = await sampleRoom('room-seal-passphrase')
+    for (const passphrase of ['a', '1234567']) {
+      await expect(sealRoom({
+        room,
+        passphrase,
+        iterations: ROOM_KDF_MIN_ITERATIONS
+      })).rejects.toMatchObject({ code: 'weak-passphrase' })
+    }
+    const bundle = await sealRoom({
+      room,
+      passphrase: '12345678',
+      iterations: ROOM_KDF_MIN_ITERATIONS
+    })
+    expect(await openRoom({ bundle, passphrase: '12345678' })).toEqual(room)
   })
 
   it('rejects sealing oversized rooms and rooms with bad hashes', async () => {

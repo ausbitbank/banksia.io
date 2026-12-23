@@ -274,6 +274,14 @@
             </div>
           </q-banner>
 
+          <q-banner v-if="sharedNoteMessage" class="mn-banner mn-banner--error" rounded>
+            <template #avatar>
+              <q-icon name="info_outline" color="warning" aria-hidden="true" />
+            </template>
+            <div class="mn-banner__title">Shared note unavailable</div>
+            <div class="mn-banner__copy">{{ sharedNoteMessage }}</div>
+          </q-banner>
+
           <details class="mn-discussion-json">
             <summary>Paste discussion JSON (offline fallback)</summary>
             <q-input
@@ -309,7 +317,11 @@
               v-for="note in allNotes"
               :key="note.id"
               class="mn-note"
-              :class="{ 'mn-note--resolved': isResolved(note) }"
+              :data-note-id="note.id"
+              :class="{
+                'mn-note--resolved': isResolved(note),
+                'mn-note--highlighted': highlightedNoteId === note.id
+              }"
             >
               <header class="mn-note__head">
                 <div class="mn-note__who">
@@ -390,6 +402,7 @@ import {
   MAX_LOCATE_BODY,
   MAX_QUOTE_LENGTH,
   parseNoteMetadata,
+  parseShareNoteUrl,
   removeLocalNote,
   shareNoteUrl
 } from 'src/services/publishing/marginNotes'
@@ -422,9 +435,14 @@ export default {
       notesError: '',
       pastedComments: '',
       sharedNote: null,
+      shareNoteRef: null,
+      shareNoteRequested: false,
+      sharedNoteMessage: '',
+      highlightedNoteId: '',
       queueReview: null,
       queueConfirmed: false,
-      resolvedOverrides: {}
+      resolvedOverrides: {},
+      postLoadId: 0
     }
   },
   computed: {
@@ -491,12 +509,68 @@ export default {
         ? { author: routeAuthor, permlink: routePermlink }
         : queryRef
       if (!ref) {
-        this.applySharedAnchorFromRoute()
+        const hash = this.$route && typeof this.$route.hash === 'string' ? this.$route.hash : ''
+        const decoded = hash ? decodeLocalNoteFragment(hash) : null
+        const keepSharedAnchor = Boolean(
+          decoded &&
+          this.activePost &&
+          decoded.postAuthor === this.activePost.author &&
+          decoded.postPermlink === this.activePost.permlink
+        )
+        if (keepSharedAnchor) {
+          this.shareNoteRef = null
+          this.shareNoteRequested = false
+          this.sharedNoteMessage = ''
+          this.highlightedNoteId = ''
+          this.applySharedAnchorFromRoute()
+          return
+        }
+        this.clearActivePost()
         return
       }
+      const share = this.readShareRouteInfo(ref)
+      const query = (this.$route && this.$route.query) || {}
+      const queryNote = typeof query.note === 'string' && query.note.trim()
+      const hashNote = Boolean(share && typeof share.hash === 'string' && share.hash.startsWith('n-'))
+      this.shareNoteRef = share && share.note ? share.note : null
+      this.shareNoteRequested = Boolean(queryNote || hashNote)
       this.authorInput = ref.author
       this.permlinkInput = ref.permlink
       this.loadPost()
+    },
+    readShareRouteInfo (ref) {
+      const route = this.$route || {}
+      const fullPath = typeof route.fullPath === 'string' ? route.fullPath : ''
+      const parsed = fullPath ? parseShareNoteUrl(fullPath) : null
+      if (parsed && parsed.note) return parsed
+      const query = route.query || {}
+      const queryNote = typeof query.note === 'string' ? query.note.trim() : ''
+      if (queryNote && ref) {
+        const hash = typeof route.hash === 'string' ? route.hash : ''
+        const synthetic = '/@' + ref.author + '/' + ref.permlink + '/notes?note=' +
+          encodeURIComponent(queryNote) + hash
+        const fallback = parseShareNoteUrl(synthetic)
+        if (fallback) return fallback
+      }
+      return parsed
+    },
+    clearActivePost () {
+      this.postLoadId += 1
+      this.postLoading = false
+      this.activePost = null
+      this.postBody = ''
+      this.postError = ''
+      this.showPaste = false
+      this.pastedBody = ''
+      this.authorInput = ''
+      this.permlinkInput = ''
+      this.localNotes = []
+      this.shareNoteRef = null
+      this.shareNoteRequested = false
+      this.sharedNoteMessage = ''
+      this.highlightedNoteId = ''
+      this.notesLoading = false
+      this.resetPostState()
     },
     resetPostState () {
       this.selectionDraft = null
@@ -507,6 +581,8 @@ export default {
       this.notesError = ''
       this.publishedNotes = []
       this.sharedNote = null
+      this.sharedNoteMessage = ''
+      this.highlightedNoteId = ''
       this.resolvedOverrides = {}
     },
     setActivePost ({ author, permlink, body }) {
@@ -530,8 +606,10 @@ export default {
       this.postBody = ''
       this.localNotes = []
       this.resetPostState()
+      const loadId = ++this.postLoadId
       try {
         const post = await apiGetContent(ref.author, ref.permlink)
+        if (loadId !== this.postLoadId) return
         const body = post && typeof post.body === 'string' ? post.body : ''
         if (!post || !post.author || !body.trim()) {
           throw new Error('The post was not found, or it has no readable text body.')
@@ -543,9 +621,10 @@ export default {
         this.setActivePost({ author: ref.author, permlink: ref.permlink, body })
         this.loadDiscussion()
       } catch (error) {
+        if (loadId !== this.postLoadId) return
         this.postError = (error && error.message) || 'The post could not be loaded from the public API.'
       } finally {
-        this.postLoading = false
+        if (loadId === this.postLoadId) this.postLoading = false
       }
     },
     usePastedBody () {
@@ -572,18 +651,23 @@ export default {
     },
     async loadDiscussion () {
       if (!this.activePost) return
+      const active = this.activePost
       this.notesLoading = true
       this.notesError = ''
       try {
         const discussion = await bridgeRequest('get_discussion', {
-          author: this.activePost.author,
-          permlink: this.activePost.permlink
+          author: active.author,
+          permlink: active.permlink
         })
+        if (this.activePost !== active) return
         this.publishedNotes = this.notesFromDiscussion(discussion)
+        this.resolveSharedNote()
       } catch (error) {
+        if (this.activePost !== active) return
         this.notesError = (error && error.message) || 'The public discussion endpoint did not respond.'
+        this.resolveSharedNote('load')
       } finally {
-        this.notesLoading = false
+        if (this.activePost === active) this.notesLoading = false
       }
     },
     notesFromDiscussion (discussion) {
@@ -655,6 +739,7 @@ export default {
       this.publishedNotes = notes
       this.notesError = ''
       this.pastedComments = ''
+      this.resolveSharedNote()
       this.$q.notify({ type: 'info', message: 'Loaded published margin notes from pasted JSON.' })
     },
     refreshLocalNotes () {
@@ -692,6 +777,46 @@ export default {
         body: decoded.body || '',
         resolved: false,
         created: ''
+      }
+    },
+    resolveSharedNote (loadError = '') {
+      const ref = this.shareNoteRef
+      if (!ref) {
+        if (this.shareNoteRequested) {
+          this.sharedNoteMessage = loadError
+            ? 'The shared note could not be loaded because the published discussion did not respond. Try refreshing.'
+            : 'This shared note link is invalid or incomplete.'
+          this.shareNoteRequested = false
+        }
+        return
+      }
+      if (loadError) {
+        this.sharedNoteMessage = 'The shared note @' + ref.author + '/' + ref.permlink +
+          ' could not be loaded because the published discussion did not respond. Try refreshing.'
+        this.highlightedNoteId = ''
+        return
+      }
+      const targetId = 'published:' + ref.author + '/' + ref.permlink
+      const matched = this.publishedNotes.some(note => note.id === targetId)
+      if (matched) {
+        this.highlightedNoteId = targetId
+        this.sharedNoteMessage = ''
+        this.$nextTick(() => this.scrollToNote(targetId))
+      } else {
+        this.highlightedNoteId = ''
+        this.sharedNoteMessage = 'The shared note @' + ref.author + '/' + ref.permlink +
+          ' is not in this post’s published discussion. It may have been deleted, expired, or not yet indexed.'
+      }
+      this.shareNoteRef = null
+      this.shareNoteRequested = false
+    },
+    scrollToNote (noteId) {
+      if (!noteId || typeof document === 'undefined') return
+      const root = this.$el && typeof this.$el.querySelector === 'function' ? this.$el : null
+      if (!root) return
+      const target = root.querySelector('[data-note-id="' + String(noteId).replace(/"/g, '\\"') + '"]')
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'center', behavior: 'smooth' })
       }
     },
     captureSelection () {
@@ -778,7 +903,7 @@ export default {
           anchor: this.composeAnchor,
           body
         })
-        if (!record) throw new Error('This note could not be saved locally.')
+        if (!record) throw new Error('This note could not be saved locally. Your browser storage may be full or blocked.')
         this.composeBody = ''
         this.refreshLocalNotes()
         this.$q.notify({
@@ -873,7 +998,14 @@ export default {
           postAuthor: this.activePost.author,
           postPermlink: this.activePost.permlink
         })
-        if (updated) this.refreshLocalNotes()
+        if (updated) {
+          this.refreshLocalNotes()
+        } else {
+          this.$q.notify({
+            type: 'negative',
+            message: 'The note could not be updated on this device. Your browser storage may be full or blocked.'
+          })
+        }
         return
       }
       const next = !this.isResolved(note)
@@ -888,6 +1020,11 @@ export default {
       if (removed) {
         this.refreshLocalNotes()
         this.$q.notify({ type: 'info', message: 'Local note deleted from this device.' })
+      } else {
+        this.$q.notify({
+          type: 'negative',
+          message: 'The note could not be deleted from this device. Your browser storage may be full or blocked.'
+        })
       }
     },
     async copyShareLink (note) {
@@ -1268,9 +1405,14 @@ export default {
   gap: var(--space-2, 8px);
 }
 
-.mn-note--resolved {
+ .mn-note--resolved {
   border-color: var(--c-positive);
   opacity: 0.85;
+}
+
+.mn-note--highlighted {
+  border-color: var(--c-link);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-link) 28%, transparent);
 }
 
 .mn-note__head {

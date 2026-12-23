@@ -23,8 +23,10 @@ prompts, so it is safe to run from automation.
 
 The generated Dockerfiles build the metadata, analytics and entitlement bundles
 from this repository context with `oven/bun:1`, then run them on
-`node:24-bookworm-slim`. This mirrors the existing `deploy/*/Dockerfile` images,
-which expect pre-built bundles when built directly.
+`node:24-bookworm-slim`. They copy the repository-root `jsconfig.json` so
+`bun build` resolves `src/...` path aliases. This mirrors the existing
+`deploy/*/Dockerfile` images, which expect pre-built bundles when built
+directly.
 
 ## Quick start
 
@@ -39,6 +41,7 @@ node deploy/home/banksia-home.mjs init \
   --domain banksia.example \
   --with-analytics \
   --with-entitlements \
+  --seller your-seller \
   --no-interactive
 
 node deploy/home/banksia-home.mjs doctor --dir ~/banksia-home
@@ -71,7 +74,11 @@ and operator settings from `.env`.
 - `--with-analytics` — add the analytics collector (port 8787 inside compose,
   published loopback).
 - `--with-entitlements` — add the entitlement control plane (port 8786 inside
-  compose, published loopback).
+  compose, published loopback). Requires `--seller <hive-account>` or an existing
+  `ENTITLEMENTS_SELLER` in `.env`; there is no default seller.
+- `--seller <hive-account>` — Hive account whose public history the entitlement
+  control plane follows. Required when entitlements are enabled; normalized to
+  lowercase.
 - `--with-relay-portal` — record intent for the managed relay portal. The relay
   and portal are a separate repository, so no relay service is added to the
   compose file; see below.
@@ -80,7 +87,9 @@ and operator settings from `.env`.
 - `--force` — overwrite an existing config/generated bundle.
 
 Validation rejects malformed hostnames, origin URLs with paths or credentials,
-and port conflicts before writing anything.
+port conflicts, overlapping backup/data paths, and missing or invalid seller
+accounts before writing anything. Missing `ENTITLEMENTS_SELLER` fails `init`
+and `render` with a clear error instead of falling back to an upstream account.
 
 ## What is included, and what is not
 
@@ -94,7 +103,9 @@ Included by default:
 - **Origin metadata** (`metadata`): the Node service from `deploy/origin/`
   behind nginx at `/health`, providing chain-aware link previews, blog
   HTML/RSS/sitemap/robots, custom-domain HTML and CSP reports. Port 8790,
-  published loopback.
+  published loopback. It reads `HIVE_RPC_URLS` from `.env` (comma-separated
+  HTTP(S) endpoints), falling back to the built-in public RPC list when unset
+  or invalid.
 - **Generated admin tokens** for enabled services in `.env`.
 
 Optional:
@@ -103,7 +114,12 @@ Optional:
   store, consent-gated in the SPA. It tails the nginx logs written to
   `data/nginx-logs` and reads the entitlement store if present. Port 8787.
 - **Entitlements** (`--with-entitlements`): `deploy/entitlements/` control plane
-  polling the configured seller account's public history. Port 8786.
+  polling the configured seller account's public history. Port 8786. Requires
+  an operator-provided `--seller` / `ENTITLEMENTS_SELLER`.
+
+When analytics or entitlements are disabled, their generated nginx API snippets
+return an explicit `404` instead of proxying to an absent service. The
+custom-domain control plane is not bundled, so its snippet always returns `404`.
 
 Not included:
 
@@ -155,14 +171,16 @@ otherwise uses the direct peer address.
   `crypto.randomBytes(32)`. Rotate them by removing the line from `.env` and
   running `render` (or edit the value yourself), then restart the affected
   service.
-- Operator inputs such as `ENTITLEMENTS_SELLER`, `HIVE_RPC_URLS`,
+- Operator inputs such as `ENTITLEMENTS_SELLER` (required when entitlements are
+  enabled), `HIVE_RPC_URLS` (passed to the metadata and optional services),
   `ANALYTICS_OPERATOR_ACCOUNTS`, and the optional `CLOUDFLARE_API_TOKEN` are
   preserved across `render`. Placeholders such as empty values for required
   tokens are reported by `doctor` without printing values.
 - Backups contain `.env` (and therefore admin tokens and any operator settings
-  you added). Backup archives are mode `0600` and the backup directory is mode
-  `0700`; store copies encrypted and restrict access. Do not commit a home
-  directory or backup archive to git.
+  you added). Backup archives are mode `0600`, temporary archive files are
+  created with mode `0600`, and the backup directory is mode `0700`. Stale temp
+  files from dead backup processes are cleaned up. Store copies encrypted and
+  restrict access. Do not commit a home directory or backup archive to git.
 - The CLI has no server-side signing path and never accepts or stores a Hive
   posting key, active key, relay WIF or Vault keyring.
 
@@ -188,9 +206,12 @@ node deploy/home/banksia-home.mjs render --dir ~/banksia-home
 ```
 
 Re-renders `.env`, `docker-compose.yml`, nginx configs, generated Dockerfiles
-and relay notes from `.banksia-home.json` using atomic writes. Existing secrets
-and operator settings are preserved; missing secrets are generated. Use this
-after editing component flags, ports, domain, or the config file manually.
+and relay notes from `.banksia-home.json`. All outputs are validated and
+rendered in memory before any file is written, then each file is replaced
+atomically; a render failure leaves existing outputs untouched. Existing
+secrets and operator settings are preserved; missing secrets are generated.
+Use this after editing component flags, ports, domain, or the config file
+manually.
 
 ### `up`
 
@@ -227,12 +248,15 @@ node deploy/home/banksia-home.mjs rollback --dir ~/banksia-home --to banksia-hom
   notes, and declared `data/` volumes into a timestamped gzip tar in
   `backups/` (or `--out`). It writes a `manifest.json` with `createdAt`, config
   SHA-256 hash and the file list — no secret values. Default backups rotate,
-  keeping the newest 10 (`backupKeep` in config).
+  keeping the newest 10 (`backupKeep` in config). `backupDir` must not equal or
+  overlap the backed-up paths (for example `data/` or its subdirectories).
 - `restore` validates member paths (rejects absolute paths, `..` traversal,
   links and special files), verifies the manifest's config hash and validates
   the extracted config before installing anything. It refuses to overwrite
   existing files without `--force` and swaps entries into place from a sibling
-  staging directory.
+  staging directory. If installing fails and rollback also fails, the original
+  directory is preserved and its path is included in the error instead of being
+  deleted.
 - `rollback` restores the newest backup (or `--to <file|name>`) with `--force`
   semantics. It leaves unrelated files such as the `backups/` directory intact.
 

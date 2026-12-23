@@ -18,6 +18,7 @@ vi.mock('quasar', () => ({
   }
 }))
 
+import { setOnlineStatus } from '../../src/services/connectivity'
 import {
   addToQueue,
   clearCompletedQueue,
@@ -122,14 +123,47 @@ describe('hive store mutations', () => {
       expect(state.queueEntries[0].meta.status).toBe('pending')
     })
 
+    it('returns created status metadata while preserving the canonical action for callers', () => {
+      const state = makeState()
+      const returned = addToQueue.call(state, ['alice', 'posting', ['vote', {}]])
+
+      expect(returned).toBe(state.queueEntries[0].action)
+      expect(returned.action).toBe(returned)
+      expect(returned.status).toBe('pending')
+      expect(returned.ok).toBe(true)
+      expect(returned.error).toBe('')
+      expect(returned.meta).toMatchObject({ status: 'pending', error: '' })
+      expect(JSON.stringify(returned)).toBe(JSON.stringify(['alice', 'posting', ['vote', {}]]))
+    })
+
+    it('returns failed status metadata when offline without changing the tuple identity', () => {
+      const state = makeState()
+      setOnlineStatus(false)
+      try {
+        const returned = addToQueue.call(state, ['alice', 'active', ['transfer', {}]])
+
+        expect(returned).toBe(state.queueEntries[0].action)
+        expect(returned.status).toBe('failed')
+        expect(returned.ok).toBe(false)
+        expect(returned.error).toContain('offline')
+        expect(returned.meta.status).toBe('failed')
+        expect(state.queueEntries).toHaveLength(1)
+      } finally {
+        setOnlineStatus(true)
+      }
+    })
+
     it('fails closed for an operation with no known authority', () => {
       const state = makeState()
 
-      addToQueue.call(state, ['alice', 'posting', ['not_a_real_operation', {}]])
+      const returned = addToQueue.call(state, ['alice', 'posting', ['not_a_real_operation', {}]])
 
       expect(state.queueEntries).toHaveLength(1)
       expect(state.queueEntries[0].meta.status).toBe('failed')
       expect(state.queueEntries[0].meta.error).toContain('no known signing authority')
+      expect(returned.status).toBe('failed')
+      expect(returned.ok).toBe(false)
+      expect(returned.error).toBe(state.queueEntries[0].meta.error)
     })
 
     it('canonicalises a batch authority and holds it for manual review by default', () => {

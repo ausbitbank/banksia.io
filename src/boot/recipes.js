@@ -9,14 +9,14 @@ export default defineBoot(() => {
   let runtime = null
   const start = () => {
     import('src/services/automation/recipeRuntime')
-      .then(({ createRecipeRuntime }) => {
+      .then(({ createRecipeRuntime, bindRecipeRuntimeLifecycle }) => {
         if (runtime) return
         runtime = createRecipeRuntime({
           fetchImpl: (...args) => window.fetch(...args),
           immediate: false
         })
         runtime.start()
-        window.addEventListener('pagehide', () => runtime?.stop(), { once: true })
+        bindRecipeRuntimeLifecycle(runtime, window)
       })
       .catch(() => {})
   }

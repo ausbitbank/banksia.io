@@ -100,6 +100,11 @@
             <span>{{ error }}</span>
           </div>
 
+          <div v-if="tillError" class="pos-warn" role="alert">
+            <q-icon name="warning" size="16px" aria-hidden="true" />
+            <span>{{ tillError }}</span>
+          </div>
+
           <q-btn
             unelevated
             no-caps
@@ -150,7 +155,7 @@
                 @click="reset"
               />
               <span class="pos-invoice__hint">
-                Each sale gets a fresh, single-use invoice.<template v-if="tillSaleRef"> · {{ tillSaleRef }} recorded in Till.</template>
+                Each sale gets a fresh, single-use invoice.<template v-if="tillSaleRef"> · Till sale {{ tillSaleRef }}.</template>
               </span>
             </div>
           </template>
@@ -193,12 +198,10 @@ import {
   posSessionTotals
 } from 'src/services/pos'
 import {
-  createSale as createTillSale,
   loadTillLedger,
-  markSalePaidByReference as markTillSalePaid,
-  recordInvoice as recordTillInvoice,
-  saveTillLedger,
-  tillAssetFromPosCurrency,
+  recordPaidFromPos,
+  saveTillLedgerDetailed,
+  tillStorageKey,
   voidSale as voidTillSale
 } from 'src/services/shop/till'
 import {
@@ -240,6 +243,7 @@ export default {
       status: 'open',
       busy: false,
       error: '',
+      tillError: '',
       fallback: false,
       poller: null,
       pollFailures: 0,
@@ -304,6 +308,7 @@ export default {
       this.amount = ''
       this.memo = ''
       this.error = ''
+      this.tillError = ''
       this.fallback = false
       this.sales = []
       this.tillSaleId = ''
@@ -315,10 +320,12 @@ export default {
     this.loadPolicy()
     this.setMeta()
     window.addEventListener('keydown', this.onKeydown)
+    window.addEventListener('storage', this.onTillStorage)
   },
   beforeUnmount () {
     this.stopPolling()
     window.removeEventListener('keydown', this.onKeydown)
+    window.removeEventListener('storage', this.onTillStorage)
   },
   methods: {
     formatSats,
@@ -370,46 +377,71 @@ export default {
       if (!this.canCreate) return
       this.busy = true
       this.error = ''
+      this.tillError = ''
       this.fallback = false
       this.stopPolling()
-      let tillLedger = null
+      const account = this.account
+      const currency = this.currency
+      const amount = posAmount(this.amount)
+      const memo = this.memo
+      let tillLedger = loadTillLedger(account)
       let tillSale = null
+      let tillSaleSaved = false
       try {
-        tillLedger = loadTillLedger(this.account)
-        const createdTill = createTillSale(tillLedger, {
-          account: this.account,
-          asset: tillAssetFromPosCurrency(this.currency),
-          memo: this.memo,
-          items: [{ name: 'POS sale', quantity: 1, unitPrice: posAmount(this.amount) }]
+        const createdTill = recordPaidFromPos(tillLedger, {
+          account,
+          currency,
+          amount,
+          memo,
+          paid: false
         }, { now: Date.now() })
         if (createdTill.ok) {
-          tillLedger = createdTill.ledger
-          tillSale = createdTill.sale
-          this.tillSaleId = tillSale.id
-          this.tillSaleRef = tillSale.saleRef
-          saveTillLedger(tillLedger)
+          const saved = saveTillLedgerDetailed(createdTill.ledger)
+          if (saved.ok) {
+            tillLedger = saved.ledger
+            tillSale = createdTill.sale
+            tillSaleSaved = true
+            this.tillSaleId = tillSale.id
+            this.tillSaleRef = tillSale.saleRef
+          } else {
+            this.tillSaleId = ''
+            this.tillSaleRef = ''
+            this.tillError = 'This sale could not be saved to the Till ledger: ' + saved.error
+          }
         } else {
           this.tillSaleId = ''
           this.tillSaleRef = ''
+          this.tillError = 'This sale could not be recorded in the Till ledger: ' + createdTill.error
         }
-        const invoiceMemo = [this.memo, tillSale ? tillSale.saleRef : ''].filter(Boolean).join(' ')
+        const invoiceMemo = [memo, tillSale ? tillSale.saleRef : ''].filter(Boolean).join(' ')
         const invoice = await createInvoice({
-          account: this.account,
-          amount: posAmount(this.amount),
-          currency: this.currency,
+          account,
+          amount,
+          currency,
           receiveCurrency: this.receiveCurrency,
           message: posInvoiceMessage(invoiceMemo),
           expiry: 900,
           includeQr: true
         })
-        if (tillSale) {
-          const recorded = recordTillInvoice(tillLedger, {
+        if (tillSale && tillSaleSaved) {
+          const recorded = recordPaidFromPos(tillLedger, {
             saleId: tillSale.id,
-            invoice
+            account,
+            currency,
+            amount,
+            memo,
+            invoice,
+            paid: false
           }, { now: Date.now() })
           if (recorded.ok) {
-            tillLedger = recorded.ledger
-            saveTillLedger(tillLedger)
+            const saved = saveTillLedgerDetailed(recorded.ledger)
+            if (saved.ok) {
+              tillLedger = saved.ledger
+            } else {
+              this.tillError = 'The invoice was created, but could not be saved to the Till ledger: ' + saved.error
+            }
+          } else {
+            this.tillError = 'The invoice was created, but could not be attached in the Till ledger: ' + recorded.error
           }
         }
         this.invoice = invoice
@@ -417,12 +449,19 @@ export default {
         this.pollFailures = 0
         this.startPolling()
       } catch (error) {
-        if (tillSale) {
+        if (tillSale && tillSaleSaved) {
           const voided = voidTillSale(tillLedger, {
             saleId: tillSale.id,
             reason: 'Invoice could not be created.'
           }, { now: Date.now() })
-          if (voided.ok) saveTillLedger(voided.ledger)
+          if (voided.ok) {
+            const saved = saveTillLedgerDetailed(voided.ledger)
+            if (!saved.ok) {
+              this.tillError = 'The failed invoice sale could not be voided in the Till ledger: ' + saved.error
+            }
+          } else {
+            this.tillError = 'The failed invoice sale could not be voided in the Till ledger: ' + voided.error
+          }
           this.tillSaleId = ''
           this.tillSaleRef = ''
         }
@@ -468,24 +507,50 @@ export default {
       }
     },
     recordTillPaid () {
-      if (!this.tillSaleId || !this.validAccount) return
+      if (!this.tillSaleId || !this.validAccount) return false
       try {
         const ledger = loadTillLedger(this.account)
         const sale = ledger.sales.find(entry => entry.id === this.tillSaleId)
-        if (!sale || sale.status === 'paid') return
+        if (!sale) {
+          this.tillError = 'This paid invoice could not be marked paid because its sale is not in the Till ledger.'
+          return false
+        }
+        if (sale.status === 'paid') {
+          this.tillError = ''
+          return true
+        }
         const txId = String(this.invoice?.rHash || this.invoice?.paymentHash || '').trim()
-        if (!txId) return
-        const result = markTillSalePaid(ledger, {
+        if (!txId) {
+          this.tillError = 'This paid invoice has no reference, so the Till sale could not be marked paid.'
+          return false
+        }
+        const result = recordPaidFromPos(ledger, {
           saleId: sale.id,
+          account: this.account,
           txId,
           from: '',
           amount: sale.total.amount,
           asset: sale.total.asset,
+          amountPaid: sale.total.amount,
+          assetPaid: sale.total.asset,
           method: 'bridge'
         }, { now: Date.now() })
-        if (result.ok) saveTillLedger(result.ledger)
-      } catch {
-        // A local ledger failure must never interrupt a paid POS invoice.
+        if (!result.ok) {
+          this.tillError = 'This invoice is paid, but the Till sale could not be marked paid: ' + result.error
+          return false
+        }
+        const saved = saveTillLedgerDetailed(result.ledger)
+        if (!saved.ok) {
+          this.tillError = 'This invoice is paid, but the Till sale could not be saved as paid: ' + saved.error
+          return false
+        }
+        const savedSale = saved.ledger.sales.find(entry => entry.id === this.tillSaleId)
+        if (savedSale) this.tillSaleRef = savedSale.saleRef
+        this.tillError = ''
+        return true
+      } catch (error) {
+        this.tillError = 'This invoice is paid, but the Till sale could not be marked paid: ' + (error?.message || 'local storage error')
+        return false
       }
     },
     onExpired () {
@@ -494,6 +559,17 @@ export default {
         this.stopPolling()
       }
     },
+    onTillStorage (event) {
+      if (!this.validAccount || !this.tillSaleId) return
+      if (event && event.key && event.key !== tillStorageKey(this.account)) return
+      const ledger = loadTillLedger(this.account)
+      const sale = ledger.sales.find(entry => entry.id === this.tillSaleId)
+      if (!sale) {
+        this.tillError = 'This POS sale is no longer in the Till ledger.'
+        return
+      }
+      this.tillSaleRef = sale.saleRef
+    },
     reset () {
       this.stopPolling()
       this.invoice = null
@@ -501,6 +577,7 @@ export default {
       this.amount = ''
       this.memo = ''
       this.error = ''
+      this.tillError = ''
       this.fallback = false
       this.busy = false
       this.tillSaleId = ''

@@ -203,6 +203,7 @@
 import PageHeader from 'components/ui/PageHeader.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
+import { isOnline } from 'src/services/connectivity'
 import {
   checkPacketForAccount,
   computePacketDigest,
@@ -382,10 +383,29 @@ export default {
       if (!this.canAdd) return
       this.submitting = true
       this.queueError = ''
+      this.queued = false
+      this.queuedCount = 0
+      const added = []
       try {
+        if (!isOnline()) {
+          throw new Error('You are offline. Reconnect before adding these actions to the signing queue.')
+        }
+        if (typeof this.$hiveStore?.addToQueue !== 'function') {
+          throw new Error('The signing queue is unavailable.')
+        }
         const actions = packetToQueueActions(this.packet, { account: this.username, now: Date.now() })
         for (const action of actions) {
-          this.$hiveStore.addToQueue(action)
+          const result = this.$hiveStore.addToQueue(action)
+          const status = result?.status ?? result?.meta?.status ?? ''
+          const error = result?.error ?? result?.meta?.error ?? ''
+          const queuedAction = result?.action || (Array.isArray(result) ? result : action)
+          if (result?.ok === false || status === 'failed') {
+            if (typeof this.$hiveStore.removeFromQueue === 'function') {
+              try { this.$hiveStore.removeFromQueue(queuedAction) } catch {}
+            }
+            throw new Error(error || 'Could not add this action to the queue.')
+          }
+          added.push(queuedAction)
         }
         markPacketUsed(this.packet.id, this.digest, { now: Date.now() })
         this.used = true
@@ -393,6 +413,13 @@ export default {
         this.queuedCount = actions.length
         this.confirmed = false
       } catch (error) {
+        if (added.length && typeof this.$hiveStore?.removeFromQueue === 'function') {
+          for (const action of added.reverse()) {
+            try { this.$hiveStore.removeFromQueue(action) } catch {}
+          }
+        }
+        this.queued = false
+        this.queuedCount = 0
         this.queueError = error?.message || 'Could not add these actions to the queue.'
       } finally {
         this.submitting = false

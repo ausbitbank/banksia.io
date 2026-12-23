@@ -837,7 +837,7 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
   }
   if (!totals.remainingCostKnown) totals.remainingCostBasisUsd = null
   totals.complete = coverage.unmatchedSells.length === 0 && coverage.unpricedEvents.length === 0 &&
-    coverage.unknownOps.length === 0
+    coverage.unknownOps.length === 0 && coverage.invalidEvents === 0
 
   resultingLots.sort((a, b) => String(a.asset).localeCompare(String(b.asset)) ||
     a.acquiredAt - b.acquiredAt || String(a.id).localeCompare(String(b.id)))

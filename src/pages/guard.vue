@@ -293,6 +293,21 @@
                 @update:model-value="value => setFlag('requireTypedConfirmation', value)"
               />
             </div>
+
+            <q-separator spaced />
+
+            <div class="guard-row">
+              <div class="guard-row__copy">
+                <span class="guard-row__label">Require passkey approval</span>
+                <span class="guard-row__hint">Each signing action needs a digest-bound passkey approval for the exact account, key role, operations and origin before a signer is called. Auto-send stays paused.</span>
+              </div>
+              <q-toggle
+                :model-value="policy.requirePasskeyApproval"
+                color="primary"
+                aria-label="Require a digest-bound passkey approval before signing"
+                @update:model-value="value => setFlag('requirePasskeyApproval', value)"
+              />
+            </div>
           </div>
         </section>
 

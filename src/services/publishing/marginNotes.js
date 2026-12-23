@@ -939,12 +939,14 @@ function readLocalRecords () {
 }
 
 function writeLocalRecords (records) {
-  if (typeof localStorage === 'undefined') return
+  if (typeof localStorage === 'undefined') return false
   try {
     localStorage.setItem(LOCAL_NOTES_STORAGE_KEY, JSON.stringify(records.slice(0, MAX_LOCAL_NOTES)))
+    return true
   } catch {
-    // Keep the UI usable if storage is full or blocked.
+    // Keep the UI usable if storage is full or blocked, but report the failure.
     ignoreError()
+    return false
   }
 }
 
@@ -993,7 +995,7 @@ export function addLocalNote ({
   }
   const existing = readLocalRecords().filter(item => item.id !== record.id)
   const next = sortLocalNotes([record, ...existing]).slice(0, MAX_LOCAL_NOTES)
-  writeLocalRecords(next)
+  if (!writeLocalRecords(next)) return null
   return record
 }
 
@@ -1015,8 +1017,7 @@ export function removeLocalNote (id, { postAuthor, postPermlink } = {}) {
     return !matchesScope(record, postAuthor, postPermlink)
   })
   if (next.length === records.length) return false
-  writeLocalRecords(next)
-  return true
+  return writeLocalRecords(next)
 }
 
 export function markResolved (id, resolved = true, { postAuthor, postPermlink } = {}) {
@@ -1030,6 +1031,5 @@ export function markResolved (id, resolved = true, { postAuthor, postPermlink } 
     return updated
   })
   if (!updated) return null
-  writeLocalRecords(next)
-  return updated
+  return writeLocalRecords(next) ? updated : null
 }

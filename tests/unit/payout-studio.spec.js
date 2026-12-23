@@ -724,7 +724,7 @@ describe('Payout Studio post reward breakdown', () => {
       globalProps,
       price: 0.5
     })
-    expect(breakdown).toEqual({ HIVE: 33.941, HBD: 0, HP: 2000 })
+    expect(breakdown).toEqual({ status: 'exact', HIVE: 33.941, HBD: 0, HP: 2000 })
   })
 
   it('estimates pending rewards from percent_hbd, hbd_print_rate and price', () => {
@@ -770,16 +770,20 @@ describe('Payout Studio post reward breakdown', () => {
     }, { globalProps, price: 0 })).toBeNull()
   })
 
-  it('deducts beneficiary shares from paid fallback estimates', () => {
+  it('marks paid posts without author_reward as unknown instead of using current parameters', () => {
     const breakdown = resolvePostRewardBreakdown({
       author_payout_value: '6.673 HBD',
       is_paidout: true,
       percent_hbd: 10000,
       beneficiaries: [{ account: 'banksia-io', weight: 1000 }]
-    }, { globalProps, price: 0.5 })
-    expect(breakdown.HBD).toBe(0)
-    expect(breakdown.HIVE).toBeCloseTo(6.0057)
-    expect(breakdown.HP).toBeCloseTo(6.0057)
+    }, { globalProps: { ...globalProps, hbd_print_rate: 10000 }, price: 0.5 })
+    expect(breakdown).toMatchObject({
+      status: 'unknown',
+      HIVE: null,
+      HBD: null,
+      HP: null
+    })
+    expect(breakdown.authorPayoutHbd).toBeCloseTo(6.0057)
   })
 })
 
@@ -1187,6 +1191,35 @@ describe('Payout Studio page', () => {
     fetchAccountPosts.mockRejectedValueOnce(new Error('bridge down'))
     await wrapper.vm.fetchRecentPosts()
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'negative', message: 'bridge down' }))
+    wrapper.unmount()
+  })
+
+  it('marks fetched paid posts without author_reward unknown and surfaces history fetch failures', async () => {
+    fetchAccountPosts.mockResolvedValue([
+      { author: 'alice', permlink: 'historical-paid', created: '2026-02-01T00:00:00', author_payout_value: '6.000 HBD', payout: 12, is_paidout: true, percent_hbd: 10000 }
+    ])
+    fetchAccountHistoryFiltered.mockResolvedValueOnce([])
+    const { wrapper, notify } = await mountStudio()
+    await wrapper.vm.fetchRecentPosts()
+    expect(wrapper.vm.payoutRows).toHaveLength(1)
+    expect(wrapper.vm.payoutRows[0]).toMatchObject({
+      author: 'alice',
+      permlink: 'historical-paid',
+      rewardStatus: 'unknown',
+      HIVE: '',
+      HP: '',
+      HBD: ''
+    })
+    expect(wrapper.vm.rowsSourceNote).toContain('unknown')
+    expect(wrapper.vm.rowsSourceNote).toContain('1 unknown')
+    expect(wrapper.text()).toContain('unknown (no author_reward)')
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'positive' }))
+
+    fetchAccountHistoryFiltered.mockRejectedValueOnce(new Error('history rpc down'))
+    await wrapper.vm.fetchRecentPosts()
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ type: 'negative', message: 'history rpc down' }))
+    expect(wrapper.vm.payoutRows).toHaveLength(1)
+    expect(wrapper.vm.payoutRows[0].permlink).toBe('historical-paid')
     wrapper.unmount()
   })
 

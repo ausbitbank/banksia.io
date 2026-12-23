@@ -16,6 +16,7 @@
 import http from 'node:http'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
+import { isValidAccountName } from '../../src/services/hive/hiveNames.js'
 
 export const EMBED_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors *"
 export const DEFAULT_ORIGIN = 'https://api.hive.blog'
@@ -35,7 +36,6 @@ export const CACHE_CONTROL = {
 }
 
 const OEMBED_HOSTS = new Set(['banksia.io', 'www.banksia.io', 'hive.blog', 'www.hive.blog'])
-const ACCOUNT_RE = /^[a-z][a-z0-9-]{2,15}$/
 const PERMLINK_RE = /^[a-z0-9][a-z0-9-]{0,254}$/
 const BLOCK_RE = /^[1-9][0-9]{0,9}$/
 const TAG_RE = /^[a-z0-9][a-z0-9-]{0,31}$/
@@ -190,7 +190,7 @@ export function plainExcerpt (value, maxLength = 220) {
 
 export function isValidAccount (value) {
   if (typeof value !== 'string') return false
-  return ACCOUNT_RE.test(value) && !value.endsWith('-') && !value.includes('--')
+  return isValidAccountName(value) && !value.includes('--')
 }
 
 export function isValidPermlink (value) {
@@ -984,7 +984,7 @@ async function loadCached (cache, key, now, loader) {
 }
 
 async function loadPost (rpc, target) {
-  const result = await rpc('bridge.get_post', [{ author: target.author, permlink: target.permlink, observer: '' }])
+  const result = await rpc('bridge.get_post', { author: target.author, permlink: target.permlink, observer: '' })
   if (result === null || result === undefined) return null
   if (typeof result !== 'object' || Array.isArray(result)) throw new EmbedUpstreamError('invalid_post')
   if (!result.author && !result.permlink && !result.title && !result.body && !result.created) return null

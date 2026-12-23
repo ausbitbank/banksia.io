@@ -67,8 +67,6 @@ const MANIFEST_COLUMNS = [
   'version'
 ]
 
-const MANIFEST_COLUMN_BY_LOWER = new Map(MANIFEST_COLUMNS.map(column => [column.toLowerCase(), column]))
-
 const EDITABLE_FIELDS = [
   'filename',
   'alt',
@@ -347,6 +345,91 @@ export function normalizeMediaMetadata (record, options = {}) {
   return meta
 }
 
+function recordVersionInfo (record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    return { version: null, explicit: false, supported: false }
+  }
+  const rawVersion = record.version
+  if (rawVersion === undefined || rawVersion === null || rawVersion === '') {
+    return { version: MEDIA_RECORD_VERSION, explicit: false, supported: true }
+  }
+  const version = Number(rawVersion)
+  return {
+    version: Number.isFinite(version) ? version : rawVersion,
+    explicit: true,
+    supported: Number.isInteger(version) && version === MEDIA_RECORD_VERSION
+  }
+}
+
+function salvageMediaRecord (record, now) {
+  const source = record && typeof record === 'object' && !Array.isArray(record) ? record : {}
+  const id = cleanInline(source.id, 80)
+  const normalized = normalizeMediaMetadata({
+    ...source,
+    version: MEDIA_RECORD_VERSION,
+    id: id || 'broken-record'
+  }, { now })
+  if (normalized) normalized.id = id
+  return normalized
+}
+
+function mediaRecordProblems (record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    return ['Record is not a metadata object.']
+  }
+  const problems = []
+  if (!cleanInline(record.id, 80)) problems.push('Record id is missing.')
+  if (!cleanInline(record.filename, MAX_FILENAME_CHARS)) problems.push('Filename is missing.')
+  const mime = normalizeMime(record.mime)
+  if (!mime || mime === 'application/octet-stream' || !SUPPORTED_MIME_TYPES.has(mime)) {
+    problems.push('MIME type is missing or unsupported.')
+  }
+  const size = Number(record.size)
+  if (!Number.isFinite(size) || size <= 0) problems.push('Original file size is missing or invalid.')
+  const hash = cleanInline(record.sha256, 128).toLowerCase()
+  if (!HASH_RE.test(hash)) problems.push('SHA-256 hash is missing or invalid.')
+  return problems
+}
+
+/**
+ * Inspect a raw stored record. Valid records are returned normalised; corrupt
+ * or future-version records are preserved as fallback records with an explicit
+ * `broken` or `unsupported` status so they never disappear from the vault,
+ * audit or repair UI.
+ */
+function inspectMediaRecord (record, options = {}) {
+  const now = optionNow(options.now)
+  const versionInfo = recordVersionInfo(record)
+  const meta = normalizeMediaMetadata(record, { now })
+  const version = versionInfo.version ?? MEDIA_RECORD_VERSION
+  const status = versionInfo.explicit && !versionInfo.supported ? 'unsupported' : 'broken'
+
+  if (meta) {
+    const problems = status === 'unsupported'
+      ? [`Record version ${version} is not supported by this app.`]
+      : mediaRecordProblems(record)
+    if (!problems.length) return { status: 'valid', record: meta, raw: record }
+    return {
+      status,
+      record: { ...meta, version, status, problems, raw: record },
+      raw: record
+    }
+  }
+
+  const fallback = salvageMediaRecord(record, now)
+  if (!fallback) return { status, record: null, raw: record }
+  fallback.version = version
+  fallback.status = status
+  const problems = status === 'unsupported'
+    ? [`Record version ${version} is not supported by this app.`]
+    : (mediaRecordProblems(record).length
+        ? mediaRecordProblems(record)
+        : ['Record metadata is damaged.'])
+  fallback.problems = problems
+  fallback.raw = record
+  return { status, record: fallback, raw: record }
+}
+
 export function validateMediaFile (file, options = {}) {
   const maxFileBytes = Number(options.maxFileBytes) >= 1
     ? Math.floor(Number(options.maxFileBytes))
@@ -454,23 +537,53 @@ function applyEditablePatch (record, patch) {
 
 /**
  * Apply an explicit patch to a metadata record without touching the blob.
- * Missing fields stay missing: this helper never invents alt, credit or a
- * licence on the creator's behalf.
+ * Missing rights fields stay empty: this helper never invents alt, credit or
+ * a licence on the creator's behalf. Missing identity fields (mime, size,
+ * sha256) can only be filled when the current record has none, or when
+ * `options.replaceOriginal` explicitly allows a re-imported original's
+ * identity to replace them.
  */
 export function repairMediaMetadata (record, patch = {}, options = {}) {
   const now = optionNow(options.now)
   const current = normalizeMediaMetadata(record, { now })
   if (!current) return null
-  const merged = applyEditablePatch(current, patch)
-  const hasPatch = Boolean(patch && typeof patch === 'object' &&
-    Object.keys(patch).some(key => EDITABLE_FIELDS.includes(key)))
+  const source = patch && typeof patch === 'object' && !Array.isArray(patch) ? patch : {}
+  const replaceOriginal = options && options.replaceOriginal === true
+  const merged = applyEditablePatch(current, source)
+
+  const nextMime = normalizeMime(source.mime)
+  if (
+    nextMime &&
+    SUPPORTED_MIME_TYPES.has(nextMime) &&
+    (replaceOriginal || current.mime === 'application/octet-stream')
+  ) {
+    merged.mime = nextMime
+  }
+  const nextSize = Number(source.size)
+  if (
+    Number.isFinite(nextSize) &&
+    nextSize > 0 &&
+    (replaceOriginal || current.size <= 0)
+  ) {
+    merged.size = Math.floor(nextSize)
+  }
+  const nextHash = normalizeHash(source.sha256)
+  if (nextHash && (replaceOriginal || !HASH_RE.test(current.sha256))) {
+    merged.sha256 = nextHash
+  }
+  const nextFilename = cleanInline(source.filename, MAX_FILENAME_CHARS)
+  if (nextFilename && (replaceOriginal || !cleanInline(current.filename, MAX_FILENAME_CHARS) || current.filename === 'untitled')) {
+    merged.filename = nextFilename
+  }
+
+  const hasPatch = Object.keys(source).some(key =>
+    EDITABLE_FIELDS.includes(key) ||
+    ['mime', 'size', 'sha256'].includes(key)
+  )
   return normalizeMediaMetadata({
     ...merged,
     version: MEDIA_RECORD_VERSION,
     id: current.id,
-    mime: current.mime,
-    size: current.size,
-    sha256: current.sha256,
     createdAt: current.createdAt,
     updatedAt: hasPatch ? now : current.updatedAt
   }, { now })
@@ -714,14 +827,19 @@ export async function addMedia (file, metadata = {}, rawOptions = {}) {
 
   const sha256 = await computeFileHash(file)
   const adapter = await resolveAdapter(options)
-  const existing = (await listRaw(adapter))
-    .map(item => normalizeMediaMetadata(item, { now }))
+  const existingRaw = await listRaw(adapter)
+  const existingEntries = existingRaw.map(item => inspectMediaRecord(item, { now }))
+  const existing = existingEntries
+    .map(entry => entry.status === 'valid' ? entry.record : null)
     .filter(Boolean)
 
-  if (existing.length >= limits.maxRecords) {
+  if (existingRaw.length >= limits.maxRecords) {
     throw new MediaVaultError('limit', `The vault holds at most ${limits.maxRecords} originals. Delete an original before adding another.`)
   }
-  const usedBytes = existing.reduce((sum, item) => sum + item.size, 0)
+  const usedBytes = existingEntries.reduce((sum, entry) => {
+    const size = entry.record ? Number(entry.record.size) : 0
+    return sum + (Number.isFinite(size) && size > 0 ? size : 0)
+  }, 0)
   if (usedBytes + validation.size > limits.maxTotalBytes) {
     throw new MediaVaultError('quota', `Adding this file would exceed the ${formatMediaBytes(limits.maxTotalBytes)} vault quota. Delete an original before adding more.`)
   }
@@ -754,7 +872,7 @@ export async function listMedia (rawOptions = {}) {
   const adapter = await resolveAdapter(options)
   const rawItems = await listRaw(adapter)
   return rawItems
-    .map(item => normalizeMediaMetadata(item))
+    .map(item => inspectMediaRecord(item).record)
     .filter(Boolean)
     .sort((a, b) =>
       (b.createdAt - a.createdAt) ||
@@ -770,9 +888,9 @@ export async function getMedia (id, rawOptions = {}) {
   const adapter = await resolveAdapter(options)
   const raw = await getRaw(adapter, mediaId)
   if (!raw) return null
-  const metadata = normalizeMediaMetadata(raw.metadata || raw)
-  if (!metadata) return null
-  return { ...metadata, blob: raw.blob || null }
+  const inspected = inspectMediaRecord(raw.metadata || raw)
+  if (!inspected.record) return null
+  return { ...inspected.record, blob: raw.blob || null }
 }
 
 export async function updateMediaMetadata (id, patch = {}, rawOptions = {}) {
@@ -796,6 +914,50 @@ export async function updateMediaMetadata (id, patch = {}, rawOptions = {}) {
   if (!next) throw new MediaVaultError('invalid', 'The media metadata could not be saved.')
   await putRaw(adapter, next)
   return next
+}
+
+/**
+ * Explicitly repair a stored metadata record in place. Corrupt current-version
+ * records can be rebuilt from a patch (and optionally a re-imported original
+ * blob); future-version records fail closed instead of being downgraded.
+ */
+export async function repairStoredMediaMetadata (id, patch = {}, rawOptions = {}) {
+  const options = resolveOptions(rawOptions)
+  const now = optionNow(options.now)
+  const mediaId = cleanId(id)
+  if (!mediaId) throw new MediaVaultError('invalid', 'A media id is required to repair this record.')
+  const adapter = await resolveAdapter(options)
+  const raw = await getRaw(adapter, mediaId)
+  if (!raw) throw new MediaVaultError('not-found', 'That media item is no longer in the vault.')
+  const current = raw.metadata || raw
+  const original = options.file || options.blob
+  let filePatch = patch
+  let replaceOriginal = options.replaceOriginal === true
+  if (options.file) {
+    const limits = normalizeMediaLimits({ ...MEDIA_LIMITS, ...(options.limits || {}) })
+    const validation = validateMediaFile(options.file, { maxFileBytes: limits.maxFileBytes })
+    if (!validation.ok) throw new MediaVaultError(validation.code, validation.error)
+    const sha256 = await computeFileHash(options.file)
+    filePatch = {
+      ...(patch && typeof patch === 'object' && !Array.isArray(patch) ? patch : {}),
+      filename: (patch && patch.filename) || validation.name || 'untitled',
+      mime: validation.mime,
+      size: validation.size,
+      sha256
+    }
+    replaceOriginal = true
+  }
+  const repaired = repairMediaMetadata(current, filePatch, { now, replaceOriginal })
+  if (!repaired) {
+    throw new MediaVaultError('invalid', 'This media record uses an unsupported version and cannot be repaired in place. Delete or replace it instead.')
+  }
+  const remaining = mediaRecordProblems(repaired)
+  if (remaining.length) {
+    throw new MediaVaultError('invalid', `Re-import the original file to restore this record (${remaining.join(' ')}).`)
+  }
+  if (original === undefined) await putRaw(adapter, repaired)
+  else await putRaw(adapter, repaired, original)
+  return repaired
 }
 
 export async function deleteMedia (id, rawOptions = {}) {
@@ -924,21 +1086,34 @@ export function mediaHealthAudit (records, options = {}) {
 
   const normalised = []
   for (const raw of source) {
-    const meta = normalizeMediaMetadata(raw, { now })
-    const rawFilename = raw && typeof raw === 'object' ? cleanInline(raw.filename, MAX_FILENAME_CHARS) : ''
-    const rawMime = raw && typeof raw === 'object' ? normalizeMime(raw.mime) : ''
-    const rawHash = raw && typeof raw === 'object' ? cleanInline(raw.sha256, 128).toLowerCase() : ''
-    const rawSize = raw && typeof raw === 'object' ? Number(raw.size) : 0
+    const explicitStatus = raw && typeof raw === 'object' &&
+      (raw.status === 'broken' || raw.status === 'unsupported')
+    const inspected = inspectMediaRecord(
+      explicitStatus && Object.prototype.hasOwnProperty.call(raw, 'raw') ? raw.raw : raw,
+      { now }
+    )
+    const meta = inspected.status === 'valid' ? inspected.record : null
+    const rawRecord = explicitStatus && Object.prototype.hasOwnProperty.call(raw, 'raw') ? raw.raw : raw
+    const rawFilename = rawRecord && typeof rawRecord === 'object'
+      ? cleanInline(rawRecord.filename, MAX_FILENAME_CHARS)
+      : ''
+    const rawMime = rawRecord && typeof rawRecord === 'object' ? normalizeMime(rawRecord.mime) : ''
+    const rawHash = rawRecord && typeof rawRecord === 'object' ? cleanInline(rawRecord.sha256, 128).toLowerCase() : ''
+    const rawSize = rawRecord && typeof rawRecord === 'object' ? Number(rawRecord.size) : 0
     const broken = !meta || !rawFilename || !rawMime || !HASH_RE.test(rawHash) || !Number.isFinite(rawSize) || rawSize <= 0
     if (broken) {
-      push('broken-metadata', raw || {}, 'Metadata is incomplete or invalid.', {
+      const status = inspected.status === 'unsupported' ? 'unsupported' : 'broken'
+      push('broken-metadata', rawRecord || {}, status === 'unsupported'
+        ? 'Metadata uses an unsupported record version and is preserved read-only.'
+        : 'Metadata is incomplete or invalid.', {
         severity: 'error',
-        mediaId: meta ? meta.id : (raw && typeof raw === 'object' && typeof raw.id === 'string' ? raw.id : null),
-        filename: rawFilename || (meta ? meta.filename : '')
+        mediaId: meta ? meta.id : (rawRecord && typeof rawRecord === 'object' && typeof rawRecord.id === 'string' ? rawRecord.id : null),
+        filename: rawFilename || (meta ? meta.filename : ''),
+        extra: { status }
       })
     }
     if (!meta) continue
-    normalised.push({ raw, meta })
+    normalised.push({ raw: rawRecord, meta })
     if (!meta.alt) push('missing-alt', meta, 'Alt text is missing.', { mediaId: meta.id, filename: meta.filename })
     if (!meta.credit) push('missing-credit', meta, 'Credit is missing.', { mediaId: meta.id, filename: meta.filename })
     if (!meta.license) push('missing-license', meta, 'License is missing.', { mediaId: meta.id, filename: meta.filename })
@@ -1145,173 +1320,4 @@ export function exportRightsManifest (records, options = {}) {
     count: list.length,
     records: list
   }, null, 2)
-}
-
-function parseCsvRows (text) {
-  const rows = []
-  let row = []
-  let cell = ''
-  let inQuotes = false
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (inQuotes) {
-      if (char === '"') {
-        if (text[i + 1] === '"') {
-          cell += '"'
-          i++
-        } else {
-          inQuotes = false
-        }
-      } else {
-        cell += char
-      }
-    } else if (char === '"') {
-      inQuotes = true
-    } else if (char === ',') {
-      row.push(cell)
-      cell = ''
-    } else if (char === '\n' || char === '\r') {
-      if (char === '\r' && text[i + 1] === '\n') i++
-      row.push(cell)
-      rows.push(row)
-      row = []
-      cell = ''
-    } else {
-      cell += char
-    }
-  }
-  if (cell.length || row.length) {
-    row.push(cell)
-    rows.push(row)
-  }
-  return rows.filter(entries => entries.some(entry => String(entry).trim() !== ''))
-}
-
-function isCompleteManifestRecord (raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
-  const filename = cleanInline(raw.filename, MAX_FILENAME_CHARS)
-  const mime = normalizeMime(raw.mime)
-  const size = Number(raw.size)
-  const hash = cleanInline(raw.sha256, 128).toLowerCase()
-  return Boolean(filename) && Boolean(mime) && Number.isFinite(size) && size > 0 && HASH_RE.test(hash)
-}
-
-function csvRecordFromHeaders (headers, cells, now) {
-  const record = {}
-  headers.forEach((header, index) => {
-    const value = cells[index] === undefined ? '' : cells[index]
-    if (header === 'tags') {
-      record.tags = value ? value.split(';').map(tag => tag.trim()).filter(Boolean) : []
-      return
-    }
-    if (header === 'usages') {
-      if (!value.trim()) {
-        record.usages = []
-        return
-      }
-      try {
-        record.usages = JSON.parse(value)
-      } catch {
-        record.usages = []
-      }
-      return
-    }
-    if (header === 'width' || header === 'height') {
-      if (value !== '') record[header] = Number(value)
-      return
-    }
-    if (header === 'size' || header === 'createdAt' || header === 'updatedAt' || header === 'version') {
-      if (value !== '') record[header] = Number(value)
-      return
-    }
-    if (MANIFEST_COLUMNS.includes(header)) record[header] = value
-  })
-  if (record.createdAt === 0) record.createdAt = now
-  return record
-}
-
-/**
- * Parse a JSON or CSV rights manifest without writing anything. Returns only
- * valid normalised metadata records plus row-level errors for review.
- */
-export function previewRightsManifestImport (text, options = {}) {
-  const now = optionNow(options && options.now)
-  const result = {
-    format: 'unknown',
-    ok: false,
-    exportedAt: '',
-    total: 0,
-    validCount: 0,
-    invalidCount: 0,
-    records: [],
-    errors: []
-  }
-  if (typeof text !== 'string' || !text.trim()) {
-    result.errors.push('The manifest is empty.')
-    return result
-  }
-  const source = text.replace(/^\uFEFF/, '').trim()
-  let rawRecords
-  if (source.startsWith('{') || source.startsWith('[')) {
-    result.format = 'json'
-    let parsed
-    try {
-      parsed = JSON.parse(source)
-    } catch {
-      result.errors.push('This manifest is not valid JSON.')
-      return result
-    }
-    if (Array.isArray(parsed)) {
-      rawRecords = parsed
-    } else if (parsed && typeof parsed === 'object') {
-      if (typeof parsed.exportedAt === 'string') result.exportedAt = parsed.exportedAt
-      if (Array.isArray(parsed.records)) rawRecords = parsed.records
-      else if (Array.isArray(parsed.media)) rawRecords = parsed.media
-      else {
-        result.errors.push('The manifest does not contain a records list.')
-        return result
-      }
-    } else {
-      result.errors.push('The manifest does not contain any media records.')
-      return result
-    }
-  } else if (source.includes(',')) {
-    result.format = 'csv'
-    const rows = parseCsvRows(source)
-    if (!rows.length) {
-      result.errors.push('The manifest is empty.')
-      return result
-    }
-    const headers = rows[0].map(header => {
-      const clean = String(header).trim().toLowerCase()
-      return MANIFEST_COLUMN_BY_LOWER.get(clean) || clean
-    })
-    if (!headers.includes('filename') || !headers.includes('id')) {
-      result.errors.push('The CSV manifest is missing the id and filename columns.')
-      return result
-    }
-    rawRecords = rows.slice(1).map(cells => csvRecordFromHeaders(headers, cells, now))
-  } else {
-    result.errors.push('This file is not a JSON or CSV rights manifest.')
-    return result
-  }
-
-  if (!rawRecords.length) {
-    result.errors.push('No media records were found in this manifest.')
-    return result
-  }
-
-  rawRecords.forEach((raw, index) => {
-    const meta = normalizeMediaMetadata(raw, { now })
-    if (!meta || !isCompleteManifestRecord(raw)) {
-      result.invalidCount += 1
-      result.errors.push(`Record ${index + 1} is not valid media metadata.`)
-      return
-    }
-    result.records.push(meta)
-    result.validCount += 1
-  })
-  result.total = result.validCount + result.invalidCount
-  result.ok = result.validCount > 0 && result.invalidCount === 0 && result.errors.length === 0
-  return result
 }

@@ -48,6 +48,12 @@ const PROPOSAL_SORTS = {
   end_date: 'by_end_date',
   creator: 'by_creator'
 }
+const PROPOSAL_STARTS = {
+  by_total_votes: ['-1'],
+  by_start_date: [''],
+  by_end_date: [''],
+  by_creator: ['zzzzzzzzzzzzzzzz']
+}
 const WITNESS_SORTS = ['votes']
 
 export const QUERY_ENTITIES = Object.freeze([
@@ -877,7 +883,6 @@ function normalizeCommunityRow (raw) {
     title: text(raw.title, 200),
     about: text(raw.about, 500),
     subscribers: numericValue(raw.subscribers, 0),
-    posts: numericValue(raw.posts, 0),
     created: text(raw.created_at ?? raw.created, 40)
   }
 }
@@ -904,16 +909,16 @@ function normalizeWitnessRow (raw) {
   if (!isPlainObject(raw)) return null
   const owner = text(raw.owner ?? raw.name, 32).toLowerCase()
   if (!owner) return null
-  return {
+  const row = {
     owner,
     created: text(raw.created, 40),
-    rank: numericValue(raw.rank, 0),
     votes: numericValue(raw.votes, 0),
-    running: Boolean(raw.running),
     totalMissed: numericValue(raw.total_missed ?? raw.totalMissed, 0),
     lastHbdUpdate: text(raw.last_hbd_exchange_update ?? raw.lastHbdUpdate, 40),
     url: text(raw.url, 200)
   }
+  if (typeof raw.running === 'boolean') row.running = raw.running
+  return row
 }
 
 function normalizeNetworkRow (raw) {
@@ -939,8 +944,7 @@ function normalizeBlockRow (raw, filters) {
     previous: text(raw.previous, 80),
     timestamp: text(raw.timestamp, 40),
     witness: text(raw.witness, 32).toLowerCase(),
-    transactionMerkleRoot: text(raw.transaction_merkle_root ?? raw.transactionMerkleRoot, 80),
-    signingKey: text(raw.signing_key ?? raw.signingKey, 120)
+    transactionMerkleRoot: text(raw.transaction_merkle_root ?? raw.transactionMerkleRoot, 80)
   }
 }
 
@@ -969,7 +973,7 @@ function normalizeRows (entity, payload, filters, limit) {
     rows = list.map(normalizeProposalRow).filter(Boolean)
   } else if (entity === 'witnesses') {
     const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.witnesses) ? payload.witnesses : [])
-    rows = list.map(normalizeWitnessRow).filter(Boolean)
+    rows = list.map(normalizeWitnessRow).filter(Boolean).map((row, index) => ({ rank: index + 1, ...row }))
   } else if (entity === 'network') {
     const list = Array.isArray(payload) ? payload : (isPlainObject(payload) ? [payload] : [])
     rows = list.map(normalizeNetworkRow).filter(Boolean)
@@ -1100,11 +1104,12 @@ function buildPrimaryRequest (query, { origin }) {
     }
   }
   if (entity === 'proposals') {
+    const order = PROPOSAL_SORTS[filters.sort]
     return {
       request: jsonRpcRequest(origin, 'database_api.list_proposals', {
-        start: ['-1'],
+        start: PROPOSAL_STARTS[order],
         limit,
-        order: PROPOSAL_SORTS[filters.sort],
+        order,
         order_direction: 'descending',
         status: filters.status
       }),
@@ -1134,7 +1139,6 @@ function buildPrimaryRequest (query, { origin }) {
 
 function extractHafbeCommentRow (payload, filters) {
   const entries = Array.isArray(payload?.operations_result) ? payload.operations_result : []
-  let latest = null
   for (const entry of entries) {
     if (!isPlainObject(entry)) continue
     const wrapped = isPlainObject(entry.op) ? entry.op : entry
@@ -1145,9 +1149,9 @@ function extractHafbeCommentRow (payload, filters) {
     const author = typeof value.author === 'string' ? value.author.toLowerCase() : ''
     const permlink = typeof value.permlink === 'string' ? value.permlink.toLowerCase() : ''
     if (author !== filters.author || permlink !== filters.permlink) continue
-    latest = { ...value, __timestamp: typeof entry.timestamp === 'string' ? entry.timestamp : '' }
+    return [{ ...value, __timestamp: typeof entry.timestamp === 'string' ? entry.timestamp : '' }]
   }
-  return latest ? [latest] : []
+  return []
 }
 
 function buildFallbackRequest (query, { hafbeOrigin }) {
@@ -1155,7 +1159,7 @@ function buildFallbackRequest (query, { hafbeOrigin }) {
     const author = encodeURIComponent(query.filters.author)
     const permlink = encodeURIComponent(query.filters.permlink)
     const url = `${hafbeOrigin}/accounts/${author}/operations/comments/${permlink}` +
-      `?operation-types=1&direction=asc&page=1&page-size=${query.limit}`
+      `?operation-types=1&direction=desc&page=1&page-size=${query.limit}`
     return {
       kind: 'hafbe',
       request: { url, method: 'GET', headers: { accept: 'application/json' } },

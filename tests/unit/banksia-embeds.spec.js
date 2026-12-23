@@ -133,11 +133,18 @@ describe('embed helpers', () => {
   it('validates account, permlink and block inputs strictly', () => {
     expect(isValidAccount('alice')).toBe(true)
     expect(isValidAccount('hive-123')).toBe(true)
+    expect(isValidAccount('hive.fund')).toBe(true)
+    expect(isValidAccount('alice.bob')).toBe(true)
     expect(isValidAccount('Alice')).toBe(false)
     expect(isValidAccount('al-')).toBe(false)
     expect(isValidAccount('a')).toBe(false)
     expect(isValidAccount('a'.repeat(17))).toBe(false)
     expect(isValidAccount('alice--bob')).toBe(false)
+    expect(isValidAccount('.alice')).toBe(false)
+    expect(isValidAccount('alice.')).toBe(false)
+    expect(isValidAccount('alice..bob')).toBe(false)
+    expect(isValidAccount('alice.-bob')).toBe(false)
+    expect(isValidAccount('alice.b')).toBe(false)
     expect(isValidPermlink('hello-world')).toBe(true)
     expect(isValidPermlink('hello-')).toBe(false)
     expect(isValidPermlink('Hello')).toBe(false)
@@ -164,6 +171,10 @@ describe('parseEmbedPath', () => {
     })
     expect(parseEmbedPath('/embed/v1/account/@alice')).toEqual({ ok: true, type: 'account', account: 'alice' })
     expect(parseEmbedPath('/embed/v1/account/alice/')).toEqual({ ok: true, type: 'account', account: 'alice' })
+    expect(parseEmbedPath('/embed/v1/account/@hive.fund')).toEqual({ ok: true, type: 'account', account: 'hive.fund' })
+    expect(parseEmbedPath('/embed/v1/post/@hive.fund/hello-world')).toEqual({
+      ok: true, type: 'post', author: 'hive.fund', permlink: 'hello-world'
+    })
     expect(parseEmbedPath('/embed/v1/block/12345678')).toEqual({ ok: true, type: 'block', blockNum: 12345678 })
     expect(parseEmbedPath('/embed/v1/market')).toEqual({ ok: true, type: 'market' })
   })
@@ -173,6 +184,8 @@ describe('parseEmbedPath', () => {
     expect(parseEmbedPath('/embed/v1/post/@alice/Bad_Permlink')).toMatchObject({ ok: false, error: 'invalid_permlink' })
     expect(parseEmbedPath('/embed/v1/post/@alice')).toMatchObject({ ok: false, error: 'invalid_path' })
     expect(parseEmbedPath('/embed/v1/account/not-valid-account-name')).toMatchObject({ ok: false, error: 'invalid_account' })
+    expect(parseEmbedPath('/embed/v1/account/hive.b')).toMatchObject({ ok: false, error: 'invalid_account' })
+    expect(parseEmbedPath('/embed/v1/post/@alice.bob/hello-world')).toMatchObject({ ok: true, type: 'post', author: 'alice.bob' })
     expect(parseEmbedPath('/embed/v1/block/0')).toMatchObject({ ok: false, error: 'invalid_block' })
     expect(parseEmbedPath('/embed/v1/block/4294967296')).toMatchObject({ ok: false, error: 'invalid_block' })
     expect(parseEmbedPath('/embed/v1/post/%E0%A4%A/hello')).toMatchObject({ ok: false, error: 'invalid_encoding' })
@@ -195,6 +208,10 @@ describe('parseEmbedPath', () => {
     expect(parseOEmbedSourceUrl('https://banksia.io/@alice')).toEqual({ ok: true, type: 'account', account: 'alice' })
     expect(parseOEmbedSourceUrl('https://banksia.io/b/12345678')).toEqual({ ok: true, type: 'block', blockNum: 12345678 })
     expect(parseOEmbedSourceUrl('https://banksia.io/account/@alice')).toEqual({ ok: true, type: 'account', account: 'alice' })
+    expect(parseOEmbedSourceUrl('https://banksia.io/@hive.fund')).toEqual({ ok: true, type: 'account', account: 'hive.fund' })
+    expect(parseOEmbedSourceUrl('https://banksia.io/@hive.fund/hello-world')).toEqual({
+      ok: true, type: 'post', author: 'hive.fund', permlink: 'hello-world'
+    })
     expect(parseOEmbedSourceUrl('https://banksia.io/embed/v1/post/@alice/hello-world')).toEqual({
       ok: true, type: 'post', author: 'alice', permlink: 'hello-world'
     })
@@ -410,20 +427,31 @@ describe('handleEmbedRequest embeds', () => {
       jsonrpc: '2.0',
       id: 1,
       method: 'bridge.get_post',
-      params: [{ author: 'alice', permlink: 'hello-world', observer: '' }]
+      params: { author: 'alice', permlink: 'hello-world', observer: '' }
     })
   })
 
-  it('accepts URL-encoded and trailing-slash post variants', async () => {
-    const fetchImpl = postFetch()
-    const result = await handleEmbedRequest(
-      makeRequest('/embed/v1/post/%40alice/hello-world/'),
-      { fetchImpl, now: () => NOW }
-    )
+  it('uses the direct params object for every post endpoint path variant', async () => {
+    const paths = [
+      { path: '/embed/v1/post/@alice/hello-world', author: 'alice' },
+      { path: '/embed/v1/post/alice/hello-world/', author: 'alice' },
+      { path: '/embed/v1/post/%40alice/hello%2Dworld/', author: 'alice' },
+      { path: '/embed/v1/post/@hive.fund/hello-world/', author: 'hive.fund' }
+    ]
 
-    expect(result.status).toBe(200)
-    expect(result.body).toContain('Hello Hive')
-    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    for (const { path, author } of paths) {
+      const fetchImpl = postFetch()
+      const result = await handleEmbedRequest(makeRequest(path), { fetchImpl, now: () => NOW })
+      expect(result.status).toBe(200)
+      expect(fetchImpl).toHaveBeenCalledTimes(1)
+      const [, init] = fetchImpl.mock.calls[0]
+      expect(JSON.parse(init.body)).toEqual({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'bridge.get_post',
+        params: { author, permlink: 'hello-world', observer: '' }
+      })
+    }
   })
 
   it('loads account, block and market embeds from Hive RPC', async () => {
@@ -896,6 +924,24 @@ describe('embed builder page', () => {
       expect(wrapper.vm.iframeSnippet).toContain('width="380" height="140"')
       expect(wrapper.vm.oEmbedUrl).toContain('theme=dark')
 
+      wrapper.vm.account = '@hive.fund'
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.embedUrl).toBe('https://banksia.io/embed/v1/account/hive.fund?theme=dark&compact=1')
+      expect(wrapper.vm.validationMessage).toBe('')
+
+      wrapper.vm.account = 'hive.b'
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.embedUrl).toBe('')
+      expect(wrapper.vm.validationMessage).toContain('lowercase Hive account name')
+
+      wrapper.vm.embedType = 'post'
+      wrapper.vm.author = 'hive.fund'
+      wrapper.vm.permlink = 'hello-world'
+      wrapper.vm.compact = false
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.embedUrl).toBe('https://banksia.io/embed/v1/post/@hive.fund/hello-world?theme=dark')
+      expect(wrapper.vm.validationMessage).toBe('')
+
       wrapper.vm.embedType = 'block'
       wrapper.vm.blockNum = '0'
       await wrapper.vm.$nextTick()
@@ -908,6 +954,15 @@ describe('embed builder page', () => {
       await wrapper.vm.$nextTick()
       expect(wrapper.vm.embedUrl).toBe('https://banksia.io/embed/v1/block/12345678?theme=dark')
       expect(wrapper.vm.iframeSnippet).toContain('width="420" height="200"')
+
+      wrapper.vm.embedType = 'market'
+      await wrapper.vm.$nextTick()
+      expect(wrapper.vm.embedUrl).toBe('https://banksia.io/embed/v1/market?theme=dark')
+      expect(wrapper.vm.iframeSnippet).toContain('src="https://banksia.io/embed/v1/market?theme=dark"')
+      expect(wrapper.vm.iframeSnippet).toContain('width="420" height="200"')
+      expect(wrapper.vm.oEmbedUrl).toBe('')
+      expect(wrapper.vm.validationMessage).toBe('')
+      expect(wrapper.text()).toContain('Market cards are iframe-only')
       expect(fetchSpy).not.toHaveBeenCalled()
     } finally {
       wrapper.unmount()

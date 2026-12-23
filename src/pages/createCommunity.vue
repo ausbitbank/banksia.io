@@ -255,6 +255,7 @@ import {
 import { COMMUNITY_TYPES } from 'src/services/community/communityIdentity'
 import { COMMUNITY_LANGUAGES } from 'src/services/community/communityOps'
 import { broadcastOperations, createPassword, generateKeys } from 'src/services/hive/hiveTx'
+import { guardDirectSigning } from 'src/services/security/signingGate'
 
 const COMMUNITY_RC_DELEGATION = 5_000_000_000
 
@@ -577,6 +578,18 @@ export default {
         this.setProgress('index', 'Community indexed by Hive', 'done', name)
         const { props } = validateCommunityCreationDraft(this.draft)
         const operations = buildCommunityBootstrapOperations({ community: name, creator, props })
+        const gate = await guardDirectSigning(this, {
+          account: this.loggedInUser,
+          keyType: 'posting',
+          operations
+        })
+        if (!gate.ok) {
+          this.error = gate.error || 'Banksia Guard blocked community setup.'
+          this.awaitingBootstrap = true
+          this.creating = false
+          this.setProgress('props', 'Community setup blocked', 'error', this.error)
+          return
+        }
         await broadcastOperations(operations, this.keys.posting)
         invalidateCommunityCache(name)
         this.setProgress('props', 'Settings and rules published', 'done', 'Signed by ' + name)

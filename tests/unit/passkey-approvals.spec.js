@@ -215,13 +215,19 @@ describe('passkey approval envelope', () => {
       account: ACCOUNT,
       keyType: 'active',
       operations: transferOps(),
+      origin: ORIGIN,
       now: NOW + 1000
     })
     expect(verified).toMatchObject({
-      valid: true,
+      valid: false,
+      structural: true,
+      structuralOnly: true,
+      cryptographic: false,
+      opened: false,
+      sealPresent: true,
+      sealed: false,
       digest: approval.digest,
-      sealed: true,
-      matches: { account: true, keyType: true, operations: true, origin: false }
+      matches: { account: true, keyType: true, operations: true, origin: true }
     })
 
     const opened = await openApprovalWithPrf({
@@ -230,6 +236,7 @@ describe('passkey approval envelope', () => {
       account: ACCOUNT,
       keyType: 'active',
       operations: transferOps(),
+      origin: ORIGIN,
       now: NOW + 1000
     })
     expect(opened).toMatchObject({
@@ -255,6 +262,7 @@ describe('passkey approval envelope', () => {
       account: ACCOUNT,
       keyType: 'active',
       operations: transferOps(),
+      origin: ORIGIN,
       now: NOW + 1000
     }
 
@@ -277,6 +285,7 @@ describe('passkey approval envelope', () => {
       account: ACCOUNT,
       keyType: 'active',
       operations: transferOps(),
+      origin: ORIGIN,
       now: NOW + 1000
     }
 
@@ -287,7 +296,7 @@ describe('passkey approval envelope', () => {
 
     const tamperedOrigin = clone(token)
     tamperedOrigin.origin = 'https://evil.example'
-    await expect(verifyApprovalEnvelope(tamperedOrigin, base)).rejects.toThrow(/digest/i)
+    await expect(verifyApprovalEnvelope(tamperedOrigin, base)).rejects.toThrow(/issued for/i)
 
     const tamperedExpiry = clone(token)
     tamperedExpiry.expiresAt = token.expiresAt + 60000
@@ -315,7 +324,7 @@ describe('passkey approval envelope', () => {
     await expect(verifyApprovalEnvelope(tamperedOperations, base)).rejects.toThrow(/digest|operations/i)
   })
 
-  it('validates structure, version, seal presence and optional origin without PRF', async () => {
+  it('requires an expected origin and reports structural-only verification', async () => {
     const { token } = await sealedApproval()
     const base = {
       account: ACCOUNT,
@@ -324,8 +333,17 @@ describe('passkey approval envelope', () => {
       now: NOW + 1000
     }
 
+    await expect(verifyApprovalEnvelope(token, base)).rejects.toThrow(/origin/i)
+    await expect(verifyApprovalEnvelope(token, { ...base, origin: '' })).rejects.toThrow(/origin/i)
+
     const withOrigin = await verifyApprovalEnvelope(token, { ...base, origin: ORIGIN })
-    expect(withOrigin.matches.origin).toBe(true)
+    expect(withOrigin).toMatchObject({
+      valid: false,
+      structuralOnly: true,
+      cryptographic: false,
+      sealed: false,
+      matches: { origin: true }
+    })
     await expect(verifyApprovalEnvelope(token, { ...base, origin: 'https://other.example' })).rejects.toThrow(/issued for/i)
 
     await expect(verifyApprovalEnvelope({ ...token, v: 2 }, base)).rejects.toThrow(/version/i)
@@ -529,6 +547,58 @@ describe('scoped signing grants', () => {
     })).not.toBeNull()
   })
 
+  it('extracts vote and comment counterparties from the author fields', () => {
+    const voteGrant = createGrant(grantInput({
+      ops: ['vote'],
+      maxAmount: null,
+      counterpartyAllowlist: ['bob']
+    }), { now: NOW })
+    const commentGrant = createGrant(grantInput({
+      ops: ['comment'],
+      maxAmount: null,
+      counterpartyAllowlist: ['bob']
+    }), { now: NOW })
+    const base = { account: ACCOUNT, keyType: 'posting', origin: ORIGIN, now: NOW + 1000 }
+
+    expect(evaluateGrant({
+      ...base,
+      grants: [voteGrant],
+      operations: [['vote', { voter: ACCOUNT, author: OTHER, permlink: 'post', weight: 10000 }]]
+    })).not.toBeNull()
+    expect(evaluateGrant({
+      ...base,
+      grants: [voteGrant],
+      operations: [['vote', { voter: ACCOUNT, author: 'carol', permlink: 'post', weight: 10000 }]]
+    })).toBeNull()
+
+    expect(evaluateGrant({
+      ...base,
+      grants: [commentGrant],
+      operations: [['comment', {
+        parent_author: OTHER,
+        parent_permlink: 'post',
+        author: ACCOUNT,
+        permlink: 'reply',
+        title: '',
+        body: 'hello',
+        json_metadata: '{}'
+      }]]
+    })).not.toBeNull()
+    expect(evaluateGrant({
+      ...base,
+      grants: [commentGrant],
+      operations: [['comment', {
+        parent_author: 'carol',
+        parent_permlink: 'post',
+        author: ACCOUNT,
+        permlink: 'reply',
+        title: '',
+        body: 'hello',
+        json_metadata: '{}'
+      }]]
+    })).toBeNull()
+  })
+
   it('never covers authority-changing or owner operations', () => {
     const broad = createGrant(grantInput({
       ops: [...AUTHORITY_OPERATIONS, 'transfer'],
@@ -638,7 +708,8 @@ describe('passkey approvals page', () => {
     expect(headings[0].text()).toBe('Passkey approvals & grants')
     expect(wrapper.text()).toContain('SHA-256 over canonical JSON')
     expect(wrapper.text()).toContain('Grants never auto-sign, auto-queue or auto-broadcast')
-    expect(wrapper.text()).toContain('never fakes')
+    expect(wrapper.text()).toContain('does not independently verify the WebAuthn assertion')
+    expect(wrapper.text()).toContain('structural only')
     expect(wrapper.text()).toContain(GRANTS_STORAGE_KEY)
     wrapper.unmount()
   })
@@ -712,16 +783,20 @@ describe('passkey approvals page', () => {
 
     const result = await wrapper.vm.verifyToken()
     expect(result).toMatchObject({
-      valid: true,
+      valid: false,
+      structuralOnly: true,
+      cryptographic: false,
       digest: approval.digest,
       account: ACCOUNT,
       keyType: 'posting',
-      sealed: true
+      sealPresent: true,
+      sealed: false
     })
     expect(result.grantMatch.matched).toBe(true)
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain(approval.digest)
-    expect(wrapper.text()).toContain('Envelope verified')
+    expect(wrapper.text()).toContain('Envelope structure and metadata bindings match')
+    expect(wrapper.text()).toContain('structural-only')
     expect(wrapper.text()).toContain('does not sign or broadcast anything')
     expect(wrapper.text()).toContain('Local grant')
     expect(wrapper.text()).toContain('explicit review and signing are still required')
@@ -732,6 +807,59 @@ describe('passkey approvals page', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('issued for @alice')
     wrapper.unmount()
+  })
+
+  it('creates a token with the passkey and opens it to prove the seal matches metadata', async () => {
+    const fake = installFakePasskeys()
+    try {
+      const fixedPrf = new Uint8Array(32).fill(7)
+      const fixedRawId = new Uint8Array(16).fill(5)
+      fake.credentials.get = async () => ({
+        rawId: fixedRawId,
+        getClientExtensionResults: () => ({ prf: { enabled: true, results: { first: fixedPrf } } })
+      })
+      const wrapper = mount(PasskeyApprovalsPage, { global: { stubs } })
+      const operations = transferOps()
+      wrapper.vm.createForm.account = ACCOUNT
+      wrapper.vm.createForm.keyType = 'active'
+      wrapper.vm.createForm.origin = ORIGIN
+      wrapper.vm.createForm.operationsText = JSON.stringify(operations)
+      wrapper.vm.createForm.ttlMinutes = 5
+
+      const token = await wrapper.vm.createApprovalToken()
+      expect(token).toMatchObject({ account: ACCOUNT, keyType: 'active', origin: ORIGIN })
+      expect(wrapper.vm.createError).toBe('')
+      expect(wrapper.vm.createdTokenText).toContain(token.digest)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.text()).toContain('sealed and opened with your passkey')
+
+      wrapper.vm.verifyForm.token = wrapper.vm.createdTokenText
+      wrapper.vm.verifyForm.account = ACCOUNT
+      wrapper.vm.verifyForm.keyType = 'active'
+      wrapper.vm.verifyForm.origin = ORIGIN
+      wrapper.vm.verifyForm.operationsText = JSON.stringify(operations)
+      const opened = await wrapper.vm.openTokenWithPasskey()
+      expect(opened).toMatchObject({
+        account: ACCOUNT,
+        keyType: 'active',
+        digest: token.digest,
+        origin: ORIGIN
+      })
+      expect(wrapper.vm.verifyResult).toMatchObject({
+        valid: false,
+        structuralOnly: true,
+        cryptographic: false
+      })
+      await wrapper.vm.$nextTick()
+      expect(wrapper.text()).toContain('Passkey opened the seal')
+
+      wrapper.vm.verifyForm.origin = 'https://evil.example'
+      expect(await wrapper.vm.openTokenWithPasskey()).toBeNull()
+      expect(wrapper.vm.verifyError).toMatch(/issued for/i)
+      wrapper.unmount()
+    } finally {
+      fake.restore()
+    }
   })
 
   it('shows clear errors for malformed token JSON and expired approvals', async () => {

@@ -628,7 +628,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 const HIVE_HISTORY_DAYS = 365
 const HIVE_HISTORY_PAGES = 10
 const HIVE_HISTORY_LIMIT = 1000
-const HIVE_HISTORY_FILTER = makeBitMaskFilter(HIVE_HISTORY_OPERATIONS).map(value => Number(value || 0))
+const HIVE_HISTORY_FILTER = makeBitMaskFilter(HIVE_HISTORY_OPERATIONS)
 
 const EVENT_TYPE_LABELS = {
   buy: 'Buy',

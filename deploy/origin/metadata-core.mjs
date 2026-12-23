@@ -24,11 +24,40 @@ import { customDomainAccess } from '../../src/services/customDomains.js'
 import { blogOgImagePath } from '../../src/themes/blogThemes.js'
 import { contentLanguageFromMetadata, ogLocale } from '../../src/utils/contentLanguage.js'
 
-const HIVE_RPCS = [
+export const DEFAULT_HIVE_RPCS = Object.freeze([
   'https://api.hive.blog',
   'https://api.openhive.network',
   'https://rpc.mahdiyari.info'
-]
+])
+let configuredHiveRpcs = DEFAULT_HIVE_RPCS
+
+/**
+ * Parse an operator-supplied comma-separated HIVE_RPC_URLS value. Invalid
+ * entries are ignored and an empty result falls back to the public defaults.
+ */
+export function parseHiveRpcs (value, fallback = DEFAULT_HIVE_RPCS) {
+  const candidates = Array.isArray(value) ? value : String(value ?? '').split(',')
+  const result = []
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue
+    const trimmed = candidate.trim()
+    if (!trimmed) continue
+    let url
+    try {
+      url = new URL(trimmed)
+    } catch {
+      continue
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') continue
+    if (!result.includes(trimmed)) result.push(trimmed)
+  }
+  return result.length ? result : [...fallback]
+}
+
+export function configureHiveRpcs (value = '') {
+  configuredHiveRpcs = parseHiveRpcs(value)
+  return configuredHiveRpcs
+}
 const APEX_ORIGIN = 'https://banksia.io'
 const FETCH_TIMEOUT_MS = 2500
 // Keep the whole endpoint-fallback loop under nginx's 8 s proxy_read_timeout.
@@ -56,7 +85,7 @@ const FEED_SORTS = new Set(['created', 'trending', 'hot', 'payout'])
 
 async function rpc (method, params) {
   const deadline = Date.now() + RPC_BUDGET_MS
-  for (const endpoint of HIVE_RPCS) {
+  for (const endpoint of configuredHiveRpcs) {
     const remaining = deadline - Date.now()
     if (remaining <= 0) break
     const controller = new AbortController()

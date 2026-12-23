@@ -246,6 +246,7 @@ import { buildDelegationOperations } from 'src/services/account/accountDelegatio
 import { fetchGlobalProps } from 'src/services/chain/chainData'
 import { authoritiesMatchPayload } from 'src/services/account/accountClaim'
 import { pollWhileVisible } from 'src/services/polling'
+import { guardDirectSigning } from 'src/services/security/signingGate'
 import PageHeader from 'components/ui/PageHeader.vue'
 import DelegationOptions from 'components/onboarding/DelegationOptions.vue'
 
@@ -558,6 +559,12 @@ export default {
         return hp ? [create, hp] : [create]
       })
 
+      const gate = await guardDirectSigning(this, {
+        account: this.loggedInUser,
+        keyType: 'active',
+        operations
+      })
+      if (!gate.ok) return
       this.signing = true
       try {
         const result = await keychain(window, 'requestBroadcast', this.loggedInUser, operations, 'active')
@@ -613,6 +620,12 @@ export default {
         return
       }
       if (!operations.length) return
+      const gate = await guardDirectSigning(this, {
+        account: this.loggedInUser,
+        keyType: 'posting',
+        operations
+      })
+      if (!gate.ok) return
       this.rcSigning = true
       try {
         const result = await keychain(window, 'requestBroadcast', this.loggedInUser, operations, 'posting')
