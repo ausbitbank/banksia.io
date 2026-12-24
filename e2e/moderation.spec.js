@@ -916,9 +916,10 @@ test('upvotes tab shows received and given upvote analytics', async ({ page }) =
 
 test('downvotes can keep loading older history without a page cap', async ({ page }) => {
   test.skip(Boolean(process.env.OBSCURA_CDP), 'Obscura does not rewrite mocked API responses')
+  const now = new Date().toISOString()
   const voteRow = index => [index, {
     op: ['vote', { voter: 'bob', author: 'ausbitbank', permlink: 'older-post-' + index, weight: -1000 }],
-    timestamp: '2026-11-24T00:00:00',
+    timestamp: now,
     trx_id: 'trx' + index
   }]
   const pageRows = start => Array.from({ length: 1000 }, (_, offset) => voteRow(start + offset))
