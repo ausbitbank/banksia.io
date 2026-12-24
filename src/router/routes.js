@@ -141,6 +141,7 @@ const routes = [
       { path: 'join', name: 'join', component: () => import('pages/join.vue') },
       { path: 'join/keys', name: 'join-keys', component: () => import('pages/joinKeys.vue') },
       { path: 'join/hivedex', name: 'join-hivedex', component: () => import('pages/hivedexSignup.vue') },
+      { path: 'join/claim-status', name: 'claim-status', component: () => import('pages/claimStatus.vue') },
       { path: 'create/claim', name: 'claim-account', component: () => import('pages/claimAccount.vue') },
       { path: 'create/batch', name: 'batch-create', component: () => import('pages/batchCreate.vue') },
       { path: 'create', name: 'create', component: () => import('pages/create.vue') },

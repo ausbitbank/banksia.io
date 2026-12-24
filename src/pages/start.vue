@@ -44,9 +44,14 @@
             <h3 class="start-card__title">Ready to join</h3>
             <p class="start-card__copy">
               Get a Hive username so you can post, vote and hold a balance.
-              Some services create one free; paid options take a minute.
+              Use a verified free or paid service, or generate keys at
+              <router-link to="/join/keys">/join/keys</router-link> and post a
+              public-key-only claim link in the Banksia Discord
+              <a :href="brand.discordAccountCreationUrl" target="_blank" rel="noopener noreferrer">#account-creation</a>
+              channel for manual free-pool review — there is no guaranteed turnaround.
             </p>
             <router-link class="start-card__link" to="/join">See account options <span aria-hidden="true">→</span></router-link>
+            <router-link class="start-card__subLink" to="/join#free-sponsor-pool">How the free sponsor pool works</router-link>
           </article>
           <article class="start-card">
             <q-icon name="login" size="22px" class="start-card__icon" aria-hidden="true" />
@@ -85,7 +90,14 @@
             <span class="start-step__number" aria-hidden="true">3</span>
             <div>
               <h3 class="start-step__title">Choose how to join</h3>
-              <p class="start-step__copy">Use a free or paid service, or ask a Hive member to sponsor you. <router-link to="/join">Compare the options</router-link>.</p>
+              <p class="start-step__copy">
+                Use a verified free or paid service, or generate keys at
+                <router-link to="/join/keys">/join/keys</router-link> and post a
+                public-key-only claim link in the Banksia Discord
+                <a :href="brand.discordAccountCreationUrl" target="_blank" rel="noopener noreferrer">#account-creation</a>
+                channel for manual free-pool review (no guaranteed turnaround).
+                <router-link to="/join#free-sponsor-pool">How the free sponsor pool works</router-link>.
+              </p>
             </div>
           </li>
           <li class="start-step">
@@ -260,8 +272,12 @@
             <p>No. Banksia is an independent interface to Hive. It does not hold funds or keys and cannot move your money. Your wallet lives on the blockchain, and every transfer is approved by you.</p>
           </details>
           <details class="start-faq__item">
+            <summary>I don't know any Hive members</summary>
+            <p>You can use a verified free or paid service, or generate your keys at <router-link to="/join/keys">/join/keys</router-link> and post a public-key-only claim link in the Banksia Discord <a :href="brand.discordAccountCreationUrl" target="_blank" rel="noopener noreferrer">#account-creation</a> channel. A volunteer manually reviews requests with no guaranteed turnaround. Read <router-link to="/join#free-sponsor-pool">how the free sponsor pool works</router-link>.</p>
+          </details>
+          <details class="start-faq__item">
             <summary>What happens if I lose my keys?</summary>
-            <p>Hive has no password reset. If you set a recovery account — often the person who created your account — it can help within a 30-day window. Otherwise the account cannot be recovered. Back up your keys as soon as you get them.</p>
+            <p>Hive has no password reset. If you set a recovery account — often the person who created your account — it can help within a 30-day window. Otherwise the account cannot be recovered. Read the <router-link to="/join#recovery">recovery policy</router-link>. Back up your keys as soon as you get them.</p>
           </details>
           <details class="start-faq__item">
             <summary>Can I delete my account later?</summary>
@@ -345,8 +361,13 @@ export default {
           },
           {
             '@type': 'Question',
+            name: 'I don\'t know any Hive members',
+            acceptedAnswer: { '@type': 'Answer', text: 'Use a verified free or paid service, or generate keys at /join/keys and post a public-key-only claim link in the Banksia Discord #account-creation channel for manual free-pool review. There is no guaranteed turnaround.' }
+          },
+          {
+            '@type': 'Question',
             name: 'What happens if I lose my keys?',
-            acceptedAnswer: { '@type': 'Answer', text: 'Hive has no password reset. A recovery account, often the person who created your account, can help within a 30-day window. Otherwise the account cannot be recovered.' }
+            acceptedAnswer: { '@type': 'Answer', text: 'Hive has no password reset. A recovery account, often the person who created your account, can help within a 30-day window. Otherwise the account cannot be recovered. For free-pool accounts @ausbitbank is the recovery account; recovery is not a password reset and never involves sharing keys or passwords.' }
           }
         ]
       }
@@ -520,6 +541,13 @@ export default {
 
 .start-card__copy {
   flex: 1;
+}
+
+.start-card__copy a,
+.start-step__copy a,
+.start-faq__item p a {
+  color: var(--c-link);
+  font-weight: 600;
 }
 
 .start-card__link {

@@ -1,6 +1,6 @@
 # W82 — Account creation and claim-link signup
 
-**Status:** static phase implemented (2026-11-26)  
+**Status:** static phase implemented (2026-11-26); free sponsor-pool phase implemented (2026-12-25)  
 **Depends on:** `docs/account-creation-research.md`, `docs/account-creation-plan.md`
 
 ## What changed
@@ -23,6 +23,10 @@
   - Links to `/join/keys`, `/create`, `/create/claim`, and the official
     `signup.hive.io` directory.
   - Explains free vs paid, key ownership, who pays and recovery.
+  - Free sponsor-pool and recovery-policy sections (`#free-sponsor-pool`,
+    `#recovery`) point newcomers with no Hive sponsor to the Banksia Discord
+    `#account-creation` process and explain @ausbitbank's recovery-account role.
+    Verified provider entries are unchanged.
 
 - **`/join/keys`** (`src/pages/joinKeys.vue`)
   - Public, no login.
@@ -33,6 +37,16 @@
   - Builds a claim link containing **only** username and public keys in the URL
     fragment, plus a short fingerprint.
   - “Check if created” polls the chain.
+  - Links to and copies a Discord sponsor-pool post template, shows a claim-link
+    QR code for mobile, and points to `/join/claim-status` for later checks.
+
+- **`/join/claim-status`** (`src/pages/claimStatus.vue`)
+  - Public, noindex, bookmarkable status page for `#claim=...` links; also
+    accepts a pasted claim link.
+  - Shows username, fingerprint, claim age and whether the account exists;
+    compares on-chain keys with the payload and warns on mismatch.
+  - Read-only chain queries and public-key-only claim links; no signing or key
+    storage.
 
 - **`/create/claim`** (`src/pages/claimAccount.vue`)
   - Decodes a claim link from `#claim=...`; also accepts a pasted link.
@@ -113,9 +127,10 @@
 
 ### Routing / SEO / tests
 
-- Routes: `/join`, `/join/keys`, `/join/hivedex`, `/create/claim`, `/create/batch`.
+- Routes: `/join`, `/join/keys`, `/join/hivedex`, `/join/claim-status`,
+  `/create/claim`, `/create/batch`.
 - Prerender list, nginx metadata locations and sitemap updated.
-- Claim/batch pages are `noindex`.
+- Claim, batch and claim-status pages are `noindex`.
 - `tests/unit/accountClaim.spec.js` covers round-trip, URL parsing, validation,
   authority conversion, fingerprint and age.
 - `tests/unit/hivedex.spec.js` covers status normalisation, invoice-body
@@ -166,4 +181,7 @@
 - Keyless Worker queue deferred by the operator; static batch page is the
   current substitute.
 - Google/GitHub OAuth (Butter Auth) and v4vapp Lightning are later experiments.
-- Consider a recovery-account policy page before advertising the free pool.
+- Apply the Banksia Discord preset from `guildmoot-fleet` (including the
+  `#account-creation` forum and pinned starter) with the bot's normal setup flow.
+- Add `/join/claim-status` to E2E/a11y route coverage when the next visual
+  regression baseline is refreshed.

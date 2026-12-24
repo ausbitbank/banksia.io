@@ -4,7 +4,7 @@
       <page-header
         eyebrow="Join Hive"
         title="Create your Hive account"
-        intro="New Hive accounts are created by existing members. Pick a service for a free or paid account, or create your login keys and send a claim link to someone who can create the account for you."
+        intro="New Hive accounts are created by existing members. Pick a verified service for a free or paid account, or generate your keys and post a public-key-only claim link in the Banksia Discord #account-creation channel for manual free-sponsor review."
       >
         <template #actions>
           <q-btn no-caps outline color="primary" icon="key" label="Create keys & claim link" to="/join/keys" />
@@ -25,8 +25,9 @@
             <div class="join-path__eyebrow">Free with a sponsor</div>
             <h2 class="join-path__title">Create your keys first</h2>
             <p class="join-path__copy">
-              Generate your password and keys in this browser. Keep them private and share a
-              claim link containing only your public keys. A sponsor creates the account.
+              No Hive sponsor? Generate your password and keys in this browser, save your backup,
+              then post a public-key-only claim link in the Banksia Discord #account-creation
+              channel. A volunteer sponsor reviews it and creates the account.
             </p>
           </div>
           <q-icon name="arrow_forward" size="20px" aria-hidden="true" />
@@ -44,6 +45,78 @@
           </div>
           <q-icon name="arrow_forward" size="20px" aria-hidden="true" />
         </router-link>
+      </section>
+
+      <section
+        id="free-sponsor-pool"
+        class="join-section join-sponsor"
+        aria-labelledby="free-sponsor-pool-title"
+      >
+        <div class="join-section__head">
+          <div>
+            <div class="join-eyebrow">Free sponsor pool</div>
+            <h2 id="free-sponsor-pool-title" class="join-title">No Hive member to sponsor you?</h2>
+          </div>
+        </div>
+
+        <p class="join-sponsor__intro">
+          You do not need to know anyone on Hive. Generate your keys, post a public-key-only
+          claim link in the Banksia Discord, and a volunteer manually reviews the request.
+        </p>
+
+        <ol class="join-sponsor__steps">
+          <li>
+            <h3>Generate your keys and save your backup</h3>
+            <p>
+              Create your password and keys in this browser at
+              <router-link to="/join/keys">/join/keys</router-link>, and download or save your
+              backup before continuing. Keep the backup private and offline.
+            </p>
+          </li>
+          <li>
+            <h3>Post your claim link in Discord</h3>
+            <p>
+              Open the Banksia Discord <strong>#account-creation</strong> channel and paste the
+              claim link using <em>Copy Discord post</em> on the keys page. The claim link
+              contains only your public keys.
+            </p>
+          </li>
+          <li>
+            <h3>Wait for a volunteer to review</h3>
+            <p>
+              A volunteer manually approves or declines the request. There is no guaranteed
+              turnaround: it can take hours or days. Spam or abuse is declined.
+            </p>
+          </li>
+          <li>
+            <h3>Check status, then import your keys</h3>
+            <p>
+              When approved, a sponsor creates the account with a token. Check
+              <router-link to="/join/claim-status">/join/claim-status</router-link> or use
+              <em>Check if created</em>, then import your saved keys to sign in.
+            </p>
+          </li>
+        </ol>
+
+        <ul class="join-safety">
+          <li>Never post your password, private keys or any keys in Discord, and never send them in DMs.</li>
+          <li>Keep one open request per person.</li>
+          <li>Spam and abuse are declined.</li>
+        </ul>
+
+        <div class="join-sponsor__actions">
+          <q-btn no-caps unelevated color="primary" icon="key" label="Create keys & claim link" to="/join/keys" />
+          <q-btn
+            no-caps
+            outline
+            color="primary"
+            icon="chat"
+            label="Open Discord #account-creation"
+            :href="brand.discordAccountCreationUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          />
+        </div>
       </section>
 
       <section class="join-section" aria-labelledby="join-providers">
@@ -168,7 +241,60 @@
           </div>
           <div>
             <h3>Who can recover it</h3>
-            <p>The account creator becomes the recovery account by default. Ask your sponsor who that is; you can change it later with your owner key after the 30-day delay.</p>
+            <p>The account creator becomes the recovery account by default. Ask your sponsor who that is; you can change it later with your owner key after the 30-day delay. <router-link to="/join#recovery">Read the recovery policy</router-link>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="recovery" class="join-section join-recovery" aria-labelledby="recovery-title">
+        <div class="join-eyebrow">Recovery policy</div>
+        <h2 id="recovery-title" class="join-title">How account recovery works</h2>
+        <p class="join-recovery__intro">
+          Recovery is not a password reset, and it never involves sharing your keys or password.
+          For free-pool accounts, recovery uses the same manual process as account creation.
+        </p>
+        <div class="join-recovery__grid">
+          <div class="join-recovery__item">
+            <h3>Same manual free-pool process</h3>
+            <p>
+              Ask in the Banksia Discord #account-creation channel. A volunteer manually reviews
+              recovery requests, with no guaranteed turnaround.
+            </p>
+          </div>
+          <div class="join-recovery__item">
+            <h3>Who is the recovery account</h3>
+            <p>
+              The account creator becomes the recovery account by default. For accounts created
+              through the Banksia free sponsor pool, <strong>@ausbitbank</strong> is the recovery
+              account.
+            </p>
+          </div>
+          <div class="join-recovery__item">
+            <h3>Not a password reset</h3>
+            <p>
+              Recovery is not a password reset and never involves sharing keys or passwords with
+              anyone. If your keys are lost and recovery does not apply, the account cannot be
+              recovered.
+            </p>
+          </div>
+          <div class="join-recovery__item">
+            <h3>Change it later</h3>
+            <p>
+              The owner can change the recovery account later with their owner key, after Hive's
+              30-day recovery-account change delay.
+            </p>
+          </div>
+          <div class="join-recovery__item">
+            <h3>How to ask</h3>
+            <p>
+              Contact volunteers in the
+              <a
+                :href="brand.discordAccountCreationUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >Banksia Discord #account-creation</a>
+              channel, never in DMs, and never include keys or passwords.
+            </p>
           </div>
         </div>
       </section>
@@ -179,6 +305,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
+import { BRAND } from 'src/config/brand'
 import PageHeader from 'components/ui/PageHeader.vue'
 
 const HIDEDEX_PRICE_FALLBACK = '0.49'
@@ -188,6 +315,7 @@ export default {
   components: { PageHeader },
   data () {
     return {
+      brand: BRAND,
       hivedexPrice: HIDEDEX_PRICE_FALLBACK,
       hivedexLive: false,
       providers: [
@@ -249,7 +377,7 @@ export default {
   mounted () {
     setPageMeta({
       title: 'Join Hive — create a Hive account',
-      description: 'Create a Hive account with a trusted provider, or generate your keys and share a public-key-only claim link with a sponsor. Compare free, paid and community options.',
+      description: 'Create a Hive account with a trusted provider, or use the free Discord sponsor pool: generate your keys, post a public-key-only claim link in #account-creation, check claim status and read the recovery policy.',
       url: '/join'
     })
     this.loadHivedexPrice()
@@ -533,6 +661,93 @@ export default {
   margin-top: var(--space-6);
   padding-top: var(--space-4);
   border-top: 1px solid var(--c-border-subtle);
+}
+
+.join-explain a,
+.join-recovery__item a {
+  color: var(--c-link);
+  font-weight: 600;
+}
+
+.join-sponsor,
+.join-recovery {
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-card);
+  background: var(--c-card);
+}
+
+.join-sponsor__intro,
+.join-recovery__intro {
+  margin: 0 0 var(--space-3);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.join-sponsor__steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.join-sponsor__steps h3 {
+  margin: 0 0 0.2rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.join-sponsor__steps p {
+  margin: 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+}
+
+.join-sponsor__steps a {
+  color: var(--c-link);
+  font-weight: 600;
+}
+
+.join-safety {
+  display: grid;
+  gap: 0.3rem;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) 2rem;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 30%, transparent);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--c-warning) 8%, transparent);
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.join-sponsor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.join-recovery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.join-recovery__item h3 {
+  margin: 0 0 0.3rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.join-recovery__item p {
+  margin: 0;
+  color: var(--c-text-subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
 }
 
 .join-explain__grid {

@@ -28,6 +28,7 @@ export const PRERENDER_ROUTES = [
   '/join',
   '/join/keys',
   '/join/hivedex',
+  '/join/claim-status',
   '/create',
   '/create/claim',
   '/create/batch',
