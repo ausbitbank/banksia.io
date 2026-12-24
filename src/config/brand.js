@@ -37,7 +37,12 @@ export const BRAND = Object.freeze({
   issueUrl: 'https://github.com/ausbitbank/banksia.io/issues',
   securityUrl: 'https://github.com/ausbitbank/banksia.io/security/advisories/new',
   // Official community chat. Kept here so the app, docs and metadata agree.
-  discordUrl: 'https://discord.gg/wBVFKaGEuk'
+  discordUrl: 'https://discord.gg/wBVFKaGEuk',
+  // Free-sponsor onboarding: newcomers post claim links in this channel and
+  // volunteers create the accounts by hand. The URL falls back to the server
+  // invite until the channel has a direct link.
+  discordAccountCreationChannel: 'account-creation',
+  discordAccountCreationUrl: 'https://discord.gg/wBVFKaGEuk'
 })
 
 export const SITE_NAME = BRAND.name

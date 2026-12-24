@@ -137,8 +137,11 @@
                 <div>
                   <h2 class="join-step__title">Share your claim link</h2>
                   <p class="join-step__copy">
-                    Send this to a trusted Hive member who has an account token or 3 HIVE. They
-                    create the account with your public keys; you keep the private keys.
+                    Send this to a trusted Hive member who has an account token or 3 HIVE, or post
+                    it in the Banksia Discord
+                    <a :href="brand.discordAccountCreationUrl" target="_blank" rel="noopener noreferrer">#{{ brand.discordAccountCreationChannel }}</a>
+                    for free sponsor-pool review. They create the account with your public keys; you
+                    keep the private keys.
                   </p>
                 </div>
               </div>
@@ -161,6 +164,18 @@
                 <span v-if="claimAgeLabel">{{ claimAgeLabel }}</span>
               </div>
 
+              <details v-if="confirmedSaved" class="join-qr">
+                <summary>Show QR code for mobile</summary>
+                <div class="join-qr__body">
+                  <device-pairing-qr
+                    :text="claimLink"
+                    :label="'Claim link QR code for @' + keys.username"
+                    :size="180"
+                  />
+                  <p class="join-step__copy">Scan with a phone to open this claim link. It contains public keys only.</p>
+                </div>
+              </details>
+
               <div class="join-key-actions">
                 <q-btn
                   no-caps
@@ -171,13 +186,25 @@
                   :disable="!confirmedSaved"
                   @click="copy(claimLink, 'claim link')"
                 />
+                <q-btn
+                  no-caps
+                  outline
+                  color="primary"
+                  icon="forum"
+                  label="Copy Discord post"
+                  :disable="!confirmedSaved"
+                  @click="copySponsorMessage()"
+                />
                 <q-btn no-caps flat color="primary" icon="refresh" label="Check if created" :loading="checkingCreated" @click="checkCreated()" />
               </div>
 
               <p class="join-step__copy q-mt-md">
                 The link contains only your username and public keys. Do not send your password or
                 private keys to your sponsor. The sponsor becomes the account's recovery account by
-                default; you can change that later with your owner key.
+                default; you can change that later with your owner key. Read the
+                <router-link to="/join#recovery">recovery policy</router-link>. You can come back to
+                the <router-link to="/join/claim-status">claim status page</router-link> and paste
+                this link to check later.
               </p>
             </q-card-section>
           </template>
@@ -208,13 +235,33 @@
             <q-card-section>
               <div class="join-eyebrow">No sponsor yet?</div>
               <p class="join-aside-copy">
-                Use a verified provider instead. Ecency offers free email signup; Hivedex offers
-                anonymous paid signup from $0.49.
+                Post your public-key-only claim link in the Banksia Discord
+                <strong>#{{ brand.discordAccountCreationChannel }}</strong> channel. @ausbitbank
+                and volunteer sponsors review requests by hand, so approval can take hours or days
+                and is not guaranteed.
               </p>
               <div class="join-key-actions">
+                <q-btn
+                  no-caps
+                  unelevated
+                  color="primary"
+                  icon="forum"
+                  label="Open Discord"
+                  :href="brand.discordAccountCreationUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
                 <q-btn no-caps outline color="primary" icon="groups" label="See providers" to="/join" />
                 <q-btn no-caps outline color="primary" icon="paid" label="Pay with crypto" to="/join/hivedex" />
               </div>
+              <p class="join-aside-copy">
+                Or use a verified provider: Ecency offers free email signup; Hivedex offers
+                anonymous paid signup from $0.49.
+              </p>
+              <p class="join-aside-copy">
+                <router-link to="/join#free-sponsor-pool">How the free sponsor pool works</router-link>
+                · <router-link to="/join#recovery">Recovery policy</router-link>
+              </p>
             </q-card-section>
           </q-card>
 
@@ -256,17 +303,20 @@ import {
   publicKeysFromAuthorities
 } from 'src/services/account/accountClaim'
 import PageHeader from 'components/ui/PageHeader.vue'
+import DevicePairingQr from 'components/DevicePairingQr.vue'
 import KeyBackupVerifierCard from 'src/components/security/KeyBackupVerifierCard.vue'
 
+import { BRAND } from 'src/config/brand'
 import unsavedKeys from 'src/mixins/unsavedKeys'
 import { openLogin } from 'src/utils/openLogin'
 
 export default {
   name: 'joinKeysPage',
   mixins: [unsavedKeys],
-  components: { PageHeader, KeyBackupVerifierCard },
+  components: { PageHeader, DevicePairingQr, KeyBackupVerifierCard },
   data () {
     return {
+      brand: BRAND,
       username: '',
       usernameError: '',
       checking: false,
@@ -299,6 +349,18 @@ export default {
       if (days === null) return ''
       if (days < 1) return 'Created today'
       return 'Created ' + Math.floor(days) + ' day' + (days < 2 ? '' : 's') + ' ago'
+    },
+    sponsorMessage () {
+      const name = this.keys?.username || 'username'
+      const link = this.claimLink || '(generate and save your keys first)'
+      return [
+        "Hi! I'm new to Hive and don't know any current Hive members. I generated and saved my keys locally.",
+        '',
+        'Username: @' + name,
+        'Claim link: ' + link,
+        '',
+        'Could a sponsor create this account? Please reply in #' + this.brand.discordAccountCreationChannel + ' rather than DMs. The claim link contains public keys only; never ask me for a password or private key.'
+      ].join('\n')
     }
   },
   watch: {
@@ -313,7 +375,7 @@ export default {
   mounted () {
     setPageMeta({
       title: 'Create your Hive keys — join Hive',
-      description: 'Generate a Hive master password and owner, active, posting and memo keys locally, then share a claim link containing only your public keys with a sponsor.',
+      description: 'Generate a Hive master password and owner, active, posting and memo keys locally, then share a public-key-only claim link with a sponsor or the Banksia Discord free sponsor pool.',
       url: '/join/keys'
     })
   },
@@ -393,6 +455,26 @@ export default {
         })
       } catch {
         this.$q.notify({ message: 'Could not copy ' + label + '. Select it and copy manually.', color: 'negative', icon: 'error', position: 'top' })
+      }
+    },
+    async copySponsorMessage () {
+      if (!this.confirmedSaved || !this.claimLink) return
+      try {
+        await copyToClipboard(this.sponsorMessage)
+        this.$q.notify({
+          message: 'Discord post copied. Paste it in #' + this.brand.discordAccountCreationChannel + '.',
+          color: 'primary',
+          icon: 'content_copy',
+          position: 'top',
+          timeout: 2400
+        })
+      } catch {
+        this.$q.notify({
+          message: 'Could not copy the Discord post. Select the claim link and paste it manually.',
+          color: 'negative',
+          icon: 'error',
+          position: 'top'
+        })
       }
     },
     downloadKeys () {
@@ -626,6 +708,32 @@ export default {
   font-family: var(--font-mono);
 }
 
+.join-qr {
+  margin: 0 0 var(--space-3);
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+}
+
+.join-qr summary {
+  color: var(--c-link);
+  cursor: pointer;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.join-qr__body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+
+.join-qr__body .join-step__copy {
+  flex: 1 1 12rem;
+}
+
 .join-keys-aside {
   display: grid;
   gap: var(--space-3);
@@ -659,6 +767,11 @@ export default {
   color: var(--c-text-subtle);
   font-size: var(--fs-xs);
   line-height: 1.55;
+}
+
+.join-aside-copy a {
+  color: var(--c-link);
+  font-weight: 600;
 }
 
 .join-keys-footnote {

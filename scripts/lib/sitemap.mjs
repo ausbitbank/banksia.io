@@ -25,6 +25,7 @@ export const SITEMAP_EXCLUDED = new Set([
   '/create/batch',
   '/join/keys',
   '/join/hivedex',
+  '/join/claim-status',
   '/themes',
   '/appearance',
   '/accounts',
