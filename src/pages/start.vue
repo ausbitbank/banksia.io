@@ -15,7 +15,7 @@
         </p>
         <div class="start-hero__actions">
           <q-btn unelevated no-caps color="primary" icon="explore" label="Explore Hive" to="/created" />
-          <q-btn outline no-caps color="primary" icon="person_add" label="Create an account" to="/join" />
+          <q-btn outline no-caps color="primary" icon="person_add" label="Create a free account" to="/join" />
           <a class="start-textlink" href="#glossary">Jump to the glossary <span aria-hidden="true">↓</span></a>
         </div>
         <p class="start-hero__note">
@@ -210,7 +210,7 @@
         </p>
         <div class="start-section__actions">
           <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="openSignIn" />
-          <q-btn outline no-caps color="primary" icon="person_add" label="Create an account" to="/join" />
+          <q-btn outline no-caps color="primary" icon="person_add" label="Create a free account" to="/join" />
         </div>
       </section>
 
