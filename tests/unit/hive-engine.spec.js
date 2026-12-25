@@ -46,6 +46,7 @@ describe('hiveEngine client', () => {
     vi.useRealTimers()
     vi.restoreAllMocks()
     globalThis.fetch = originalFetch
+    localStorage.removeItem('nodeMonitorPrefs')
   })
 
   it('posts a JSON-RPC find request to <node>/contracts and returns the result array', async () => {
@@ -99,8 +100,7 @@ describe('hiveEngine client', () => {
     await expect(client.find('tokens', 'tokens', {})).resolves.toEqual([])
   })
 
-  it('rejects when the JSON-RPC response contains an error', async () => {
-    vi.useFakeTimers()
+  it('rejects a JSON-RPC error without retrying another host', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({
         jsonrpc: '2.0',
@@ -110,14 +110,9 @@ describe('hiveEngine client', () => {
     )
 
     const client = await loadEngine()
-    const promise = client.find('tokens', 'tokens', {})
-    const rejection = expect(promise).rejects.toThrow('boom')
 
-    // The transport retries every configured host before surfacing the error.
-    await vi.runAllTimersAsync()
-    await rejection
-
-    expect(fetchMock).toHaveBeenCalledTimes(5)
+    await expect(client.find('tokens', 'tokens', {})).rejects.toThrow('boom')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('falls back to the next host when the first host fails', async () => {
@@ -137,5 +132,35 @@ describe('hiveEngine client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(fetchMock.mock.calls[0][0]).toBe(PRIMARY_URL)
     expect(fetchMock.mock.calls[1][0]).toBe(FIRST_FALLBACK_URL)
+  })
+
+  it('sticks to the host that answered instead of cascading again', async () => {
+    vi.useFakeTimers()
+    const result = [{ _id: 1, symbol: 'HIVE' }]
+    fetchMock
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce(jsonResponse({ jsonrpc: '2.0', id: 1, result }))
+
+    const client = await loadEngine()
+    const first = client.find('tokens', 'tokens', {})
+    await vi.runAllTimersAsync()
+    await expect(first).resolves.toEqual(result)
+
+    fetchMock.mockClear()
+    fetchMock.mockResolvedValue(jsonResponse({ jsonrpc: '2.0', id: 1, result }))
+    await expect(client.find('tokens', 'tokens', {})).resolves.toEqual(result)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toBe(FIRST_FALLBACK_URL)
+  })
+
+  it('does not try fallback hosts when failover is disabled', async () => {
+    localStorage.setItem('nodeMonitorPrefs', JSON.stringify({ autoFailover: false }))
+    fetchMock.mockRejectedValue(new Error('network down'))
+
+    const client = await loadEngine()
+
+    await expect(client.find('tokens', 'tokens', {})).rejects.toThrow('network down')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toBe(PRIMARY_URL)
   })
 })

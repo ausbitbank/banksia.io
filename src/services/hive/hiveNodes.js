@@ -25,8 +25,8 @@ export const DEFAULT_ACCOUNT_HISTORY_NODE = 'https://api.hive.blog'
 // seeded from the public Hive-Engine benchmark reports and is probed on the
 // /nodes page, but never selected automatically.
 export const HIVE_ENGINE_NODES = [
-  'https://herpc.dtools.dev',
   'https://api.hive-engine.com/rpc',
+  'https://herpc.dtools.dev',
   'https://api.primersion.com',
   'https://enginerpc.com'
 ]
@@ -84,14 +84,6 @@ export function allHiveNodes () {
 
 export function isFallbackNode (url) {
   return HIVE_API_NODES.includes(url)
-}
-
-export function allHiveEngineNodes () {
-  return [...new Set([...HIVE_ENGINE_NODES, ...WATCHED_HIVE_ENGINE_NODES])]
-}
-
-export function isHiveEngineFallbackNode (url) {
-  return HIVE_ENGINE_NODES.includes(url)
 }
 
 export function isMagiNode (url) {

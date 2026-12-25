@@ -23,27 +23,31 @@ describe('Hive-Engine watchlist summary', () => {
     expect(summary.rows.map(row => row.symbol)).toEqual(['DEC', 'LEO', 'MISSING'])
 
     const [dec, leo, missing] = summary.rows
-    expect(dec.priceHive).toBeCloseTo(0.5123, 6)
+    expect(dec.priceQuote).toBeCloseTo(0.5123, 6)
+    expect(dec.quoteLabel).toBe('HIVE')
     expect(dec.change24h).toBeCloseTo(3.25, 6)
     expect(dec.volume).toBeCloseTo(12000.5, 6)
     expect(dec.balance).toBeCloseTo(100.5, 6)
+    expect(dec.valueQuote).toBeCloseTo(51.48615, 6)
     expect(dec.valueHive).toBeCloseTo(51.48615, 6)
     expect(dec.hasMarket).toBe(true)
     expect(dec.link).toBe('/token/DEC')
 
-    expect(leo.priceHive).toBeCloseTo(0.245, 6)
+    expect(leo.priceQuote).toBeCloseTo(0.245, 6)
     expect(leo.change24h).toBeCloseTo(-2, 6)
     expect(leo.valueHive).toBeCloseTo(0.98, 6)
 
-    expect(missing.priceHive).toBeNull()
+    expect(missing.priceQuote).toBeNull()
     expect(missing.change24h).toBeNull()
     expect(missing.volume).toBeNull()
     expect(missing.balance).toBeNull()
+    expect(missing.valueQuote).toBeNull()
     expect(missing.valueHive).toBeNull()
     expect(missing.hasMarket).toBe(false)
     expect(missing.link).toBe('/token/MISSING')
 
     expect(summary.totalValueHive).toBeCloseTo(52.46615, 6)
+    expect(summary.totalValueHbd).toBe(0)
     expect(summary.hasBalances).toBe(true)
     expect(summary.hasData).toBe(true)
   })
@@ -56,13 +60,15 @@ describe('Hive-Engine watchlist summary', () => {
     })
 
     const [row] = summary.rows
-    expect(row.priceHive).toBeNull()
+    expect(row.priceQuote).toBeNull()
     expect(row.change24h).toBeNull()
     expect(row.volume).toBeNull()
     expect(row.balance).toBe(12)
+    expect(row.valueQuote).toBeNull()
     expect(row.valueHive).toBeNull()
     expect(row.hasMarket).toBe(false)
     expect(summary.totalValueHive).toBe(0)
+    expect(summary.totalValueHbd).toBe(0)
     expect(summary.hasBalances).toBe(true)
     expect(summary.hasData).toBe(true)
   })
@@ -86,10 +92,28 @@ describe('Hive-Engine watchlist summary', () => {
 
     const [row] = summary.rows
     expect(row.balance).toBe(0)
+    expect(row.valueQuote).toBe(0)
     expect(row.valueHive).toBe(0)
     expect(summary.totalValueHive).toBe(0)
     expect(summary.hasBalances).toBe(true)
     expect(summary.hasData).toBe(true)
+  })
+
+  it('keeps SWAP.HBD-quoted holdings out of the HIVE total', () => {
+    const summary = hiveEngineWatchlistSummary({
+      metrics: [{ symbol: 'HBDX', lastPrice: '2', quote: 'SWAP.HBD', volume: '50', priceChangePercent: '1' }],
+      balances: [{ symbol: 'HBDX', balance: '3' }],
+      symbols: ['HBDX']
+    })
+
+    const [row] = summary.rows
+    expect(row.quoteLabel).toBe('HBD')
+    expect(row.usdPegged).toBe(true)
+    expect(row.priceQuote).toBe(2)
+    expect(row.valueQuote).toBe(6)
+    expect(row.valueHive).toBeNull()
+    expect(summary.totalValueHive).toBe(0)
+    expect(summary.totalValueHbd).toBe(6)
   })
 
   it('handles empty data', () => {
@@ -97,6 +121,7 @@ describe('Hive-Engine watchlist summary', () => {
 
     expect(summary.rows).toEqual([])
     expect(summary.totalValueHive).toBe(0)
+    expect(summary.totalValueHbd).toBe(0)
     expect(summary.hasBalances).toBe(false)
     expect(summary.hasData).toBe(false)
     expect(summary.requestedSymbols).toEqual([])

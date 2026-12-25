@@ -79,19 +79,44 @@ describe('Hive-Engine node probes', () => {
   })
 
   it('keeps a healthy configured node and falls back when it is down', async () => {
+    const usable = (head) => ({
+      lastBlockNumber: head,
+      SSCnodeVersion: 'ivm-1.1.7',
+      chainId: 'mainnet-hive',
+      lightNode: false
+    })
     fetchMock.mockImplementation(url => {
-      if (url.startsWith('https://configured.example')) return Promise.resolve(jsonResponse({ lastBlockNumber: 10 }))
+      if (url.startsWith('https://configured.example')) return Promise.resolve(jsonResponse(usable(10)))
       return Promise.resolve(jsonResponse({}, 500))
     })
 
     await expect(selectHiveEngineNode('https://configured.example')).resolves.toBe('https://configured.example')
 
     fetchMock.mockImplementation(url => {
-      if (url === HIVE_ENGINE_NODES[2] + '/') return Promise.resolve(jsonResponse({ lastBlockNumber: 20 }))
+      if (url === HIVE_ENGINE_NODES[2] + '/') return Promise.resolve(jsonResponse(usable(20)))
       return Promise.resolve(jsonResponse({}, 500))
     })
 
     await expect(selectHiveEngineNode('https://configured.example')).resolves.toBe(HIVE_ENGINE_NODES[2])
+  })
+
+  it('skips nodes on another chain, light nodes, and outdated versions', async () => {
+    const probe = (overrides = {}) => ({
+      lastBlockNumber: 10,
+      SSCnodeVersion: 'ivm-1.1.7',
+      chainId: 'mainnet-hive',
+      lightNode: false,
+      ...overrides
+    })
+    fetchMock.mockImplementation(url => {
+      if (url === HIVE_ENGINE_NODES[0] + '/') return Promise.resolve(jsonResponse(probe({ SSCnodeVersion: 'ivm-1.1.2' })))
+      if (url === HIVE_ENGINE_NODES[1] + '/') return Promise.resolve(jsonResponse(probe({ chainId: 'testnet' })))
+      if (url === HIVE_ENGINE_NODES[2] + '/') return Promise.resolve(jsonResponse(probe({ lightNode: true })))
+      if (url === HIVE_ENGINE_NODES[3] + '/') return Promise.resolve(jsonResponse(probe({ SSCnodeVersion: 'ivm-1.1.6' })))
+      return Promise.resolve(jsonResponse({}, 500))
+    })
+
+    await expect(selectHiveEngineNode('https://configured.example')).resolves.toBe(HIVE_ENGINE_NODES[3])
   })
 })
 

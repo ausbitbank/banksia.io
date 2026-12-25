@@ -456,8 +456,8 @@ import {
   WATCHED_HIVE_NODES
 } from 'src/services/hive/hiveNodes'
 import { probeHiveNodeFull, setHiveNode, typicalLatency } from 'src/services/hive/hive'
-import { probeHiveEngineNode } from 'src/services/hive/hiveEngine'
-import { probeMagiNode } from 'src/services/magi'
+import { probeHiveEngineNode, setHiveEngineNode } from 'src/services/hive/hiveEngine'
+import { probeMagiNode, setMagiEndpoint } from 'src/services/magi'
 import { fetchBeaconNodes } from 'src/services/beacon'
 import {
   LAYER2_SORT_OPTIONS,
@@ -954,6 +954,8 @@ export default {
       settings[config.settingsKey] = node.url
       this.$hiveStore.updateSettings(settings)
       if (id === 'hive') setHiveNode(node.url)
+      else if (id === 'hiveEngine') setHiveEngineNode(node.url)
+      else if (id === 'magi') setMagiEndpoint(node.url)
       this.$q.notify({ type: 'positive', message })
     },
     savePrefs () {

@@ -14,9 +14,9 @@
           size="sm"
           color="primary"
           icon="swap_horiz"
-          label="Wrap / unwrap"
-          aria-label="Wrap HIVE or unwrap SWAP.HIVE"
-          @click="openPeg('wrap')"
+          :label="wrapPaused ? 'Unwrap SWAP.HIVE' : 'Wrap / unwrap'"
+          :aria-label="wrapPaused ? 'Unwrap SWAP.HIVE to HIVE' : 'Wrap HIVE or unwrap SWAP.HIVE'"
+          @click="openPeg(wrapPaused ? 'unwrap' : 'wrap')"
         />
         <q-checkbox v-model="filterSmall" dense label="Hide dust" class="wallet-tokens__filter" />
         <q-btn flat round dense icon="settings" aria-label="Change Hive-Engine value filter" title="Change value filter">
@@ -223,12 +223,21 @@
       >
         <div class="wa-stack">
           <div class="wallet-peg__direction" role="group" aria-label="Wrap or unwrap direction">
-            <button type="button" :class="{ 'is-active': pegDirection === 'wrap' }" :aria-pressed="pegDirection === 'wrap'" @click="setPegDirection('wrap')">
+            <button type="button" :class="{ 'is-active': pegDirection === 'wrap' }" :aria-pressed="pegDirection === 'wrap'" :disabled="wrapPaused" @click="setPegDirection('wrap')">
               Wrap HIVE → SWAP.HIVE
             </button>
             <button type="button" :class="{ 'is-active': pegDirection === 'unwrap' }" :aria-pressed="pegDirection === 'unwrap'" @click="setPegDirection('unwrap')">
               Unwrap SWAP.HIVE → HIVE
             </button>
+          </div>
+
+          <div v-if="wrapPaused" class="wa-note">
+            <q-icon name="pause_circle_outline" size="16px" aria-hidden="true" />
+            <span>
+              Hive-Engine has paused <strong>HIVE → SWAP.HIVE</strong> deposits
+              in the <strong>hivepegged</strong> contract. Unwrap
+              <strong>SWAP.HIVE</strong> remains available.
+            </span>
           </div>
 
           <div class="wa-note">
@@ -770,8 +779,10 @@ import { openURL } from 'quasar'
 import {
   HIVE_PEGGED_ACCOUNT,
   HIVE_PEGGED_CONTRACT,
+  HIVE_PEGGED_DEPOSITS_PAUSED,
   buildHiveUnwrapOperation,
   buildHiveWrapOperation,
+  fetchHiveEngineHistory,
   getHiveEngine,
   hivePegQuote,
   hiveWrapMemo
@@ -802,6 +813,7 @@ export default {
       tokenInfo: [],
       marketInfo: [],
       history: [],
+      historyRequest: 0,
       historyLoading: false,
       historyLoaded: false,
       error: null,
@@ -841,6 +853,9 @@ export default {
     peggedAccount () {
       return HIVE_PEGGED_ACCOUNT
     },
+    wrapPaused () {
+      return HIVE_PEGGED_DEPOSITS_PAUSED
+    },
     swapHiveBalance () {
       if (this.balances === null) return null
       const token = this.balances.find(item => item.symbol === 'SWAP.HIVE')
@@ -865,6 +880,9 @@ export default {
       })
     },
     pegError () {
+      if (this.pegDirection === 'wrap' && HIVE_PEGGED_DEPOSITS_PAUSED) {
+        return 'HIVE deposits are paused. Unwrap SWAP.HIVE instead.'
+      }
       if (!String(this.pegAmount ?? '').trim()) return ''
       if (this.pegSourceBalance === null) return ''
       const quote = this.pegQuote
@@ -885,6 +903,7 @@ export default {
       }
     },
     canQueuePeg () {
+      if (this.pegDirection === 'wrap' && HIVE_PEGGED_DEPOSITS_PAUSED) return false
       return Boolean(this.username) && this.pegSourceBalance !== null && this.pegAck && this.pegQuote?.valid
     }
   },
@@ -918,11 +937,16 @@ export default {
       this.error = null
       this.loading = true
       this.balances = null
+      this.tokenInfo = []
+      this.marketInfo = []
       try {
         const balances = await getHiveEngine().find('tokens', 'balances', { account: requestedUser }, 1000, 0, [])
         if (token !== this.balanceRequest || this.username !== requestedUser) return
         this.balances = Array.isArray(balances) ? balances : []
-        await Promise.all([this.fetchTokenInfo(), this.fetchMarketInfo()])
+        await Promise.all([
+          this.fetchTokenInfo(token, requestedUser),
+          this.fetchMarketInfo(token, requestedUser)
+        ])
       } catch {
         if (token === this.balanceRequest && this.username === requestedUser) {
           this.error = 'Hive-Engine balances are unavailable right now.'
@@ -931,44 +955,49 @@ export default {
         if (token === this.balanceRequest) this.loading = false
       }
     },
-    async fetchTokenInfo () {
+    async fetchTokenInfo (request = this.balanceRequest, requestedUser = this.username) {
       const symbols = (this.balances || []).map(token => token.symbol)
       if (!symbols.length) {
-        this.tokenInfo = []
+        if (request === this.balanceRequest && this.username === requestedUser) this.tokenInfo = []
         return
       }
       try {
         const response = await getHiveEngine().find('tokens', 'tokens', { symbol: { $in: symbols } }, 1000, 0, [])
+        if (request !== this.balanceRequest || this.username !== requestedUser) return
         this.tokenInfo = Array.isArray(response) ? response : []
       } catch {
-        this.tokenInfo = []
+        if (request === this.balanceRequest && this.username === requestedUser) this.tokenInfo = []
       }
     },
-    async fetchMarketInfo () {
+    async fetchMarketInfo (request = this.balanceRequest, requestedUser = this.username) {
       const symbols = (this.balances || []).map(token => token.symbol)
       if (!symbols.length) {
-        this.marketInfo = []
+        if (request === this.balanceRequest && this.username === requestedUser) this.marketInfo = []
         return
       }
       try {
         const response = await getHiveEngine().find('market', 'metrics', { symbol: { $in: symbols } }, 1000, 0, [])
+        if (request !== this.balanceRequest || this.username !== requestedUser) return
         this.marketInfo = Array.isArray(response) ? response : []
       } catch {
-        this.marketInfo = []
+        if (request === this.balanceRequest && this.username === requestedUser) this.marketInfo = []
       }
     },
     async fetchHistory () {
+      const request = ++this.historyRequest
+      const requestedUser = this.username
       this.historyLoading = true
       try {
-        const response = await fetch('https://history.hive-engine.com/accountHistory?account=' + this.username + '&limit=250&offset=0&type=user')
-        if (!response.ok) throw new Error('HTTP ' + response.status)
-        const data = await response.json()
-        this.history = Array.isArray(data) ? data : []
+        const rows = await fetchHiveEngineHistory(requestedUser, { limit: 250 })
+        if (request !== this.historyRequest || this.username !== requestedUser) return
+        this.history = rows
       } catch {
-        this.history = []
+        if (request === this.historyRequest && this.username === requestedUser) this.history = []
       } finally {
-        this.historyLoading = false
-        this.historyLoaded = true
+        if (request === this.historyRequest && this.username === requestedUser) {
+          this.historyLoading = false
+          this.historyLoaded = true
+        }
       }
     },
     tokenInfoFor (symbol) {
@@ -1028,10 +1057,12 @@ export default {
       this.pegAck = false
     },
     setPegDirection (direction) {
+      if (direction === 'wrap' && HIVE_PEGGED_DEPOSITS_PAUSED) return
       this.pegDirection = direction === 'unwrap' ? 'unwrap' : 'wrap'
     },
     async openPeg (direction) {
-      this.pegDirection = direction === 'unwrap' ? 'unwrap' : 'wrap'
+      const requested = direction === 'unwrap' ? 'unwrap' : 'wrap'
+      this.pegDirection = requested === 'wrap' && HIVE_PEGGED_DEPOSITS_PAUSED ? 'unwrap' : requested
       this.pegAmount = ''
       this.pegAck = false
       this.pegDialog = true
@@ -1049,6 +1080,15 @@ export default {
       this.pegAck = false
     },
     queuePeg () {
+      if (this.pegDirection === 'wrap' && HIVE_PEGGED_DEPOSITS_PAUSED) {
+        this.$q.notify({
+          message: 'HIVE → SWAP.HIVE deposits are paused by Hive-Engine. Unwrap SWAP.HIVE instead.',
+          color: 'negative',
+          icon: 'pause_circle_outline',
+          position: 'top'
+        })
+        return
+      }
       if (!this.canQueuePeg) return
       const options = { balance: this.pegSourceBalance }
       const operation = this.pegDirection === 'wrap'

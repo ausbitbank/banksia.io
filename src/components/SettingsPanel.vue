@@ -625,6 +625,8 @@
 </style>
 <script>
 import { setHiveNode } from 'src/services/hive/hive'
+import { setHiveEngineNode } from 'src/services/hive/hiveEngine'
+import { setMagiEndpoint } from 'src/services/magi'
 import { DEFAULT_HIVE_ENGINE_NODE, DEFAULT_MAGI_NODE, MAGI_NODES } from 'src/services/hive/hiveNodes'
 import {
   IMAGE_PROXY_OPTIONS,
@@ -805,6 +807,8 @@ export default {
       }
       this.$hiveStore.updateSettings(settings)
       setHiveNode(settings.apiNode)
+      setHiveEngineNode(settings.heApiNode)
+      setMagiEndpoint(settings.magiApiNode)
       this.$emit('hide')
     },
     isHttpNodeUrl (value) {

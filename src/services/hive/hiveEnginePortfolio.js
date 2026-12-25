@@ -28,25 +28,28 @@ export function hiveEnginePortfolio (balances, metrics) {
       const symbol = String(balance.symbol)
       const amount = number(balance.balance)
       const metric = bySymbol.get(symbol)
-      let priceHive = metric ? number(metric.lastPrice) : 0
-      if (symbol === 'SWAP.HIVE') priceHive = 1
       const quote = String(metric?.quote || 'SWAP.HIVE').toUpperCase()
+      const usdPegged = quote.includes('HBD')
+      let priceQuote = metric ? number(metric.lastPrice) : 0
+      if (symbol === 'SWAP.HIVE') priceQuote = 1
+      const valueQuote = amount * priceQuote
       return {
         symbol,
         balance: amount,
-        priceHive,
+        priceQuote,
         quote,
         // The widget converts SWAP.HBD quotes with the live HBD/HIVE ratio.
-        usdPegged: quote.includes('HBD'),
-        valueHive: symbol === 'SWAP.HIVE' ? amount : amount * priceHive
+        usdPegged,
+        valueQuote,
+        valueHive: usdPegged ? null : valueQuote
       }
     })
     .filter(token => token.balance > 0)
-    .sort((a, b) => b.valueHive - a.valueHive)
+    .sort((a, b) => (b.valueHive ?? b.valueQuote) - (a.valueHive ?? a.valueQuote))
 
   return {
     tokens,
-    totalHive: tokens.reduce((sum, token) => sum + token.valueHive, 0)
+    totalHive: tokens.reduce((sum, token) => sum + (token.valueHive ?? 0), 0)
   }
 }
 
