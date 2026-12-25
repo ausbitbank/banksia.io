@@ -38,6 +38,7 @@ function widgetParams (src) {
   const url = new URL(src)
   expect(url.origin + url.pathname).toBe('https://swapspace.co/widget')
   expect(url.searchParams.get('key')).toBe('zj2xJSB4iVel6ey')
+  expect(url.searchParams.get('hideSupport')).toBe('1')
   return url.searchParams
 }
 

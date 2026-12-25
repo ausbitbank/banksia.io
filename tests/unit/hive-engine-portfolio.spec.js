@@ -13,8 +13,8 @@ describe('hiveEnginePortfolio', () => {
     ])
 
     expect(result.tokens.map(token => token.symbol)).toEqual(['LEO', 'SWAP.HIVE'])
-    expect(result.tokens[0]).toMatchObject({ balance: 10, priceHive: 0.5, valueHive: 5, usdPegged: false })
-    expect(result.tokens[1]).toMatchObject({ priceHive: 1, valueHive: 2.5 })
+    expect(result.tokens[0]).toMatchObject({ balance: 10, priceQuote: 0.5, valueQuote: 5, valueHive: 5, usdPegged: false })
+    expect(result.tokens[1]).toMatchObject({ priceQuote: 1, valueQuote: 2.5, valueHive: 2.5 })
     expect(result.totalHive).toBe(7.5)
   })
 
@@ -26,8 +26,9 @@ describe('hiveEnginePortfolio', () => {
       { symbol: 'HBDTOKEN', lastPrice: '1.02', quote: 'SWAP.HBD' }
     ])
 
-    expect(result.tokens[0]).toMatchObject({ symbol: 'HBDTOKEN', usdPegged: true, valueHive: 3.06 })
-    expect(result.tokens[1]).toMatchObject({ symbol: 'OBSCURE', priceHive: 0, valueHive: 0 })
+    expect(result.tokens[0]).toMatchObject({ symbol: 'HBDTOKEN', usdPegged: true, priceQuote: 1.02, valueQuote: 3.06, valueHive: null })
+    expect(result.tokens[1]).toMatchObject({ symbol: 'OBSCURE', priceQuote: 0, valueQuote: 0, valueHive: 0 })
+    expect(result.totalHive).toBe(0)
   })
 
   it('handles empty input', () => {

@@ -1,10 +1,12 @@
 import { DEFAULT_HIVE_ENGINE_NODE, HIVE_ENGINE_NODES } from './hiveNodes'
+import { loadNodePrefs } from '../nodeHistory'
 import { readStoredSettings } from '../userSettings'
 import { pickFastestHealthy } from '../network'
 import { hiveEngineOperation, parseAssetAmount } from '../signingInputs'
 
 let client = null
 let clientUrl = null
+let nodeOverride = ''
 
 export const HIVE_ENGINE_PROBE_TIMEOUT_MS = 4000
 
@@ -18,6 +20,11 @@ export const HIVE_PEGGED_MIN_AMOUNT = 0.002
 export const HIVE_PEGGED_FEE_RATE = 0.0075
 export const HIVE_PEGGED_MIN_FEE = 0.001
 const HIVE_PEGGED_DECIMALS = 3
+
+// The contract currently responds to `buy` with "deposits paused". Keep the
+// quote maths for display, but never build a wrap transfer while paused.
+// Unwraps remain available.
+export const HIVE_PEGGED_DEPOSITS_PAUSED = true
 
 function formatHivePegMills (mills) {
   return (mills / 1000).toFixed(HIVE_PEGGED_DECIMALS)
@@ -83,6 +90,7 @@ export function hiveWrapMemo () {
 
 /** Native Hive `transfer` to honey-swap, signed with the active key. */
 export function buildHiveWrapOperation (account, amount, { balance = null } = {}) {
+  if (HIVE_PEGGED_DEPOSITS_PAUSED) return null
   const quote = hivePegQuote({ direction: 'wrap', amount, balance })
   if (!quote.valid || !account) return null
   return ['transfer', {
@@ -102,14 +110,7 @@ export function buildHiveUnwrapOperation (account, amount, { balance = null } = 
 
 // Hive-Engine rate-limits bursts with responses that lack CORS headers, which
 // browsers surface as CORS errors. Keep request concurrency low and retry
-// against fallback hosts.
-const FALLBACK_HOSTS = [
-  'https://api.hive-engine.com/rpc',
-  'https://herpc.dtools.dev',
-  'https://api.primersion.com',
-  'https://enginerpc.com'
-]
-
+// against the shared public roster unless the user disabled auto-failover.
 const REQUEST_TIMEOUT_MS = 15000
 
 function normalizeBase (url) {
@@ -118,9 +119,10 @@ function normalizeBase (url) {
 
 function createTransport (baseUrl) {
   const primary = normalizeBase(baseUrl)
-  const bases = [primary, ...FALLBACK_HOSTS.filter(host => host !== primary)]
+  const roster = [...new Set([primary, ...HIVE_ENGINE_NODES.map(normalizeBase)])]
   const queue = []
   let active = 0
+  let stickyHost = null
   const MAX_CONCURRENT = 2
 
   function pump () {
@@ -141,9 +143,22 @@ function createTransport (baseUrl) {
     })
   }
 
+  function attempts () {
+    // Auto-failover is opt-out: a configured node going down must not make the
+    // app look offline unless the user disabled it in node preferences.
+    if (loadNodePrefs().autoFailover === false) return [primary]
+    // Pin requests to the last host that worked so a view does not read from
+    // different nodes while failing over.
+    if (stickyHost && roster.includes(stickyHost)) {
+      return [stickyHost, ...roster.filter(host => host !== stickyHost)]
+    }
+    return roster
+  }
+
   async function post (endpoint, body) {
     const path = String(endpoint).replace(/^\/+/, '')
     return schedule(async () => {
+      const bases = attempts()
       let lastError
       for (let attempt = 0; attempt < bases.length; attempt++) {
         const base = bases[attempt]
@@ -159,11 +174,17 @@ function createTransport (baseUrl) {
           if (!res.ok) throw new Error(`Hive-Engine HTTP ${res.status}`)
           const json = await res.json()
           if (json && json.error) {
-            throw new Error(json.error.message || 'Hive-Engine request failed')
+            const error = new Error(json.error.message || 'Hive-Engine request failed')
+            // JSON-RPC errors are deterministic (bad query/contract); retrying
+            // another node can only hide the real error.
+            error.rpc = true
+            throw error
           }
+          stickyHost = base
           return json
         } catch (error) {
           lastError = error
+          if (error?.rpc) throw error
           if (attempt < bases.length - 1) {
             await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)))
           }
@@ -263,26 +284,126 @@ export async function probeHiveEngineNode (url, timeoutMs = HIVE_ENGINE_PROBE_TI
   }
 }
 
+export const HIVE_ENGINE_MIN_VERSION = '1.1.6'
+
+export function parseHiveEngineVersion (version) {
+  const match = String(version || '').match(/(\d+)\.(\d+)\.(\d+)/)
+  if (!match) return null
+  return [Number(match[1]), Number(match[2]), Number(match[3])]
+}
+
+export function isHiveEngineVersionCurrent (version, minimum = HIVE_ENGINE_MIN_VERSION) {
+  const current = parseHiveEngineVersion(version)
+  const floor = parseHiveEngineVersion(minimum)
+  if (!current || !floor) return false
+  for (let index = 0; index < 3; index++) {
+    if (current[index] !== floor[index]) return current[index] > floor[index]
+  }
+  return true
+}
+
+export function isHiveEngineProbeUsable (probe, { minimumVersion = HIVE_ENGINE_MIN_VERSION } = {}) {
+  return Boolean(probe?.ok) &&
+    probe.chainId === 'mainnet-hive' &&
+    probe.lightNode !== true &&
+    isHiveEngineVersionCurrent(probe.version, minimumVersion)
+}
+
+/** Add head lag relative to the best node in the same probe batch. */
+export function withHiveEngineHeadLag (probes) {
+  const list = Array.isArray(probes) ? probes : []
+  const bestHead = list.reduce((best, probe) => {
+    return probe?.ok ? Math.max(best, Number(probe.head) || 0) : best
+  }, 0)
+  const bestHiveHead = list.reduce((best, probe) => {
+    return probe?.ok ? Math.max(best, Number(probe.hiveHead) || 0) : best
+  }, 0)
+  return list.map(probe => {
+    if (!probe?.ok) return { ...probe, lag: null }
+    const head = Number(probe.head) || 0
+    const hiveHead = Number(probe.hiveHead) || 0
+    return {
+      ...probe,
+      lag: Math.max(
+        bestHead > 0 ? Math.max(0, bestHead - head) : 0,
+        bestHiveHead > 0 && hiveHead > 0 ? Math.max(0, bestHiveHead - hiveHead) : 0
+      )
+    }
+  })
+}
+
+function fastestUsableHiveEngineNode (probes) {
+  return pickFastestHealthy(withHiveEngineHeadLag(probes).filter(isHiveEngineProbeUsable))
+}
+
 /**
  * Pick a usable Hive-Engine primary node. The configured node wins when it is
- * healthy; otherwise the fastest healthy candidate is returned. All probes run
- * in parallel so a dead network delays startup by at most one timeout.
+ * on mainnet, not a light node, current and healthy; otherwise the fastest
+ * healthy candidate is returned. All probes run in parallel.
  */
 export async function selectHiveEngineNode (configuredUrl, timeoutMs = HIVE_ENGINE_PROBE_TIMEOUT_MS) {
   const configured = configuredUrl || DEFAULT_HIVE_ENGINE_NODE
   const candidates = [...new Set([configured, ...HIVE_ENGINE_NODES].filter(Boolean))]
   const probes = await Promise.all(candidates.map(url => probeHiveEngineNode(url, timeoutMs)))
   const configuredProbe = probes.find(probe => probe.url === configured.replace(/\/+$/, ''))
-  if (configuredProbe?.ok) return configuredProbe.url
-  const fastest = pickFastestHealthy(probes)
-  return fastest?.url || configured
+  if (isHiveEngineProbeUsable(configuredProbe)) return configuredProbe.url
+  return fastestUsableHiveEngineNode(probes)?.url || configured
+}
+
+/** Probe a list of nodes and return the fastest usable one, or null. */
+export async function pickFastestHiveEngineNode (urls = HIVE_ENGINE_NODES, timeoutMs = HIVE_ENGINE_PROBE_TIMEOUT_MS) {
+  const candidates = [...new Set((Array.isArray(urls) ? urls : []).filter(Boolean))]
+  if (!candidates.length) return null
+  const probes = await Promise.all(candidates.map(url => probeHiveEngineNode(url, timeoutMs)))
+  return fastestUsableHiveEngineNode(probes)?.url || null
+}
+
+/** Runtime-only node override; cleared so stored settings can win again. */
+export function setHiveEngineNode (url) {
+  nodeOverride = String(url || '').trim().replace(/\/+$/, '')
 }
 
 export function getHiveEngine () {
-  const url = readStoredSettings()?.heApiNode || DEFAULT_HIVE_ENGINE_NODE
+  const url = nodeOverride || readStoredSettings()?.heApiNode || DEFAULT_HIVE_ENGINE_NODE
   if (!client || clientUrl !== url) {
     client = createClient(url)
     clientUrl = url
   }
   return client
+}
+
+export const HIVE_ENGINE_HISTORY_HOSTS = [
+  'https://history.hive-engine.com'
+]
+export const HIVE_ENGINE_HISTORY_TIMEOUT_MS = 15000
+
+/**
+ * Fetch an account's Hive-Engine history. The history service is separate from
+ * the RPC hosts and can stall, so keep its own timeout and encode the account.
+ */
+export async function fetchHiveEngineHistory (account, { limit = 250, timeoutMs = HIVE_ENGINE_HISTORY_TIMEOUT_MS } = {}) {
+  const user = String(account || '').trim()
+  if (!user) return []
+  const query = [
+    'account=' + encodeURIComponent(user),
+    'limit=' + encodeURIComponent(String(limit)),
+    'offset=0',
+    'type=user'
+  ].join('&')
+  let lastError
+  for (const host of HIVE_ENGINE_HISTORY_HOSTS) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const response = await fetch(host.replace(/\/+$/, '') + '/accountHistory?' + query, { signal: controller.signal })
+      if (!response.ok) throw new Error('Hive-Engine history HTTP ' + response.status)
+      const data = await response.json()
+      return Array.isArray(data) ? data : []
+    } catch (error) {
+      lastError = error
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  throw lastError || new Error('Hive-Engine history unavailable')
 }

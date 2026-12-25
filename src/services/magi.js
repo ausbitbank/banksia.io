@@ -11,6 +11,8 @@ export const MAGI_ENDPOINTS = MAGI_NODES
 export const MAGI_PROBE_TIMEOUT_MS = 4000
 export const MAGI_TOKEN_INDEXER = 'https://indexer.magi.milohpr.com/v1/graphql'
 
+let endpointOverride = ''
+
 const MAGI_TTL = 60000
 const REQUEST_TIMEOUT_MS = 12000
 const LEDGER_QUERY = `query ($account: String!, $limit: Int) {
@@ -596,7 +598,13 @@ export function magiTokenPrices (registry, liquidity, overview) {
   return { pricesBySymbol, hbdPerHive }
 }
 
+/** Runtime-only endpoint override; pass an empty value to return to settings. */
+export function setMagiEndpoint (url) {
+  endpointOverride = String(url || '').trim()
+}
+
 function preferredMagiNode () {
+  if (endpointOverride) return endpointOverride
   try {
     return readStoredSettings()?.magiApiNode || ''
   } catch {

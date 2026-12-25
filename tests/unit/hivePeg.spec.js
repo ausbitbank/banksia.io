@@ -3,6 +3,7 @@ import HiveEngineTokens from '../../src/components/wallet/HiveEngineTokens.vue'
 import {
   HIVE_PEGGED_ACCOUNT,
   HIVE_PEGGED_CONTRACT,
+  HIVE_PEGGED_DEPOSITS_PAUSED,
   buildHiveUnwrapOperation,
   buildHiveWrapOperation,
   hivePegQuote,
@@ -60,7 +61,7 @@ describe('HIVE / SWAP.HIVE peg quotes', () => {
 })
 
 describe('HIVE peg operation builders', () => {
-  it('builds a native transfer to honey-swap with the Hive-Engine buy memo', () => {
+  it('keeps the wrap memo shape but refuses deposits while hivepegged has them paused', () => {
     const memo = JSON.parse(hiveWrapMemo())
     expect(memo).toEqual({
       id: 'ssc-mainnet-hive',
@@ -71,13 +72,9 @@ describe('HIVE peg operation builders', () => {
       }
     })
     expect(HIVE_PEGGED_ACCOUNT).toBe('honey-swap')
+    expect(HIVE_PEGGED_DEPOSITS_PAUSED).toBe(true)
 
-    expect(buildHiveWrapOperation('alice', '10.5')).toEqual(['transfer', {
-      from: 'alice',
-      to: HIVE_PEGGED_ACCOUNT,
-      amount: '10.500 HIVE',
-      memo: hiveWrapMemo()
-    }])
+    expect(buildHiveWrapOperation('alice', '10.5')).toBeNull()
   })
 
   it('builds an active-authority custom_json to withdraw SWAP.HIVE', () => {
@@ -134,21 +131,15 @@ function pegContext (overrides = {}) {
 }
 
 describe('HiveEngineTokens wrap/unwrap queueing', () => {
-  it('queues the wrap transfer with the active key instead of broadcasting', () => {
+  it('refuses to queue a wrap while hivepegged deposits are paused', () => {
     const { ctx, addToQueue, notify } = pegContext()
     HiveEngineTokens.methods.queuePeg.call(ctx)
-    expect(addToQueue).toHaveBeenCalledTimes(1)
-    expect(addToQueue).toHaveBeenCalledWith(['alice', 'active', ['transfer', {
-      from: 'alice',
-      to: 'honey-swap',
-      amount: '10.500 HIVE',
-      memo: hiveWrapMemo()
-    }]])
+    expect(addToQueue).not.toHaveBeenCalled()
     expect(notify).toHaveBeenCalledWith(expect.objectContaining({
-      caption: 'Active-key queue · nothing sent yet'
+      message: 'HIVE → SWAP.HIVE deposits are paused by Hive-Engine. Unwrap SWAP.HIVE instead.'
     }))
-    expect(ctx.resetPeg).toHaveBeenCalledTimes(1)
-    expect(ctx.pegDialog).toBe(false)
+    expect(ctx.resetPeg).not.toHaveBeenCalled()
+    expect(ctx.pegDialog).toBe(true)
   })
 
   it('queues the unwrap custom_json on active authority with 3-decimal quantity', () => {
@@ -170,7 +161,7 @@ describe('HiveEngineTokens wrap/unwrap queueing', () => {
   })
 
   it('does not queue when confirmation or validation is incomplete', () => {
-    const { ctx, addToQueue, notify } = pegContext({ canQueuePeg: false })
+    const { ctx, addToQueue, notify } = pegContext({ canQueuePeg: false, pegDirection: 'unwrap' })
     HiveEngineTokens.methods.queuePeg.call(ctx)
     expect(addToQueue).not.toHaveBeenCalled()
     expect(notify).not.toHaveBeenCalled()

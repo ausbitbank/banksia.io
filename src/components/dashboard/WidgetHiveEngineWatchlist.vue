@@ -49,7 +49,7 @@
                   <span class="dw-he__volume">{{ volumeLabel(row) }}</span>
                 </span>
                 <span class="dw-he__market">
-                  <span class="dw-he__price">{{ formatPrice(row.priceHive) }}</span>
+                  <span class="dw-he__price">{{ formatPrice(row.priceQuote) }}</span>
                   <span class="dw-he__change" :class="changeClass(row)">
                     <q-icon :name="changeIcon(row)" size="13px" aria-hidden="true" />
                     {{ changeLabel(row) }}
@@ -57,8 +57,8 @@
                 </span>
                 <span v-if="showBalances && summary.hasBalances" class="dw-he__balance">
                   <span class="dw-he__balance-amount">{{ formatAmount(row.balance) }} {{ row.symbol }}</span>
-                  <span v-if="row.valueHive !== null" class="dw-he__balance-value">
-                    ≈ {{ formatAmount(row.valueHive) }} HIVE
+                  <span v-if="row.valueQuote !== null" class="dw-he__balance-value">
+                    ≈ {{ formatAmount(row.valueHive !== null ? row.valueHive : row.valueQuote) }} {{ row.quoteLabel }}
                   </span>
                   <span v-else class="dw-he__balance-value">no market price</span>
                 </span>
@@ -77,6 +77,9 @@
         <q-card-section class="home-panel__footer dw-he__footer">
           <span v-if="showBalances && summary.hasBalances">
             {{ formatAmount(summary.totalValueHive) }} HIVE priced
+            <template v-if="summary.totalValueHbd > 0">
+              · {{ formatAmount(summary.totalValueHbd) }} HBD priced
+            </template>
           </span>
           <div class="dw-he__links">
             <router-link to="/markets">Markets</router-link>
@@ -449,7 +452,7 @@ export default {
     volumeLabel (row) {
       if (!row.hasMarket) return 'No market'
       if (row.volume === null) return 'Volume unavailable'
-      return 'Vol ' + formatVolume(row.volume) + ' HIVE'
+      return 'Vol ' + formatVolume(row.volume) + ' ' + row.quoteLabel
     }
   }
 }

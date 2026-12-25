@@ -268,7 +268,7 @@
 import { defineAsyncComponent } from 'vue'
 import dayjs from 'src/utils/dayjs'
 import { getHiveEngine } from 'src/services/hive/hiveEngine'
-import { hiveEngineOperation, isValidOrderQuantity, isValidOrderTotal } from 'src/services/signingInputs'
+import { hiveEngineOperation, isValidOrderQuantity, isValidOrderTotal, parseAssetAmount } from 'src/services/signingInputs'
 import { getHivePrices } from 'src/services/prices'
 import { safeExternalUrl } from 'src/utils/safeUrl'
 import { setPageMeta } from 'src/utils/pageMeta'
@@ -294,6 +294,7 @@ export default {
       loadError: '',
       tradeTab: 'buy',
       tradeQueued: false,
+      requestEpochs: {},
       tradeForm: {
         buy: {
           price: 0,
@@ -314,7 +315,7 @@ export default {
         { name: 'account', label: 'Account', field: 'account', sortable: true },
         { name: 'quantity', label: 'Quantity', field: row => parseFloat(row.quantity), required: true, sortable: true },
         { name: 'price', label: 'Price', field: row => parseFloat(row.price), required: true, sortable: true, sortOrder: 'ad' },
-        { name: 'txid', label: 'txId', field: 'txid', required: false, sortable: true },
+        { name: 'txid', label: 'txId', field: 'txId', required: false, sortable: true },
         { name: 'symbol', label: 'Symbol', field: 'symbol', required: false, sortable: false },
         { name: 'tokensLocked', label: 'Tokens Locked', field: row => row.tokensLocked, required: false, sortable: true }
       ],
@@ -322,7 +323,7 @@ export default {
         { name: 'account', label: 'Account', field: 'account', sortable: true },
         { name: 'quantity', label: 'Quantity', field: row => parseFloat(row.quantity), required: true, sortable: true },
         { name: 'price', label: 'Price', field: row => parseFloat(row.price), required: true, sortable: true, sortOrder: 'da' },
-        { name: 'txid', label: 'txId', field: 'txid', required: false, sortable: true },
+        { name: 'txid', label: 'txId', field: 'txId', required: false, sortable: true },
         { name: 'symbol', label: 'Symbol', field: 'symbol', required: false, sortable: false }
       ],
       orderColumnsVisible: ['account', 'quantity', 'price'],
@@ -350,17 +351,16 @@ export default {
     buyTotal: function () { return (this.tradeForm.buy.price * this.tradeForm.buy.quantity).toFixed(5) },
     sellTotal: function () { return (this.tradeForm.sell.price * this.tradeForm.sell.quantity).toFixed(5) },
     buyValid: function () {
-      return !this.tradeQueued && isValidOrderTotal(
-        this.tradeForm.buy.price,
-        this.tradeForm.buy.quantity,
-        this.swapHiveBalance?.balance
-      )
+      if (this.tradeQueued) return false
+      const normalized = this.normalizeOrderInput(this.tradeForm.buy.price, this.tradeForm.buy.quantity)
+      if (!normalized) return false
+      return isValidOrderTotal(normalized.price, normalized.quantity, this.swapHiveBalance?.balance)
     },
     sellValid: function () {
-      return !this.tradeQueued && isValidOrderQuantity(
-        this.tradeForm.sell.quantity,
-        this.tokenBalance?.balance
-      )
+      if (this.tradeQueued) return false
+      const normalized = this.normalizeOrderInput(this.tradeForm.sell.price, this.tradeForm.sell.quantity)
+      if (!normalized) return false
+      return isValidOrderQuantity(normalized.quantity, this.tokenBalance?.balance)
     },
     sparkline: function () {
       if (this.th) {
@@ -402,12 +402,16 @@ export default {
       this.getMyHiveEngineOrders()
     },
     getHiveEngineTokenInfo () {
-      var tokens = [this.token]
+      const requestedToken = this.token
+      const requestedUser = this.username
+      const request = this.nextRequest('tokenInfo')
+      var tokens = [requestedToken]
       if (tokens.length > 0) {
         this.loading = true
         this.loadError = ''
         getHiveEngine().find('tokens', 'tokens', { symbol: { $in: tokens } }, 1000, 0, [])
           .then((response) => {
+            if (!this.isCurrentRequest('tokenInfo', request, requestedToken, requestedUser)) return
             if (!Array.isArray(response) || response.length === 0) {
               this.error = true
             } else {
@@ -423,54 +427,138 @@ export default {
             }
           })
           .catch(() => {
+            if (!this.isCurrentRequest('tokenInfo', request, requestedToken, requestedUser)) return
             this.loadError = 'Token data could not be loaded. Try again in a moment.'
           })
-          .finally(() => { this.loading = false })
+          .finally(() => {
+            if (this.isCurrentRequest('tokenInfo', request, requestedToken, requestedUser)) this.loading = false
+          })
       }
     },
     getHiveEngineMarketInfo () {
-      var tokens = [this.token]
+      const requestedToken = this.token
+      const requestedUser = this.username
+      const request = this.nextRequest('marketInfo')
+      var tokens = [requestedToken]
       getHiveEngine().find('market', 'metrics', { symbol: { $in: tokens } }, 1000, 0, [])
         .then((response) => {
+          if (!this.isCurrentRequest('marketInfo', request, requestedToken, requestedUser)) return
           this.mi = Array.isArray(response) ? response[0] : null
           if (!this.mi && !this.error) this.loadError = 'Market data is unavailable right now. Try again in a moment.'
         })
         .catch(() => {
+          if (!this.isCurrentRequest('marketInfo', request, requestedToken, requestedUser)) return
           if (!this.error) this.loadError = 'Market data could not be loaded. Try again in a moment.'
         })
     },
     getHiveEngineBalanceInfo () {
       if (this.username) {
-        var tokens = [this.token, 'SWAP.HIVE']
-        getHiveEngine().find('tokens', 'balances', { account: this.username, symbol: { $in: tokens } }, 1000, 0, [])
-          .then((response) => { this.bi = response })
-          .catch(() => { console.error('Error connecting to Hive-Engine api') })
+        const requestedToken = this.token
+        const requestedUser = this.username
+        const request = this.nextRequest('balance')
+        var tokens = [requestedToken, 'SWAP.HIVE']
+        getHiveEngine().find('tokens', 'balances', { account: requestedUser, symbol: { $in: tokens } }, 1000, 0, [])
+          .then((response) => {
+            if (!this.isCurrentRequest('balance', request, requestedToken, requestedUser)) return
+            this.bi = response
+          })
+          .catch(() => {
+            if (this.isCurrentRequest('balance', request, requestedToken, requestedUser)) {
+              console.error('Error connecting to Hive-Engine api')
+            }
+          })
       }
     },
     getHiveEngineTradeHistory () {
-      getHiveEngine().find('market', 'tradesHistory', { symbol: this.token }, this.thLimit, 0, [{ descending: true, index: '_id' }])
-        .then((response) => { this.th = response })
-        .catch(() => { console.error('Error connecting to Hive-Engine api') })
+      const requestedToken = this.token
+      const requestedUser = this.username
+      const request = this.nextRequest('tradeHistory')
+      const limit = this.thLimit
+      getHiveEngine().find('market', 'tradesHistory', { symbol: requestedToken }, limit, 0, [{ descending: true, index: '_id' }])
+        .then((response) => {
+          if (!this.isCurrentRequest('tradeHistory', request, requestedToken, requestedUser)) return
+          this.th = response
+        })
+        .catch(() => {
+          if (this.isCurrentRequest('tradeHistory', request, requestedToken, requestedUser)) {
+            console.error('Error connecting to Hive-Engine api')
+          }
+        })
     },
     getHiveEngineOrderBookBuy () {
-      getHiveEngine().find('market', 'buyBook', { symbol: this.token }, this.buyBookLimit, 0, [{ descending: true, index: 'priceDec' }])
-        .then((response) => { this.buyBook = response })
-        .catch(() => { console.error('Error connecting to Hive-Engine api') })
+      const requestedToken = this.token
+      const requestedUser = this.username
+      const request = this.nextRequest('buyBook')
+      const limit = this.buyBookLimit
+      getHiveEngine().find('market', 'buyBook', { symbol: requestedToken }, limit, 0, [{ descending: true, index: 'priceDec' }])
+        .then((response) => {
+          if (!this.isCurrentRequest('buyBook', request, requestedToken, requestedUser)) return
+          this.buyBook = response
+        })
+        .catch(() => {
+          if (this.isCurrentRequest('buyBook', request, requestedToken, requestedUser)) {
+            console.error('Error connecting to Hive-Engine api')
+          }
+        })
     },
     getHiveEngineOrderBookSell () {
-      getHiveEngine().find('market', 'sellBook', { symbol: this.token }, this.sellBookLimit, 0, [{ descending: false, index: 'priceDec' }])
-        .then((response) => { this.sellBook = response })
-        .catch(() => { console.error('Error connecting to Hive-Engine api') })
+      const requestedToken = this.token
+      const requestedUser = this.username
+      const request = this.nextRequest('sellBook')
+      const limit = this.sellBookLimit
+      getHiveEngine().find('market', 'sellBook', { symbol: requestedToken }, limit, 0, [{ descending: false, index: 'priceDec' }])
+        .then((response) => {
+          if (!this.isCurrentRequest('sellBook', request, requestedToken, requestedUser)) return
+          this.sellBook = response
+        })
+        .catch(() => {
+          if (this.isCurrentRequest('sellBook', request, requestedToken, requestedUser)) {
+            console.error('Error connecting to Hive-Engine api')
+          }
+        })
     },
     getMyHiveEngineOrders () {
       if (this.username) {
-        getHiveEngine().find('market', 'buyBook', { symbol: this.token, account: this.username }, 25, 0, [{ descending: true, index: '_id' }])
-          .then((response) => { this.myOrders.buy = response })
-          .catch(() => { console.error('Error connecting to Hive-Engine api') })
-        getHiveEngine().find('market', 'sellBook', { symbol: this.token, account: this.username }, 25, 0, [{ descending: true, index: '_id' }])
-          .then((response) => { this.myOrders.sell = response })
-          .catch(() => { console.error('Error connecting to Hive-Engine api') })
+        const requestedToken = this.token
+        const requestedUser = this.username
+        const buyRequest = this.nextRequest('myBuyOrders')
+        const sellRequest = this.nextRequest('mySellOrders')
+        getHiveEngine().find('market', 'buyBook', { symbol: requestedToken, account: requestedUser }, 25, 0, [{ descending: true, index: '_id' }])
+          .then((response) => {
+            if (!this.isCurrentRequest('myBuyOrders', buyRequest, requestedToken, requestedUser)) return
+            this.myOrders.buy = response
+          })
+          .catch(() => {
+            if (this.isCurrentRequest('myBuyOrders', buyRequest, requestedToken, requestedUser)) {
+              console.error('Error connecting to Hive-Engine api')
+            }
+          })
+        getHiveEngine().find('market', 'sellBook', { symbol: requestedToken, account: requestedUser }, 25, 0, [{ descending: true, index: '_id' }])
+          .then((response) => {
+            if (!this.isCurrentRequest('mySellOrders', sellRequest, requestedToken, requestedUser)) return
+            this.myOrders.sell = response
+          })
+          .catch(() => {
+            if (this.isCurrentRequest('mySellOrders', sellRequest, requestedToken, requestedUser)) {
+              console.error('Error connecting to Hive-Engine api')
+            }
+          })
       }
+    },
+    nextRequest (key) {
+      this.requestEpochs[key] = (this.requestEpochs[key] || 0) + 1
+      return this.requestEpochs[key]
+    },
+    isCurrentRequest (key, request, requestedToken, requestedUser) {
+      return this.requestEpochs[key] === request &&
+        this.token === requestedToken &&
+        this.username === requestedUser
+    },
+    normalizeOrderInput (price, quantity) {
+      const normalizedPrice = parseAssetAmount(price, { precision: 8 })
+      const normalizedQuantity = parseAssetAmount(quantity, { precision: 8 })
+      if (!normalizedPrice || !normalizedQuantity) return null
+      return { price: normalizedPrice, quantity: normalizedQuantity }
     },
     getAccountLink (account) { return '/@' + account },
     getTxLink (txid) { return '/tx/' + txid },
@@ -501,17 +589,19 @@ export default {
     },
     tradeHiveEngine (token, type, quantity, price) {
       if (this.tradeQueued) return
+      const normalized = this.normalizeOrderInput(price, quantity)
+      if (!normalized) return
       const balance = type === 'buy' ? this.swapHiveBalance?.balance : this.tokenBalance?.balance
       const valid = type === 'buy'
-        ? isValidOrderTotal(price, quantity, balance)
-        : isValidOrderQuantity(quantity, balance)
+        ? isValidOrderTotal(normalized.price, normalized.quantity, balance)
+        : isValidOrderQuantity(normalized.quantity, balance)
       if (!valid) return
       this.tradeQueued = true
       setTimeout(() => { this.tradeQueued = false }, 1500)
       const operation = hiveEngineOperation(this.username, 'market', type, {
         symbol: String(token),
-        quantity: String(quantity),
-        price: String(price)
+        quantity: normalized.quantity,
+        price: normalized.price
       })
       this.$hiveStore.addToQueue([this.username, 'active', operation])
     },

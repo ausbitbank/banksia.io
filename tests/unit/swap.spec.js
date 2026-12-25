@@ -272,6 +272,7 @@ describe('SwapSpace bridge widget', () => {
     expect(SWAPSPACE.referralUrl).toBe('https://swapspace.co?ref=banksia')
     const url = new URL(buildSwapSpaceWidgetUrl({ from: 'hive', to: 'btc' }))
     expect(url.searchParams.get('key')).toBe('zj2xJSB4iVel6ey')
+    expect(url.searchParams.get('hideSupport')).toBe('1')
   })
 
   it('maps Hive and Tether TRC20 to SwapSpace coin and network slugs', () => {

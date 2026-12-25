@@ -524,7 +524,7 @@ export default {
         const hbdUsd = Number(hbd?.usd) || hiveUsd
         this.heValueUsd = result.tokens.reduce((sum, token) => {
           const unit = token.usdPegged ? hbdUsd : hiveUsd
-          return sum + token.balance * token.priceHive * unit
+          return sum + token.valueQuote * unit
         }, 0)
       } catch (error) {
         if (request !== this.heRequest || this.targetAccount !== account || !this.includeHiveEngine) return

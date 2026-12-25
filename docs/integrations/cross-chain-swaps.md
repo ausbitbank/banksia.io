@@ -126,11 +126,12 @@ account; the header CTA uses the `?ref=banksia` referral link. Costs:
 `https://swapspace.co` added to `frame-src` in the nginx configs and
 `docs/SECURITY.md` (+ Cloudflare edge copy), fixed dark theme, weaker a11y
 control, and SwapSpace's partner-support/KYC policies apply to every order. The
-iframe sandbox omits `allow-popups` because the widget's FreshChat support
-script calls `window.open` on load, which Firefox reports as a blocked pop-up
-prompt; the core swap flow still works, while in-widget `target="_blank"` links
-(Terms/Privacy) are blocked. The direct-partner quote comparison stays below as
-a fallback for HIVE-out pairs.
+widget URL passes SwapSpace's `hideSupport=1`, which makes its FreshChat
+support script not render, so it cannot open a popup to `wchat.freshchat.com`.
+The iframe sandbox also omits `allow-popups` as defense-in-depth; the core swap
+flow still works, while in-widget `target="_blank"` links (Terms/Privacy) are
+blocked. The direct-partner quote comparison stays below as a fallback for
+HIVE-out pairs.
 
 ### C. Comparison / deep-link `/swap`
 

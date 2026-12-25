@@ -55,16 +55,25 @@ export function hiveEngineWatchlistSummary ({ metrics = [], balances = [], symbo
   const rows = requestedSymbols.slice(0, size).map(symbol => {
     const metric = metricBySymbol.get(symbol) || null
     const balanceRow = balanceBySymbol.get(symbol) || null
-    const priceHive = metric ? numberOrNull(metric.lastPrice) : null
+    const quote = String(metric?.quote || 'SWAP.HIVE').toUpperCase()
+    const usdPegged = quote.includes('HBD')
+    const priceQuote = symbol === 'SWAP.HIVE'
+      ? 1
+      : (metric ? numberOrNull(metric.lastPrice) : null)
     const balance = balanceRow ? numberOrNull(balanceRow.balance) : null
+    const valueQuote = priceQuote !== null && balance !== null ? priceQuote * balance : null
     return {
       symbol,
-      priceHive,
+      priceQuote,
+      quote,
+      usdPegged,
+      quoteLabel: usdPegged ? 'HBD' : 'HIVE',
       change24h: change24hFor(metric),
       volume: metric ? numberOrNull(metric.volume) : null,
       balance,
-      valueHive: priceHive !== null && balance !== null ? priceHive * balance : null,
-      hasMarket: priceHive !== null,
+      valueQuote,
+      valueHive: usdPegged ? null : valueQuote,
+      hasMarket: priceQuote !== null,
       link: '/token/' + symbol
     }
   })
@@ -72,6 +81,7 @@ export function hiveEngineWatchlistSummary ({ metrics = [], balances = [], symbo
   return {
     rows,
     totalValueHive: rows.reduce((sum, row) => sum + (row.valueHive ?? 0), 0),
+    totalValueHbd: rows.reduce((sum, row) => sum + (row.usdPegged ? (row.valueQuote ?? 0) : 0), 0),
     hasBalances: rows.some(row => row.balance !== null),
     hasData: rows.some(row => row.hasMarket || row.balance !== null),
     requestedSymbols

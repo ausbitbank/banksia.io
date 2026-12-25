@@ -421,10 +421,12 @@ export default {
       this.$hiveStore.addToQueue([this.username, 'active', ['transfer', { to: this.toAccount, from: this.username, amount: amount + ' ' + this.tokenName, memo: this.memo }]])
     },
     transferHiveEngine () {
+      const amount = this.parsedAmount
+      if (!amount) return
       const operation = hiveEngineOperation(this.username, 'tokens', 'transfer', {
         symbol: this.tokenName,
         to: this.toAccount,
-        quantity: this.parsedAmount || String(this.amount),
+        quantity: amount,
         memo: this.memo
       })
       this.$hiveStore.addToQueue([this.username, 'active', operation])

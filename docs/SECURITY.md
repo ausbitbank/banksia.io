@@ -96,9 +96,10 @@ Notes:
   `https://swapspace.co` for the fixed cross-chain widget iframe on `/swap`;
   that iframe is not post content and sets its own explicit `sandbox` in
   `src/pages/swap.vue` (scripts, same-origin, forms and user-activated top
-  navigation). Popups are intentionally disabled: the widget's FreshChat
-  support script opens a popup on load, which Firefox surfaces as a blocked
-  pop-up prompt.
+  navigation). The widget URL passes SwapSpace's `hideSupport=1`, which
+  suppresses its FreshChat support script (the source of the
+  `wchat.freshchat.com` popup); omitting `allow-popups` remains as
+  defense-in-depth against any other pop-up attempt.
 - The origin currently sends HSTS with `preload`. Only keep it once every
   `banksia.io` and `ausbit.dev` subdomain is HTTPS-only; otherwise drop `preload`
   there first.

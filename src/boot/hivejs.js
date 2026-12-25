@@ -1,8 +1,8 @@
 import { defineBoot } from '#q-app'
 import { hive, selectHiveNode, setHiveNode } from 'src/services/hive/hive'
 import { DEFAULT_HIVE_NODE, HIVE_ENGINE_NODES, MAGI_NODES } from 'src/services/hive/hiveNodes'
-import { probeHiveEngineNode } from 'src/services/hive/hiveEngine'
-import { probeMagiNode } from 'src/services/magi'
+import { pickFastestHiveEngineNode, setHiveEngineNode } from 'src/services/hive/hiveEngine'
+import { probeMagiNode, setMagiEndpoint } from 'src/services/magi'
 import { pickFastestHealthy } from 'src/services/network'
 import { loadNodePrefs } from 'src/services/nodeHistory'
 import { scheduleBackgroundProbe } from 'src/services/backgroundProbe'
@@ -29,40 +29,21 @@ export default defineBoot(({ app }) => {
 
   const selectLayer2 = async () => {
     const prefs = loadNodePrefs()
-    if (!prefs.autoSelectFastest && !prefs.autoFailover) return
+    // Hive-Engine's transport honours autoFailover per request, and Magi
+    // already falls back per request. Boot only picks a faster node when the
+    // user opted into autoSelectFastest, and never persists that choice.
+    if (!prefs.autoSelectFastest) return
     const settings = store.user?.settings || {}
     const heConfigured = settings.heApiNode || HIVE_ENGINE_NODES[0]
     const magiConfigured = settings.magiApiNode || MAGI_NODES[0]
 
-    const selectFastest = prefs.autoSelectFastest
-    // When auto-select is off, probe only the configured endpoints. The
-    // services already retry their own fallbacks per request, so a full roster
-    // probe on every page load would be wasted work.
-    const [heCurrent, magiCurrent] = selectFastest
-      ? [null, null]
-      : await Promise.all([
-          probeHiveEngineNode(heConfigured),
-          probeMagiNode(magiConfigured)
-        ])
-
-    const [heFastest, magiFastest] = await Promise.all([
-      selectFastest || !heCurrent?.ok
-        ? fastestOf([heConfigured, ...HIVE_ENGINE_NODES], probeHiveEngineNode)
-        : null,
-      selectFastest || !magiCurrent?.ok
-        ? fastestOf([magiConfigured, ...MAGI_NODES], probeMagiNode)
-        : null
+    const [heFastestUrl, magiFastest] = await Promise.all([
+      pickFastestHiveEngineNode([heConfigured, ...HIVE_ENGINE_NODES]),
+      fastestOf([magiConfigured, ...MAGI_NODES], probeMagiNode)
     ])
 
-    // Re-read settings after the probes: the user may have saved changes while
-    // the network calls were in flight. Merge only the node choices.
-    const current = store.user?.settings || settings
-    const next = { ...current }
-    if (heFastest?.url && heFastest.url !== heConfigured) next.heApiNode = heFastest.url
-    if (magiFastest?.url && magiFastest.url !== magiConfigured) next.magiApiNode = magiFastest.url
-    if (next.heApiNode !== current.heApiNode || next.magiApiNode !== current.magiApiNode) {
-      store.updateSettings(next)
-    }
+    if (heFastestUrl && heFastestUrl !== heConfigured) setHiveEngineNode(heFastestUrl)
+    if (magiFastest?.url && magiFastest.url !== magiConfigured) setMagiEndpoint(magiFastest.url)
   }
 
   const probeAndSwitch = () => {
