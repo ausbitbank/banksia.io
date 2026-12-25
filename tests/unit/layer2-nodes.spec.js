@@ -86,7 +86,7 @@ describe('Hive-Engine node probes', () => {
       lightNode: false
     })
     fetchMock.mockImplementation(url => {
-      if (url.startsWith('https://configured.example')) return Promise.resolve(jsonResponse(usable(10)))
+      if (url === 'https://configured.example/') return Promise.resolve(jsonResponse(usable(10)))
       return Promise.resolve(jsonResponse({}, 500))
     })
 
