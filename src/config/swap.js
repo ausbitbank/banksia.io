@@ -182,6 +182,9 @@ export function buildSwapSpaceWidgetUrl ({ from = 'hive', to = 'btc' } = {}) {
   }
   const url = new URL(SWAPSPACE.widgetUrl)
   url.searchParams.set('key', SWAPSPACE.widgetKey)
+  // SwapSpace loads FreshChat (which can open a wchat.freshchat.com popup)
+  // unless hideSupport is present.
+  url.searchParams.set('hideSupport', '1')
   url.searchParams.set('direction', 'direct')
   url.searchParams.set('from', fromAsset.coin)
   url.searchParams.set('fromNetwork', fromAsset.network)
