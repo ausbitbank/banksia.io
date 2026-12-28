@@ -6,6 +6,7 @@ import {
   reconcileFailedBroadcast,
   reconcileHistory,
   reconcileIdentity,
+  transactionLookupExpired,
   transactionLookupFound
 } from '../../src/services/queueReconcile'
 
@@ -165,6 +166,30 @@ describe('failed active broadcast reconciliation', () => {
     }).verdict).toBe('unsupported')
   })
 
+  it('treats live lookup states as present and expired_irreversible as a safe retry', () => {
+    expect(transactionLookupFound({ status: 'within_mempool' })).toBe(true)
+    expect(transactionLookupFound({ status: 'within_irreversible_block', block_num: 12 })).toBe(true)
+    expect(transactionLookupExpired({ status: 'expired_irreversible' })).toBe(true)
+    expect(transactionLookupExpired({ status: 'expired_reversible' })).toBe(false)
+
+    const order = ['alice', 'active', ['limit_order_cancel', { owner: 'alice', orderid: 4 }]]
+    expect(reconcileFailedBroadcast({
+      action: order,
+      attemptedAt: ATTEMPT,
+      now: NOW,
+      tx: { ok: true, status: { status: 'within_mempool' }, txId: 'pending-tx' },
+      rows: undefined
+    })).toMatchObject({ verdict: 'found', txId: 'pending-tx', source: 'tx' })
+
+    expect(reconcileFailedBroadcast({
+      action: order,
+      attemptedAt: ATTEMPT,
+      now: NOW,
+      tx: { ok: true, status: { status: 'expired_irreversible' }, txId: 'expired-tx' },
+      rows: undefined
+    })).toMatchObject({ verdict: 'absent', txId: 'expired-tx', source: 'tx' })
+  })
+
   it('treats an unknown transaction lookup with unreadable history as uncertain', () => {
     const result = reconcileFailedBroadcast({
       action: action(),
@@ -212,6 +237,31 @@ describe('failed active broadcast reconciliation', () => {
     expect(ctx.$hiveStore.setQueueStatus).toHaveBeenCalledWith(0, 'sent')
     expect(ctx.$hiveStore.setQueueTxId).toHaveBeenCalledWith(0, 'abc123')
     expect(ctx.$q.notify).toHaveBeenCalledWith(expect.objectContaining({ color: 'green' }))
+  })
+
+  it('passes a conservative tx expiration so a node can classify an expired broadcast', async () => {
+    const item = action()
+    const txId = 'a'.repeat(40)
+    const callAsync = vi.fn(async () => ({ status: 'expired_irreversible' }))
+    const ctx = {
+      queue: [item],
+      reconcilingIndex: null,
+      metaFor: () => ({ status: 'failed', txId, attempted: true, attemptedAt: ATTEMPT }),
+      $hive: {
+        api: {
+          callAsync,
+          getAccountHistory: vi.fn(async () => { throw new Error('unavailable') })
+        }
+      }
+    }
+
+    const result = await Queue.methods.reconcileFailedActive.call(ctx, 0)
+
+    expect(callAsync).toHaveBeenCalledWith('transaction_status_api.find_transaction', {
+      transaction_id: txId,
+      expiration: '2026-11-28T12:06:00'
+    })
+    expect(result).toMatchObject({ verdict: 'absent', source: 'tx' })
   })
 
   it('fails closed and leaves retry available when the lookup is uncertain', async () => {
@@ -322,6 +372,40 @@ describe('failed active broadcast reconciliation', () => {
 
     await Queue.methods.retryAfterReconcile.call(ctx, 0)
     expect(ctx.broadcastAt).toHaveBeenCalledWith(0, { auto: false })
+  })
+
+  it('records the unknown broadcast tx id so the next retry reconciles it', async () => {
+    const item = action()
+    const txId = 'a'.repeat(40)
+    const error = Object.assign(new Error('Outcome of transaction ' + txId + ' is unknown'), {
+      outcomeUnknown: true,
+      txId
+    })
+    const ctx = {
+      queue: [item],
+      broadcastingIndex: null,
+      guardCheckingIndex: null,
+      recoveryModeActive: false,
+      loggedInUser: 'bob',
+      loginType: 'smartlock',
+      metaFor: () => ({ status: 'pending' }),
+      sendAction: vi.fn(async () => { throw error }),
+      clearBroadcastTimer: vi.fn(),
+      scheduleNext: vi.fn(),
+      $hiveStore: { setQueueStatus: vi.fn(), setQueueTxId: vi.fn() },
+      $q: { notify: vi.fn() },
+      timerEnabled: true,
+      bulkSending: false
+    }
+
+    await Queue.methods.broadcastAt.call(ctx, 0, {})
+
+    expect(ctx.$hiveStore.setQueueStatus).toHaveBeenCalledWith(
+      0,
+      'failed',
+      expect.stringMatching(/did not confirm this broadcast/i)
+    )
+    expect(ctx.$hiveStore.setQueueTxId).toHaveBeenCalledWith(0, txId)
   })
 
   it('records a batch as found when its transaction is included in a block', () => {

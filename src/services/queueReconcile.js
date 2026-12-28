@@ -72,10 +72,33 @@ function matches (identity, operation) {
   )
 }
 
-/** `transaction_status_api.find_transaction` marks inclusion with a block number. */
+const TRANSACTION_PRESENT_STATUSES = new Set([
+  'within_mempool',
+  'within_reversible_block',
+  'within_irreversible_block'
+])
+
+/** `transaction_status_api.find_transaction` proves presence with a block or live status. */
 export function transactionLookupFound (status) {
+  if (TRANSACTION_PRESENT_STATUSES.has(status?.status)) return true
   const block = Number(status?.block_num)
   return Number.isFinite(block) && block > 0
+}
+
+/** hive-tx only treats `expired_irreversible` as proof the transaction never landed. */
+export function transactionLookupExpired (status) {
+  return status?.status === 'expired_irreversible'
+}
+
+/**
+ * Expiration to pass to `transaction_status_api.find_transaction` when only
+ * the attempt time is known. Native broadcasts use a 60-second expiry; the
+ * skew margin keeps a node from classifying a live transaction as expired.
+ */
+export function transactionLookupExpiration (attemptedAt) {
+  const attempted = Number(attemptedAt)
+  if (!Number.isFinite(attempted) || attempted <= 0) return ''
+  return new Date(attempted + RECONCILE_CLOCK_SKEW_MS + 60 * 1000).toISOString().slice(0, 19)
 }
 
 /**
@@ -180,7 +203,19 @@ export function reconcileFailedBroadcast ({ action, attemptedAt, tx = null, rows
   // Check a known inclusion before the operation identity: a block number is
   // proof even when this operation cannot be matched against history.
   if (tx?.ok && transactionLookupFound(tx.status)) {
-    return { verdict: 'found', txId: String(tx.txId || ''), reason: 'Transaction is included in a block.', source: 'tx' }
+    const reason = tx.status?.status === 'within_mempool'
+      ? 'Transaction is still in the mempool.'
+      : 'Transaction is included in a block.'
+    return { verdict: 'found', txId: String(tx.txId || ''), reason, source: 'tx' }
+  }
+
+  if (tx?.ok && transactionLookupExpired(tx.status)) {
+    return {
+      verdict: 'absent',
+      txId: String(tx.txId || ''),
+      reason: 'Transaction expired without being included in a block.',
+      source: 'tx'
+    }
   }
 
   const identity = reconcileIdentity(action)
