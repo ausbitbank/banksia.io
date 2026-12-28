@@ -92,11 +92,27 @@ export function normalizeOperation ([name, body]) {
   return [name, next]
 }
 
+// hive-tx v8 throws when a broadcast may have reached the chain but the
+// response was lost. The message starts with `Outcome of transaction <id> is
+// unknown`, which is the only place it exposes the transaction id. Callers
+// must check that id before building another transaction.
+const UNKNOWN_BROADCAST_OUTCOME_RE = /^Outcome of transaction ([0-9a-f]{40}) is unknown/i
+
+function markBroadcastOutcomeUnknown (error) {
+  const match = UNKNOWN_BROADCAST_OUTCOME_RE.exec(String(error?.message || ''))
+  if (!match) return error
+  error.outcomeUnknown = true
+  error.txId = match[1]
+  return error
+}
+
 /**
  * Build, sign and broadcast one transaction.
  *
  * `operations` use the queue's `[name, body]` shape. `wif` is the key for the
- * requested authority. Returns hive-tx's `{ tx_id, status }` result.
+ * requested authority. Returns hive-tx's `{ tx_id, status }` result. A thrown
+ * error carries `outcomeUnknown` and `txId` when the transaction may already
+ * be on chain.
  */
 export async function broadcastOperations (operations, wif) {
   if (!Array.isArray(operations) || operations.length === 0) {
@@ -109,7 +125,11 @@ export async function broadcastOperations (operations, wif) {
     await tx.addOperation(name, body)
   }
   tx.sign(PrivateKey.from(wif))
-  return tx.broadcast()
+  try {
+    return await tx.broadcast()
+  } catch (error) {
+    throw markBroadcastOutcomeUnknown(error)
+  }
 }
 
 /**

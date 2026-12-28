@@ -579,13 +579,18 @@ export default {
       const meta = this.metaFor(index)
       this.reconcilingIndex = index
       try {
-        const { HISTORY_LOOKUP_LIMIT, reconcileFailedBroadcast } = await import('src/services/queueReconcile')
+        const {
+          HISTORY_LOOKUP_LIMIT,
+          reconcileFailedBroadcast,
+          transactionLookupExpiration
+        } = await import('src/services/queueReconcile')
         let tx = null
         if (meta.txId) {
           try {
-            const status = await this.$hive.api.callAsync('transaction_status_api.find_transaction', {
-              transaction_id: meta.txId
-            })
+            const query = { transaction_id: meta.txId }
+            const expiration = transactionLookupExpiration(meta.attemptedAt)
+            if (expiration) query.expiration = expiration
+            const status = await this.$hive.api.callAsync('transaction_status_api.find_transaction', query)
             tx = { ok: true, status, txId: meta.txId }
           } catch {
             // An absent tx and an unreachable node both throw here; history is
@@ -709,9 +714,15 @@ export default {
           this.bulkSending = false
         }
       } catch (error) {
-        const message = error?.message || 'Broadcast failed.'
+        const outcomeUnknown = error?.outcomeUnknown === true
+        const message = outcomeUnknown
+          ? 'The node did not confirm this broadcast. Banksia will check the chain before retrying.'
+          : (error?.message || 'Broadcast failed.')
         const currentIndex = this.queue.indexOf(action)
-        if (currentIndex >= 0) this.$hiveStore.setQueueStatus(currentIndex, QUEUE_STATUS.FAILED, message)
+        if (currentIndex >= 0) {
+          this.$hiveStore.setQueueStatus(currentIndex, QUEUE_STATUS.FAILED, message)
+          if (error?.txId) this.$hiveStore.setQueueTxId(currentIndex, error.txId)
+        }
         this.$q.notify({ message, color: 'red', icon: 'error', position: 'top', timeout: 6000 })
         this.timerEnabled = false
         this.bulkSending = false
