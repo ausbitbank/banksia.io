@@ -10,6 +10,11 @@ const DETAILS_OPEN_RE = /<details(?=[\s>])([^>]*)>/gi
 const DETAILS_TAG_RE = /<(\/?)details(?=[\s>])[^>]*>/gi
 const FENCED_CODE_RE = /(^|\n)([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\r?\n[ \t]*\3[ \t]*(?=\r?\n|$)|$)/g
 const INLINE_CODE_RE = /(`+)([\s\S]*?)\1/g
+const QUOTE_LINE_RE = /^ {0,3}>[ \t]?(.*)$/
+const SPOILER_TITLE_RE = /^![ \t]?\[([^\]\r\n]*)\][ \t]?(.*)$/
+const IMAGE_START_RE = /^!\[[^\]]*\](?:\(|\[)/
+const BLOCK_START_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|>|`{3,}|~{3,}|(?:[-*_][ \t]*){3,}$|(?:[-+*]|\d{1,9}[.)])[ \t]+|<)/
+const DEFAULT_SPOILER_SUMMARY = 'Reveal spoiler'
 
 let tokenCounter = 0
 
@@ -52,6 +57,86 @@ function nextDetailsOpen (text, from, ranges) {
 function nextToken () {
   tokenCounter += 1
   return 'BANKSIADETAILS' + tokenCounter + 'X'
+}
+
+function spoilerOpener (content) {
+  const text = content.replace(/^[ \t]+/, '')
+  if (!text.startsWith('!') || IMAGE_START_RE.test(text)) return null
+  const match = SPOILER_TITLE_RE.exec(text)
+  if (match) {
+    return {
+      summary: match[1].trim() || DEFAULT_SPOILER_SUMMARY,
+      rest: match[2]
+    }
+  }
+  return {
+    summary: DEFAULT_SPOILER_SUMMARY,
+    rest: text.slice(1).replace(/^[ \t]/, '')
+  }
+}
+
+/**
+ * Convert PeakD-style spoiler blockquotes into the <details> markup the
+ * renderer already preserves. PeakD treats a blockquote whose first line
+ * starts with `!` as a spoiler; `>! [Summary] body` and `> ! [Summary] body`
+ * are the forms writers use.
+ */
+function expandSpoilerBlockquotes (source) {
+  if (!source.includes('!') || !source.includes('>')) return source
+  const text = source.replace(/\r\n?/g, '\n')
+  const ranges = codeRanges(text)
+  const lines = text.split('\n')
+  const offsets = []
+  let offset = 0
+  for (const line of lines) {
+    offsets.push(offset)
+    offset += line.length + 1
+  }
+
+  const out = []
+  let changed = false
+  let index = 0
+  while (index < lines.length) {
+    const line = lines[index]
+    if (!inCode(offsets[index], ranges)) {
+      const quoted = QUOTE_LINE_RE.exec(line)
+      const opener = quoted ? spoilerOpener(quoted[1]) : null
+      if (opener) {
+        const body = []
+        if (opener.rest.trim()) body.push(opener.rest)
+        let next = index + 1
+        let canLazy = true
+        while (next < lines.length) {
+          const candidate = lines[next]
+          const inner = QUOTE_LINE_RE.exec(candidate)
+          if (inner) {
+            body.push(inner[1])
+            canLazy = inner[1].trim() !== ''
+            next += 1
+            continue
+          }
+          if (!candidate.trim()) break
+          if (canLazy && !BLOCK_START_RE.test(candidate)) {
+            body.push(candidate)
+            next += 1
+            continue
+          }
+          break
+        }
+        out.push(
+          '<details><summary>' + opener.summary.replace(/</g, '&lt;') + '</summary>\n\n' +
+          body.join('\n') +
+          '\n\n</details>'
+        )
+        changed = true
+        index = next
+        continue
+      }
+    }
+    out.push(line)
+    index += 1
+  }
+  return changed ? out.join('\n') : source
 }
 
 /**
@@ -164,7 +249,7 @@ function replaceToken (html, token, detailsHtml) {
 export function renderDetailsAware (input, renderBody, depth = 0) {
   if (typeof input !== 'string' || !input) return renderBody(input)
 
-  const { source, blocks } = extractDetailsBlocks(input)
+  const { source, blocks } = extractDetailsBlocks(expandSpoilerBlockquotes(input))
   let html = renderBody(source)
   if (!blocks.length) return html
 
