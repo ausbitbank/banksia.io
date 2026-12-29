@@ -20,8 +20,8 @@ export const MAX_PLAUSIBLE_DAILY_HBD = 1_000_000
 
 // NAI strings the typed asset API uses instead of a ticker.
 const NAI_SYMBOLS = {
-  '@@000000013': 'HIVE',
-  '@@000000021': 'HBD'
+  '@@000000013': 'HBD',
+  '@@000000021': 'HIVE'
 }
 
 // `database_api.*` returns typed assets (`{ amount, precision, nai }`) while the
