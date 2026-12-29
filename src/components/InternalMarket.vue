@@ -29,7 +29,7 @@
         </div>
 
         <div class="market-ticker__stat">
-          <span class="market-ticker__label">External fair value</span>
+          <span class="market-ticker__label">{{ fairSourceLabel }}</span>
           <span class="market-ticker__value market-ticker__value--small">{{ fair ? formatPrice(fair.price) : '—' }}</span>
           <span class="market-ticker__sub" :class="fairClass">{{ fairPremiumLabel }}</span>
         </div>
@@ -76,7 +76,7 @@
       <div class="market-main">
         <div class="market-chart-grid">
           <market-price-chart :trades="trades" :stats="stats" :loading="loading" />
-          <market-pulse :trades="trades" :book="book" :stats="stats" />
+          <market-pulse :trades="trades" :book="book" :stats="stats" :loading="loading" />
         </div>
 
         <market-depth-chart :book="book" :stats="stats" :loading="loading" @select="onBookSelect" />
@@ -103,6 +103,7 @@
           :account="account"
           :open-orders="openOrders"
           :stats="stats"
+          :loading="loading || accountLoading || ordersLoading"
         />
 
         <div v-if="accountWarning" class="market-warning" role="status">
@@ -114,7 +115,7 @@
         <market-open-orders
           :orders="openOrders"
           :stats="stats"
-          :loading="loading"
+          :loading="ordersLoading"
           :logged-in="Boolean(loggedInUser)"
           :cancelling-id="cancellingId"
           :cancelling-all="cancellingAll"
@@ -131,7 +132,7 @@
                 <li>Every trade is a limit order. The “Get it now” ticket walks the book, caps the price and sets all-or-nothing by default.</li>
                 <li>The book can be thin. Large orders may fill through arbitrage against external exchanges rather than resting orders.</li>
                 <li>Creating or cancelling an order uses the active key. Actions queue for review before broadcast.</li>
-                <li>External fair value combines the HIVE/USD quote with the HBD/USD quote. It is a reference, not a promise.</li>
+                <li>External fair value combines the HIVE/USD quote with the HBD/USD quote. When that quote is unavailable it falls back to the on-chain median price. It is a reference, not a promise.</li>
               </ul>
               <p class="market-info__links">
                 <router-link to="/markets">Price charts and HBD tools</router-link>
@@ -197,7 +198,7 @@ import MarketPriceChart from 'components/market/MarketPriceChart.vue'
 import MarketPulse from 'components/market/MarketPulse.vue'
 import MarketTradePanel from 'components/market/MarketTradePanel.vue'
 import MarketTrades from 'components/market/MarketTrades.vue'
-import { getHivePrices } from 'src/services/prices'
+import { getHivePricesSnapshot } from 'src/services/prices'
 import {
   buildCancelOrder,
   buildLimitOrder,
@@ -217,6 +218,9 @@ import {
 } from 'src/services/market/market'
 
 const EMPTY_BOOK = { asks: [], bids: [] }
+const MARKET_BOOK_LIMIT = 100
+const MARKET_TRADES_LIMIT = 200
+const MEDIAN_HISTORY_TTL = 60 * 1000
 
 export default {
   name: 'internalMarket',
@@ -246,6 +250,9 @@ export default {
       accountError: '',
       prices: null,
       medianHistory: null,
+      medianFetchedAt: 0,
+      ordersLoading: false,
+      accountLoading: false,
       loading: true,
       refreshing: false,
       loadError: '',
@@ -259,7 +266,8 @@ export default {
   },
   timers: {
     refreshMarket: { time: 10000, autostart: true, repeat: true, immediate: true },
-    refreshBalances: { time: 5000, autostart: true, repeat: true },
+    refreshBalances: { time: 15000, autostart: true, repeat: true },
+    refreshOrders: { time: 20000, autostart: true, repeat: true },
     confirmBalances: { time: 1500, autostart: true, repeat: true }
   },
   computed: {
@@ -286,12 +294,20 @@ export default {
       const value = medianHivePrice(this.medianHistory)
       return value > 0 ? value : null
     },
+    fairSourceLabel () {
+      return this.prices?.source === 'hive-median' ? 'On-chain median' : 'External fair value'
+    },
     fairPremium () {
       return this.fair ? premiumPercent(this.stats.latest, this.fair.price) : null
     },
     fairPremiumLabel () {
-      if (this.fairPremium === null) return 'External quote unavailable'
-      return 'Internal ' + formatSignedPercent(this.fairPremium) + ' vs fair'
+      if (this.fairPremium === null) {
+        return this.prices?.source === 'hive-median'
+          ? 'On-chain median unavailable'
+          : 'External quote unavailable'
+      }
+      const suffix = this.prices?.source === 'hive-median' ? ' vs median' : ' vs fair'
+      return 'Internal ' + formatSignedPercent(this.fairPremium) + suffix
     },
     fairClass () {
       if (this.fairPremium === null) return 'is-flat'
@@ -322,68 +338,128 @@ export default {
   watch: {
     loggedInUser (value, previous) {
       if (value === previous) return
+      this._ordersGeneration = (this._ordersGeneration || 0) + 1
+      this._ordersInflight = null
+      this._accountRequest = null
+      this.ordersLoading = false
+      this.accountLoading = false
       this.openOrders = []
       this.openOrdersError = ''
       this.accountError = ''
       this.refreshAccount()
     }
   },
+  beforeUnmount () {
+    this._marketGeneration = (this._marketGeneration || 0) + 1
+    this._ordersGeneration = (this._ordersGeneration || 0) + 1
+    this._ordersInflight = null
+    this._accountRequest = null
+    this.ordersLoading = false
+    this.accountLoading = false
+    for (const key of ['_refreshAccountTimer', '_cancelOrderTimer', '_cancelOrdersTimer']) {
+      if (this[key]) clearTimeout(this[key])
+    }
+  },
   methods: {
     formatPrice,
     formatVolume,
     async loadMarketData ({ quiet = false } = {}) {
+      if (this._marketLoadPromise) return this._marketLoadPromise
+      const promise = this.performMarketLoad({ quiet }).finally(() => {
+        if (this._marketLoadPromise === promise) this._marketLoadPromise = null
+      })
+      this._marketLoadPromise = promise
+      return promise
+    },
+    async performMarketLoad ({ quiet = false } = {}) {
+      const generation = (this._marketGeneration || 0) + 1
+      this._marketGeneration = generation
+      const current = () => this._marketGeneration === generation
       if (quiet) this.refreshing = true
       else this.loading = true
       this.loadError = ''
 
-      const calls = [
-        this.$hive.api.getTickerAsync(),
-        this.$hive.api.getOrderBookAsync(500),
-        this.$hive.api.getRecentTradesAsync(1000),
-        getHivePrices(),
-        this.$hive.api.getCurrentMedianHistoryPriceAsync()
+      const apply = (promise, onFulfilled) => Promise.resolve(promise).then(
+        value => {
+          if (current()) onFulfilled(value)
+          return true
+        },
+        () => false
+      )
+
+      // Core market data renders as each RPC resolves. Prices and median are
+      // applied separately so a slow external quote never blocks the page.
+      const core = [
+        apply(this.$hive.api.getTickerAsync(), value => {
+          this.ticker = value || {}
+        }),
+        apply(this.$hive.api.getOrderBookAsync(MARKET_BOOK_LIMIT), value => {
+          this.book = normalizeOrderBook(value)
+        }),
+        apply(this.$hive.api.getRecentTradesAsync(MARKET_TRADES_LIMIT), value => {
+          this.trades = normalizeTrades(value)
+            .sort((a, b) => String(b.date).localeCompare(String(a.date)))
+        })
       ]
-      const [tickerResult, bookResult, tradesResult, pricesResult, medianResult] = await Promise.allSettled(calls)
-      let failed = false
 
-      if (tickerResult.status === 'fulfilled') {
-        this.ticker = tickerResult.value || {}
-      } else {
-        failed = true
-      }
-      if (bookResult.status === 'fulfilled') {
-        this.book = normalizeOrderBook(bookResult.value)
-      } else {
-        failed = true
-      }
-      if (tradesResult.status === 'fulfilled') {
-        this.trades = normalizeTrades(tradesResult.value)
-          .sort((a, b) => String(b.date).localeCompare(String(a.date)))
-      } else {
-        failed = true
-      }
-      if (pricesResult.status === 'fulfilled') this.prices = pricesResult.value
-      if (medianResult.status === 'fulfilled') this.medianHistory = medianResult.value
+      const background = []
+      const medianTask = this.refreshMedianHistory(current)
+      background.push(medianTask)
+      background.push(this.refreshPrices(current, medianTask))
 
-      if (this.loggedInUser && !this.account) {
-        try {
-          await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
-          this.accountError = ''
-        } catch {
-          this.accountError = 'Account balances could not be loaded. Showing the latest available values.'
+      if (!quiet) {
+        if (this.loggedInUser) {
+          if (!this.account) {
+            background.push(this.fetchAccount({
+              force: true,
+              message: 'Account balances could not be loaded. Showing the latest available values.'
+            }))
+          }
+          background.push(this.loadOpenOrders())
+        } else {
+          this.openOrders = []
+          this.openOrdersError = ''
         }
       }
-      await this.loadOpenOrders()
-      this.$refs.priceAlert?.check(this.stats.latest)
 
-      if (failed) {
-        this.loadError = 'Some market data could not be loaded. Showing the latest available values.'
-      } else {
-        this.lastUpdated = Date.now()
+      const results = await Promise.all(core)
+      if (current()) {
+        if (results.some(ok => !ok)) {
+          this.loadError = 'Some market data could not be loaded. Showing the latest available values.'
+        } else {
+          this.lastUpdated = Date.now()
+        }
+        this.$refs.priceAlert?.check(this.stats.latest)
+        this.loading = false
+        this.refreshing = false
       }
-
-      this.loading = false
-      this.refreshing = false
+      await Promise.allSettled(background)
+    },
+    refreshMedianHistory (current) {
+      if (this.medianHistory && Date.now() - this.medianFetchedAt < MEDIAN_HISTORY_TTL) {
+        return Promise.resolve(this.medianHistory)
+      }
+      const request = Promise.resolve(this.$hive.api.getCurrentMedianHistoryPriceAsync())
+      request.then(
+        value => {
+          if (!current()) return
+          this.medianHistory = value
+          this.medianFetchedAt = Date.now()
+        },
+        () => {}
+      )
+      return request
+    },
+    async refreshPrices (current, median) {
+      try {
+        const snapshot = await getHivePricesSnapshot({ median })
+        if (!current()) return
+        const value = snapshot?.value || snapshot
+        if (!value) return
+        this.prices = { ...value, source: snapshot?.source || value.source || 'coingecko' }
+      } catch {
+        // Keep the last usable quote; the ticker labels the missing source.
+      }
     },
     async refreshMarket () {
       await this.loadMarketData({ quiet: true })
@@ -393,37 +469,91 @@ export default {
       if (typeof document !== 'undefined' && document.hidden) return
       this.refreshingAccount = true
       try {
-        try {
-          await this.$hiveStore.getAccount(this.loggedInUser, { force: true })
-          this.accountError = ''
-        } catch {
-          this.accountError = 'Account balances could not be refreshed. Showing the latest available values.'
-        }
-        await this.loadOpenOrders()
+        await Promise.allSettled([
+          this.fetchAccount({
+            force: true,
+            message: 'Account balances could not be refreshed. Showing the latest available values.'
+          }),
+          this.loadOpenOrders()
+        ])
       } finally {
         this.refreshingAccount = false
       }
     },
     async refreshBalances () {
       if (!this.loggedInUser) return
-      await this.refreshAccount()
+      if (typeof document !== 'undefined' && document.hidden) return
+      await this.fetchAccount({
+        force: true,
+        message: 'Account balances could not be refreshed. Showing the latest available values.'
+      })
+    },
+    async refreshOrders () {
+      if (!this.loggedInUser) return
+      if (typeof document !== 'undefined' && document.hidden) return
+      await this.loadOpenOrders()
     },
     async confirmBalances () {
       if (!this.loggedInUser || Date.now() > this.fastConfirmUntil) return
-      await this.refreshAccount()
+      await this.refreshBalances()
+    },
+    fetchAccount ({ force = true, message = 'Account balances could not be loaded. Showing the latest available values.' } = {}) {
+      const user = this.loggedInUser
+      if (!user) return Promise.resolve(true)
+      if (this._accountRequest && this._accountRequest.user === user) return this._accountRequest.promise
+      const entry = { user, promise: null }
+      this._accountRequest = entry
+      this.accountLoading = true
+      entry.promise = (async () => {
+        try {
+          await this.$hiveStore.getAccount(user, { force, throwOnError: true })
+          if (this.loggedInUser !== user) return false
+          this.accountError = ''
+          return true
+        } catch {
+          if (this.loggedInUser !== user) return false
+          this.accountError = message
+          return false
+        } finally {
+          if (this._accountRequest === entry) {
+            this._accountRequest = null
+            this.accountLoading = false
+          }
+        }
+      })()
+      return entry.promise
     },
     async loadOpenOrders () {
-      if (!this.loggedInUser) {
+      const user = this.loggedInUser
+      if (!user) {
+        this._ordersGeneration = (this._ordersGeneration || 0) + 1
+        this._ordersInflight = null
+        this.ordersLoading = false
         this.openOrders = []
         this.openOrdersError = ''
         return
       }
-      try {
-        this.openOrders = normalizeOpenOrders(await this.$hive.api.getOpenOrdersAsync(this.loggedInUser))
-        this.openOrdersError = ''
-      } catch {
-        this.openOrdersError = 'Open orders could not be loaded. Refresh before cancelling or replacing an order.'
-      }
+      if (this._ordersInflight && this._ordersInflight.user === user) return this._ordersInflight.promise
+      const generation = (this._ordersGeneration || 0) + 1
+      this._ordersGeneration = generation
+      this.ordersLoading = true
+      const entry = { user, promise: null }
+      this._ordersInflight = entry
+      entry.promise = (async () => {
+        try {
+          const orders = normalizeOpenOrders(await this.$hive.api.getOpenOrdersAsync(user))
+          if (this._ordersGeneration !== generation || this.loggedInUser !== user) return
+          this.openOrders = orders
+          this.openOrdersError = ''
+        } catch {
+          if (this._ordersGeneration !== generation || this.loggedInUser !== user) return
+          this.openOrdersError = 'Open orders could not be loaded. Refresh before cancelling or replacing an order.'
+        } finally {
+          if (this._ordersInflight === entry) this._ordersInflight = null
+          if (this._ordersGeneration === generation && this.loggedInUser === user) this.ordersLoading = false
+        }
+      })()
+      return entry.promise
     },
     onBookSelect ({ price, side }) {
       this.$refs.tradePanel?.applyBookPrice({ price, side })
@@ -522,7 +652,7 @@ export default {
       queued.forEach(op => this.$hiveStore.addToQueue(op))
 
       this.fastConfirmUntil = Date.now() + 30000
-      setTimeout(() => { this.refreshAccount() }, 1200)
+      this._refreshAccountTimer = setTimeout(() => { this.refreshAccount() }, 1200)
       if (payload.kind === 'single') this.$refs.tradePanel?.resetAmount()
       const noun = queued.length === 1 ? 'order' : 'orders'
       const prefix = cancels.length ? cancels.length + ' cancel' + (cancels.length === 1 ? '' : 's') + ' and ' : ''
@@ -545,7 +675,7 @@ export default {
         icon: 'schedule',
         position: 'top'
       })
-      setTimeout(() => { this.cancellingId = null }, 800)
+      this._cancelOrderTimer = setTimeout(() => { this.cancellingId = null }, 800)
     },
     cancelOrders (orderids) {
       if (!this.loggedInUser || !orderids?.length) return
@@ -557,7 +687,7 @@ export default {
         icon: 'schedule',
         position: 'top'
       })
-      setTimeout(() => { this.cancellingAll = false }, 900)
+      this._cancelOrdersTimer = setTimeout(() => { this.cancellingAll = false }, 900)
     }
   }
 }

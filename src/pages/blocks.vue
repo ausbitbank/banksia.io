@@ -151,7 +151,12 @@ export default {
           numbers.push(head - i)
         }
 
-        const loaded = await Promise.all(numbers.map(async number => {
+        // A poll only needs blocks newer than the ones already on screen;
+        // re-reading the whole window every 8 seconds multiplies node load.
+        const byNumber = new Map(this.blocks.map(block => [block.number, block]))
+        const missing = numbers.filter(number => !byNumber.has(number))
+
+        const loaded = await Promise.all(missing.map(async number => {
           try {
             const block = await this.$hive.api.getBlockAsync(number)
             if (!block) return null
@@ -166,13 +171,16 @@ export default {
           }
         }))
 
-        const blocks = loaded.filter(Boolean)
+        for (const block of loaded) {
+          if (block) byNumber.set(block.number, block)
+        }
+        const blocks = numbers.map(number => byNumber.get(number)).filter(Boolean)
         if (blocks.length === 0) throw new Error('No blocks returned by the node')
 
         this.blocks = blocks
         this.error = null
         this.staleAt = null
-        saveSnapshot(SNAPSHOT_KEY, { blocks })
+        if (loaded.some(Boolean)) saveSnapshot(SNAPSHOT_KEY, { blocks })
       } catch (error) {
         if (this.blocks.length) {
           this.error = error?.message || 'Unknown error'

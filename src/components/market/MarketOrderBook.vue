@@ -282,7 +282,9 @@ export default {
 .market-book__skeleton {
   display: flex;
   flex-direction: column;
+  justify-content: space-around;
   gap: 0.35rem;
+  min-height: 420px;
   padding: 0.7rem 1rem;
 }
 

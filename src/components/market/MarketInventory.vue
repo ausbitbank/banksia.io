@@ -8,7 +8,11 @@
       <span class="market-inventory__hint">Liquid plus open-order commitments</span>
     </q-card-section>
 
-    <div class="market-inventory__grid">
+    <div v-if="loading && isEmpty" class="market-inventory__skeleton" aria-hidden="true">
+      <q-skeleton v-for="i in 6" :key="i" type="text" height="18px" />
+    </div>
+
+    <div v-else class="market-inventory__grid">
       <div class="market-inventory__stat">
         <span class="market-inventory__label">Liquid HIVE</span>
         <strong>{{ formatAmount(summary.liquidHive) }}</strong>
@@ -68,9 +72,13 @@ export default {
   props: {
     account: { type: Object, default: null },
     openOrders: { type: Array, default: () => [] },
-    stats: { type: Object, default: () => ({}) }
+    stats: { type: Object, default: () => ({}) },
+    loading: { type: Boolean, default: false }
   },
   computed: {
+    isEmpty () {
+      return !this.account && this.openOrders.length === 0
+    },
     summary () {
       return inventorySummary({
         account: this.account || {},
@@ -115,6 +123,14 @@ export default {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   background: var(--border-subtle);
+}
+
+.market-inventory__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 148px;
+  padding: 0.7rem 0.85rem;
 }
 
 .market-inventory__stat {

@@ -137,6 +137,7 @@ export default {
       seenState: emptyLocalSeen(),
       seenUnsubscribe: null,
       hideSeen: false,
+      loadRequestId: 0,
       styleType: 'list',
       styleOptions: [
         { label: 'List', value: 'list', icon: 'view_list' },
@@ -170,14 +171,15 @@ export default {
         const key = seenPostKey(post)
         return !key || !this.seenKeys.has(key)
       })
+    },
+    sourcesKey () {
+      return this.sources.map(source => (source?.type || '') + ':' + (source?.value || '')).join('|')
     }
   },
   watch: {
-    sources: {
-      deep: true,
-      handler () {
-        this.reset()
-      }
+    sourcesKey (next, previous) {
+      if (next === previous) return
+      this.reset()
     },
     sort () {
       this.reset()
@@ -207,21 +209,33 @@ export default {
       if (key) markPostSeenInBrowser(key)
     },
     reset () {
+      this.loadRequestId += 1
       this.posts = []
       this.state = createMergeState()
       this.exhausted = false
       this.failed = []
       this.error = ''
+      this.loading = false
+      this.loadingMore = false
       this.load(false)
     },
     async load (append = false) {
-      if (this.loading || this.loadingMore) return
-      if (append && this.exhausted) return
-      if (!this.sources.length) {
-        this.posts = []
-        this.exhausted = true
+      if (append) {
+        if (this.loading || this.loadingMore || this.exhausted) return
+      } else if (this.loading) {
         return
       }
+      if (!this.sources.length) {
+        this.posts = []
+        this.state = createMergeState()
+        this.exhausted = true
+        this.failed = []
+        this.error = ''
+        this.loading = false
+        this.loadingMore = false
+        return
+      }
+      const request = ++this.loadRequestId
       if (append) this.loadingMore = true
       else this.loading = true
       this.error = ''
@@ -232,6 +246,7 @@ export default {
           limit: this.limit,
           state: append ? this.state : createMergeState()
         })
+        if (request !== this.loadRequestId) return
         if (append) {
           const seen = new Set(this.posts.map(post => this.postKey(post)))
           this.posts = this.posts.concat(result.posts.filter(post => !seen.has(this.postKey(post))))
@@ -245,10 +260,13 @@ export default {
           this.error = 'Could not load your topics. Check your connection and try again.'
         }
       } catch (error) {
+        if (request !== this.loadRequestId) return
         this.error = error?.message || 'Could not load your topics.'
       } finally {
-        this.loading = false
-        this.loadingMore = false
+        if (request === this.loadRequestId) {
+          this.loading = false
+          this.loadingMore = false
+        }
       }
     }
   }

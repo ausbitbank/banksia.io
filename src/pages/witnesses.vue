@@ -620,9 +620,9 @@ export default {
       // proxy, then load the new identity's account and proxy rows.
       this.optimisticVotes = null
       this.optimisticProxy = null
+      this.loadGovernanceBallots()
       this.loadVotingAccounts()
         .then(() => this.ensureVotedWitnesses())
-        .then(() => this.loadGovernanceBallots())
         .catch(() => {})
     },
     search (value) {
@@ -663,7 +663,8 @@ export default {
       description: 'Browse Hive witnesses: approval ranks, missed blocks, price feeds, signing status, version health, proxies and vote-weight calculations.',
       url: '/witnesses'
     })
-    this.loadWitnesses().then(() => this.loadGovernanceBallots())
+    this.loadGovernanceBallots()
+    this.loadWitnesses()
   },
   methods: {
     async loadGovernanceBallots () {

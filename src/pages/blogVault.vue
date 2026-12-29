@@ -2877,10 +2877,8 @@ export default {
         this.configured = vaultIsConfigured(vault.settings)
         this.vault = getCreatorVault(this.accountName)
         if (!this.configured) return
-        await this.loadPlan()
-        await this.loadBulletins()
-        await this.loadRelayStatus()
-        await this.loadSubscribers()
+        await Promise.all([this.loadPlan(), this.loadBulletins()])
+        await Promise.all([this.loadRelayStatus(), this.loadSubscribers()])
         await this.detectRelayProvider()
         this.loadContent()
       } catch (error) {

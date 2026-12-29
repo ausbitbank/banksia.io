@@ -371,4 +371,39 @@ describe('prefetchRoute', () => {
     const router = { resolve: vi.fn(() => ({ matched: [] })) }
     expect(prefetchRoute(router, '/missing')).toBe(false)
   })
+
+  it('starts the route gate and its preload target chunk together', async () => {
+    resetPrefetchCache()
+    const gate = vi.fn(() => Promise.resolve())
+    const target = vi.fn(() => Promise.resolve())
+    const router = {
+      resolve: vi.fn(() => ({
+        matched: [{ components: { default: gate }, meta: { preload: target } }]
+      }))
+    }
+
+    expect(prefetchRoute(router, '/market')).toBe(true)
+    await Promise.resolve()
+    expect(gate).toHaveBeenCalledTimes(1)
+    expect(target).toHaveBeenCalledTimes(1)
+  })
+
+  it('allows a failed chunk prefetch to retry', async () => {
+    resetPrefetchCache()
+    let attempts = 0
+    const loader = vi.fn(() => {
+      attempts += 1
+      return attempts === 1 ? Promise.reject(new Error('chunk failed')) : Promise.resolve()
+    })
+    const router = {
+      resolve: vi.fn(() => ({ matched: [{ components: { default: loader } }] }))
+    }
+
+    expect(prefetchRoute(router, '/wallet')).toBe(true)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(prefetchRoute(router, '/wallet')).toBe(true)
+    await Promise.resolve()
+    expect(loader).toHaveBeenCalledTimes(2)
+  })
 })

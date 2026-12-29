@@ -1,7 +1,20 @@
 <template>
   <q-page class="communities-page">
     <profile-skin :account="account" :author="username" context="profile">
-    <account-header :account="account" />
+    <account-header v-if="account" :account="account" />
+    <section v-else class="communities-account-skeleton" role="status" aria-label="Loading account header">
+      <div class="communities-account-skeleton__inner">
+        <q-skeleton type="circle" size="92px" />
+        <div class="communities-account-skeleton__body">
+          <q-skeleton type="text" width="220px" height="28px" />
+          <q-skeleton type="text" width="130px" />
+          <q-skeleton type="text" width="60%" />
+        </div>
+      </div>
+      <div class="communities-account-skeleton__tabs">
+        <q-skeleton v-for="i in 5" :key="i" type="rect" width="72px" height="28px" />
+      </div>
+    </section>
 
     <div v-if="error && !loading" class="communities-shell">
       <q-card flat bordered class="communities-state">
@@ -63,7 +76,60 @@
         </div>
       </section>
 
-      <div v-if="!loading && !cards.length" class="communities-empty">
+      <template v-if="loading && !cards.length">
+        <div class="communities-layout" role="status" aria-label="Loading communities">
+          <aside class="communities-sidebar" aria-hidden="true">
+            <section v-for="i in 3" :key="i" class="communities-filter">
+              <q-skeleton type="text" width="35%" />
+              <q-skeleton type="text" width="100%" height="32px" />
+            </section>
+          </aside>
+
+          <div class="communities-main">
+            <section aria-hidden="true">
+              <div class="communities-section__head">
+                <div>
+                  <div class="home-eyebrow">Directory</div>
+                  <q-skeleton type="text" width="140px" height="22px" class="q-mt-xs" />
+                </div>
+              </div>
+              <div class="communities-grid">
+                <q-card v-for="i in 4" :key="i" flat bordered class="communities-card-skeleton">
+                  <q-skeleton type="rect" width="52px" height="52px" />
+                  <div class="communities-card-skeleton__body">
+                    <q-skeleton type="text" width="55%" />
+                    <q-skeleton type="text" width="35%" />
+                    <q-skeleton type="text" width="92%" />
+                    <q-skeleton type="text" width="68%" />
+                  </div>
+                </q-card>
+              </div>
+            </section>
+
+            <section class="communities-feed-skeleton" aria-hidden="true">
+              <div class="communities-section__head">
+                <div>
+                  <div class="home-eyebrow">{{ isSelf ? 'Your community feed' : 'Community feed' }}</div>
+                  <q-skeleton type="text" width="200px" height="22px" class="q-mt-xs" />
+                  <q-skeleton type="text" width="280px" />
+                </div>
+              </div>
+              <div class="communities-feed-skeleton__grid">
+                <q-card v-for="i in 6" :key="i" flat bordered class="communities-feed-skeleton__card">
+                  <q-skeleton height="150px" square />
+                  <q-card-section>
+                    <q-skeleton type="text" width="40%" />
+                    <q-skeleton type="text" width="92%" />
+                    <q-skeleton type="text" width="70%" />
+                  </q-card-section>
+                </q-card>
+              </div>
+            </section>
+          </div>
+        </div>
+      </template>
+
+      <div v-else-if="!loading && !cards.length" class="communities-empty">
         <q-card flat bordered class="communities-state">
           <q-icon name="forum" size="2.2em" aria-hidden="true" />
           <h2 class="communities-state__title">No community subscriptions</h2>
@@ -235,7 +301,7 @@ export default {
   data () {
     return {
       username: this.$route.params.account || this.$route.params.username,
-      loading: false,
+      loading: true,
       statsLoading: false,
       loadToken: 0,
       error: '',
@@ -518,6 +584,50 @@ export default {
   padding-bottom: var(--space-6);
 }
 
+.communities-account-skeleton {
+  padding: 1.4rem 1rem 0.9rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 6%, transparent);
+  background-color: var(--c-surface-1);
+  background-image:
+    radial-gradient(90% 130% at 50% -20%, color-mix(in srgb, var(--c-primary) 16%, transparent), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c-bg-deep) 0%, transparent), color-mix(in srgb, var(--c-bg-deep) 55%, transparent));
+  background-position: center, center;
+  background-repeat: no-repeat;
+  background-size: cover, cover;
+}
+
+.communities-account-skeleton__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.communities-account-skeleton__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.communities-account-skeleton__tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 1200px;
+  margin: 1.05rem auto 0.1rem;
+  padding: 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-bg-deep) 68%, transparent);
+}
+
 .communities-shell {
   display: flex;
   flex-direction: column;
@@ -721,6 +831,38 @@ export default {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 390px), 1fr));
   align-items: stretch;
   gap: var(--space-3);
+}
+
+.communities-card-skeleton {
+  display: flex;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 0.9rem;
+}
+
+.communities-card-skeleton__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.communities-feed-skeleton {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.communities-feed-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  align-items: stretch;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.communities-feed-skeleton__card {
+  overflow: hidden;
 }
 
 .communities-feed {

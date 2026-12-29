@@ -7,13 +7,15 @@ import {
   fetchGlobalProps
 } from '../../services/chain/chainData'
 
-export async function getAccount (account, { force = false } = {}) {
+export async function getAccount (account, { force = false, throwOnError = false } = {}) {
   if (!account) return
   try {
     const data = await fetchAccount(account, { force })
     if (data) this.updateAccountData(data)
-  } catch {
+  } catch (error) {
     console.error('Failed to load profile')
+    // Most callers fire-and-forget; only opt-in callers surface the failure.
+    if (throwOnError) throw error
   }
 }
 

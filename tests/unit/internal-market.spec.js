@@ -1,12 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import InternalMarket from '../../src/components/InternalMarket.vue'
-import { getHivePrices } from '../../src/services/prices'
+import { getHivePricesSnapshot } from '../../src/services/prices'
 
-vi.mock('src/services/prices', () => ({ getHivePrices: vi.fn() }))
+vi.mock('src/services/prices', () => ({ getHivePricesSnapshot: vi.fn() }))
 
 const ACCOUNT = {
   balance: '100.000 HIVE',
   hbd_balance: '100.000 HBD'
+}
+
+function deferred () {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej })
+  return { promise, resolve, reject }
 }
 
 function makeContext ({
@@ -36,6 +43,9 @@ function makeContext ({
     trades: [],
     prices: null,
     medianHistory: null,
+    medianFetchedAt: 0,
+    ordersLoading: false,
+    accountLoading: false,
     loading: true,
     refreshing: false,
     loadError: '',
@@ -55,16 +65,33 @@ function makeContext ({
     get loggedInUser () { return this.$hiveStore.user.username },
     get account () { return this.loggedInUser ? this.$hiveStore.accounts[this.loggedInUser] : null }
   }
-  ctx.loadOpenOrders = InternalMarket.methods.loadOpenOrders.bind(ctx)
-  ctx.refreshAccount = InternalMarket.methods.refreshAccount.bind(ctx)
-  ctx.loadMarketData = InternalMarket.methods.loadMarketData.bind(ctx)
-  ctx.queueOrders = InternalMarket.methods.queueOrders.bind(ctx)
+  for (const name of [
+    'loadOpenOrders',
+    'refreshAccount',
+    'refreshBalances',
+    'refreshOrders',
+    'confirmBalances',
+    'fetchAccount',
+    'loadMarketData',
+    'performMarketLoad',
+    'refreshMedianHistory',
+    'refreshPrices',
+    'queueOrders'
+  ]) {
+    ctx[name] = InternalMarket.methods[name].bind(ctx)
+  }
+  for (const name of ['stats', 'fair', 'fairSourceLabel', 'fairPremiumLabel']) {
+    Object.defineProperty(ctx, name, { get: () => InternalMarket.computed[name].call(ctx) })
+  }
   return { ctx, api, store, notify }
 }
 
 beforeEach(() => {
-  getHivePrices.mockReset()
-  getHivePrices.mockResolvedValue({ hive: { usd: 0.3 }, hive_dollar: { usd: 1 } })
+  getHivePricesSnapshot.mockReset()
+  getHivePricesSnapshot.mockResolvedValue({
+    value: { hive: { usd: 0.3 }, hive_dollar: { usd: 1 } },
+    source: 'coingecko'
+  })
 })
 
 describe('internal market open orders', () => {
@@ -150,5 +177,118 @@ describe('internal market open orders', () => {
     expect(ctx.ticker).toEqual({ latest: '0.3000' })
     expect(ctx.lastUpdated).not.toBeNull()
     expect(api.getOpenOrdersAsync).toHaveBeenCalled()
+  })
+
+  it('renders core market data before the external quote resolves', async () => {
+    const pendingPrices = deferred()
+    getHivePricesSnapshot.mockReturnValue(pendingPrices.promise)
+    const { ctx, api } = makeContext()
+    const loading = ctx.loadMarketData()
+
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(api.getTickerAsync).toHaveBeenCalled()
+    expect(ctx.ticker).toEqual({ latest: '0.3000' })
+    expect(ctx.loading).toBe(false)
+    expect(ctx.lastUpdated).not.toBeNull()
+    expect(ctx.prices).toBeNull()
+
+    pendingPrices.resolve({
+      value: { hive: { usd: 0.3 }, hive_dollar: { usd: 1 } },
+      source: 'hive-median'
+    })
+    await loading
+
+    expect(ctx.prices.source).toBe('hive-median')
+    expect(ctx.fair.source).toBe('hive-median')
+    expect(InternalMarket.computed.fairSourceLabel.call(ctx)).toBe('On-chain median')
+    expect(InternalMarket.computed.fairPremiumLabel.call(ctx)).toContain('vs median')
+  })
+
+  it('starts the account and open-order requests together', async () => {
+    const pendingAccount = deferred()
+    const { ctx, store, api } = makeContext({ accounts: {} })
+    store.getAccount.mockReturnValue(pendingAccount.promise)
+
+    const refresh = ctx.refreshAccount()
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    expect(api.getOpenOrdersAsync).toHaveBeenCalledWith('alice')
+    expect(store.getAccount).toHaveBeenCalledWith('alice', { force: true, throwOnError: true })
+
+    pendingAccount.resolve(ACCOUNT)
+    await refresh
+    expect(ctx.accountError).toBe('')
+    expect(ctx.refreshingAccount).toBe(false)
+  })
+
+  it('coalesces overlapping market loads', async () => {
+    const pendingTicker = deferred()
+    const { ctx, api } = makeContext()
+    api.getTickerAsync.mockReturnValue(pendingTicker.promise)
+
+    const first = ctx.loadMarketData()
+    const second = ctx.loadMarketData()
+    pendingTicker.resolve({ latest: '0.3500' })
+    await Promise.all([first, second])
+
+    expect(api.getTickerAsync).toHaveBeenCalledTimes(1)
+    expect(ctx.ticker).toEqual({ latest: '0.3500' })
+  })
+
+  it('does not refetch account or open orders on a quiet market poll', async () => {
+    const { ctx, api, store } = makeContext()
+
+    await ctx.loadMarketData({ quiet: true })
+
+    expect(api.getTickerAsync).toHaveBeenCalled()
+    expect(api.getOrderBookAsync).toHaveBeenCalled()
+    expect(api.getRecentTradesAsync).toHaveBeenCalled()
+    expect(api.getOpenOrdersAsync).not.toHaveBeenCalled()
+    expect(store.getAccount).not.toHaveBeenCalled()
+    expect(ctx.refreshing).toBe(false)
+  })
+
+  it('fetches median history once and shares it with the price fallback', async () => {
+    const { ctx, api } = makeContext()
+
+    await ctx.loadMarketData()
+
+    expect(api.getCurrentMedianHistoryPriceAsync).toHaveBeenCalledTimes(1)
+    const options = getHivePricesSnapshot.mock.calls[0][0]
+    expect(options).toBeTruthy()
+    await expect(options.median).resolves.toMatchObject({ base: '0.300 HBD' })
+    expect(ctx.medianHistory).toMatchObject({ base: '0.300 HBD' })
+  })
+
+  it('ignores an older open-order response after the account changes', async () => {
+    const firstOrders = deferred()
+    const secondOrders = deferred()
+    const { ctx, api, store } = makeContext()
+    api.getOpenOrdersAsync
+      .mockReturnValueOnce(firstOrders.promise)
+      .mockReturnValueOnce(secondOrders.promise)
+
+    const first = ctx.loadOpenOrders()
+    store.user.username = 'bob'
+    const second = ctx.loadOpenOrders()
+
+    secondOrders.resolve([{
+      orderid: 9,
+      created: '2026-01-01T00:00:00',
+      expiration: '2026-01-02T00:00:00',
+      sell_price: { base: '1.000 HBD', quote: '3.000 HIVE' }
+    }])
+    await second
+    firstOrders.resolve([{
+      orderid: 7,
+      created: '2026-01-01T00:00:00',
+      expiration: '2026-01-02T00:00:00',
+      sell_price: { base: '1.000 HBD', quote: '3.000 HIVE' }
+    }])
+    await first
+
+    expect(ctx.openOrders.map(order => order.orderid)).toEqual([9])
+    expect(ctx.ordersLoading).toBe(false)
   })
 })

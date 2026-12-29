@@ -91,12 +91,20 @@
             </div>
           </div>
           <merged-feed
-            :key="sourcesKey"
             :sources="effectiveSources"
             :sort="mineSort"
             :empty-message="mergedEmptyMessage"
           />
         </template>
+
+        <div v-else-if="chainLoading" class="front-merged-loading" role="status" aria-label="Loading follows from Hive">
+          <div v-for="i in 4" :key="i" class="front-merged-loading__card">
+            <q-skeleton height="140px" square />
+            <q-skeleton type="text" width="45%" />
+            <q-skeleton type="text" width="90%" />
+            <q-skeleton type="text" width="70%" />
+          </div>
+        </div>
 
         <div v-else class="front-empty home-card">
           <q-icon :name="emptyIsPeople ? 'group' : 'dynamic_feed'" size="30px" aria-hidden="true" />
@@ -147,7 +155,8 @@
 </template>
 
 <script>
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, defineComponent, h } from 'vue'
+import { QSkeleton } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { fetchAccountSubscriptions } from 'src/services/chain/chainData'
@@ -177,13 +186,37 @@ const FRONT_LANES = ['all', 'people']
 
 const SUGGESTED_TAGS = ['hive', 'photography', 'art', 'writing', 'gaming', 'music', 'travel', 'food', 'technology', 'nature']
 
+const MergedFeedLoading = defineComponent({
+  name: 'MergedFeedLoading',
+  inheritAttrs: false,
+  render () {
+    return h('div', {
+      class: 'front-merged-loading',
+      role: 'status',
+      'aria-label': 'Loading feed'
+    }, [1, 2, 3, 4].map(index => h('div', {
+      key: index,
+      class: 'front-merged-loading__card'
+    }, [
+      h(QSkeleton, { height: '140px', square: true }),
+      h(QSkeleton, { type: 'text', width: '45%' }),
+      h(QSkeleton, { type: 'text', width: '90%' }),
+      h(QSkeleton, { type: 'text', width: '70%' })
+    ])))
+  }
+})
+
 export default {
   name: 'FrontPage',
   components: {
     browseContainer,
     FeedViews,
     FollowManager,
-    mergedFeed: defineAsyncComponent(() => import('components/front/MergedFeed.vue'))
+    mergedFeed: defineAsyncComponent({
+      loader: () => import('components/front/MergedFeed.vue'),
+      loadingComponent: MergedFeedLoading,
+      delay: 0
+    })
   },
   data () {
     return {
@@ -191,6 +224,8 @@ export default {
       suggestedTags: SUGGESTED_TAGS,
       managerOpen: false,
       chainCommunities: [],
+      chainLoading: false,
+      chainRequestId: 0,
       authors: [],
       savedViewSources: [],
       appliedViewId: '',
@@ -276,9 +311,6 @@ export default {
     },
     mineSort () {
       return this.$route.query.sort === 'top' ? 'top' : 'created'
-    },
-    sourcesKey () {
-      return this.effectiveSources.map(source => source.type + ':' + source.value).join('|')
     },
     frontViewState () {
       return {
@@ -436,17 +468,24 @@ export default {
       }
     },
     async loadChainCommunities (account = this.viewer) {
+      const request = ++this.chainRequestId
       if (!account) {
         this.chainCommunities = []
+        this.chainLoading = false
         return
       }
+      this.chainLoading = true
       try {
         const rows = await fetchAccountSubscriptions(account)
+        if (request !== this.chainRequestId) return
         this.chainCommunities = (Array.isArray(rows) ? rows : [])
           .map(row => row?.name)
           .filter(Boolean)
       } catch {
+        if (request !== this.chainRequestId) return
         this.chainCommunities = []
+      } finally {
+        if (request === this.chainRequestId) this.chainLoading = false
       }
     },
     updatePageMeta () {
@@ -660,5 +699,24 @@ export default {
   .front-head__actions {
     width: 100%;
   }
+}
+</style>
+
+<style>
+.front-merged-loading {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.front-merged-loading__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow: hidden;
+  padding-bottom: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--c-surface-2);
 }
 </style>
