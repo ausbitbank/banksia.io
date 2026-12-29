@@ -7,21 +7,34 @@
         <p class="guard-lede">
           A local signing firewall for @{{ account || 'your account' }}. Caps, allowlists, quiet hours and
           panic lock are evaluated on this device before anything reaches a signer. Policies never leave
-          this browser and never contain keys.
+          this browser and never contain keys. It cannot stop signing in another wallet or app.
         </p>
       </header>
 
       <q-card v-if="!account" flat bordered class="guard-state">
         <q-icon name="shield" size="1.8em" color="primary" aria-hidden="true" />
         <p>Sign in to configure Banksia Guard for your account.</p>
+        <q-btn no-caps color="primary" label="Sign in" @click="openLogin" />
       </q-card>
 
       <template v-else>
+        <q-banner v-if="policy.panicLocked" class="guard-banner guard-banner--danger" role="alert" rounded>
+          <template #avatar><q-icon name="lock" color="negative" aria-hidden="true" /></template>
+          Panic lock is active for @{{ account }}. All signing on this device is blocked until you release it.
+        </q-banner>
+        <q-banner v-else-if="!policy.enabled" class="guard-banner" role="status" rounded>
+          <template #avatar><q-icon name="shield" color="grey-7" aria-hidden="true" /></template>
+          Banksia Guard is off. Queued actions sign without caps, allowlist, quiet hours or confirmation.
+        </q-banner>
+        <q-banner v-if="saveError" class="guard-banner guard-banner--danger" role="alert" rounded>
+          <template #avatar><q-icon name="error" color="negative" aria-hidden="true" /></template>
+          {{ saveError }}
+        </q-banner>
         <section class="guard-section" aria-labelledby="guard-status-title">
           <div class="guard-section__head">
             <div>
               <h2 id="guard-status-title" class="guard-section__title">Status</h2>
-              <p class="guard-section__hint">Guard state and the emergency signing stop for @{{ account }}.</p>
+              <p class="guard-section__hint">Guard state and the emergency signing stop for @{{ account }}. Panic lock works even while the firewall is off.</p>
             </div>
             <div class="guard-status-badges">
               <q-badge :color="policy.enabled ? 'positive' : 'grey-7'" :label="policy.enabled ? 'Guard on' : 'Guard off'" />
@@ -33,7 +46,7 @@
             <div class="guard-row">
               <div class="guard-row__copy">
                 <span class="guard-row__label">Enable signing firewall</span>
-                <span class="guard-row__hint">When off, queued actions are signed without Banksia Guard policy checks.</span>
+                <span class="guard-row__hint">When off, queued actions are signed without policy checks. Panic lock still applies.</span>
               </div>
               <q-toggle
                 :model-value="policy.enabled"
@@ -62,7 +75,7 @@
           <div class="guard-section__head">
             <div>
               <h2 id="guard-limits-title" class="guard-section__title">Spending limits</h2>
-              <p class="guard-section__hint">Leave blank for no limit. Values apply to the combined amount of a single action or batch.</p>
+              <p class="guard-section__hint">Leave blank for no limit. Zero blocks all spending of that asset. Values apply to the combined amount of a single action or batch.</p>
             </div>
           </div>
 
@@ -143,7 +156,6 @@
                   label="Add recipient account"
                   placeholder="username"
                   class="guard-allowlist__input"
-                  @keyup.enter.prevent="addRecipient"
                 >
                   <template #prepend><span class="guard-at">@</span></template>
                 </q-input>
@@ -196,7 +208,7 @@
             <div class="guard-row">
               <div class="guard-row__copy">
                 <span class="guard-row__label">Block authority changes</span>
-                <span class="guard-row__hint">Blocks owner, active and posting key updates.</span>
+                <span class="guard-row__hint">Blocks owner, active and posting-key changes through account updates.</span>
               </div>
               <q-toggle
                 :model-value="policy.blockAuthorityChanges"
@@ -211,7 +223,7 @@
             <div class="guard-row">
               <div class="guard-row__copy">
                 <span class="guard-row__label">Block owner changes</span>
-                <span class="guard-row__hint">Always blocks account_update/account_update2 owner changes, even if other authority updates are allowed.</span>
+                <span class="guard-row__hint">Blocks owner changes even when other authority updates are allowed.</span>
               </div>
               <q-toggle
                 :model-value="policy.blockOwnerChanges"
@@ -279,6 +291,10 @@
               />
             </div>
 
+            <p v-if="quietHoursAlwaysOn" class="guard-warning" role="alert">
+              Start and end are the same, so quiet hours block all signing on this device.
+            </p>
+
             <q-separator spaced />
 
             <div class="guard-row">
@@ -315,7 +331,7 @@
           <div class="guard-section__head">
             <div>
               <h2 id="guard-audit-title" class="guard-section__title">Audit ledger</h2>
-              <p class="guard-section__hint">Append-only local record of guard decisions for @{{ account }}. Capped at the newest 500 entries; no keys or secrets are stored.</p>
+              <p class="guard-section__hint">Local record of guard decisions for @{{ account }}. Keeps the newest 500 entries and preserves recent counted decisions for the 24-hour cap calculation. No keys or secrets are stored.</p>
             </div>
             <q-btn
               flat
@@ -324,7 +340,7 @@
               icon="refresh"
               label="Refresh"
               aria-label="Refresh audit ledger"
-              @click="loadState"
+              @click="refreshState"
             />
           </div>
 
@@ -338,7 +354,7 @@
                   <th scope="col">Key</th>
                   <th scope="col">Decision</th>
                   <th scope="col">Amounts</th>
-                  <th scope="col">Reasons</th>
+                  <th scope="col">Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -349,9 +365,9 @@
                   <td class="guard-audit__time">{{ formatTime(entry.timestamp) }}</td>
                   <td>{{ entry.summary || '—' }}</td>
                   <td>{{ entry.keyType || '—' }}</td>
-                  <td><span class="guard-decision" :class="decisionClass(entry.decision)">{{ entry.decision }}</span></td>
+                  <td><span class="guard-decision" :class="decisionClass(entry.decision)">{{ decisionLabel(entry.decision) }}</span></td>
                   <td>{{ formatAggregate(entry.aggregate) }}</td>
-                  <td>{{ entry.reasons.length ? entry.reasons.join(' ') : '—' }}</td>
+                  <td>{{ auditDetails(entry) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -370,6 +386,7 @@ import {
   saveGuardState,
   setPanicLock
 } from 'src/services/security/signingGuard'
+import { setPageMeta } from 'src/utils/pageMeta'
 
 const RECIPIENT_RE = /^[a-z0-9][a-z0-9.-]{0,31}$/
 
@@ -380,14 +397,27 @@ export default {
     return {
       policy: normalizeGuardPolicy({}),
       audit: [],
-      allowInput: ''
+      allowInput: '',
+      saveError: ''
     }
   },
 
   computed: {
     account () {
       return String(this.$hiveStore?.user?.username || '').trim().toLowerCase()
+    },
+    quietHoursAlwaysOn () {
+      return this.policy.quietHours.enabled === true &&
+        this.policy.quietHours.start === this.policy.quietHours.end
     }
+  },
+
+  mounted () {
+    setPageMeta({
+      title: 'Banksia Guard — local signing firewall',
+      description: 'Local signing firewall for Hive accounts: caps, allowlists, quiet hours, panic lock, passkey approval and an audit ledger stored only in this browser.',
+      url: '/guard'
+    })
   },
 
   watch: {
@@ -408,10 +438,26 @@ export default {
 
     persist () {
       if (!this.account) return
-      const state = loadGuardState()
-      state.policies[this.account] = normalizeGuardPolicy(this.policy)
-      const saved = saveGuardState({ ...state, updatedAt: Date.now() })
-      this.policy = normalizeGuardPolicy(saved.policies[this.account])
+      try {
+        const state = loadGuardState()
+        state.policies[this.account] = normalizeGuardPolicy(this.policy)
+        const saved = saveGuardState({ ...state, updatedAt: Date.now() })
+        this.policy = normalizeGuardPolicy(saved.policies[this.account])
+        this.saveError = ''
+      } catch (error) {
+        this.saveError = error?.message || 'Could not save Banksia Guard settings on this device.'
+        this.notify(this.saveError, 'negative')
+        this.loadState()
+      }
+    },
+
+    refreshState () {
+      this.loadState()
+      this.notify('Audit ledger refreshed.')
+    },
+
+    openLogin () {
+      window.dispatchEvent(new CustomEvent('banksia:open-login'))
     },
 
     notify (message, color = 'primary') {
@@ -429,13 +475,24 @@ export default {
     },
 
     setCap (kind, asset, value) {
-      const number = value === '' || value === null || value === undefined ? null : Number(value)
-      const cap = value === '' || value === null || value === undefined || !Number.isFinite(number) || number < 0
-        ? null
-        : number
+      const text = String(value ?? '').trim()
+      if (!text) {
+        this.policy = {
+          ...this.policy,
+          [kind]: { ...this.policy[kind], [asset]: null }
+        }
+        this.persist()
+        return
+      }
+      const number = Number(text)
+      if (!Number.isFinite(number) || number < 0) {
+        this.notify('Enter zero or a positive number. Leave blank for no limit.', 'orange')
+        this.loadState()
+        return
+      }
       this.policy = {
         ...this.policy,
-        [kind]: { ...this.policy[kind], [asset]: cap }
+        [kind]: { ...this.policy[kind], [asset]: number }
       }
       this.persist()
     },
@@ -486,10 +543,35 @@ export default {
       this.persist()
     },
 
-    togglePanicLock (value) {
+    confirmPanicLock (account) {
+      return new Promise(resolve => {
+        const q = this.$q
+        if (!q || typeof q.dialog !== 'function') {
+          resolve(false)
+          return
+        }
+        q.dialog({
+          title: 'Activate panic lock?',
+          message: `All signing for @${account} on this device will be blocked until you release the lock. Your saved policies and audit ledger stay intact.`,
+          persistent: true,
+          ok: { label: 'Activate panic lock', color: 'negative', noCaps: true },
+          cancel: { label: 'Cancel', flat: true, noCaps: true }
+        }).onOk(() => resolve(true)).onCancel(() => resolve(false))
+      })
+    },
+
+    async togglePanicLock (value) {
+      const account = this.account
+      if (!account) return
       const locked = value === true
+      if (locked && !(await this.confirmPanicLock(account))) {
+        this.loadState()
+        return
+      }
+      if (account !== this.account) return
       try {
-        setPanicLock(this.account, locked)
+        setPanicLock(account, locked)
+        this.saveError = ''
       } catch (error) {
         this.notify(error?.message || 'Could not change the panic lock.', 'negative')
         this.loadState()
@@ -516,8 +598,26 @@ export default {
       return parts.length ? parts.join(' · ') : '—'
     },
 
+    auditDetails (entry) {
+      const parts = [...(entry.reasons || [])]
+      if (entry.warnings?.length) parts.push('Warnings: ' + entry.warnings.join(' '))
+      return parts.length ? parts.join(' ') : '—'
+    },
+
+    decisionLabel (decision) {
+      const labels = {
+        allowed: 'Allowed',
+        confirmed: 'Confirmed',
+        approved: 'Passkey approved',
+        blocked: 'Blocked',
+        cancelled: 'Cancelled',
+        'review-required': 'Review required'
+      }
+      return labels[decision] || decision
+    },
+
     decisionClass (decision) {
-      if (decision === 'allowed' || decision === 'confirmed') return 'guard-decision--ok'
+      if (decision === 'allowed' || decision === 'confirmed' || decision === 'approved') return 'guard-decision--ok'
       if (decision === 'blocked' || decision === 'cancelled') return 'guard-decision--blocked'
       return 'guard-decision--review'
     }
@@ -581,6 +681,23 @@ export default {
 
 .guard-state p {
   margin: 0;
+}
+
+.guard-banner {
+  margin-bottom: var(--space-4);
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+}
+
+.guard-banner--danger {
+  border: 1px solid color-mix(in srgb, var(--c-negative) 35%, transparent);
+  background: color-mix(in srgb, var(--c-negative) 8%, transparent);
+}
+
+.guard-warning {
+  margin: var(--space-3) 0 0;
+  color: var(--c-warning);
+  font-size: var(--fs-xs);
 }
 
 .guard-section {

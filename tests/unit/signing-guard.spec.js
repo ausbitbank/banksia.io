@@ -89,8 +89,8 @@ describe('Banksia Guard storage and normalization', () => {
     })
     expect(policy).toEqual({
       enabled: true,
-      panicLocked: false,
-      maxPerOp: { HIVE: 2.5, HBD: null },
+      panicLocked: true,
+      maxPerOp: { HIVE: 2.5, HBD: 0 },
       dailyCap: { HIVE: 0, HBD: 3.25 },
       recipientAllowlist: ['alice', 'bob', 'carol'],
       holdNewRecipients: false,
@@ -253,7 +253,7 @@ describe('Banksia Guard signing policy evaluation', () => {
       operations: [escrow()]
     })
     expect(allowed.allow).toBe(true)
-    expect(allowed.aggregate).toEqual({ HIVE: 3, HBD: 2 })
+    expect(allowed.aggregate).toEqual({ HIVE: 3.01, HBD: 2 })
     expect(allowed.requiresConfirmation).toBe(false)
 
     const capped = evaluate({
@@ -326,7 +326,7 @@ describe('Banksia Guard signing policy evaluation', () => {
 
     const result = evaluateQueueAction({ account: 'alice', action, now: NOON_UTC, storage })
     expect(result.allow).toBe(true)
-    expect(result.aggregate).toEqual({ HIVE: 5, HBD: 1 })
+    expect(result.aggregate).toEqual({ HIVE: 8, HBD: 1 })
     expect(result.summary).toContain('HIVE')
     expect(result.summary).toContain('HBD')
 
@@ -522,7 +522,9 @@ describe('Banksia Guard signing policy evaluation', () => {
       operations: [['mystery_operation', { owner: 'alice' }]]
     })
     expect(unknown.allow).toBe(true)
+    expect(unknown.requiresConfirmation).toBe(true)
     expect(unknown.warnings).toContain('Unknown operation "mystery_operation" — review before signing.')
+    expect(unknown.reasons).toContain('Unknown operation "mystery_operation" requires confirmation before signing.')
 
     const vote = evaluate({
       policy: basePolicy(),

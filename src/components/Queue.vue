@@ -457,7 +457,9 @@ export default {
         }
         return
       }
-      this.broadcastTimer = setTimeout(() => this.broadcastNext(), this.timerStart)
+      // Send all is an explicit user action, so guarded items must show their
+      // confirmation dialog instead of being paused as if the timer fired.
+      this.broadcastTimer = setTimeout(() => this.broadcastNext({ auto: !this.bulkSending }), this.timerStart)
     },
     toggleTimer () {
       if (this.autoSendBlockedBySigner || this.recoveryModeActive) return
@@ -484,9 +486,9 @@ export default {
       }
       return -1
     },
-    broadcastNext () {
+    broadcastNext ({ auto = true } = {}) {
       const index = this.nextAutoIndex()
-      if (index >= 0) this.broadcastAt(index, { auto: true })
+      if (index >= 0) this.broadcastAt(index, { auto })
     },
     manualBroadcast (index) {
       return this.confirmManualBroadcast(index)
@@ -657,13 +659,21 @@ export default {
           this.guardCheckingIndex = null
         }
         if (!gate.ok) {
-          if (auto) {
+          if (auto || this.bulkSending) {
             this.timerEnabled = false
             this.bulkSending = false
           }
           return
         }
         guardChecked = true
+      }
+
+      // The queue may have been spliced while the guard dialog or passkey
+      // approval was open. Re-locate the item before touching the broadcast.
+      const targetIndex = this.queue.indexOf(action)
+      if (targetIndex < 0) {
+        if (auto) this.scheduleNext()
+        return
       }
 
       if (auto && this.loginType === 'hiveauth' && !this.hiveauthBatchWarned) {
@@ -678,8 +688,8 @@ export default {
         })
       }
 
-      this.broadcastingIndex = index
-      this.$hiveStore.setQueueStatus(index, QUEUE_STATUS.BROADCASTING)
+      this.broadcastingIndex = targetIndex
+      this.$hiveStore.setQueueStatus(targetIndex, QUEUE_STATUS.BROADCASTING)
       this.clearBroadcastTimer()
 
       try {
@@ -987,7 +997,7 @@ export default {
       this.bulkSending = true
       this.timerEnabled = true
       this.clearBroadcastTimer()
-      this.broadcastNext()
+      this.broadcastNext({ auto: false })
     },
     clearCompleted () {
       const count = this.counts.sent

@@ -104,6 +104,15 @@
             outline
             no-caps
             color="primary"
+            icon="shield"
+            :label="t('settings.security.guard')"
+            to="/guard"
+            v-close-popup
+          />
+          <q-btn
+            outline
+            no-caps
+            color="primary"
             icon="health_and_safety"
             :label="t('settings.security.recovery')"
             to="/recovery"
