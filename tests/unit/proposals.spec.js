@@ -30,7 +30,8 @@ import {
   voteValueHp
 } from '../../src/services/proposals'
 
-const HIVE_ASSET = '@@000000013'
+const HBD_ASSET = '@@000000013'
+const HIVE_ASSET = '@@000000021'
 
 function proposal (overrides = {}) {
   return {
@@ -39,7 +40,7 @@ function proposal (overrides = {}) {
     receiver: 'alice',
     start_date: '2026-01-01T00:00:00',
     end_date: '2026-01-11T00:00:00',
-    daily_pay: { amount: '100000', precision: 3, nai: '@@000000021' },
+    daily_pay: { amount: '100000', precision: 3, nai: HBD_ASSET },
     total_votes: '100',
     status: 'active',
     subject: 'A proposal',

@@ -801,7 +801,7 @@ function assetText (value) {
     const amount = value.amount === undefined || value.amount === null ? '' : String(value.amount)
     const precision = Number.isInteger(value.precision) ? value.precision : 0
     const nai = typeof value.nai === 'string' ? value.nai : ''
-    const symbol = nai === '@@000000013' ? 'HIVE' : nai === '@@000000021' ? 'HBD' : text(value.symbol ?? '', 16)
+    const symbol = nai === '@@000000013' ? 'HBD' : nai === '@@000000021' ? 'HIVE' : text(value.symbol ?? '', 16)
     if (/^-?\d+$/.test(amount) && precision > 0) {
       const negative = amount.startsWith('-')
       const digits = amount.replace(/^-/, '').padStart(precision + 1, '0')
