@@ -2,6 +2,8 @@ import { operationSummary, queueOperations } from 'src/services/queue/queue'
 import {
   GUARD_CONFIRMATION_PHRASE,
   evaluateQueueAction,
+  loadGuardState,
+  normalizeGuardPolicy,
   recordGuardAudit
 } from './signingGuard'
 import {
@@ -218,7 +220,7 @@ function promptApprovalToken (vm, action, evaluation) {
 }
 
 export async function promptPasskeyApproval (vm, action, evaluation, origin = signingOrigin(), now = Date.now()) {
-  const account = String(vm?.loggedInUser || action?.[0] || '').trim().toLowerCase()
+  const account = String(action?.[0] || vm?.loggedInUser || '').trim().toLowerCase()
   const keyType = Array.isArray(action) && typeof action[1] === 'string' ? action[1] : ''
   const operations = queueOperations(action)
   const choice = await promptApprovalToken(vm, action, evaluation)
@@ -256,9 +258,19 @@ export async function runGuardGate (vm, action, {
   now = Date.now()
 } = {}) {
   const actionOperations = queueOperations(action)
-  if (!actionOperations.length) return { ok: true, skipped: true }
-  const account = String(vm?.loggedInUser || action?.[0] || '').trim().toLowerCase()
-  const evaluation = evaluateQueueAction({ account, action, origin, now })
+  if (!actionOperations.length) {
+    return {
+      ok: false,
+      blocked: true,
+      cancelled: false,
+      evaluation: null,
+      error: 'No signing operation was provided.'
+    }
+  }
+  const account = String(action?.[0] || vm?.loggedInUser || '').trim().toLowerCase()
+  const state = loadGuardState()
+  const accountPolicy = normalizeGuardPolicy(state.policies[account])
+  const evaluation = evaluateQueueAction({ account, policy: accountPolicy, action, origin, now })
   const auditBase = {
     account,
     keyType: Array.isArray(action) && typeof action[1] === 'string' ? action[1] : '',
@@ -366,7 +378,20 @@ export async function runGuardGate (vm, action, {
     approvalResult = outcome
   }
 
-  recordGuardAudit({ ...auditBase, decision: confirmed ? 'confirmed' : 'allowed' })
+  const decision = approvalResult ? 'approved' : (confirmed ? 'confirmed' : 'allowed')
+  const auditEntry = recordGuardAudit({ ...auditBase, decision })
+  if (!auditEntry && accountPolicy.enabled) {
+    const error = 'Could not save the Banksia Guard audit record, so nothing was signed.'
+    const blockedEvaluation = { ...evaluation, reasons: [error, ...evaluation.reasons] }
+    guardNotify(vm, {
+      message: 'Banksia Guard blocked this action: ' + error,
+      color: 'red',
+      icon: 'shield',
+      position: 'top',
+      timeout: 7000
+    })
+    return { ok: false, blocked: true, cancelled: false, evaluation: blockedEvaluation, error }
+  }
   return {
     ok: true,
     blocked: false,

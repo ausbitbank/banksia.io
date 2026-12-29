@@ -119,7 +119,7 @@ describe('guard direct signing gate', () => {
         keyType: 'active',
         origin: ORIGIN
       })
-      expect(listGuardAudit(ACCOUNT)[0]).toMatchObject({ decision: 'allowed' })
+      expect(listGuardAudit(ACCOUNT)[0]).toMatchObject({ decision: 'approved' })
     } finally {
       fake.restore()
     }
