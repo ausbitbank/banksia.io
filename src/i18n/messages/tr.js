@@ -447,7 +447,7 @@ export default {
   'palette.cmd.hbdStabilizer.label': 'HBD stabilizatörü',
   'palette.cmd.hbdStabilizer.description': 'DAO sabitlenme destek hesabı ve emirleri',
   'palette.cmd.swap.label': 'Zincirler arası takas',
-  'palette.cmd.swap.description': 'HIVE’yi BTC, ETH, USDT, XNO ve 1.500+ varlıkla takas edin',
+  'palette.cmd.swap.description': 'HIVE’yi BTC, ETH, XNO ve 1.500+ varlıkla takas edin',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'sats’i HIVE/HBD olarak alın veya bir Lightning faturası ödeyin',
   'palette.cmd.nodes.label': 'API düğümleri',

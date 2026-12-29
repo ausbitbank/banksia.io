@@ -451,7 +451,7 @@ export default {
   'palette.cmd.hbdStabilizer.label': 'HBD stabilizer',
   'palette.cmd.hbdStabilizer.description': 'DAO peg-support account and orders',
   'palette.cmd.swap.label': 'Cross-chain swap',
-  'palette.cmd.swap.description': 'Swap HIVE for BTC, ETH, USDT, XNO and 1,500+ assets',
+  'palette.cmd.swap.description': 'Swap HIVE for BTC, ETH, XNO and 1,500+ assets',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'Receive sats as HIVE/HBD or pay a Lightning invoice',
   'palette.cmd.nodes.label': 'Network servers',

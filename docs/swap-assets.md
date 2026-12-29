@@ -18,7 +18,6 @@ The list lives in [`src/config/swap.js`](../src/config/swap.js). As of
 | --- | --- | --- |
 | BTC | Bitcoin | SimpleSwap, SwapZone, Changelly |
 | ETH | Ethereum | SimpleSwap, SwapZone, Changelly |
-| USDT | Tron (TRC20) | SimpleSwap, SwapZone, Changelly |
 | SOL | Solana | SimpleSwap, SwapZone, Changelly |
 | LTC | Litecoin | SimpleSwap, SwapZone, Changelly |
 | DOGE | Dogecoin | SimpleSwap, SwapZone, Changelly |
@@ -37,6 +36,10 @@ was added without two independent partners.
 ChangeNOW was removed on 2026-12-30: its public v2 currency list no longer
 included HIVE, so it could not back a curated HIVE-out route.
 
+USDT (TRC20) was removed from the curated list on 2026-12-30. No Tron-network
+asset is offered in the curated routes; assets supported by SwapSpace remain
+reachable through the long-tail widget.
+
 ## Rules for adding an asset
 
 An asset is added only if all of these hold:
@@ -44,7 +47,7 @@ An asset is added only if all of these hold:
 1. At least two independent curated partners expose a public HIVE/<asset> pair
    in their own listing pages or API.
 2. The entry identifies the network explicitly. Tokens that exist on several
-   chains (USDT, for example) get one entry per network; the ticker alone is not
+   chains (USDC, for example) get one entry per network; the ticker alone is not
    enough.
 3. Each partner's listing and pair page is checked by
    [`scripts/swap-contract-check.mjs`](../scripts/swap-contract-check.mjs), and

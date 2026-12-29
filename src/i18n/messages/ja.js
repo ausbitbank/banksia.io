@@ -447,7 +447,7 @@ export default {
   'palette.cmd.hbdStabilizer.label': 'HBDスタビライザー',
   'palette.cmd.hbdStabilizer.description': 'DAOのペッグ支援アカウントと注文',
   'palette.cmd.swap.label': 'クロスチェーン交換',
-  'palette.cmd.swap.description': 'HIVEをBTC、ETH、USDT、XNOなど1,500以上の資産と交換',
+  'palette.cmd.swap.description': 'HIVEをBTC、ETH、XNOなど1,500以上の資産と交換',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'satsをHIVE/HBDで受け取るかLightningインボイスを支払う',
   'palette.cmd.nodes.label': 'APIノード',
