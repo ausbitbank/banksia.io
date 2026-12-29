@@ -591,7 +591,7 @@ export default {
     this.scheduleQuotes()
     setPageMeta({
       title: 'Swap to and from Hive — curated routes and 1,500+ assets — Banksia',
-      description: 'Swap HIVE to BTC, ETH, USDT, SOL, XNO and more, or use SwapSpace for 1,500+ assets in either direction. Partner custody; Banksia never holds funds or keys.',
+      description: 'Swap HIVE to BTC, ETH, SOL, XNO and more, or use SwapSpace for 1,500+ assets in either direction. Partner custody; Banksia never holds funds or keys.',
       url: '/swap'
     })
   },

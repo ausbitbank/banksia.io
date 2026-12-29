@@ -49,7 +49,7 @@ export const SWAP_FROM_ASSETS = Object.freeze([
 ])
 
 // Curated receive assets. `network` is part of the asset identity: a chain
-// token with multiple networks (for example USDT) gets a separate entry per
+// token with multiple networks (for example USDC) gets a separate entry per
 // network rather than hiding the network in a ticker. `coingecko` feeds the
 // spot USD display only; it is never used to invent a partner output.
 // XNO was accepted into the curated list on 2026-12-30 after SimpleSwap and
@@ -70,14 +70,6 @@ export const SWAP_TO_ASSETS = Object.freeze([
     network: 'Ethereum',
     coingecko: 'ethereum',
     swapspace: { coin: 'eth', network: 'ETH' }
-  },
-  {
-    id: 'usdt',
-    symbol: 'USDT',
-    label: 'Tether (TRC20)',
-    network: 'Tron (TRC20)',
-    coingecko: 'tether',
-    swapspace: { coin: 'usdt', network: 'TRX' }
   },
   {
     id: 'sol',
@@ -157,7 +149,7 @@ export const SWAP_PROVIDERS = Object.freeze([
     termsUrl: 'https://simpleswap.io/terms-of-use',
     blurb: 'No-signup instant swaps with a straightforward flow.',
     from: ['hive'],
-    to: ['btc', 'eth', 'usdt', 'sol', 'ltc', 'doge', 'xmr', 'xno'],
+    to: ['btc', 'eth', 'sol', 'ltc', 'doge', 'xmr', 'xno'],
     defaultFeePct: 0.4,
     feeEnv: 'VITE_SWAP_SIMPLESWAP_FEE_PCT',
     quote: {
@@ -182,7 +174,7 @@ export const SWAP_PROVIDERS = Object.freeze([
     termsUrl: 'https://swapzone.io/terms',
     blurb: 'Compares rates across many exchanges, then sends you to the best offer.',
     from: ['hive'],
-    to: ['btc', 'eth', 'usdt', 'sol', 'ltc', 'doge', 'xmr', 'xno'],
+    to: ['btc', 'eth', 'sol', 'ltc', 'doge', 'xmr', 'xno'],
     // An aggregator's cut is inside each offer and varies, so no fee is
     // claimed: the card links out and says the rate is shown at SwapZone.
     defaultFeePct: null,
@@ -205,7 +197,7 @@ export const SWAP_PROVIDERS = Object.freeze([
     blurb: 'Wide asset and fiat coverage with a direct changelly.com checkout.',
     from: ['hive'],
     // XNO is not offered here until Changelly's HIVE/XNO pair is verified.
-    to: ['btc', 'eth', 'usdt', 'sol', 'ltc', 'doge', 'xmr'],
+    to: ['btc', 'eth', 'sol', 'ltc', 'doge', 'xmr'],
     defaultFeePct: 0.5,
     feeEnv: 'VITE_SWAP_CHANGELLY_FEE_PCT',
     quote: null,

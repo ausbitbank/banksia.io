@@ -18,8 +18,8 @@ money in this workstream: every swap completes on the partner's own site.
   after a user click). HBD links to the internal market instead of faking a
   cross-chain quote.
 - **Configuration:** `src/config/swap.js` — curated partner registry
-  (SimpleSwap, SwapZone, Changelly), network-aware asset list (BTC, ETH, USDT
-  TRC20, SOL, LTC, DOGE, XMR, XNO), fee defaults, deep-link builders and the
+  (SimpleSwap, SwapZone, Changelly), network-aware asset list (BTC, ETH, SOL,
+  LTC, DOGE, XMR, XNO), fee defaults, deep-link builders and the
   SimpleSwap quote request builder. There is no CoinGecko estimate data.
 - **Service:** `src/services/swap.js` — live SimpleSwap quote fetch, error
   mapping and display formatting. No cached prices and no synthetic quotes.

@@ -496,7 +496,7 @@ export const COMMANDS = [
   { label: 'Proposals', category: 'Chain', featured: true, description: 'Decentralized Hive Fund', icon: 'account_balance', path: '/proposals', keywords: 'dhf dao governance proposals funding' },
   { label: 'Markets', category: 'Chain', featured: true, description: 'HIVE and HBD charts', icon: 'show_chart', path: '/markets', keywords: 'prices trading charts market' },
   { label: 'Internal market', category: 'Chain', description: 'Trade HIVE and HBD', icon: 'store', path: '/market', keywords: 'exchange order book trade swap' },
-  { label: 'Cross-chain swap', category: 'Chain', featured: true, description: 'Swap HIVE for BTC, ETH, USDT, XNO and 1,500+ other assets', icon: 'currency_exchange', path: '/swap', keywords: 'swap bridge cross-chain crosschain bitcoin btc ethereum eth usdt solana xno nano exchange external chain' },
+  { label: 'Cross-chain swap', category: 'Chain', featured: true, description: 'Swap HIVE for BTC, ETH, XNO and 1,500+ other assets', icon: 'currency_exchange', path: '/swap', keywords: 'swap bridge cross-chain crosschain bitcoin btc ethereum eth solana xno nano exchange external chain' },
   { label: 'HBD monitor', category: 'Chain', description: 'Peg, savings and interest', icon: 'attach_money', path: '/hbd', keywords: 'stablecoin savings apr debt peg' },
   { label: 'HBD stabilizer', category: 'Chain', description: 'DAO peg-support account and orders', icon: 'balance', path: '/hbdstabilizer', keywords: 'hbd stabilizer smooth dao peg orders' },
   { label: 'Lightning', category: 'Chain', description: 'Receive sats as HIVE/HBD or pay a Lightning invoice', icon: 'bolt', path: '/lightning', keywords: 'lightning sats bitcoin btc v4v bridge zap invoice' },

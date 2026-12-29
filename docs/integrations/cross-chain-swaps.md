@@ -140,7 +140,7 @@ blocked. The curated routes are separate and do not fall back to guesses.
 ### C. Curated route links `/swap` (shipped 2026-12-30)
 
 The **Popular routes** tab shows a small curated list of HIVE-out assets
-(BTC, ETH, USDT TRC20, SOL, LTC, DOGE, XMR, XNO), each routed to the partners
+(BTC, ETH, SOL, LTC, DOGE, XMR, XNO), each routed to the partners
 that list it: SimpleSwap, SwapZone and Changelly, with XNO supported only by
 SimpleSwap and SwapZone. Live SimpleSwap quotes appear when a key is configured;
 otherwise rows say "Rate at partner" and link out. There are no CoinGecko
@@ -153,7 +153,7 @@ least two partners and verifies partner currency and pair pages.
 | Phase | Scope | Why now |
 | --- | --- | --- |
 | **1. Contract check** ✅ W204 | Live CORS, auth-gate, HIVE asset and pair-page checks in `scripts/swap-contract-check.mjs` with a daily read-only workflow. Deposit mechanics/status/referral payout need partner accounts and stay open for Phase 3 | Nothing ships before the contract is proven (same lesson as v4v §3) |
-| **2. `/swap` curated routes + quotes** ✅ W204 | Public route: curated HIVE → BTC/ETH/USDT (TRC20)/SOL/LTC/DOGE/XMR/XNO partner links, live SimpleSwap quotes when a key is configured, on-demand SwapSpace widget for 1,500+ assets, HBD → internal-market leg, explicit custody/fee copy | Utility with zero custody/risk; validates demand |
+| **2. `/swap` curated routes + quotes** ✅ W204 | Public route: curated HIVE → BTC/ETH/SOL/LTC/DOGE/XMR/XNO partner links, live SimpleSwap quotes when a key is configured, on-demand SwapSpace widget for 1,500+ assets, HBD → internal-market leg, explicit custody/fee copy | Utility with zero custody/risk; validates demand |
 | **3. Native out-flow** | Quote → deposit account/memo → `manualOnly` queue item → status polling → receipt + wallet/tax classification, for **one** partner (SimpleSwap) | The actual product; reuses queue/sidecar/polling/tax machinery wholesale |
 | **4. Native in-flow** | External deposit address + QR → poll → arriving transfer detected and labelled | Completes the loop; no signing at all |
 | **5. Breadth fallback** ✅ | Lazy-loaded SwapSpace widget (with `frame-src` change) and curated link-outs for HIVE-out pairs; HBD pre-swap leg via internal market | Covers what single-partner APIs miss |

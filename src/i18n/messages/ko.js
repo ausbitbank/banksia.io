@@ -457,7 +457,7 @@ export default {
   'palette.cmd.hbdStabilizer.label': 'HBD 안정화',
   'palette.cmd.hbdStabilizer.description': 'DAO 펙 지원 계정 및 주문',
   'palette.cmd.swap.label': '크로스체인 스왑',
-  'palette.cmd.swap.description': 'HIVE를 BTC, ETH, USDT, XNO 및 1,500개 이상의 자산으로 교환',
+  'palette.cmd.swap.description': 'HIVE를 BTC, ETH, XNO 및 1,500개 이상의 자산으로 교환',
   'palette.cmd.lightning.label': '라이트닝',
   'palette.cmd.lightning.description': 'sats를 HIVE/HBD로 받거나 라이트닝 인보이스 결제',
   'palette.cmd.nodes.label': 'API 노드',

@@ -64,8 +64,7 @@ describe('swap asset and partner registry', () => {
       const partners = SWAP_PROVIDERS.filter(provider => providerSupportsPair(provider, 'hive', asset.id))
       expect(partners.length, asset.symbol + ' partner count').toBeGreaterThanOrEqual(2)
     }
-    const usdt = SWAP_TO_ASSETS.find(asset => asset.id === 'usdt')
-    expect(usdt).toMatchObject({ symbol: 'USDT', label: 'Tether (TRC20)', network: 'Tron (TRC20)' })
+    expect(SWAP_TO_ASSETS.some(asset => asset.id === 'usdt'), 'USDT/Tron must stay out of curated routes').toBe(false)
   })
 
   it('removes ChangeNOW and only declares curated receive assets', () => {
@@ -271,15 +270,15 @@ describe('SwapSpace bridge widget', () => {
     expect(swapSpaceAsset('xno')).toBeNull()
   })
 
-  it('maps Hive and Tether TRC20 to SwapSpace coin and network slugs', () => {
-    const url = new URL(buildSwapSpaceWidgetUrl({ from: 'hive', to: 'usdt' }))
+  it('maps Hive and Dogecoin to SwapSpace coin and network slugs', () => {
+    const url = new URL(buildSwapSpaceWidgetUrl({ from: 'hive', to: 'doge' }))
     expect(url.origin + url.pathname).toBe(SWAPSPACE.widgetUrl)
     expect(url.searchParams.get('key')).toBe('zj2xJSB4iVel6ey')
     expect(url.searchParams.get('direction')).toBe('direct')
     expect(url.searchParams.get('from')).toBe('hive')
     expect(url.searchParams.get('fromNetwork')).toBe('HIVE')
-    expect(url.searchParams.get('to')).toBe('usdt')
-    expect(url.searchParams.get('toNetwork')).toBe('TRX')
+    expect(url.searchParams.get('to')).toBe('doge')
+    expect(url.searchParams.get('toNetwork')).toBe('DOGE')
     expect(url.searchParams.has('amount')).toBe(false)
   })
 
