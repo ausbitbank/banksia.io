@@ -21,9 +21,11 @@ async function fromCoinGecko () {
   }
 }
 
-async function fromHiveMedian () {
+async function fromHiveMedian (medianSource) {
   // HBD is pegged to USD, so median price (HBD per HIVE) is a usable USD price.
-  const median = await hive.api.getCurrentMedianHistoryPriceAsync()
+  const median = medianSource
+    ? await medianSource
+    : await hive.api.getCurrentMedianHistoryPriceAsync()
   const price = parseFloat(median.base) / parseFloat(median.quote)
   return {
     hive: { usd: price, btc: null, usd_24h_change: null },
@@ -41,7 +43,7 @@ export async function getHivePrices ({ maxAge = CACHE_TTL } = {}) {
  * whether a quote is genuinely external (CoinGecko) or the median fallback use
  * this; `getHivePrices` keeps returning the plain value for existing callers.
  */
-export async function getHivePricesSnapshot ({ maxAge = CACHE_TTL } = {}) {
+export async function getHivePricesSnapshot ({ maxAge = CACHE_TTL, median } = {}) {
   if (cache && Date.now() - cache.at < maxAge) return cache
   // Dashboard widgets mount together and each asks for prices. Share one
   // request instead of hitting CoinGecko (and its per-IP rate limit) N times.
@@ -53,7 +55,7 @@ export async function getHivePricesSnapshot ({ maxAge = CACHE_TTL } = {}) {
         value = await fromCoinGecko()
         source = 'coingecko'
       } catch {
-        value = await fromHiveMedian()
+        value = await fromHiveMedian(median)
         source = 'hive-median'
       }
       cache = { at: Date.now(), value, source }

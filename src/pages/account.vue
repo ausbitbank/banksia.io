@@ -1401,6 +1401,7 @@ export default {
           // 1,000 rows here doubled every account switch's history payload.
           const res = await this.$hive.api.callAsync('condenser_api.get_account_history', [this.username, -1, 1, ...this.operationsBitmask])
           const rows = Array.isArray(res) ? res : []
+          if (this.error) return
           if (!rows.length) {
             this.accountOperations = []
             this.filteredEmpty = true
@@ -1413,14 +1414,13 @@ export default {
           // await this.$hive.api.callAsync('call', ['condenser_api', 'get_account_history', [this.username, -1, 1]])
           const res = await this.$hive.api.callAsync('condenser_api.get_account_history', [this.username, -1, 1])
           const rows = Array.isArray(res) ? res : []
+          if (this.error) return
           if (!rows.length) {
             // The account itself loaded successfully; a fresh account simply
             // has no history yet. Do not turn that into “Account not found”.
             this.accountOperations = []
             this.filteredEmpty = true
           } else {
-            this.error = false
-            this.errorMessage = ''
             this.accountOperationsMarker = rows[0][0]
           }
           if (this.accountOperationsMarker !== prev || this.filter !== null) { this.getAccountHistoryFiltered() }
@@ -1582,8 +1582,7 @@ export default {
       this.editJsonMeta = false
       this.editPostingJson = false
       this.updatePageMeta()
-      await this.loadAccount()
-      if (!this.error) this.getAccountHistoryMarker()
+      await Promise.all([this.loadAccount(), this.getAccountHistoryMarker()])
       this.applyEditQuery()
       if (this.autorefresh === true) {
         clearTimeout(this.autorefreshTimer)

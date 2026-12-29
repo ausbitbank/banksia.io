@@ -1,41 +1,37 @@
 <template>
   <component :is="page" v-if="page" />
-  <q-page v-else>
-    <h1 class="page-title">Wallet</h1>
-    <p class="page-intro">Balances, savings and transfers for this Hive account.</p>
-    <button v-if="failed" type="button" @click="load">Try again</button>
+  <q-page v-else class="wallet-page">
+    <h1 class="sr-only">@{{ username }} wallet — balances, history and transfers</h1>
+    <route-loading-preview
+      label="Loading wallet…"
+      error-label="We couldn't load this wallet. Check your connection and try again."
+      @retry="load"
+    >
+      <wallet-loading-skeleton :standalone="false" />
+    </route-loading-preview>
   </q-page>
 </template>
 
 <script>
+import RouteLoadingPreview from 'components/ui/RouteLoadingPreview.vue'
+import WalletLoadingSkeleton from 'components/wallet/WalletLoadingSkeleton.vue'
+import { routeGateMixin } from 'src/utils/routeGate'
+
 export default {
-  data () {
-    return { page: null, failed: false, timer: 0, gone: false }
-  },
-  mounted () {
-    // Start the chunk immediately; the 7s timer is only a retry if the import
-    // is still pending. Waiting before the first import left the fallback
-    // heading up for seven seconds on a cold route.
-    this.load()
-    this.timer = setTimeout(() => {
-      if (!this.page && !this.failed) this.load()
-    }, 7000)
-  },
-  beforeUnmount () {
-    this.gone = true
-    clearTimeout(this.timer)
-  },
-  methods: {
-    load () {
-      if (this.page) return
-      this.failed = false
-      import('./wallet.vue').then(module => {
-        if (this.gone) return
-        this.page = module.default
-      }).catch(() => {
-        if (!this.gone) this.failed = true
-      })
+  name: 'WalletGate',
+  components: { RouteLoadingPreview, WalletLoadingSkeleton },
+  mixins: [routeGateMixin(() => import('./wallet.vue'))],
+  computed: {
+    username () {
+      return this.$route.params.username || ''
     }
   }
 }
 </script>
+
+<style scoped>
+.wallet-page {
+  min-width: 0;
+  padding-bottom: var(--space-6);
+}
+</style>

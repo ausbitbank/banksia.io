@@ -1,6 +1,7 @@
 <template>
-  <span v-if="account !== undefined && communityInfo !== undefined" class="community-page">
+  <span class="community-page">
     <div class="community-shell">
+      <template v-if="communityInfo">
       <section class="community-hero" :style="coverImageStyle">
         <div class="community-hero__inner">
           <q-avatar class="community-hero__avatar">
@@ -11,7 +12,7 @@
             <div class="home-eyebrow">Community</div>
             <h1 class="community-hero__title">{{ communityInfo.title }}</h1>
             <div class="community-hero__meta">
-              <span class="community-hero__name">@{{ account.name }}</span>
+              <span class="community-hero__name">@{{ communityId }}</span>
               <q-badge color="grey-9" text-color="white">{{ typeLabel }}</q-badge>
               <span>{{ memberCountLabel }}</span>
               <q-badge v-if="roleLabel" color="primary" text-color="black">{{ roleLabel }}</q-badge>
@@ -29,7 +30,7 @@
                 no-caps
                 icon="person_add"
                 label="Join community"
-                @click="manageCommunity(account.name, 'subscribe')"
+                @click="manageCommunity(communityId, 'subscribe')"
               />
               <q-btn
                 v-else
@@ -39,7 +40,7 @@
                 color="white"
                 icon="person_remove"
                 label="Leave"
-                @click="manageCommunity(account.name, 'unsubscribe')"
+                @click="manageCommunity(communityId, 'unsubscribe')"
               />
               <q-btn
                 v-if="canPostHere"
@@ -48,7 +49,7 @@
                 no-caps
                 icon="edit_note"
                 label="New post"
-                :to="{ path: '/compose', query: { community: account.name } }"
+                :to="{ path: '/compose', query: { community: communityId } }"
               />
               <q-btn
                 v-if="canManage"
@@ -58,7 +59,7 @@
                 color="white"
                 icon="shield"
                 label="Manage"
-                :to="'/c/' + account.name + '/manage'"
+                :to="'/c/' + communityId + '/manage'"
               />
             </template>
             <q-btn flat dense round icon="share" aria-label="Share this community" title="Share" @click="shareCommunity" />
@@ -91,7 +92,7 @@
               <h2 class="community-panel__title">Posts</h2>
             </div>
             <div class="community-posts-head__actions">
-              <local-follow-button type="community" :value="account.name" compact />
+              <local-follow-button type="community" :value="communityId" compact />
               <q-btn
                 flat
                 dense
@@ -107,7 +108,7 @@
                 <router-link
                   v-for="option in postSortOptions"
                   :key="option.route"
-                  :to="'/c/' + account.name + '/' + option.route"
+                  :to="'/c/' + communityId + '/' + option.route"
                   class="community-sort-link"
                   :class="{ 'community-sort-link--active': activeSort === option.route }"
                   :aria-current="activeSort === option.route ? 'page' : undefined"
@@ -222,11 +223,42 @@
         <q-tab-panel name="insights" class="community-panel">
           <community-insights
             v-if="tab === 'insights'"
-            :community-name="account.name"
+            :community-name="communityId"
             :community-info="communityInfo"
           />
         </q-tab-panel>
       </q-tab-panels>
+      </template>
+
+      <template v-else>
+        <section v-if="communityError" class="community-error-state" role="alert">
+          <q-icon name="cloud_off" size="32px" aria-hidden="true" />
+          <div class="community-error-state__body">
+            <h1 class="community-error-state__title">@{{ communityId }} could not be loaded</h1>
+            <p class="community-error-state__text">{{ communityError }}</p>
+          </div>
+          <q-btn color="primary" rounded no-caps icon="refresh" label="Retry" @click="retryCommunityInfo" />
+        </section>
+        <template v-else>
+          <section class="community-hero community-hero--skeleton" aria-busy="true" aria-label="Loading community">
+            <div class="community-hero__inner">
+              <q-skeleton class="community-hero__avatar" type="circle" size="72px" />
+              <div class="community-hero__body">
+                <q-skeleton type="text" width="90px" height="12px" />
+                <q-skeleton type="text" width="45%" height="30px" />
+                <q-skeleton type="text" width="55%" height="14px" />
+                <q-skeleton type="text" width="80%" height="14px" />
+              </div>
+            </div>
+          </section>
+          <q-card flat bordered class="community-tabs-card community-tabs-card--skeleton">
+            <q-skeleton type="button" width="280px" height="34px" />
+          </q-card>
+        </template>
+        <div class="community-posts-standalone">
+          <slot name="posts" />
+        </div>
+      </template>
     </div>
   </span>
 </template>
@@ -277,6 +309,7 @@ export default {
   components: { CommunityInsights, LocalFollowButton },
   props: {
     account: { type: Object, default: null },
+    communityName: { type: String, default: '' },
     section: { type: String, default: 'trending' }
   },
   data () {
@@ -288,21 +321,27 @@ export default {
       subscribersHasMore: false,
       subscribersError: '',
       loadingSubscribers: false,
-      loadingMoreSubscribers: false
+      loadingMoreSubscribers: false,
+      loadingCommunity: false,
+      communityError: '',
+      communityRequestId: 0
     }
   },
   computed: {
     loggedInUser () {
       return this.$hiveStore.user.username || ''
     },
+    communityId () {
+      return this.account?.name || this.communityName || ''
+    },
     communityInfo () {
-      return this.account?.name ? this.$hiveStore.communityInfo[this.account.name] : undefined
+      return this.communityId ? this.$hiveStore.communityInfo[this.communityId] : undefined
     },
     communitySettings () {
       return parseCommunitySettings(this.communityInfo?.settings)
     },
     communityAvatarSrc () {
-      return communityAvatarUrl(this.account?.name, this.communitySettings)
+      return communityAvatarUrl(this.communityId, this.communitySettings)
     },
     typeLabel () {
       return communityTypeLabel(this.communityInfo?.type_id)
@@ -407,7 +446,7 @@ export default {
     }
   },
   watch: {
-    'account.name': {
+    communityId: {
       immediate: true,
       handler () {
         this.loadCommunity()
@@ -418,7 +457,7 @@ export default {
     },
     tab (value) {
       this.syncTabQuery(value)
-      if (value === 'subscribers' && this.subscribersFor !== this.account?.name) {
+      if (value === 'subscribers' && this.subscribersFor !== this.communityId) {
         this.getCommunitySubscribers({ reset: true })
       }
     },
@@ -448,23 +487,43 @@ export default {
       if (!timestamp) return ''
       return dayjs.utc(timestamp).fromNow()
     },
-    loadCommunity () {
-      const name = this.account?.name
+    retryCommunityInfo () {
+      this.loadCommunity({ force: true })
+    },
+    async loadCommunity ({ force = false } = {}) {
+      const name = this.communityId
       if (!name) return
       markCommunityVisitedInBrowser(name)
+      const request = ++this.communityRequestId
       const info = this.communityInfo
       const hasViewerContext = Boolean(
         this.loggedInUser &&
         info?.context &&
         ('role' in info.context || 'subscribed' in info.context)
       )
-      if (!info || (this.loggedInUser && !hasViewerContext)) {
-        this.$hiveStore.getCommunityInfo(name, { force: Boolean(info) })
+      const shouldFetch = !info || force || (this.loggedInUser && !hasViewerContext)
+      if (shouldFetch) {
+        this.loadingCommunity = true
+        this.communityError = ''
+        let result
+        try {
+          result = await this.$hiveStore.getCommunityInfo(name, { force: Boolean(info) || force })
+        } catch (error) {
+          console.error('Failed to load community info', error)
+        }
+        if (request !== this.communityRequestId || this.communityId !== name) return
+        this.loadingCommunity = false
+        if (!result && !this.communityInfo) {
+          this.communityError = 'We could not load this community from the Hive API. Check your connection and try again.'
+        }
+      } else {
+        this.loadingCommunity = false
+        this.communityError = ''
       }
       if (this.tab === 'subscribers' && this.subscribersFor !== name) this.getCommunitySubscribers({ reset: true })
     },
     async getCommunitySubscribers ({ reset = false } = {}) {
-      const name = this.account?.name
+      const name = this.communityId
       if (!name || this.loadingSubscribers || this.loadingMoreSubscribers) return
       const fresh = reset || this.subscribersFor !== name
       if (fresh) {
@@ -478,7 +537,7 @@ export default {
       }
       try {
         const rows = await fetchCommunitySubscribers(name, { last: fresh ? '' : this.subscribersLast, limit: 100 })
-        if (this.account?.name !== name) return
+        if (this.communityId !== name) return
         const list = Array.isArray(rows) ? rows : []
         const existing = fresh ? [] : (this.subscribers || [])
         const seen = new Set(existing.map(row => row[0]))
@@ -488,9 +547,9 @@ export default {
         this.subscribersHasMore = list.length >= 100
       } catch (error) {
         console.error('Failed to load community subscribers', error)
-        if (this.account?.name === name) this.subscribersError = 'Could not load members from the Hive API.'
+        if (this.communityId === name) this.subscribersError = 'Could not load members from the Hive API.'
       } finally {
-        if (this.account?.name === name) {
+        if (this.communityId === name) {
           this.loadingSubscribers = false
           this.loadingMoreSubscribers = false
         }
@@ -528,10 +587,10 @@ export default {
       }
     },
     communityFeedUrl () {
-      return communityFeedPath(this.account?.name || '')
+      return communityFeedPath(this.communityId || '')
     },
     async shareCommunity () {
-      const name = this.account?.name
+      const name = this.communityId
       if (!name) return
       const url = window.location.origin + '/c/' + name
       try {
@@ -546,9 +605,6 @@ export default {
         }
       }
     }
-  },
-  mounted () {
-    this.loadCommunity()
   }
 }
 
@@ -563,6 +619,52 @@ function formatCount (value) {
 .community-page {
   display: block;
   min-width: 0;
+}
+
+.community-hero--skeleton {
+  background: var(--c-surface-2);
+  color: inherit;
+}
+
+.community-hero--skeleton .community-hero__inner {
+  background: var(--c-surface-2);
+}
+
+.community-tabs-card--skeleton {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.community-error-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--c-surface-2);
+}
+
+.community-error-state__body {
+  flex: 1;
+  min-width: 220px;
+}
+
+.community-error-state__title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.community-error-state__text {
+  margin: 0.35rem 0 0;
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.community-posts-standalone {
+  margin-top: var(--space-4);
 }
 
 .community-shell {

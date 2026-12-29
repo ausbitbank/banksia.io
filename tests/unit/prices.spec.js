@@ -106,6 +106,18 @@ describe('getHivePrices', () => {
     expect(snapshot.value.hive_dollar.usd).toBe(1)
   })
 
+  it('reuses a supplied median price without a second RPC', async () => {
+    globalThis.fetch.mockRejectedValue(new Error('network down'))
+    const { getHivePricesSnapshot } = await import('../../src/services/prices')
+    const snapshot = await getHivePricesSnapshot({
+      median: Promise.resolve({ base: '0.500 HBD', quote: '1.000 HIVE' })
+    })
+
+    expect(getCurrentMedianHistoryPriceAsync).not.toHaveBeenCalled()
+    expect(snapshot.source).toBe('hive-median')
+    expect(snapshot.value.hive.usd).toBeCloseTo(0.5, 10)
+  })
+
   it('reports CoinGecko as the source when the external quote succeeds', async () => {
     globalThis.fetch.mockResolvedValue(coinGeckoResponse({
       hive: { usd: 0.42, btc: null, usd_24h_change: null },

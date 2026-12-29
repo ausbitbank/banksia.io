@@ -15,7 +15,7 @@
       </page-header>
 
       <empty-state
-        v-if="loadError && !propsReady"
+        v-if="loadError && !propsReady && !loading"
         icon="error_outline"
         title="HBD data unavailable"
         :message="loadError"
@@ -24,10 +24,10 @@
         @action="load({ force: true })"
       />
 
-      <skeleton v-else-if="loading && !propsReady" :rows="5" label="Loading HBD data" />
+      <skeleton v-else-if="showLoadingSkeleton" :rows="5" label="Loading HBD data" />
 
       <template v-else>
-        <div v-if="loadError" class="hbd-warning" role="status">
+        <div v-if="loadError && !loading" class="hbd-warning" role="status">
           <q-icon name="warning" size="15px" aria-hidden="true" />
           {{ loadError }}
           <q-btn flat dense no-caps color="primary" label="Retry" @click="load({ force: true })" />
@@ -431,6 +431,9 @@ export default {
         externalHiveUsd: this.external?.hiveUsd,
         externalHbdUsd: this.external?.hbdUsd
       })
+    },
+    showLoadingSkeleton () {
+      return this.loading && !(this.propsReady && this.condition.feedAvailable)
     },
     softLimit () {
       return this.condition.debt.softLimit

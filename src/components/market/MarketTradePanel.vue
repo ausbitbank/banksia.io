@@ -12,6 +12,11 @@
     </q-card-section>
 
     <div class="market-ticket__body">
+      <div v-if="loading && !hasMarket" class="market-ticket__skeleton" aria-hidden="true">
+        <q-skeleton v-for="i in 9" :key="i" type="text" height="22px" />
+      </div>
+
+      <template v-else>
       <p v-if="!loggedIn" class="market-ticket__login">
         <q-icon name="info" size="15px" aria-hidden="true" />
         Log in from the header to trade. You can still build and preview an order below.
@@ -333,6 +338,7 @@
           </div>
         </dl>
       </section>
+      </template>
     </div>
 
     <q-card-section class="home-panel__footer">
@@ -452,6 +458,14 @@ export default {
     fairPrice () {
       return Number(this.fair?.price) > 0 ? Number(this.fair.price) : null
     },
+    hasMarket () {
+      const latest = Number(this.stats?.latest)
+      const mid = Number(this.stats?.mid)
+      return (Number.isFinite(latest) && latest > 0) ||
+        (Number.isFinite(mid) && mid > 0) ||
+        this.book.asks.length > 0 ||
+        this.book.bids.length > 0
+    },
     range () {
       return tradeRange(this.trades)
     },
@@ -473,7 +487,7 @@ export default {
       push(this.stats.bestBid, 'Bid ' + formatPrice(this.stats.bestBid), 'positive')
       push(this.stats.mid, 'Mid ' + formatPrice(this.stats.mid), 'neutral')
       push(this.stats.bestAsk, 'Ask ' + formatPrice(this.stats.bestAsk), 'negative')
-      push(this.fairPrice, 'Fair ' + formatPrice(this.fairPrice), 'info')
+      push(this.fairPrice, (this.fair?.source === 'hive-median' ? 'Median ' : 'Fair ') + formatPrice(this.fairPrice), 'info')
       push(this.medianFair, 'Median ' + formatPrice(this.medianFair), 'info')
       return rows
     },
@@ -802,6 +816,15 @@ export default {
 
 .market-ticket__body {
   padding: 0.5rem 0.85rem 0.65rem;
+}
+
+.market-ticket__skeleton {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.5rem;
+  min-height: 520px;
+  padding: 0.2rem 0;
 }
 
 .market-ticket__login {

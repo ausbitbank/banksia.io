@@ -92,29 +92,17 @@ function firstImage (post) {
   return ''
 }
 
-function coverFromAccount (account) {
-  if (!account) return ''
-  let meta
-  try {
-    meta = JSON.parse(account.posting_json_metadata || '{}')
-  } catch {
-    meta = {}
-  }
-  const raw = meta?.profile?.cover_image
-  return resized(typeof raw === 'string' ? raw : '')
-}
-
 function shellTag (src, routePath) {
   const safe = src.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '%3C')
   const route = String(routePath || '').replace(/"/g, '')
-  return '<img id="lcp-shell" data-route="' + route + '" alt="" width="320" height="400" fetchpriority="high" decoding="async" src="' + safe + '" style="position:absolute;top:0;left:0;z-index:0;width:100%;height:70vh;max-height:800px;object-fit:cover;background:#12171c;pointer-events:none">'
+  return '<img id="lcp-shell" data-route="' + route + '" alt="" width="320" height="400" fetchpriority="high" decoding="async" src="' + safe + '" style="position:absolute;top:0;left:0;z-index:0;width:100%;height:70vh;max-height:800px;object-fit:cover;background:var(--c-bg,#12171c);pointer-events:none">'
 }
 
 function withShell (html, src, routePath) {
   const tagged = html.includes('data-lcp-shell')
     ? html
     : html.replace('<html', '<html data-lcp-shell="1"')
-  if (!tagged.includes('<body>')) return tagged + '\n' + shellTag(src, routePath)
+  if (!tagged.includes('<body>')) return tagged
   return tagged.replace('<body>', '<body>\n    ' + shellTag(src, routePath))
 }
 
@@ -137,25 +125,20 @@ async function main () {
   // static file with a long CDN cache. An older cached copy leaves the whole
   // app unstyled, so correctness wins over the small first-paint saving.
   const html = await readFile(INDEX, 'utf8')
-  await writeFile(INDEX, html)
-  const [created, content, accounts] = await Promise.all([
+  const [created, content] = await Promise.all([
     rpc('bridge.get_ranked_posts', { sort: 'created', tag: '', limit: 8, observer: null }),
     rpc('bridge.get_post', {
       author: 'ausbitbank',
       permlink: 'hive-ausbit-dev-an-open-source-hive-block-explorer-post-viewer-and-more'
-    }),
-    rpc('condenser_api.get_accounts', [['ausbitbank']])
+    })
   ])
   const browse = Array.isArray(created) ? created.map(firstImage).find(Boolean) : ''
   const post = firstImage(content) || browse
-  // The account cover is a thin decorative slice. Chrome does not treat that
-  // as a contentful image, so the wallet shell uses the post image, which is
-  // a real picture and still ships in the first HTML with width and height.
-  const wallet = browse || post || coverFromAccount(Array.isArray(accounts) ? accounts[0] : null)
+  // /created is the canonical surface; /browse redirects to it. Wallet shows
+  // its own skeleton rather than an unrelated post image pretending to be the page.
   const wrote = await Promise.all([
-    writeRoute(html, '/browse', browse, 'browse'),
-    writeRoute(html, POST_PATH, post, 'post'),
-    writeRoute(html, '/@ausbitbank/wallet', wallet, 'wallet')
+    writeRoute(html, '/created', browse, 'browse'),
+    writeRoute(html, POST_PATH, post, 'post')
   ])
   if (wrote.some(ok => !ok)) {
     console.warn('LCP shell missing an image; those routes still paint from JavaScript')
