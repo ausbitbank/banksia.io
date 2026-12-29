@@ -12,3 +12,6 @@ contact_links:
   - name: Live site
     url: https://banksia.io
     about: Use the live explorer, wallet and tools.
+  - name: Swap asset listing policy
+    url: https://github.com/ausbitbank/banksia.io/blob/main/docs/swap-assets.md
+    about: Banksia curates its swap asset list internally and does not accept listing requests.

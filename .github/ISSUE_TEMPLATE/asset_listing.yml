@@ -1,0 +1,29 @@
+name: Swap asset listing request
+description: Read this first - Banksia curates its swap asset list internally and does not accept listing requests.
+title: '[Asset listing] '
+labels: [asset-listing]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Banksia does not accept swap asset listing requests.**
+
+        The curated routes on `/swap` are chosen internally and only changed
+        after at least two independent partners are verified. A request does
+        not put an asset in a queue, and this issue will be closed
+        automatically.
+
+        Read the full [swap asset listing policy](https://github.com/ausbitbank/banksia.io/blob/main/docs/swap-assets.md).
+
+        For assets outside the curated list, try the **Swap any asset** mode on
+        https://banksia.io/swap, which loads the SwapSpace widget on demand.
+
+        If an existing curated route is broken, please open a bug report with
+        the partner and pair instead.
+  - type: checkboxes
+    id: acknowledgement
+    attributes:
+      label: Acknowledgement
+      options:
+        - label: I understand this request will be closed automatically and does not add the asset to the curated list.
+          required: true

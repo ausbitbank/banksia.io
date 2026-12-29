@@ -447,7 +447,7 @@ export default {
   'palette.cmd.hbdStabilizer.label': 'Bộ ổn định HBD',
   'palette.cmd.hbdStabilizer.description': 'Tài khoản hỗ trợ neo giá DAO và các lệnh',
   'palette.cmd.swap.label': 'Hoán đổi chuỗi chéo',
-  'palette.cmd.swap.description': 'Kết nối HIVE với BTC, ETH, USDT và hơn 1.500 tài sản',
+  'palette.cmd.swap.description': 'Đổi HIVE sang BTC, ETH, USDT, XNO và hơn 1.500 tài sản',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'Nhận sats dưới dạng HIVE/HBD hoặc thanh toán hóa đơn Lightning',
   'palette.cmd.nodes.label': 'Nút API',

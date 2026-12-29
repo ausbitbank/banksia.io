@@ -447,7 +447,7 @@ export default {
   'palette.cmd.hbdStabilizer.label': 'Estabilizador do HBD',
   'palette.cmd.hbdStabilizer.description': 'Conta DAO de suporte à paridade e ordens',
   'palette.cmd.swap.label': 'Swap entre redes',
-  'palette.cmd.swap.description': 'Ligue HIVE a BTC, ETH, USDT e mais de 1.500 ativos',
+  'palette.cmd.swap.description': 'Troque HIVE por BTC, ETH, USDT, XNO e mais de 1.500 ativos',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'Receba sats como HIVE/HBD ou pague uma fatura Lightning',
   'palette.cmd.nodes.label': 'Nós de API',

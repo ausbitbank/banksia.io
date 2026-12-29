@@ -1,27 +1,30 @@
 #!/usr/bin/env node
 // Read-only contract check for the cross-chain swap partners.
 //
-// Phase 1 of docs/integrations/cross-chain-swaps.md. This is the regression
-// alarm for the parts of the integration that are outside our control:
+// This is the regression alarm for the parts of the integration that are
+// outside our control:
 //
-//   * the partner API is still reachable from the production origin (CORS),
-//   * the estimate endpoint still gates on a key the way we expect,
-//   * a configured partner key still returns a HIVE quote (when present),
-//   * the HIVE currency is still listed by the partner,
-//   * the public pair page we deep-link to still resolves.
+//   * the curated registry still has at least two partners for every asset,
+//   * each partner only declares assets that are in the curated list,
+//   * the partner quote API is still reachable from the production origin (CORS),
+//   * the quote endpoint still gates on a key the way we expect,
+//   * a configured partner key still returns HIVE→BTC and HIVE→XNO quotes,
+//   * the partner's currency listing still includes HIVE and XNO,
+//   * the public pair pages we deep-link to still resolve.
 //
-// It never creates an order and never moves funds: only estimates and read-only
+// It never creates an order and never moves funds: only quotes and read-only
 // currency listings. Partner keys are optional; without them the script still
-// asserts the CORS and auth-gate contract, which is the part that silently
-// breaks a browser integration.
+// asserts the CORS, auth-gate and link contract, which is the part that
+// silently breaks a browser integration.
 //
 // Run manually with:
-//   SWAP_CHANGENOW_KEY=... SWAP_SIMPLESWAP_KEY=... node scripts/swap-contract-check.mjs
+//   SWAP_SIMPLESWAP_KEY=... node scripts/swap-contract-check.mjs
 // CI runs it daily without keys.
 
 import { BRAND } from '../src/config/brand.js'
 import {
   SWAP_PROVIDERS,
+  SWAP_TO_ASSETS,
   buildQuoteRequest,
   providerFeePct,
   providerSupportsPair
@@ -31,7 +34,6 @@ import { ignoreError } from '../src/utils/bestEffort.js'
 const ORIGIN = process.env.SWAP_ORIGIN || BRAND.url
 const TIMEOUT_MS = 15000
 const KEY_ENVS = {
-  changenow: ['SWAP_CHANGENOW_KEY', 'VITE_SWAP_CHANGENOW_KEY'],
   simpleswap: ['SWAP_SIMPLESWAP_KEY', 'VITE_SWAP_SIMPLESWAP_KEY']
 }
 
@@ -100,10 +102,7 @@ function positive (value) {
 }
 
 function quoteAmount (provider, json) {
-  if (provider.quote.kind === 'changenow') {
-    return json?.toAmount ?? json?.quote?.toAmount
-  }
-  if (provider.quote.kind === 'simpleswap') {
+  if (provider.quote?.kind === 'simpleswap') {
     return json?.estimated_amount ?? json?.estimatedAmount ?? json?.amount
   }
   return null
@@ -128,13 +127,13 @@ async function checkPreflight (provider) {
 async function checkAuthGate (provider) {
   const requestConfig = buildQuoteRequest(provider, { from: 'hive', to: 'btc', amount: 10 })
   const { response, text, json } = await request(requestConfig.url, { headers: requestConfig.headers })
-  assert(provider.id + ': estimate URL answers', response.status > 0, String(response.status))
-  assert(provider.id + ': CORS on estimate GET', corsAllowed(response),
+  assert(provider.id + ': quote URL answers', response.status > 0, String(response.status))
+  assert(provider.id + ': CORS on quote GET', corsAllowed(response),
     response.headers.get('access-control-allow-origin') || 'no access-control-allow-origin header')
 
   if (response.ok) {
     const amount = quoteAmount(provider, json)
-    pass(provider.id + ': keyless estimate works', positive(amount) ? 'output ' + amount : 'HTTP ' + response.status)
+    pass(provider.id + ': keyless quote works', positive(amount) ? 'output ' + amount : 'HTTP ' + response.status)
     return
   }
   const gated = response.status === 401 || response.status === 403
@@ -142,22 +141,25 @@ async function checkAuthGate (provider) {
   if (gated) pass(provider.id + ': auth gate intact', 'HTTP ' + response.status)
 }
 
-async function checkLiveQuote (provider, key) {
+async function checkLiveQuote (provider, key, to) {
   if (!key) {
-    warn(provider.id + ': live quote skipped', 'no ' + KEY_ENVS[provider.id][0] + ' configured')
+    warn(provider.id + ': live HIVE→' + to.toUpperCase() + ' quote skipped',
+      'no ' + KEY_ENVS[provider.id][0] + ' configured')
     return
   }
-  const requestConfig = buildQuoteRequest(provider, { from: 'hive', to: 'btc', amount: 10, key })
+  if (!providerSupportsPair(provider, 'hive', to)) return
+  const requestConfig = buildQuoteRequest(provider, { from: 'hive', to, amount: 10, key })
   const { response, text, json } = await request(requestConfig.url, { headers: requestConfig.headers })
-  assert(provider.id + ': live HIVE→BTC quote status', response.status === 200, 'HTTP ' + response.status + ' ' + text.slice(0, 120))
+  const label = provider.id + ': live HIVE→' + to.toUpperCase()
+  assert(label + ' quote status', response.status === 200, 'HTTP ' + response.status + ' ' + text.slice(0, 120))
   if (response.status !== 200) return
-  assert(provider.id + ': quote is JSON', Boolean(json && typeof json === 'object'), json ? '' : 'unreadable body')
+  assert(label + ' quote is JSON', Boolean(json && typeof json === 'object'), json ? '' : 'unreadable body')
   const amount = quoteAmount(provider, json)
-  assert(provider.id + ': quote returns HIVE→BTC output', positive(amount), String(amount ?? 'missing'))
+  assert(label + ' quote returns output', positive(amount), String(amount ?? 'missing'))
   const min = json?.minAmount ?? json?.min_amount
   const max = json?.maxAmount ?? json?.max_amount
-  if (min !== undefined) assert(provider.id + ': minimum is sane', positive(min), String(min))
-  if (max !== undefined && max !== null) assert(provider.id + ': maximum is sane', positive(max), String(max))
+  if (min !== undefined) assert(label + ' minimum is sane', positive(min), String(min))
+  if (max !== undefined && max !== null) assert(label + ' maximum is sane', positive(max), String(max))
 }
 
 async function checkCurrencyListing (provider, key) {
@@ -172,20 +174,46 @@ async function checkCurrencyListing (provider, key) {
     ? json.map(entry => String(entry?.symbol || entry?.ticker || entry?.name || '').toUpperCase())
     : []
   assert(provider.id + ': HIVE still listed', tickers.includes('HIVE'), tickers.length ? tickers.length + ' currencies' : 'unreadable list')
+  assert(provider.id + ': XNO still listed', tickers.includes('XNO'), tickers.length ? tickers.length + ' currencies' : 'unreadable list')
 }
 
-async function checkLink (provider) {
+async function checkLink (provider, to) {
   if (!provider.link) return
-  const url = provider.link({ from: 'hive', to: 'btc', amount: 10 })
+  const url = provider.link({ from: 'hive', to, amount: 10 })
   const { response } = await request(url, { headers: { accept: 'text/html' } })
+  const label = provider.id + ': HIVE→' + to.toUpperCase() + ' pair page'
   if (response.status < 400) {
-    pass(provider.id + ': pair page resolves', 'HTTP ' + response.status)
+    pass(label + ' resolves', 'HTTP ' + response.status)
   } else if (response.status === 403) {
     // Cloudflare bot protection is common on exchange landing pages and does
     // not affect real browsers. Do not fail the contract on it.
-    warn(provider.id + ': pair page bot-blocked', 'HTTP 403 (Cloudflare); verify in a browser')
+    warn(label + ' bot-blocked', 'HTTP 403 (Cloudflare); verify in a browser')
   } else {
-    fail(provider.id + ': pair page resolves', 'HTTP ' + response.status + ' ' + url)
+    fail(label + ' resolves', 'HTTP ' + response.status + ' ' + url)
+  }
+}
+
+function checkRegistry () {
+  for (const asset of SWAP_TO_ASSETS) {
+    const partners = SWAP_PROVIDERS.filter(provider => providerSupportsPair(provider, 'hive', asset.id))
+    assert('curated ' + asset.symbol + ': at least two partners', partners.length >= 2,
+      partners.map(provider => provider.id).join(', ') || 'none')
+  }
+
+  for (const provider of SWAP_PROVIDERS) {
+    assert(provider.id + ': lists HIVE as a sell asset', provider.from.includes('hive'),
+      provider.from.join(',') || 'missing from list')
+    const unknown = provider.to.filter(id => !SWAP_TO_ASSETS.some(asset => asset.id === id))
+    assert(provider.id + ': receive assets are curated', unknown.length === 0,
+      unknown.length ? 'unknown: ' + unknown.join(', ') : provider.to.join(', '))
+    const fee = providerFeePct(provider)
+    assert(provider.id + ': fee is sane', fee === null || (fee >= 0 && fee <= 10), fee === null ? 'not claimed' : fee + '%')
+    if (provider.quote && !provider.quote.keyEnv) fail(provider.id + ': key env declared', 'missing keyEnv')
+    for (const to of provider.to) {
+      const link = provider.link({ from: 'hive', to, amount: 10 })
+      assert(provider.id + ': builds HIVE→' + to.toUpperCase() + ' link',
+        typeof link === 'string' && link.startsWith('https://'), link || 'missing')
+    }
   }
 }
 
@@ -194,28 +222,33 @@ async function main () {
   console.log('  origin  ' + ORIGIN)
   console.log('')
 
+  checkRegistry()
+
   const apiProviders = SWAP_PROVIDERS.filter(provider => provider.quote)
-
-  // Registry invariants: a partner we quote must still sell HIVE.
-  for (const provider of apiProviders) {
-    assert(provider.id + ': lists HIVE as a sell asset', providerSupportsPair(provider, 'hive', 'btc'),
-      provider.from.join(',') || 'missing from list')
-    const fee = providerFeePct(provider)
-    assert(provider.id + ': fee is sane', fee >= 0 && fee <= 10, fee + '%')
-    if (!provider.quote.keyEnv) fail(provider.id + ': key env declared', 'missing keyEnv')
-  }
-
   for (const provider of apiProviders) {
     console.log('')
     console.log(provider.label)
     try {
       await checkPreflight(provider)
       await checkAuthGate(provider)
-      await checkLiveQuote(provider, apiKey(provider.id))
+      await checkLiveQuote(provider, apiKey(provider.id), 'btc')
+      if (providerSupportsPair(provider, 'hive', 'xno')) {
+        await checkLiveQuote(provider, apiKey(provider.id), 'xno')
+      }
       await checkCurrencyListing(provider, apiKey(provider.id))
-      await checkLink(provider)
     } catch (error) {
       fail(provider.id + ': check crashed', error?.message || String(error))
+    }
+  }
+
+  for (const provider of SWAP_PROVIDERS) {
+    console.log('')
+    console.log(provider.label + ' links')
+    try {
+      await checkLink(provider, 'btc')
+      if (providerSupportsPair(provider, 'hive', 'xno')) await checkLink(provider, 'xno')
+    } catch (error) {
+      fail(provider.id + ': link check crashed', error?.message || String(error))
     }
   }
 
@@ -225,7 +258,7 @@ async function main () {
   if (failures.length) {
     console.log('')
     console.log('If the CORS checks failed, ' + ORIGIN + ' may no longer be allowed by the partner.')
-    console.log('Keep the estimate/link-out fallback in place and re-check docs/integrations/cross-chain-swaps.md.')
+    console.log('Keep the link-out fallback in place and re-check docs/integrations/cross-chain-swaps.md.')
     process.exitCode = 1
   }
 }
