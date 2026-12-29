@@ -4,10 +4,16 @@
 // scripts/swap-contract-check.mjs can share one source of truth. Nothing here
 // performs I/O.
 //
+// Banksia keeps a small, internally curated list of HIVE-out routes. Every
+// curated asset must be verified with at least two independent partners and
+// each partner declares its own supported pairs; there is no global "all
+// assets" fallback. Long-tail assets are handled by the SwapSpace widget on
+// /swap when SwapSpace supports them.
+//
 // Partner API keys are attribution and rate-limit keys, not signing secrets:
 // they never authorise a transfer and cannot move funds. Set them at build time
 // with the VITE_SWAP_* variables below. Without a key the page still links out
-// and shows a labelled estimate instead of a live partner quote.
+// and shows "Rate at partner" instead of a fabricated quote.
 
 import { ignoreError } from '../utils/bestEffort.js'
 
@@ -28,31 +34,95 @@ export function swapEnv (name) {
   return ''
 }
 
-// Assets the site can send. HBD stays in the picker so the page can explain
-// the internal-market leg, but none of the instant exchangers in this phase
-// list HBD (verified 2026-12-06), so it is marked unsupported below.
+// The only asset the curated direct routes send. HBD is intentionally not in
+// the picker: no instant exchanger in this phase lists HBD, so the page shows a
+// fixed note linking to the internal market instead.
 export const SWAP_FROM_ASSETS = Object.freeze([
-  { id: 'hive', symbol: 'HIVE', label: 'HIVE', coingecko: 'hive', swapspace: { coin: 'hive', network: 'HIVE' } },
-  { id: 'hbd', symbol: 'HBD', label: 'HBD', coingecko: 'hive_dollar' }
+  {
+    id: 'hive',
+    symbol: 'HIVE',
+    label: 'HIVE',
+    network: 'Hive',
+    coingecko: 'hive',
+    swapspace: { coin: 'hive', network: 'HIVE' }
+  }
 ])
 
-// Assets the site can receive. `changenow` is the URL slug ChangeNOW uses for
-// its pair pages; SimpleSwap and Changelly use the ticker.
+// Curated receive assets. `network` is part of the asset identity: a chain
+// token with multiple networks (for example USDT) gets a separate entry per
+// network rather than hiding the network in a ticker. `coingecko` feeds the
+// spot USD display only; it is never used to invent a partner output.
+// XNO was accepted into the curated list on 2026-12-30 after SimpleSwap and
+// SwapZone both exposed a public HIVE/XNO pair.
 export const SWAP_TO_ASSETS = Object.freeze([
-  { id: 'btc', symbol: 'BTC', label: 'Bitcoin', coingecko: 'bitcoin', changenow: 'bitcoin', swapspace: { coin: 'btc', network: 'BTC' } },
-  { id: 'eth', symbol: 'ETH', label: 'Ethereum', coingecko: 'ethereum', changenow: 'ethereum', swapspace: { coin: 'eth', network: 'ETH' } },
-  { id: 'usdt', symbol: 'USDT', label: 'Tether (TRC20)', coingecko: 'tether', changenow: 'tether-trc20', swapspace: { coin: 'usdt', network: 'TRX' } },
-  { id: 'sol', symbol: 'SOL', label: 'Solana', coingecko: 'solana', changenow: 'solana', swapspace: { coin: 'sol', network: 'SOL' } },
-  { id: 'ltc', symbol: 'LTC', label: 'Litecoin', coingecko: 'litecoin', changenow: 'litecoin', swapspace: { coin: 'ltc', network: 'LTC' } },
-  { id: 'doge', symbol: 'DOGE', label: 'Dogecoin', coingecko: 'dogecoin', changenow: 'dogecoin', swapspace: { coin: 'doge', network: 'DOGE' } },
-  { id: 'xmr', symbol: 'XMR', label: 'Monero', coingecko: 'monero', changenow: 'monero', swapspace: { coin: 'xmr', network: 'XMR' } }
+  {
+    id: 'btc',
+    symbol: 'BTC',
+    label: 'Bitcoin',
+    network: 'Bitcoin',
+    coingecko: 'bitcoin',
+    swapspace: { coin: 'btc', network: 'BTC' }
+  },
+  {
+    id: 'eth',
+    symbol: 'ETH',
+    label: 'Ethereum',
+    network: 'Ethereum',
+    coingecko: 'ethereum',
+    swapspace: { coin: 'eth', network: 'ETH' }
+  },
+  {
+    id: 'usdt',
+    symbol: 'USDT',
+    label: 'Tether (TRC20)',
+    network: 'Tron (TRC20)',
+    coingecko: 'tether',
+    swapspace: { coin: 'usdt', network: 'TRX' }
+  },
+  {
+    id: 'sol',
+    symbol: 'SOL',
+    label: 'Solana',
+    network: 'Solana',
+    coingecko: 'solana',
+    swapspace: { coin: 'sol', network: 'SOL' }
+  },
+  {
+    id: 'ltc',
+    symbol: 'LTC',
+    label: 'Litecoin',
+    network: 'Litecoin',
+    coingecko: 'litecoin',
+    swapspace: { coin: 'ltc', network: 'LTC' }
+  },
+  {
+    id: 'doge',
+    symbol: 'DOGE',
+    label: 'Dogecoin',
+    network: 'Dogecoin',
+    coingecko: 'dogecoin',
+    swapspace: { coin: 'doge', network: 'DOGE' }
+  },
+  {
+    id: 'xmr',
+    symbol: 'XMR',
+    label: 'Monero',
+    network: 'Monero',
+    coingecko: 'monero',
+    swapspace: { coin: 'xmr', network: 'XMR' }
+  },
+  {
+    id: 'xno',
+    symbol: 'XNO',
+    label: 'Nano',
+    network: 'Nano',
+    coingecko: 'nano'
+  }
 ])
 
-const ALL_TO = SWAP_TO_ASSETS.map(asset => asset.id)
-
-// SwapSpace hosts the embedded bridge widget and order tracking. The widget
-// key is public (it appears in client HTML) and attributes completed swaps to
-// the Banksia affiliate account.
+// SwapSpace hosts the embedded swap widget and order tracking. The widget key
+// is public (it appears in client HTML) and attributes completed swaps to the
+// Banksia affiliate account. The widget is loaded on demand on /swap.
 export const SWAPSPACE = Object.freeze({
   site: 'https://swapspace.co',
   referralUrl: 'https://swapspace.co?ref=banksia',
@@ -71,36 +141,15 @@ const SWAPSPACE_ASSETS = Object.fromEntries(
     .map(asset => [asset.id, asset.swapspace])
 )
 
-// Per-provider defaults. The commission figures are the published partner
-// defaults on 2026-12-06 (ChangeNOW 0.4%, SimpleSwap 0.4%, Changelly 50% of
-// their revenue which is presented as a ~0.5% all-in estimate). Operators can
-// override a rate with VITE_SWAP_<ID>_FEE_PCT once their partner account is
-// confirmed.
+// Per-provider defaults. Each partner declares the exact pairs it is verified
+// to support. The commission figures are the published partner defaults on
+// 2026-12-06 (SimpleSwap 0.4%, Changelly 50% of their revenue presented as a
+// ~0.5% all-in estimate). Operators can override a rate with
+// VITE_SWAP_<ID>_FEE_PCT once their partner account is confirmed.
+//
+// ChangeNOW was removed on 2026-12-30: its public v2 currency list no longer
+// included HIVE, so it could not back a curated HIVE-out route.
 export const SWAP_PROVIDERS = Object.freeze([
-  {
-    id: 'changenow',
-    label: 'ChangeNOW',
-    site: 'https://changenow.io',
-    termsUrl: 'https://changenow.io/terms-of-use',
-    blurb: 'Instant exchange with crypto and card funding; broad asset coverage.',
-    from: ['hive'],
-    to: ALL_TO,
-    defaultFeePct: 0.4,
-    feeEnv: 'VITE_SWAP_CHANGENOW_FEE_PCT',
-    quote: {
-      kind: 'changenow',
-      url: 'https://api.changenow.io/v2/exchange/estimated-amount',
-      keyHeader: 'x-changenow-api-key',
-      keyEnv: 'VITE_SWAP_CHANGENOW_KEY'
-    },
-    link: ({ from, to }) => {
-      const asset = SWAP_TO_ASSETS.find(entry => entry.id === to)
-      const url = new URL('https://changenow.io/currencies/' + from + '/' + (asset?.changenow || to))
-      const linkId = swapEnv('VITE_SWAP_CHANGENOW_LINK_ID')
-      if (linkId) url.searchParams.set('link_id', linkId)
-      return url.toString()
-    }
-  },
   {
     id: 'simpleswap',
     label: 'SimpleSwap',
@@ -108,7 +157,7 @@ export const SWAP_PROVIDERS = Object.freeze([
     termsUrl: 'https://simpleswap.io/terms-of-use',
     blurb: 'No-signup instant swaps with a straightforward flow.',
     from: ['hive'],
-    to: ALL_TO,
+    to: ['btc', 'eth', 'usdt', 'sol', 'ltc', 'doge', 'xmr', 'xno'],
     defaultFeePct: 0.4,
     feeEnv: 'VITE_SWAP_SIMPLESWAP_FEE_PCT',
     quote: {
@@ -133,8 +182,8 @@ export const SWAP_PROVIDERS = Object.freeze([
     termsUrl: 'https://swapzone.io/terms',
     blurb: 'Compares rates across many exchanges, then sends you to the best offer.',
     from: ['hive'],
-    to: ALL_TO,
-    // An aggregator's cut is inside each offer and varies, so no estimate is
+    to: ['btc', 'eth', 'usdt', 'sol', 'ltc', 'doge', 'xmr', 'xno'],
+    // An aggregator's cut is inside each offer and varies, so no fee is
     // claimed: the card links out and says the rate is shown at SwapZone.
     defaultFeePct: null,
     feeNote: 'Rate shown at SwapZone',
@@ -155,7 +204,8 @@ export const SWAP_PROVIDERS = Object.freeze([
     termsUrl: 'https://changelly.com/terms-of-use',
     blurb: 'Wide asset and fiat coverage with a direct changelly.com checkout.',
     from: ['hive'],
-    to: ALL_TO,
+    // XNO is not offered here until Changelly's HIVE/XNO pair is verified.
+    to: ['btc', 'eth', 'usdt', 'sol', 'ltc', 'doge', 'xmr'],
     defaultFeePct: 0.5,
     feeEnv: 'VITE_SWAP_CHANGELLY_FEE_PCT',
     quote: null,
@@ -215,20 +265,15 @@ export function getProvider (id) {
 }
 
 /**
- * Build the estimate URL and headers for a partner. Shared by the browser
- * client and scripts/swap-contract-check.mjs so the contract is tested against
- * exactly the request the app makes.
+ * Build the quote URL and headers for a partner. Shared by the browser client
+ * and scripts/swap-contract-check.mjs so the contract is tested against exactly
+ * the request the app makes.
  */
 export function buildQuoteRequest (provider, { from, to, amount, key = '' }) {
   const api = provider?.quote
   if (!api) return null
   const url = new URL(api.url)
-  if (api.kind === 'changenow') {
-    url.searchParams.set('fromCurrency', from)
-    url.searchParams.set('toCurrency', to)
-    url.searchParams.set('fromAmount', String(amount))
-    url.searchParams.set('flow', 'standard')
-  } else if (api.kind === 'simpleswap') {
+  if (api.kind === 'simpleswap') {
     url.searchParams.set(api.keyParam || 'api_key', key)
     url.searchParams.set('currency_from', from)
     url.searchParams.set('currency_to', to)

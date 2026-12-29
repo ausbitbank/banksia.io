@@ -447,7 +447,7 @@ export default {
   'palette.cmd.hbdStabilizer.label': 'Stabilisator HBD',
   'palette.cmd.hbdStabilizer.description': 'Akun pendukung peg DAO dan pesanannya',
   'palette.cmd.swap.label': 'Swap lintas rantai',
-  'palette.cmd.swap.description': 'Jembatani HIVE ke BTC, ETH, USDT, dan 1.500+ aset',
+  'palette.cmd.swap.description': 'Tukar HIVE ke BTC, ETH, USDT, XNO, dan 1.500+ aset',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'Terima sats sebagai HIVE/HBD atau bayar invoice Lightning',
   'palette.cmd.nodes.label': 'Node API',

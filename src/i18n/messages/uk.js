@@ -472,7 +472,7 @@ export default {
   'palette.cmd.hbdStabilizer.label': 'Стабілізатор HBD',
   'palette.cmd.hbdStabilizer.description': 'Акаунт підтримки прив’язки DAO та ордери',
   'palette.cmd.swap.label': 'Кросс-чейн обмін',
-  'palette.cmd.swap.description': 'Міст HIVE до BTC, ETH, USDT і понад 1500 активів',
+  'palette.cmd.swap.description': 'Обміняйте HIVE на BTC, ETH, USDT, XNO та понад 1500 активів',
   'palette.cmd.lightning.label': 'Lightning',
   'palette.cmd.lightning.description': 'Отримуйте sats як HIVE/HBD або сплачуйте Lightning-рахунок',
   'palette.cmd.nodes.label': 'API-вузли',

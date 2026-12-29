@@ -93,12 +93,13 @@ Notes:
   path** allowlist (including the `.dapplr.in` subdomain rule), so a trusted
   host pointed at a non-embed route is removed. Direct `<video src>` files use
   `isAllowedVideoUrl` instead of the player-path rules. `frame-src` also lists
-  `https://swapspace.co` for the fixed cross-chain widget iframe on `/swap`;
-  that iframe is not post content and sets its own explicit `sandbox` in
-  `src/pages/swap.vue` (scripts, same-origin, forms and user-activated top
-  navigation). The widget URL passes SwapSpace's `hideSupport=1`, which
-  suppresses its FreshChat support script (the source of the
-  `wchat.freshchat.com` popup); omitting `allow-popups` remains as
+  `https://swapspace.co` for the on-demand SwapSpace widget iframe on `/swap`;
+  the iframe is created only after the user opens the "Swap any asset" tab and
+  clicks the load button. It is not post content and sets its own explicit
+  `sandbox` in `src/pages/swap.vue` (scripts, same-origin, forms and
+  user-activated top navigation). The widget URL passes SwapSpace's
+  `hideSupport=1`, which suppresses its FreshChat support script (the source of
+  the `wchat.freshchat.com` popup); omitting `allow-popups` remains as
   defense-in-depth against any other pop-up attempt.
 - The origin currently sends HSTS with `preload`. Only keep it once every
   `banksia.io` and `ausbit.dev` subdomain is HTTPS-only; otherwise drop `preload`
