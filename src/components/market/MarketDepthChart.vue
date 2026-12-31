@@ -611,7 +611,9 @@ export default {
 .market-depth-chart__skeleton {
   display: flex;
   flex-direction: column;
+  justify-content: space-around;
   gap: 0.4rem;
+  min-height: 220px;
   padding: 0.8rem 0.6rem;
 }
 

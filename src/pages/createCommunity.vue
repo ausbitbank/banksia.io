@@ -579,7 +579,7 @@ export default {
         const { props } = validateCommunityCreationDraft(this.draft)
         const operations = buildCommunityBootstrapOperations({ community: name, creator, props })
         const gate = await guardDirectSigning(this, {
-          account: this.loggedInUser,
+          account: name,
           keyType: 'posting',
           operations
         })

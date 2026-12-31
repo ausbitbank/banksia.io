@@ -29,7 +29,7 @@
         <dd :class="premiumClass(midPremium)">{{ formatSignedPercent(midPremium) }}</dd>
       </div>
       <div v-if="fairPremium !== null" class="receipt__row">
-        <dt>vs external fair value</dt>
+        <dt>{{ fairLabel }}</dt>
         <dd :class="premiumClass(fairPremium)">{{ formatSignedPercent(fairPremium) }}</dd>
       </div>
       <div class="receipt__row">
@@ -108,6 +108,9 @@ export default {
     midPremium () {
       if (!this.plan) return null
       return premiumPercent(this.plan.expectedAvg || this.plan.limitPrice, this.stats.mid)
+    },
+    fairLabel () {
+      return this.fair?.source === 'hive-median' ? 'vs on-chain median' : 'vs external fair value'
     },
     fairPremium () {
       if (!this.plan) return null

@@ -1,34 +1,55 @@
 <template>
   <component :is="page" v-if="page" />
-  <q-page v-else>
-    <h1 class="page-title">Market</h1>
-    <p class="page-intro">Hive and Hive-Engine prices, in one place.</p>
-    <button v-if="failed" type="button" @click="load">Try again</button>
+  <q-page v-else class="market-page">
+    <div class="market-shell">
+      <market-page-header />
+      <route-loading-preview
+        label="Loading the Hive exchange…"
+        error-label="We couldn't load the Hive exchange. Check your connection and try again."
+        @retry="load"
+      >
+        <div class="market-gate__skeleton" aria-hidden="true">
+          <q-skeleton type="rect" height="94px" />
+          <div class="market-gate__grid">
+            <q-skeleton type="rect" height="390px" />
+            <q-skeleton type="rect" height="390px" />
+          </div>
+          <q-skeleton type="rect" height="260px" />
+        </div>
+      </route-loading-preview>
+    </div>
   </q-page>
 </template>
 
 <script>
+import MarketPageHeader from 'components/MarketPageHeader.vue'
+import RouteLoadingPreview from 'components/ui/RouteLoadingPreview.vue'
+import { routeGateMixin } from 'src/utils/routeGate'
+
 export default {
-  data () {
-    return { page: null, failed: false, timer: 0, gone: false }
-  },
-  mounted () {
-    this.timer = setTimeout(() => this.load(), 7000)
-  },
-  beforeUnmount () {
-    this.gone = true
-    clearTimeout(this.timer)
-  },
-  methods: {
-    load () {
-      this.failed = false
-      import('./market.vue').then(module => {
-        if (this.gone) return
-        this.page = module.default
-      }).catch(() => {
-        if (!this.gone) this.failed = true
-      })
-    }
-  }
+  name: 'MarketGate',
+  components: { MarketPageHeader, RouteLoadingPreview },
+  mixins: [routeGateMixin(() => import('./market.vue'))]
 }
 </script>
+
+<style scoped>
+.market-gate__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 70vh;
+}
+
+.market-gate__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 899px) {
+  .market-gate__grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

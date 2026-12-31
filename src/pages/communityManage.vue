@@ -844,7 +844,7 @@ export default {
         if (!matches) throw new Error('That key is not the current posting key for @' + this.communityName + '.')
         const operation = setCommunityRoleOperation(this.communityName, this.communityName, account, 'admin')
         const gate = await guardDirectSigning(this, {
-          account: this.loggedInUser,
+          account: this.communityName,
           keyType: 'posting',
           operations: [operation]
         })

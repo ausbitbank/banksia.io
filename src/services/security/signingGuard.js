@@ -21,17 +21,36 @@ const TRANSFER_OPS = new Set([
   'transfer_to_vesting',
   'recurrent_transfer'
 ])
-// Escrow transfers move escrowed funds to `to`; the `agent` can also approve or
-// refund, so both accounts are treated as recipients for allowlist/hold checks.
-const ESCROW_TRANSFER_OPS = new Set(['escrow_transfer'])
+// Escrow transfers move escrowed funds to `to`; the `agent` can also approve,
+// dispute or release, so those paths are value-bearing and known.
+const ESCROW_OPS = new Set(['escrow_transfer', 'escrow_approve', 'escrow_dispute', 'escrow_release'])
 const KNOWN_OPERATIONS = new Set([
   ...TRANSFER_OPS,
-  ...ESCROW_TRANSFER_OPS,
+  ...ESCROW_OPS,
   'limit_order_create',
+  'limit_order_create2',
+  'limit_order_cancel',
   'convert',
   'collateralized_convert',
+  'account_create',
+  'create_claimed_account',
+  'claim_account',
   'account_update',
   'account_update2',
+  'delegate_vesting_shares',
+  'withdraw_vesting',
+  'account_witness_vote',
+  'account_witness_proxy',
+  'witness_update',
+  'witness_set_properties',
+  'cancel_transfer_from_savings',
+  'feed_publish',
+  'proposal_create',
+  'proposal_update',
+  'proposal_delete',
+  'update_proposal_votes',
+  'create_withdraw_route',
+  'set_withdraw_vesting_route',
   // Non-value posting operations still pass the guard without an "unknown
   // operation" warning.
   'vote',
@@ -39,6 +58,7 @@ const KNOWN_OPERATIONS = new Set([
   'comment_options',
   'delete_comment',
   'custom_json',
+  'custom_binary',
   'claim_reward_balance'
 ])
 const COUNTED_AUDIT_DECISIONS = new Set(['allowed', 'approved', 'confirmed', 'sent'])
@@ -102,6 +122,13 @@ function nonNegativeNumberOrNull (value) {
   return number !== null && number >= 0 ? number : null
 }
 
+function booleanOrDefault (value, fallback) {
+  if (value === undefined || value === null) return fallback
+  if (value === true || value === 'true' || value === 1 || value === '1') return true
+  if (value === false || value === 'false' || value === 0 || value === '0') return false
+  return fallback
+}
+
 function roundAmount (value) {
   const number = Number(value)
   if (!Number.isFinite(number)) return 0
@@ -128,7 +155,12 @@ function normalizeCaps (raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
   const read = asset => {
     const matchKey = Object.keys(src).find(key => key.toUpperCase() === asset)
-    return matchKey === undefined ? null : nonNegativeNumberOrNull(src[matchKey])
+    if (matchKey === undefined) return null
+    const value = src[matchKey]
+    if (value === null || value === undefined || value === '') return null
+    // A present but invalid cap fails closed at zero instead of silently
+    // disabling the limit.
+    return nonNegativeNumberOrNull(value) ?? 0
   }
   return { HIVE: read('HIVE'), HBD: read('HBD') }
 }
@@ -154,7 +186,7 @@ function normalizeQuietHours (raw) {
     offset = Math.max(-840, Math.min(840, Math.round(offsetNumber)))
   }
   return {
-    enabled: src.enabled === true,
+    enabled: booleanOrDefault(src.enabled, false),
     start: normalizeClock(src.start, DEFAULT_QUIET_START),
     end: normalizeClock(src.end, DEFAULT_QUIET_END),
     timezoneOffsetMinutes: offset
@@ -188,19 +220,19 @@ export function emptyGuardState () {
 export function normalizeGuardPolicy (raw) {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
   return {
-    enabled: src.enabled === true,
-    panicLocked: src.panicLocked === true,
+    enabled: booleanOrDefault(src.enabled, false),
+    panicLocked: booleanOrDefault(src.panicLocked, false),
     maxPerOp: normalizeCaps(src.maxPerOp),
     dailyCap: normalizeCaps(src.dailyCap),
     recipientAllowlist: normalizeAllowlist(src.recipientAllowlist),
     // Security defaults protect new recipients and authority changes until
     // the account explicitly opts out of them.
-    holdNewRecipients: src.holdNewRecipients !== false,
-    blockAuthorityChanges: src.blockAuthorityChanges !== false,
-    blockOwnerChanges: src.blockOwnerChanges !== false,
+    holdNewRecipients: booleanOrDefault(src.holdNewRecipients, true),
+    blockAuthorityChanges: booleanOrDefault(src.blockAuthorityChanges, true),
+    blockOwnerChanges: booleanOrDefault(src.blockOwnerChanges, true),
     quietHours: normalizeQuietHours(src.quietHours),
-    requireTypedConfirmation: src.requireTypedConfirmation === true,
-    requirePasskeyApproval: src.requirePasskeyApproval === true
+    requireTypedConfirmation: booleanOrDefault(src.requireTypedConfirmation, false),
+    requirePasskeyApproval: booleanOrDefault(src.requirePasskeyApproval, false)
   }
 }
 
@@ -247,6 +279,21 @@ function normalizeAuditEntry (raw) {
   return entry
 }
 
+function boundAudit (audit, now = Date.now()) {
+  if (audit.length <= MAX_GUARD_AUDIT) return audit
+  const cutoff = now - DAY_MS
+  // Never let blocked attempts or display noise evict counted spending from
+  // the rolling 24-hour cap window.
+  const recentCounted = audit
+    .filter(entry => entry.timestamp >= cutoff && COUNTED_AUDIT_DECISIONS.has(entry.decision))
+    .slice(-MAX_GUARD_AUDIT)
+  const keep = new Set(recentCounted.map(entry => entry.id))
+  for (let index = audit.length - 1; index >= 0 && keep.size < MAX_GUARD_AUDIT; index--) {
+    keep.add(audit[index].id)
+  }
+  return audit.filter(entry => keep.has(entry.id))
+}
+
 export function normalizeGuardState (raw) {
   const empty = emptyGuardState()
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return empty
@@ -277,7 +324,7 @@ export function normalizeGuardState (raw) {
   return {
     version: GUARD_VERSION,
     policies,
-    audit: audit.slice(-MAX_GUARD_AUDIT),
+    audit: boundAudit(audit),
     updatedAt: updatedValue !== null && updatedValue >= 0 ? updatedValue : 0
   }
 }
@@ -296,7 +343,9 @@ export function saveGuardState (state, storage) {
     ...(state && typeof state === 'object' ? state : {}),
     updatedAt: updatedValue !== null && updatedValue > 0 ? updatedValue : Date.now()
   })
-  safeSet(resolved, GUARD_STORAGE_KEY, JSON.stringify(normalized))
+  if (!safeSet(resolved, GUARD_STORAGE_KEY, JSON.stringify(normalized))) {
+    throw new Error('Could not save Banksia Guard settings in this browser.')
+  }
   return normalized
 }
 
@@ -305,8 +354,12 @@ export function recordGuardAudit (entry, storage) {
   const normalizedEntry = normalizeAuditEntry(entry)
   if (!normalizedEntry) return null
   const state = loadGuardState(resolved)
-  const audit = [...state.audit, normalizedEntry].slice(-MAX_GUARD_AUDIT)
-  saveGuardState({ ...state, audit, updatedAt: Date.now() }, resolved)
+  const audit = boundAudit([...state.audit, normalizedEntry])
+  try {
+    saveGuardState({ ...state, audit, updatedAt: Date.now() }, resolved)
+  } catch {
+    return null
+  }
   return normalizedEntry
 }
 
@@ -360,7 +413,9 @@ function addAssetAmount (aggregate, parsed) {
 function normalizeOperations (operations) {
   if (!Array.isArray(operations) || operations.length === 0) return []
   if (typeof operations[0] === 'string') return [operations]
-  return operations.filter(Array.isArray)
+  // Preserve malformed entries so evaluation can block them instead of
+  // silently dropping something the signer may still receive.
+  return operations.map(operation => Array.isArray(operation) ? operation : [null, null])
 }
 
 function hasField (data, field) {
@@ -473,9 +528,13 @@ export function evaluateSigningPolicy ({
   const ownerChanges = []
   const authorityChanges = []
   const memoChanges = []
+  const unknownOperations = []
+  const unreadableAmounts = []
+  let malformedCount = 0
 
   for (const operation of operations) {
     if (!Array.isArray(operation) || typeof operation[0] !== 'string' || !operation[0]) {
+      malformedCount++
       warnings.push('Malformed operation — review before signing.')
       continue
     }
@@ -483,48 +542,108 @@ export function evaluateSigningPolicy ({
     const data = operation[1] && typeof operation[1] === 'object' ? operation[1] : {}
 
     if (!KNOWN_OPERATIONS.has(type)) {
+      unknownOperations.push(type)
       warnings.push(`Unknown operation "${type}" — review before signing.`)
     }
 
     if (TRANSFER_OPS.has(type)) {
-      addAssetAmount(aggregate, parseAssetAmount(data.amount))
-      const recipient = normalizeAccount(data.to)
-      if (recipient) recipients.push(recipient)
-      else warnings.push(`${type.replace(/_/g, ' ')} has no recipient account.`)
+      let parsed = parseAssetAmount(data.amount)
+      if (!parsed) {
+        unreadableAmounts.push(type)
+        warnings.push(`${type.replace(/_/g, ' ')} has an unreadable amount — review before signing.`)
+      } else {
+        if (type === 'recurrent_transfer') {
+          const executions = finiteNumber(data.executions)
+          const count = executions !== null && executions > 1 ? Math.floor(executions) : 1
+          if (count > 1) parsed = { ...parsed, amount: roundAmount(parsed.amount * count) }
+        }
+        addAssetAmount(aggregate, parsed)
+      }
+      const fallbackTo = type === 'transfer_to_vesting' ? data.from : ''
+      const recipient = normalizeAccount(data.to || fallbackTo)
+      if (!recipient) warnings.push(`${type.replace(/_/g, ' ')} has no recipient account.`)
+      else if (recipient !== account && recipient !== normalizeAccount(data.from)) recipients.push(recipient)
       continue
     }
 
-    if (ESCROW_TRANSFER_OPS.has(type)) {
-      addAssetAmount(aggregate, parseAssetAmount(data.hbd_amount))
-      addAssetAmount(aggregate, parseAssetAmount(data.hive_amount))
-      const recipient = normalizeAccount(data.to)
-      if (recipient) recipients.push(recipient)
-      else warnings.push('Escrow transfer has no recipient account.')
-      const agent = normalizeAccount(data.agent)
-      if (agent) recipients.push(agent)
-      else warnings.push('Escrow transfer has no agent account.')
+    if (ESCROW_OPS.has(type)) {
+      for (const field of ['hbd_amount', 'hive_amount', 'fee']) {
+        const parsed = parseAssetAmount(data[field])
+        if (parsed) addAssetAmount(aggregate, parsed)
+      }
+      if (type === 'escrow_transfer') {
+        const recipient = normalizeAccount(data.to)
+        if (recipient) recipients.push(recipient)
+        else warnings.push('Escrow transfer has no recipient account.')
+        const agent = normalizeAccount(data.agent)
+        if (agent) recipients.push(agent)
+        else warnings.push('Escrow transfer has no agent account.')
+      } else if (type === 'escrow_release') {
+        const receiver = normalizeAccount(data.receiver || data.to)
+        if (receiver) recipients.push(receiver)
+        else warnings.push('Escrow release has no recipient account.')
+      }
       continue
     }
 
-    if (type === 'limit_order_create') {
-      addAssetAmount(aggregate, parseAssetAmount(data.amount_to_sell))
+    if (type === 'limit_order_create' || type === 'limit_order_create2') {
+      const parsed = parseAssetAmount(data.amount_to_sell)
+      if (parsed) addAssetAmount(aggregate, parsed)
+      else {
+        unreadableAmounts.push(type)
+        warnings.push('Limit order has an unreadable amount — review before signing.')
+      }
       warnings.push('Limit order: review the price and total before signing.')
       continue
     }
 
+    if (type === 'account_create' || type === 'create_claimed_account') {
+      const parsed = parseAssetAmount(data.fee)
+      if (parsed) addAssetAmount(aggregate, parsed)
+      else {
+        unreadableAmounts.push(type)
+        warnings.push(`${type.replace(/_/g, ' ')} has an unreadable fee — review before signing.`)
+      }
+      continue
+    }
+
     if (type === 'convert' || type === 'collateralized_convert') {
-      addAssetAmount(aggregate, parseAssetAmount(data.amount))
+      const parsed = parseAssetAmount(data.amount)
+      if (parsed) addAssetAmount(aggregate, parsed)
+      else {
+        unreadableAmounts.push(type)
+        warnings.push(`${type.replace(/_/g, ' ')} has an unreadable amount — review before signing.`)
+      }
       continue
     }
 
     if (type === 'account_update' || type === 'account_update2') {
       const changed = AUTHORITY_FIELDS.filter(field => hasField(data, field))
+      const nestedOwner = hasField(data, 'new_owner_authority')
+      const nestedActive = hasField(data, 'new_active_authority')
+      const nestedPosting = hasField(data, 'new_posting_authority')
+      if (nestedOwner) changed.push('owner')
+      if (nestedActive) changed.push('active')
+      if (nestedPosting) changed.push('posting')
       if (changed.length) {
         authorityChanges.push(changed)
         if (changed.includes('owner')) ownerChanges.push(type)
       }
       if (hasField(data, 'memo_key')) memoChanges.push(type)
       continue
+    }
+  }
+
+  if (malformedCount > 0) {
+    return {
+      allow: false,
+      blocked: true,
+      requiresConfirmation: false,
+      requiresPasskeyApproval: false,
+      reasons: ['Malformed operation in signing request — nothing was signed.'],
+      warnings: uniqueStrings(warnings),
+      summary,
+      aggregate
     }
   }
 
@@ -556,6 +675,13 @@ export function evaluateSigningPolicy ({
 
   const blockReasons = []
   const confirmReasons = []
+
+  for (const type of unknownOperations) {
+    confirmReasons.push(`Unknown operation "${type}" requires confirmation before signing.`)
+  }
+  for (const type of unreadableAmounts) {
+    confirmReasons.push(`${type.replace(/_/g, ' ')} has an unreadable amount; review and confirm.`)
+  }
 
   if (ownerChanges.length && policy.blockOwnerChanges) {
     blockReasons.push('Owner authority changes are blocked by Banksia Guard.')
@@ -640,7 +766,9 @@ export function evaluateQueueAction ({
 } = {}) {
   const state = loadGuardState(storage)
   const owner = Array.isArray(action) ? normalizeAccount(action[0]) : ''
-  const account = normalizeAccount(rawAccount) || owner
+  // The owner in the action is the account whose key is actually used; an
+  // explicit account only fills gaps.
+  const account = owner || normalizeAccount(rawAccount)
   const keyType = Array.isArray(action) && typeof action[1] === 'string' ? action[1] : ''
   const operations = queueOperations(action)
   const policy = rawPolicy || state.policies[account] || null

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, reactive } from 'vue'
 import CommunityHeader from '../../src/components/CommunityHeader.vue'
 
 const { bridgeRequest } = vi.hoisted(() => ({ bridgeRequest: vi.fn() }))
@@ -20,11 +20,23 @@ const SlotStub = defineComponent({
   }
 })
 
+const ButtonStub = defineComponent({
+  name: 'QBtn',
+  inheritAttrs: false,
+  setup (_, { attrs, slots }) {
+    return () => h(
+      'button',
+      { type: 'button', onClick: attrs.onClick },
+      slots.default ? slots.default() : attrs.label
+    )
+  }
+})
+
 const QUASAR_STUBS = Object.fromEntries([
   'q-avatar', 'q-img', 'q-badge', 'q-btn', 'q-card', 'q-card-section',
   'q-tabs', 'q-tab', 'q-tab-panels', 'q-tab-panel', 'q-spinner-dots',
-  'q-icon', 'q-list', 'q-item', 'q-item-section', 'q-item-label', 'router-link'
-].map(name => [name, SlotStub]))
+  'q-icon', 'q-list', 'q-item', 'q-item-section', 'q-item-label', 'q-skeleton', 'router-link'
+].map(name => [name, name === 'q-btn' ? ButtonStub : SlotStub]))
 
 // Recorded from every node in HIVE_API_NODES while probing the live failure.
 // Hivemind rejects an empty `last` instead of treating it as the first page:
@@ -40,6 +52,28 @@ function recordedListSubscribers (method, params) {
     ['a-l-e-x', 'guest', null, '2021-08-07T06:19:39'],
     ['a-pillow', 'guest', null, '2022-04-19T07:43:24']
   ]
+}
+
+function mountLoadingCommunity (store, props = {}) {
+  return mount(CommunityHeader, {
+    props: {
+      account: null,
+      communityName: COMMUNITY,
+      section: 'trending',
+      ...props
+    },
+    slots: {
+      posts: '<div data-testid="posts-slot">Feed posts</div>'
+    },
+    global: {
+      stubs: { ...QUASAR_STUBS, LocalFollowButton: true, CommunityInsights: true },
+      mocks: {
+        $hiveStore: store,
+        $route: { name: 'community', params: { name: COMMUNITY }, query: {} },
+        $router: { replace: vi.fn(() => Promise.resolve()) }
+      }
+    }
+  })
 }
 
 function mountMembers () {
@@ -84,6 +118,70 @@ describe('community members tab', () => {
     expect(wrapper.text()).toContain('@a-l-e-x')
     expect(wrapper.text()).toContain('@a-pillow')
     expect(wrapper.text()).not.toContain('Could not load members from the Hive API.')
+    wrapper.unmount()
+  })
+})
+
+describe('community header loading state', () => {
+  beforeEach(() => {
+    bridgeRequest.mockReset()
+  })
+
+  it('renders the community skeleton and posts slot while info is pending', async () => {
+    const getCommunityInfo = vi.fn(() => new Promise(() => {}))
+    const store = reactive({
+      user: { username: '' },
+      communityInfo: {},
+      getCommunityInfo
+    })
+    const wrapper = mountLoadingCommunity(store)
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[aria-label="Loading community"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="posts-slot"]').text()).toContain('Feed posts')
+    expect(getCommunityInfo).toHaveBeenCalledTimes(1)
+    expect(getCommunityInfo).toHaveBeenCalledWith(COMMUNITY, { force: false })
+
+    await wrapper.setProps({ account: { name: COMMUNITY, posting_json_metadata: '{}' } })
+    await wrapper.vm.$nextTick()
+    expect(getCommunityInfo).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[aria-label="Loading community"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('shows an error and retries without hiding the posts slot', async () => {
+    const info = { title: 'LeoFinance', subscribers: 2, team: [], settings: {} }
+    const getCommunityInfo = vi.fn(async name => {
+      if (getCommunityInfo.mock.calls.length === 1) return null
+      store.communityInfo[name] = info
+      return info
+    })
+    const store = reactive({
+      user: { username: '' },
+      communityInfo: {},
+      getCommunityInfo
+    })
+    const wrapper = mountLoadingCommunity(store)
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.exists()).toBe(true)
+    expect(alert.text()).toContain('@' + COMMUNITY + ' could not be loaded')
+    expect(wrapper.find('[data-testid="posts-slot"]').text()).toContain('Feed posts')
+
+    const retry = wrapper.findAll('button').find(button => button.text().includes('Retry'))
+    expect(retry).toBeTruthy()
+    await retry.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(getCommunityInfo).toHaveBeenCalledTimes(2)
+    expect(getCommunityInfo).toHaveBeenLastCalledWith(COMMUNITY, { force: true })
+
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('LeoFinance')
+    expect(wrapper.find('[aria-label="Loading community"]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

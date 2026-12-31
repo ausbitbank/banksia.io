@@ -82,8 +82,8 @@ const ACCOUNT = {
   created: '2020-01-01T00:00:00',
   reputation: '1234567890',
   post_count: 12,
-  balance: { amount: '1000', precision: 3, nai: '@@000000013' },
-  hbd_balance: { amount: '1500', precision: 3, nai: '@@000000021' },
+  balance: { amount: '1000', precision: 3, nai: '@@000000021' },
+  hbd_balance: { amount: '1500', precision: 3, nai: '@@000000013' },
   vesting_shares: { amount: '5000000', precision: 6, nai: '' },
   witness_votes: ['Bob', 'carol']
 }
@@ -102,7 +102,7 @@ const PROPOSAL = {
   receiver: 'Bob',
   subject: 'Fund',
   permlink: 'fund',
-  daily_pay: { amount: '1000', precision: 3, nai: '@@000000021' },
+  daily_pay: { amount: '1000', precision: 3, nai: '@@000000013' },
   total_votes: '12.5',
   status: 'Active',
   start_date: '2026-01-01T00:00:00',
@@ -124,11 +124,11 @@ const NETWORK = {
   time: '2026-01-01T00:00:00',
   current_witness: 'Alice',
   last_irreversible_block_num: 90,
-  total_vesting_fund_hive: { amount: '1000', precision: 3, nai: '@@000000013' },
+  total_vesting_fund_hive: { amount: '1000', precision: 3, nai: '@@000000021' },
   total_vesting_shares: { amount: '2000', precision: 3, nai: '' },
-  virtual_supply: { amount: '3000', precision: 3, nai: '@@000000013' },
-  current_supply: { amount: '4000', precision: 3, nai: '@@000000013' },
-  current_hbd_supply: { amount: '500', precision: 3, nai: '@@000000021' }
+  virtual_supply: { amount: '3000', precision: 3, nai: '@@000000021' },
+  current_supply: { amount: '4000', precision: 3, nai: '@@000000021' },
+  current_hbd_supply: { amount: '500', precision: 3, nai: '@@000000013' }
 }
 
 const BLOCK = {

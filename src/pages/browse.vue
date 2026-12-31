@@ -6,8 +6,9 @@
       :account="account"
     />
     <community-header
-      v-else-if="isCommunity && account !== undefined"
+      v-else-if="isCommunity"
       :account="account"
+      :community-name="communityName"
       :section="section"
     >
       <template #posts>
@@ -174,7 +175,8 @@
 </style>
 
 <script>
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, defineComponent, h } from 'vue'
+import { QSkeleton } from 'quasar'
 import browseContainer from 'components/BrowseContainer.vue'
 import accountHeader from 'components/AccountHeader.vue'
 import LocalFollowButton from 'components/feed/LocalFollowButton.vue'
@@ -200,6 +202,52 @@ const ProfileSkin = defineAsyncComponent({
   loader: () => import('components/theme/ProfileSkin.vue'),
   loadingComponent: NoSkin,
   delay: 0
+})
+
+const CommunityHeaderLoading = defineComponent({
+  name: 'CommunityHeaderLoading',
+  props: {
+    account: { type: Object, default: null },
+    communityName: { type: String, default: '' },
+    section: { type: String, default: 'trending' }
+  },
+  render () {
+    return h('div', { class: 'community-page community-page--loading' }, [
+      h('div', { class: 'community-shell' }, [
+        h('section', {
+          class: 'browse-community-skeleton__hero',
+          'aria-busy': 'true',
+          'aria-label': 'Loading community'
+        }, [
+          h('div', { class: 'browse-community-skeleton__hero-inner' }, [
+            h(QSkeleton, { class: 'browse-community-skeleton__avatar', type: 'circle', size: '72px' }),
+            h('div', { class: 'browse-community-skeleton__hero-body' }, [
+              h(QSkeleton, { type: 'text', width: '90px', height: '12px' }),
+              h(QSkeleton, { type: 'text', width: '45%', height: '30px' }),
+              h(QSkeleton, { type: 'text', width: '55%', height: '14px' }),
+              h(QSkeleton, { type: 'text', width: '80%', height: '14px' })
+            ])
+          ])
+        ]),
+        h('div', { class: 'browse-community-skeleton__tabs' }, [
+          h(QSkeleton, { type: 'button', width: '280px', height: '34px' })
+        ]),
+        h('div', {
+          class: 'browse-community-skeleton__feed',
+          role: 'status',
+          'aria-label': 'Loading posts'
+        }, [1, 2, 3, 4].map(index => h('div', {
+          key: index,
+          class: 'browse-community-skeleton__card'
+        }, [
+          h(QSkeleton, { height: '150px', square: true }),
+          h(QSkeleton, { type: 'text', width: '45%' }),
+          h(QSkeleton, { type: 'text', width: '90%' }),
+          h(QSkeleton, { type: 'text', width: '70%' })
+        ])))
+      ])
+    ])
+  }
 })
 
 const SORT_LABELS = {
@@ -247,7 +295,11 @@ export default {
     LocalFollowButton,
     ProfileSkin,
     NoSkin,
-    communityHeader: defineAsyncComponent(() => import('components/CommunityHeader.vue'))
+    communityHeader: defineAsyncComponent({
+      loader: () => import('components/CommunityHeader.vue'),
+      loadingComponent: CommunityHeaderLoading,
+      delay: 0
+    })
   },
   data () {
     return {
@@ -419,7 +471,64 @@ export default {
   mounted () {
     if (this.globalProps && this.globalProps.empty) this.$hiveStore.getGlobalProps()
     if (this.username && this.account === undefined) this.$hiveStore.getAccount(this.username)
+    if (this.isCommunity && this.communityName && this.communityInfo === undefined) {
+      this.$hiveStore.getCommunityInfo(this.communityName)
+    }
     this.updatePageMeta()
   }
 }
 </script>
+
+<style>
+.browse-community-skeleton__hero {
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--c-surface-2);
+}
+
+.browse-community-skeleton__hero-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.browse-community-skeleton__avatar {
+  flex: none;
+}
+
+.browse-community-skeleton__hero-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.browse-community-skeleton__tabs {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--c-surface-2);
+}
+
+.browse-community-skeleton__feed {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.browse-community-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow: hidden;
+  padding-bottom: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--c-surface-2);
+}
+</style>

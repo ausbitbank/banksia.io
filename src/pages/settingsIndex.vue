@@ -85,6 +85,14 @@
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
+          <router-link class="settings-tile" to="/guard">
+            <q-icon name="shield" size="22px" class="settings-tile__icon" aria-hidden="true" />
+            <div>
+              <h3 class="settings-tile__title">Banksia Guard</h3>
+              <p class="settings-tile__copy">Set signing limits, allowlists, quiet hours and panic lock for this browser.</p>
+            </div>
+            <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
+          </router-link>
         </div>
       </section>
 

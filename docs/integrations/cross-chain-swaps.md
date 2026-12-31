@@ -1,13 +1,14 @@
 # Cross-chain swap integrations study
 
-Status: **Phase 1–2 + Phase 5 widget shipped** (W204, 2026-12-06; SwapSpace
-bridge updated 2026-12-20) — the read-only contract check, the public `/swap`
-link-out with estimates, and the embedded SwapSpace widget iframe
-(both directions, 1,500+ assets, Banksia affiliate key) with exchange-ID
-tracking. The native deposit
-flow (Phase 3) is not built. Items marked **unverified** below could not be
-confirmed live during research and must be re-checked before any commitment —
-see §9. Live contract results from the implementation pass are recorded in §11.
+Status: **Phase 1–2 + Phase 5 widget shipped** (W204, 2026-12-06; revised
+2026-12-30) — the read-only contract check, the public `/swap` curated
+HIVE-out partner links with live quotes when a key is configured, and the
+SwapSpace widget loaded on demand for long-tail assets in both directions
+(1,500+ assets, Banksia affiliate key) with exchange-ID tracking. The native
+deposit flow (Phase 3) is not built. Items marked **unverified** below could
+not be confirmed live during research and must be re-checked before any
+commitment — see §9. Contract results and the 2026-12-30 curation revision are
+recorded in §11.
 
 Scope: how Banksia could let users move **to and from other chains** (BTC,
 Lightning, ETH, USDT, SOL, …) while staying inside the site, and which of those
@@ -72,11 +73,11 @@ than the cash. Do not build a revenue projection on this alone.
 
 | Service | HIVE | HBD | Commission (published) | Integration shape | Browser fit | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| **ChangeNOW** | ✅ confirmed | ❌ not found (`/currencies/hbd` 404) | 0.4%+ of volume, customizable (terms 4.1) | Native API v2/v3 (public estimate endpoint observed keyless), memo deposits, fiat buy/sell 47+ currencies | **Unverified CORS** — must contract-check | **Primary candidate #1** — best docs, fiat leg, long track record |
-| **SimpleSwap** | ✅ confirmed | ❌ HBD **delisted** (their coin page) | 0.4% default, up to 5% (affiliate terms) | Native API (key as query param) + widget | **Unverified CORS** | **Primary candidate #2** — configurable commission, USDT payouts |
+| **ChangeNOW** | ❌ not in public v2 list (2026-12-30) | ❌ not found (`/currencies/hbd` 404) | 0.4%+ of volume, customizable (terms 4.1) | Native API v2/v3, memo deposits, fiat buy/sell | Verified CORS in 2026-12-06 pass | **Removed from curated routes 2026-12-30** — public v2 currency list no longer includes HIVE |
+| **SimpleSwap** | ✅ confirmed | ❌ HBD **delisted** (their coin page) | 0.4% default, up to 5% (affiliate terms) | Native API (key as query param) + widget | CORS verified (2026-12-06) | **Curated API partner** — also lists XNO (2026-12-30); USDT payouts |
 | **Changelly** | ✅ confirmed Online (2026-11-15 after a delisting scare) | **unverified** | 50% of revenue (links/widget); API = own extra commission 0.1–1% | Widget (iframe) or referral links; API needs HMAC secret → **not browser-safe** | Widget needs `frame-src` CSP addition | Best **breadth + fiat** fallback; link/widget only |
 | **SwapSpace** | ✅ ("trusted exchange partner of Hive") | **unverified** | Up to 50% of SwapSpace's share | b2b API (signup), widget, links | Unverified | Strong #3; explicitly Hive-friendly |
-| **SwapZone** | ✅ (previously carried an affiliate link) | no | Aggregator affiliate (`refId`); terms not re-verified | Link-out; compares many exchange offers | Link only, no API adopted | Shipped as the fourth card using the recovered referral id |
+| **SwapZone** | ✅ | no | Aggregator affiliate (`refId`); terms not re-verified | Link-out; compares many exchange offers | Link only, no API adopted | **Curated link-out** using the recovered referral id; lists XNO (2026-12-30) |
 | **Trocador** | **unverified** (not in published coin lists) | unverified | 50% of their commission, paid XMR | API + widget (privacy-focused) | Key-in-header | Only if HIVE confirmed; niche privacy audience |
 | **ChangeHero** | **unverified** (likely — long history) | unverified | 50% links, up to 80% claimed; API markup | API + links | Unverified | Backup option |
 | **Magi / VSC** | ✅ native | ✅ native | Referral inside the operation (per SwapsPro fee doc) | Direct: site already reads Magi GraphQL; HIVE/HBD → BTC through the gateway multisig | Docs **402-gated** — need operator contact | **Strategic pick, phase 3** — on-chain, auditable, fits "trustworthy explorer" |
@@ -84,6 +85,11 @@ than the cash. Do not build a revenue projection on this alone.
 | **v4v.app** | ✅ | ✅ | None documented (already integrated) | Existing bridge client | Verified CORS allowlist | Keep as the BTC-via-Lightning rail |
 | **LEO LeoBridge** | Hive-Engine LEO only | ❌ | None documented | External link | — | Skip: niche, LEO-specific |
 | **CEX (HTX…)** | ✅ | ✅ | None | Deposit-address handoff links | — | Convenience link only |
+
+As of 2026-12-30, SimpleSwap and SwapZone both list HIVE/XNO pairs; Changelly
+does not. ChangeNOW was removed after its public v2 currency list did not include
+HIVE. The curated list and listing rules are maintained in
+[`docs/swap-assets.md`](../swap-assets.md).
 
 **HBD is the weak point.** Only v4v.app and the internal market reliably take
 HBD out today. Compose the existing legs: **HBD →(internal market, 0% fee)→
@@ -117,38 +123,40 @@ it is not a signing secret — verify per partner), `connect-src https:` already
 allows the API calls, everything testable with mocked fetch + E2E like the
 Lightning specs.
 
-### B. Embedded widget iframe (shipped 2026-12-20)
+### B. On-demand SwapSpace iframe (shipped 2026-12-20; lazy-loaded 2026-12-30)
 
-`/swap` embeds the SwapSpace widget iframe with our partner `key` as the primary
-bridge, covering both directions and 1,500+ assets. The key is public (it
-appears in client HTML) and attributes completed swaps to the Banksia affiliate
-account; the header CTA uses the `?ref=banksia` referral link. Costs:
-`https://swapspace.co` added to `frame-src` in the nginx configs and
+`/swap` offers the SwapSpace widget iframe behind its own **Swap any asset**
+tab. The iframe is created only after the user clicks **Open SwapSpace widget**,
+so the default page makes no third-party widget request. The public partner
+`key` covers both directions and 1,500+ assets and attributes completed swaps
+to Banksia; the header CTA uses the `?ref=banksia` referral link. Costs:
+`https://swapspace.co` in `frame-src` in the nginx configs and
 `docs/SECURITY.md` (+ Cloudflare edge copy), fixed dark theme, weaker a11y
-control, and SwapSpace's partner-support/KYC policies apply to every order. The
-widget URL passes SwapSpace's `hideSupport=1`, which makes its FreshChat
-support script not render, so it cannot open a popup to `wchat.freshchat.com`.
-The iframe sandbox also omits `allow-popups` as defense-in-depth; the core swap
-flow still works, while in-widget `target="_blank"` links (Terms/Privacy) are
-blocked. The direct-partner quote comparison stays below as a fallback for
-HIVE-out pairs.
+control, and SwapSpace's partner-support/KYC policies apply to every order.
+`hideSupport=1` suppresses the FreshChat support script, and the sandbox omits
+`allow-popups`, so in-widget `target="_blank"` links (Terms/Privacy) are
+blocked. The curated routes are separate and do not fall back to guesses.
 
-### C. Comparison / deep-link `/swap`
+### C. Curated route links `/swap` (shipped 2026-12-30)
 
-A page that shows live estimates from 2–3 providers side by side (each with our
-referral tag) and hands off. Cheapest to ship, works even when CORS fails, but
-users leave the site. Good as the **first slice** and as the degraded state for
-pairs the native flow cannot quote.
+The **Popular routes** tab shows a small curated list of HIVE-out assets
+(BTC, ETH, SOL, LTC, DOGE, XMR, XNO), each routed to the partners
+that list it: SimpleSwap, SwapZone and Changelly, with XNO supported only by
+SimpleSwap and SwapZone. Live SimpleSwap quotes appear when a key is configured;
+otherwise rows say "Rate at partner" and link out. There are no CoinGecko
+estimates and no invented ranking. The list and verification rules live in
+`docs/swap-assets.md`; the contract check asserts every curated asset has at
+least two partners and verifies partner currency and pair pages.
 
 ## 6. Recommended phases
 
 | Phase | Scope | Why now |
 | --- | --- | --- |
 | **1. Contract check** ✅ W204 | Live CORS, auth-gate, HIVE asset and pair-page checks in `scripts/swap-contract-check.mjs` with a daily read-only workflow. Deposit mechanics/status/referral payout need partner accounts and stay open for Phase 3 | Nothing ships before the contract is proven (same lesson as v4v §3) |
-| **2. `/swap` link-out + quotes** ✅ W204 | Public route: HIVE → BTC/ETH/USDT/SOL/LTC/DOGE/XMR, estimate from CoinGecko + partner fee, live quote when a key is configured, referral links, HBD → internal-market leg, explicit custody/fee copy | Utility with zero custody/CSP/risk; validates demand |
-| **3. Native out-flow** | Quote → deposit account/memo → `manualOnly` queue item → status polling → receipt + wallet/tax classification, for **one** partner (ChangeNOW or SimpleSwap) | The actual product; reuses queue/sidecar/polling/tax machinery wholesale |
+| **2. `/swap` curated routes + quotes** ✅ W204 | Public route: curated HIVE → BTC/ETH/SOL/LTC/DOGE/XMR/XNO partner links, live SimpleSwap quotes when a key is configured, on-demand SwapSpace widget for 1,500+ assets, HBD → internal-market leg, explicit custody/fee copy | Utility with zero custody/risk; validates demand |
+| **3. Native out-flow** | Quote → deposit account/memo → `manualOnly` queue item → status polling → receipt + wallet/tax classification, for **one** partner (SimpleSwap) | The actual product; reuses queue/sidecar/polling/tax machinery wholesale |
 | **4. Native in-flow** | External deposit address + QR → poll → arriving transfer detected and labelled | Completes the loop; no signing at all |
-| **5. Breadth fallback** | Widget (with `frame-src` change) or referral links for HBD- and long-tail pairs; HBD pre-swap leg via internal market | Covers what single-partner APIs miss |
+| **5. Breadth fallback** ✅ | Lazy-loaded SwapSpace widget (with `frame-src` change) and curated link-outs for HIVE-out pairs; HBD pre-swap leg via internal market | Covers what single-partner APIs miss |
 | **6. Magi direct** | Operator outreach for docs access; HIVE/HBD ⇄ BTC with the referral declared in the operation; explorer already renders Magi ops | The only on-chain, auditable, non-custodial-shaped earner; strategic |
 
 Suggested first workstream is **Phase 1+2** (a W-sized slice): pure reads, one
@@ -189,10 +197,10 @@ new route, no signing changes, no CSP change.
 
 ## 9. Open questions / verification checklist
 
-- [ ] CORS preflight from `https://banksia.io` for ChangeNOW v2/v3, SimpleSwap,
-      SwapSpace b2b, Trocador, ChangeHero (**all unverified**).
+- [x] CORS preflight from `https://banksia.io` for SimpleSwap (verified); SwapZone
+      and Changelly are link-only. ChangeNOW removed 2026-12-30.
 - [ ] HBD support: Changelly, SwapSpace, Trocador, ChangeHero (**unverified**);
-      ChangeNOW/SimpleSwap appear not to support HBD (confirm).
+      SimpleSwap does not support HBD (and ChangeNOW is removed).
 - [ ] Exact HIVE deposit mechanics per partner (account name + memo format,
       fixed vs variable rate flows, expiry behaviour).
 - [ ] Status endpoints and webhook/polling options; refund paths and SLAs.
@@ -215,6 +223,22 @@ new route, no signing changes, no CSP change.
   extra commission), supported currencies (HIVE Online, 2026-11-15).
 - SwapSpace: affiliate page (up to 50% of their share), affiliate terms (widget,
   links, API).
+
+## 11. 2026-12-30 curation revision
+
+- `/swap` now separates **Popular routes** (curated, HIVE-out, no synthetic
+  estimates) from **Swap any asset** (on-demand SwapSpace widget). The widget
+  no longer loads as part of the default page.
+- XNO (Nano) was added after issue #404: SimpleSwap and SwapZone both expose
+  HIVE/XNO; Changelly does not. It is the only asset added on request, and only
+  because two independent partners listed it.
+- ChangeNOW was removed from the registry, contract check and UI because its
+  public v2 currency list no longer includes HIVE.
+- The CoinGecko estimate path was removed; the page shows only live partner
+  quotes or a neutral "Rate at partner" link.
+- Asset listings are maintainer-curated only: see `docs/swap-assets.md`, the
+  notice-only issue template, and the workflow that auto-closes new listing
+  requests.
 - Trocador: affiliate page (50%, XMR payout), API docs; HIVE not seen in
   published coin lists.
 - ChangeHero: affiliate pages (50% links, up to 80% claims), API docs.

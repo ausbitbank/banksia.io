@@ -1,0 +1,43 @@
+name: Close swap asset listing requests
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  close:
+    name: Close asset listing request
+    if: >
+      contains(github.event.issue.labels.*.name, 'asset-listing') ||
+      startsWith(github.event.issue.title, '[Asset listing]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Comment with the policy and close
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const issue = context.payload.issue
+            if (!issue || issue.state === 'closed') return
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: [
+                'Thanks for the suggestion. Banksia keeps its swap asset list small and curated internally, and does not accept asset listing requests.',
+                '',
+                'Policy: https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/blob/main/docs/swap-assets.md',
+                '',
+                'For long-tail assets, use the Swap any asset mode on https://banksia.io/swap, which loads the SwapSpace widget on demand. If an existing curated route is broken, please open a bug report with the partner and pair instead.'
+              ].join('\n')
+            })
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              state: 'closed',
+              state_reason: 'not_planned'
+            })

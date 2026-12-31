@@ -1,11 +1,12 @@
 // Intent-based route prefetching.
 //
 // Hovering or focusing an internal link warms the route's dynamic import before
-// the click. Nothing is prefetched in the background on page load.
+// the click. The initial route is also started while boot is still running.
 
 import { ignoreError } from 'src/utils/bestEffort'
 
-const seen = new Set()
+// path -> in-flight promise. Failed entries are removed so a later intent can retry.
+const seen = new Map()
 
 function isPrefetchableAnchor (anchor, event, location) {
   if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return false
@@ -21,23 +22,36 @@ function isPrefetchableAnchor (anchor, event, location) {
   }
 }
 
+function startLoader (loader) {
+  try {
+    return Promise.resolve(loader())
+  } catch (error) {
+    return Promise.reject(error)
+  }
+}
+
 /**
- * Load the async component(s) for a resolved route. Repeated calls are ignored.
+ * Load the async component(s) for a resolved route, plus any target chunks
+ * declared in route meta.preload (used by route gates). Repeated calls while
+ * a prefetch is in flight or has succeeded are ignored. A failed prefetch is
+ * forgotten so a later hover/focus can retry.
  * Returns true when at least one loader was started.
  */
 export function prefetchRoute (router, path) {
   if (!router || !path || seen.has(path)) return false
   const resolved = router.resolve(path)
   if (!resolved.matched.length) return false
-  let started = false
+  const loaders = []
   for (const record of resolved.matched) {
     const loader = record.components?.default || record.component
-    if (typeof loader !== 'function') continue
-    seen.add(path)
-    loader().catch(() => {})
-    started = true
+    if (typeof loader === 'function') loaders.push(loader)
+    if (typeof record.meta?.preload === 'function') loaders.push(record.meta.preload)
   }
-  return started
+  if (!loaders.length) return false
+  seen.set(path, Promise.all(loaders.map(startLoader)).catch(() => {
+    seen.delete(path)
+  }))
+  return true
 }
 
 /** Test helper: forget which paths have been prefetched. */
@@ -55,6 +69,7 @@ export function installRoutePrefetch (router, win = window) {
   } catch { ignoreError() }
   const document = win.document
   const pending = new WeakMap()
+  const timers = new Set()
 
   const intent = (event, immediate) => {
     const anchor = event.target?.closest?.('a[href]')
@@ -68,9 +83,11 @@ export function installRoutePrefetch (router, win = window) {
     if (pending.has(anchor)) return
     const timer = win.setTimeout(() => {
       pending.delete(anchor)
+      timers.delete(timer)
       if (anchor.matches?.(':hover')) prefetchRoute(router, path)
     }, 70)
     pending.set(anchor, timer)
+    timers.add(timer)
   }
 
   const onPointer = event => intent(event, false)
@@ -88,5 +105,7 @@ export function installRoutePrefetch (router, win = window) {
     document.removeEventListener('pointerdown', onPress, true)
     document.removeEventListener('touchstart', onPress, true)
     document.removeEventListener('focusin', onFocus)
+    for (const timer of timers) win.clearTimeout(timer)
+    timers.clear()
   }
 }

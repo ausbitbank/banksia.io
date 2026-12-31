@@ -57,6 +57,13 @@ describe('hive store account actions', () => {
     expect(ctx.updateAccountData).not.toHaveBeenCalled()
   })
 
+  it('surfaces a failed account read when the caller opts in', async () => {
+    const ctx = context()
+    chain.fetchAccount.mockRejectedValue(new Error('down'))
+    await expect(getAccount.call(ctx, 'alice', { throwOnError: true })).rejects.toThrow('down')
+    expect(ctx.updateAccountData).not.toHaveBeenCalled()
+  })
+
   it('loads a batch and skips an empty batch', async () => {
     const ctx = context()
     chain.fetchAccounts.mockResolvedValue([{ name: 'alice' }, { name: 'bob' }])

@@ -8,7 +8,12 @@
       <span class="market-pulse__bias" :class="'is-' + pulse.bias">{{ biasLabel }}</span>
     </q-card-section>
 
-    <div class="market-pulse__body">
+    <div v-if="loading && isEmpty" class="market-pulse__skeleton" aria-hidden="true">
+      <q-skeleton type="rect" height="6px" />
+      <q-skeleton v-for="i in 5" :key="i" type="text" height="16px" />
+    </div>
+
+    <div v-else class="market-pulse__body">
       <div class="market-pulse__bar" aria-hidden="true">
         <span class="market-pulse__bar-buy" :style="{ width: buyWidth }"></span>
         <span class="market-pulse__bar-sell" :style="{ width: sellWidth }"></span>
@@ -65,9 +70,13 @@ export default {
   props: {
     trades: { type: Array, default: () => [] },
     book: { type: Object, default: () => ({ asks: [], bids: [] }) },
-    stats: { type: Object, default: () => ({}) }
+    stats: { type: Object, default: () => ({}) },
+    loading: { type: Boolean, default: false }
   },
   computed: {
+    isEmpty () {
+      return this.trades.length === 0 && this.book.asks.length === 0 && this.book.bids.length === 0
+    },
     pulse () {
       return marketPulse({ trades: this.trades, book: this.book, stats: this.stats })
     },
@@ -131,7 +140,16 @@ export default {
 }
 
 .market-pulse__body {
+  min-height: 172px;
   padding: 0.55rem 0.7rem 0.65rem;
+}
+
+.market-pulse__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 172px;
+  padding: 0.7rem 0.7rem 0.8rem;
 }
 
 .market-pulse__bar {
