@@ -117,6 +117,125 @@ export async function collectAccountHistory ({
   }
 }
 
+/**
+ * Find the first account-history index inside a time window. `fetchPage` must
+ * return unfiltered raw pages; callers pass their own filter only for later
+ * scans. Indexes are sequential per account, so binary search is safe.
+ */
+export async function findAccountHistoryBoundary ({
+  account,
+  fetchPage,
+  since = 0,
+  force = true
+} = {}) {
+  const name = normalizeAccountName(account)
+  const sinceMs = since instanceof Date
+    ? since.getTime()
+    : (typeof since === 'number' ? since : parseTimestampMs(since))
+  if (!name || typeof fetchPage !== 'function') {
+    return { newestIndex: null, firstIndex: null, complete: true }
+  }
+  const latest = await fetchPage(name, { from: -1, limit: 1, force })
+  const latestRow = Array.isArray(latest) && latest.length ? latest[0] : null
+  const newestIndex = rowIndex(latestRow)
+  if (newestIndex === null) {
+    return { newestIndex: null, firstIndex: null, complete: true }
+  }
+  const latestTime = rowTime(latestRow)
+  if (!sinceMs) return { newestIndex, firstIndex: 0, complete: true }
+  if (latestTime && latestTime < sinceMs) {
+    return { newestIndex, firstIndex: null, complete: true }
+  }
+
+  let lo = 0
+  let hi = newestIndex
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    const batch = await fetchPage(name, { from: mid, limit: 1, force })
+    const row = Array.isArray(batch) && batch.length ? batch[0] : null
+    const time = rowTime(row)
+    if (!row || !time || time < sinceMs) lo = mid + 1
+    else hi = mid
+  }
+  return { newestIndex, firstIndex: lo, complete: true }
+}
+
+/**
+ * Read every raw account-history row in `[firstIndex, newestIndex]` using
+ * concurrent capped index windows. Each window is independent because account
+ * history indexes are sequential, so this stays complete while avoiding one
+ * long sequential chain for producer-reward-heavy accounts.
+ */
+export async function collectAccountHistoryWindows ({
+  account,
+  fetchPage,
+  firstIndex,
+  newestIndex,
+  limit = DEFAULT_PAGE_LIMIT,
+  concurrency = 12,
+  force = true,
+  onPage = null,
+  onProgress = null
+} = {}) {
+  const name = normalizeAccountName(account)
+  const first = Number(firstIndex)
+  const newest = Number(newestIndex)
+  if (!name || typeof fetchPage !== 'function' || !Number.isInteger(first) ||
+    !Number.isInteger(newest) || first < 0 || newest < first) {
+    return { pages: 0, scanned: 0, received: 0, chunks: 0, complete: true }
+  }
+  const pageSize = Math.max(1, Math.min(1000, Number(limit) || DEFAULT_PAGE_LIMIT))
+  const chunks = []
+  let start = newest
+  while (start >= first) {
+    const min = Math.max(first, start - pageSize + 1)
+    chunks.push({ from: start, minIndex: min, maxIndex: start })
+    if (min === first) break
+    start = min - 1
+  }
+
+  const workers = Math.max(1, Math.min(chunks.length, Math.round(Number(concurrency)) || 12))
+  let nextChunk = 0
+  let pages = 0
+  let scanned = 0
+  let received = 0
+  let failed = null
+
+  async function worker () {
+    while (!failed) {
+      const i = nextChunk
+      nextChunk += 1
+      if (i >= chunks.length) return
+      const chunk = chunks[i]
+      try {
+        const requestLimit = Math.max(1, Math.min(pageSize, chunk.from + 1))
+        const batch = await fetchPage(name, { from: chunk.from, limit: requestLimit, force })
+        pages += 1
+        const rows = []
+        if (Array.isArray(batch)) {
+          scanned += batch.length
+          for (const row of batch) {
+            const index = rowIndex(row)
+            if (index !== null && index >= chunk.minIndex && index <= chunk.maxIndex) rows.push(row)
+          }
+        }
+        received += rows.length
+        if (rows.length && typeof onPage === 'function') await onPage(rows)
+        if (typeof onProgress === 'function') {
+          onProgress({ pages, chunks: chunks.length, received })
+        }
+      } catch (error) {
+        failed = error
+        return
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: workers }, () => worker()))
+  if (failed) throw failed
+  return { pages, scanned, received, chunks: chunks.length, complete: true }
+}
+
 /** Default 400-day window: covers annual grants plus grace. */
 export function vaultHistorySince (now = Date.now(), days = 400) {
   return now - Math.max(1, days) * 24 * 60 * 60 * 1000

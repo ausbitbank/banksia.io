@@ -109,7 +109,10 @@ export const MAX_QUANTITY = 1e15
 export const MAX_USD = 1e12
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const EPSILON = 1e-12
+// Lots and conversions are stored as JS floats. 1e-12 is too tight for
+// residuals from long chains of lot subtraction; 1e-9 stays below Hive's
+// 8-decimal token precision while preventing false unmatched warnings.
+const EPSILON = 1e-9
 const ASSET_RE = /^HE:[A-Z0-9][A-Z0-9._-]{0,31}$/
 const EVENT_ID_RE = /^[A-Za-z0-9._:@=-]{1,80}$/
 const KEY_REDACT_RE = /\b(?:STM[1-9A-HJ-NP-Za-km-z]{30,}|TST[1-9A-HJ-NP-Za-km-z]{30,}|5[HJK][1-9A-HJ-NP-Za-km-z]{30,}|6P[1-9A-HJ-NP-Za-km-z]{30,})\b/g
@@ -1221,7 +1224,15 @@ export function attachMissingPrices (events = [], prices = null) {
     if (!event) continue
     if (event.priceUsd === null) {
       const supplied = lookupProvidedPrice(prices, event)
-      if (supplied !== null) event.priceUsd = supplied
+      if (supplied !== null) {
+        event.priceUsd = supplied
+        if (event.source === 'hive-history' && typeof event.memo === 'string') {
+          event.memo = event.memo.replace(
+            'USD price not supplied.',
+            'Historical USD price attached from daily market history (HBD can use its $1 peg where sparse); verify before filing.'
+          )
+        }
+      }
     }
     result.push(event)
   }
@@ -1342,6 +1353,9 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
   const owner = normalizeAccountName(account)
   const rows = Array.isArray(ops) ? ops : []
   const globalProps = options && typeof options === 'object' ? options.globalProps : null
+  const producerTotals = options && Array.isArray(options.producerRewardTotals)
+    ? options.producerRewardTotals
+    : null
   if (!owner) {
     addWarning(warnings, 'A Hive account is required to normalize history.')
     for (let index = 0; index < rows.length; index++) {
@@ -1401,19 +1415,25 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
   }
 
   let skippedClaims = 0
+  const skippedRequests = new Map()
+  let skippedSelfSavings = 0
   const rewardBuckets = new Map()
 
-  function addDailyReward ({ timestamp, category, asset, quantity, label }) {
+  function recordSkippedRequest (type) {
+    skippedRequests.set(type, (skippedRequests.get(type) || 0) + 1)
+  }
+
+  function addDailyReward ({ timestamp, category, asset, quantity, label, count = 1 }) {
     if (!(quantity > 0)) return
     const day = new Date(timestamp).toISOString().slice(0, 10)
     const key = day + '|' + category + '|' + asset
     const bucket = rewardBuckets.get(key)
     if (bucket) {
       bucket.quantity += quantity
-      bucket.count += 1
+      bucket.count += count
       if (timestamp > bucket.timestamp) bucket.timestamp = timestamp
     } else {
-      rewardBuckets.set(key, { day, category, asset, quantity, count: 1, timestamp, label })
+      rewardBuckets.set(key, { day, category, asset, quantity, count, timestamp, label })
     }
   }
 
@@ -1461,6 +1481,43 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       txId: parts?.tx?.trx_id || '',
       reason
     })
+  }
+
+  if (producerTotals) {
+    let conversionFailed = false
+    for (const total of producerTotals) {
+      const timestamp = parseCostBasisTimestamp(total && (total.timestamp || total.day))
+      const vests = Number(total && total.vests)
+      const count = Math.max(1, Math.floor(Number(total && total.count) || 1))
+      if (timestamp === null || !Number.isFinite(vests) || vests <= 0) {
+        addWarning(warnings, 'Skipped an invalid aggregated producer_reward total.')
+        continue
+      }
+      const hp = vestsToHpFromProps(vests, globalProps)
+      if (hp === null) {
+        if (!conversionFailed) {
+          addWarning(warnings, 'Could not convert ' + producerTotals.length +
+            ' daily producer_reward total(s) to HP; global properties were unavailable.')
+          unmapped.push({
+            index: null,
+            type: 'producer_reward',
+            timestamp: '',
+            txId: '',
+            reason: 'Daily producer_reward totals could not be converted to HP without global properties.'
+          })
+          conversionFailed = true
+        }
+        continue
+      }
+      addDailyReward({
+        timestamp,
+        category: 'producer-reward',
+        asset: 'HP',
+        quantity: hp,
+        label: 'Witness producer reward',
+        count
+      })
+    }
   }
 
   for (let index = 0; index < partsList.length; index++) {
@@ -1526,6 +1583,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     }
 
     if (type === 'producer_reward') {
+      if (producerTotals) continue
       if (ownerMismatch(data.producer)) {
         addWarning(warnings, 'Ignored producer_reward for @' + normalizeAccountName(data.producer) +
           ' at index ' + parts.index + '.')
@@ -1728,6 +1786,135 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       continue
     }
 
+    if (type === 'transfer_to_savings') {
+      const from = normalizeAccountName(data.from)
+      const to = normalizeAccountName(data.to)
+      const amount = parseHiveAmount(data.amount)
+      if (!amount) {
+        addWarning(warnings, 'Skipped ' + type + ' with an unrecognized amount at index ' + parts.index + '.')
+        addUnmapped(parts, index, 'Unrecognized or unsupported amount.')
+        continue
+      }
+      if (from !== owner && to !== owner) {
+        addWarning(warnings, 'Ignored ' + type + ' not involving @' + owner + ' at index ' + parts.index + '.')
+        continue
+      }
+      if (from === owner && to === owner) {
+        skippedSelfSavings += 1
+        continue
+      }
+      const incoming = to === owner
+      pushEvent({
+        baseId,
+        leg: 'op' + parts.index + (incoming ? '-savings-in' : '-savings-out'),
+        timestamp,
+        type: incoming ? 'transfer_in' : 'transfer_out',
+        asset: amount.asset,
+        quantity: amount.quantity,
+        counterparty: incoming ? from : to,
+        memo: data.memo || (incoming ? 'Savings deposit incoming.' : 'Savings deposit outgoing.'),
+        txId
+      })
+      continue
+    }
+
+    if (type === 'fill_transfer_from_savings') {
+      const from = normalizeAccountName(data.from)
+      const to = normalizeAccountName(data.to)
+      const amount = parseHiveAmount(data.amount)
+      if (!amount) {
+        addWarning(warnings, 'Skipped ' + type + ' with an unrecognized amount at index ' + parts.index + '.')
+        addUnmapped(parts, index, 'Unrecognized or unsupported amount.')
+        continue
+      }
+      if (from !== owner && to !== owner) {
+        addWarning(warnings, 'Ignored ' + type + ' not involving @' + owner + ' at index ' + parts.index + '.')
+        continue
+      }
+      if (from === owner && to === owner) {
+        skippedSelfSavings += 1
+        continue
+      }
+      const incoming = to === owner
+      pushEvent({
+        baseId,
+        leg: 'op' + parts.index + (incoming ? '-savingsfill-in' : '-savingsfill-out'),
+        timestamp,
+        type: incoming ? 'transfer_in' : 'transfer_out',
+        asset: amount.asset,
+        quantity: amount.quantity,
+        counterparty: incoming ? from : to,
+        memo: data.memo || (incoming ? 'Savings withdrawal received.' : 'Savings withdrawal sent.'),
+        txId
+      })
+      continue
+    }
+
+    if (type === 'fill_vesting_withdraw') {
+      const from = normalizeAccountName(data.from_account)
+      const to = normalizeAccountName(data.to_account)
+      const isFromOwner = from === owner
+      const isToOwner = to === owner
+      if (!isFromOwner && !isToOwner) {
+        addWarning(warnings, 'Ignored ' + type + ' not involving @' + owner + ' at index ' + parts.index + '.')
+        continue
+      }
+      if (isFromOwner) {
+        const vests = parseVestsField(data.withdrawn)
+        const hp = vests === null ? null : vestsToHpFromProps(vests, globalProps)
+        if (hp === null) {
+          addWarning(warnings, 'Could not convert power-down VESTS at index ' + parts.index +
+            ' to HP; global properties may be unavailable.')
+          addUnmapped(parts, index, 'Power-down payout could not be converted to HP without global properties.')
+        } else {
+          pushEvent({
+            baseId,
+            leg: 'op' + parts.index + '-powerdown-out',
+            timestamp,
+            type: 'convert',
+            asset: 'HP',
+            quantity: hp,
+            counterparty: isToOwner ? '' : to,
+            memo: 'Power-down payout outgoing HP leg; VESTS converted to HP using current global properties; USD price not supplied.',
+            txId
+          })
+        }
+      }
+      if (isToOwner) {
+        const deposited = parseHiveAmount(data.deposited)
+        if (!deposited || !(deposited.quantity > 0)) {
+          addWarning(warnings, 'Skipped power-down payout with an unrecognized deposited amount at index ' + parts.index + '.')
+          addUnmapped(parts, index, 'Power-down payout with an unrecognized deposited amount.')
+        } else {
+          pushEvent({
+            baseId,
+            leg: 'op' + parts.index + '-powerdown-in',
+            timestamp,
+            type: 'transfer_in',
+            asset: deposited.asset,
+            quantity: deposited.quantity,
+            counterparty: isFromOwner ? '' : from,
+            memo: 'Power-down payout incoming HIVE leg; USD price not supplied.',
+            txId
+          })
+        }
+      }
+      continue
+    }
+
+    if (type === 'transfer_from_savings' || type === 'cancel_transfer_from_savings' ||
+      type === 'withdraw_vesting' || type === 'delegate_vesting_shares' ||
+      type === 'return_vesting_delegation' || type === 'limit_order_create' ||
+      type === 'limit_order_create2' || type === 'limit_order_cancel' ||
+      type === 'limit_order_cancelled' || type === 'recurrent_transfer' ||
+      type === 'failed_recurrent_transfer') {
+      // These are requests, cancellations, delegation bookkeeping or
+      // order-locking operations. Actual value movement is recorded by their
+      // corresponding fill operations (or is non-taxable for delegations).
+      recordSkippedRequest(type)
+      continue
+    }
+
     addUnmapped(parts, index, 'Unsupported operation type.')
   }
 
@@ -1750,6 +1937,20 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
   if (skippedClaims) {
     addWarning(warnings, 'Skipped ' + skippedClaims + ' claim_reward_balance operation(s); rewards are recorded ' +
       'as income when earned by reward operations.')
+  }
+  if (skippedRequests.size) {
+    const skippedTotal = [...skippedRequests.values()].reduce((sum, count) => sum + count, 0)
+    const detail = [...skippedRequests.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([operationType, count]) => count + ' ' + operationType)
+      .join(', ')
+    addWarning(warnings, 'Skipped ' + skippedTotal +
+      ' non-taxable or request-only Hive operation(s) (' + detail +
+      '); economic movements are recorded from settlement operations.')
+  }
+  if (skippedSelfSavings) {
+    addWarning(warnings, 'Skipped ' + skippedSelfSavings +
+      ' self-to-self savings transfer(s); savings balances are not tracked as separate tax lots.')
   }
   if (unmapped.length) {
     addWarning(warnings, unmapped.length + ' Hive operation(s) were not mapped; review the unmapped list.')
