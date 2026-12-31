@@ -40,6 +40,7 @@ and `HEAD`; the public RPC method and parameters are fixed by route.
 | `GET /embed/v1/block/:blockNum` | Block card (number, timestamp, witness, transaction count, block ID) |
 | `GET /embed/v1/market` | HBD/HIVE ticker summary (latest, 24h change, bid/ask, volume) |
 | `GET /oembed?url=...` | oEmbed 1.0 JSON (`type: "rich"`) wrapping the matching `/embed/v1/...` iframe |
+| `GET /health` | Liveness probe for the container and deploy script (`{"ok":true,"service":"banksia-embeds"}`) |
 
 All embeds accept `?theme=light|dark` and `?compact=1`.
 oEmbed accepts `maxwidth`, `maxheight`, `theme` and `compact=1` options and
@@ -116,10 +117,43 @@ In-process upstream results are cached for 60 seconds in a bounded map (500
 entries) created per handler. Caching is a performance hint only: disabled or
 missing caches still serve requests, and errors are never cached.
 
+## Deploy
+
+Production runs the sidecar as a loopback-only Docker container
+(`127.0.0.1:8793`) behind the shared `banksia.io` vhost:
+
+```sh
+bun run embeds:deploy          # bundle, upload, build, restart, health + proxy check
+bash scripts/apply-nginx-vhost-remote.sh apply   # installs the embed locations
+```
+
+`scripts/deploy-embeds.sh` bundles `server.mjs` into a single file, builds
+`deploy/embeds/Dockerfile`, restarts the `banksia-embeds` container, waits for
+`/health`, then probes `/embed/v1/account/ausbitbank?theme=light&compact=1` and
+`/oembed?url=...` through nginx. The nginx config lives in
+`deploy/nginx/snippets/banksia-embeds-proxy.conf` and is included by the
+`/embed/` and `/oembed` locations in `deploy/nginx/banksia.io.conf`; it
+deliberately omits `X-Frame-Options` and `frame-ancestors 'none'` because the
+sidecar supplies the embed CSP (`frame-ancestors *`). `scripts/verify-deploy.mjs`
+re-checks the live card CSP and oEmbed JSON on every deploy.
+
 ## Reverse proxy (Caddy or nginx)
 
 Keep the service on loopback and proxy the two public paths (adjust the upstream
-port and public origin):
+port and public origin). The production vhost includes
+`deploy/nginx/snippets/banksia-embeds-proxy.conf`, which re-declares the
+non-framing security headers so the apex framing deny is not inherited:
+
+```nginx
+location ^~ /embed/ {
+    include snippets/banksia-embeds-proxy.conf;
+}
+location = /oembed {
+    include snippets/banksia-embeds-proxy.conf;
+}
+```
+
+Minimal form without the apex header policy:
 
 ```nginx
 location /embed/ {

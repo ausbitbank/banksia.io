@@ -51,7 +51,10 @@ public chain reads and allowlisted HTTPS images.
 
 ## Remaining work
 
-- Add live reverse-proxy oEmbed/CSP smoke coverage; the embed service is
-  unit-tested with injected RPC responses.
+- ~~Add live reverse-proxy oEmbed/CSP smoke coverage; the embed service is
+  unit-tested with injected RPC responses.~~ Done 2026-12-31: deployed the
+  embed sidecar (`scripts/deploy-embeds.sh`, `bun run embeds:deploy`) behind
+  nginx `/embed/` + `/oembed` proxy locations, added `/health`, and added the
+  live `embedsCheck` CSP/oEmbed gate to `scripts/verify-deploy.mjs`.
 - Optional published-post wire badges on the main post page; the feed already
   reads metadata from public posts.

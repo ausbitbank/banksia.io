@@ -109,6 +109,38 @@ describe('nginx cache policy', () => {
   })
 })
 
+describe('nginx embed routes', () => {
+  const snippet = readFileSync(
+    resolve(import.meta.dirname, '../../deploy/nginx/snippets/banksia-embeds-proxy.conf'),
+    'utf8'
+  )
+
+  it('proxies /embed/ and /oembed to the embed sidecar', () => {
+    for (const marker of ['location ^~ /embed/ {', 'location = /oembed {', 'location ^~ /oembed/ {']) {
+      const at = CONFIG.indexOf(marker)
+      expect(at).toBeGreaterThan(-1)
+      const body = CONFIG.slice(at, CONFIG.indexOf('\n    }', at))
+      expect(body).toContain('include snippets/banksia-embeds-proxy.conf;')
+    }
+    expect(snippet).toContain('proxy_pass http://127.0.0.1:8793;')
+    expect(snippet).toContain('proxy_set_header Host $host;')
+  })
+
+  it('keeps embed cards framable while dropping the apex framing deny', () => {
+    // The sidecar owns the embed CSP (frame-ancestors *) and nosniff/referrer
+    // headers. Re-declaring add_header in the location suppresses the server
+    // level set, so the snippet must not add X-Frame-Options or frame-ancestors.
+    const directives = snippet
+      .split('\n')
+      .filter(line => !line.trim().startsWith('#'))
+      .join('\n')
+    expect(directives).not.toMatch(/^\s*add_header\s+X-Frame-Options/m)
+    expect(directives).not.toMatch(/frame-ancestors\s+'none'/)
+    expect(directives).toContain('add_header Cross-Origin-Resource-Policy "cross-origin" always;')
+    expect(directives).toContain('add_header Strict-Transport-Security')
+  })
+})
+
 describe('nginx blog hosts', () => {
   it('serves every first-level banksia.io subdomain from the same vhost', () => {
     expect(CONFIG).toContain('server_name banksia.io www.banksia.io hive.ausbit.dev *.banksia.io;')

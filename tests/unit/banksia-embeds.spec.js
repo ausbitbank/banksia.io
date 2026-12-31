@@ -381,7 +381,7 @@ describe('renderOEmbed', () => {
     expect(renderOEmbed({ ok: true, type: 'account', account: 'alice' })).toMatchObject({
       html: expect.stringContaining('/embed/v1/account/alice'),
       width: 420,
-      height: 220
+      height: 320
     })
     expect(renderOEmbed({ ok: true, type: 'block', blockNum: 12345678 })).toMatchObject({
       html: expect.stringContaining('/embed/v1/block/12345678'),
@@ -579,6 +579,35 @@ describe('handleEmbedRequest embeds', () => {
     expect(rpcFailure.headers['content-security-policy']).toBe(EMBED_CSP)
   })
 
+  it('returns 404 when bridge.get_post reports that the post does not exist', async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      async json () {
+        return {
+          jsonrpc: '2.0',
+          id: 1,
+          error: {
+            code: -32602,
+            message: 'Assert Exception',
+            data: {
+              code: 10,
+              extension: { assertion_expression: 'Post alice/hello-world does not exist' }
+            }
+          }
+        }
+      }
+    })
+    const result = await handleEmbedRequest(
+      makeRequest('/embed/v1/post/@alice/hello-world'),
+      { fetchImpl, now: () => NOW }
+    )
+    expect(result.status).toBe(404)
+    expect(result.body).toContain('could not be found')
+    expect(result.headers['cache-control']).toBe('no-store')
+    expect(result.headers['content-security-policy']).toBe(EMBED_CSP)
+  })
+
   it('returns 404 for unknown embed and non-embed routes', async () => {
     const fetchImpl = vi.fn()
     const unknownEmbed = await handleEmbedRequest(makeRequest('/embed/v1/unknown'), { fetchImpl })
@@ -588,6 +617,23 @@ describe('handleEmbedRequest embeds', () => {
     const elsewhere = await handleEmbedRequest(makeRequest('/somewhere'), { fetchImpl })
     expect(elsewhere.status).toBe(404)
     expect(parseJson(elsewhere)).toEqual({ error: 'not_found' })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it('answers the health probe without touching upstream', async () => {
+    const fetchImpl = vi.fn()
+    const get = await handleEmbedRequest(makeRequest('/health'), { fetchImpl })
+    expect(get.status).toBe(200)
+    expect(get.headers['content-type']).toContain('application/json')
+    expect(get.headers['cache-control']).toBe('no-store')
+    expect(parseJson(get)).toEqual({ ok: true, service: 'banksia-embeds' })
+
+    const head = await handleEmbedRequest(makeRequest('/health', { method: 'HEAD' }), { fetchImpl })
+    expect(head.status).toBe(200)
+    expect(head.body).toBe('')
+
+    const post = await handleEmbedRequest(makeRequest('/health', { method: 'POST' }), { fetchImpl })
+    expect(post.status).toBe(405)
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
@@ -752,11 +798,11 @@ describe('oEmbed endpoint', () => {
       author_name: 'alice',
       author_url: 'https://banksia.io/@alice',
       width: 480,
-      height: 280
+      height: 400
     })
     expect(payload.html).toContain('<iframe src="https://banksia.io/embed/v1/post/@alice/hello-world"')
     expect(payload.html).toContain('title="Post by @alice"')
-    expect(payload.html).toContain('width="480" height="280"')
+    expect(payload.html).toContain('width="480" height="400"')
     expect(payload.html).toContain('referrerpolicy="no-referrer"')
     expect(payload.html).not.toMatch(/<script/i)
   })
@@ -774,6 +820,18 @@ describe('oEmbed endpoint', () => {
     expect(payload.height).toBeLessThanOrEqual(150)
     expect(payload.html).toContain('/embed/v1/post/@alice/hello-world?theme=dark&amp;compact=1')
     expect(payload.html).toContain('width="' + payload.width + '" height="' + payload.height + '"')
+  })
+
+  it('inherits theme and compact from an embed source URL when not set at the top level', async () => {
+    const result = await handleEmbedRequest(makeRequest(
+      '/oembed?url=' + encodeURIComponent('https://banksia.io/embed/v1/account/alice?theme=dark&compact=1')
+    ), {})
+
+    expect(result.status).toBe(200)
+    const payload = parseJson(result)
+    expect(payload.width).toBe(380)
+    expect(payload.height).toBe(260)
+    expect(payload.html).toContain('/embed/v1/account/alice?theme=dark&amp;compact=1')
   })
 
   it('supports account and block URLs and ETag/HEAD', async () => {
@@ -911,9 +969,15 @@ describe('embed builder page', () => {
       expect(wrapper.text()).toContain('No scripts, cookies, analytics')
       expect(wrapper.text()).toContain('never asks for keys')
 
-      expect(wrapper.vm.embedUrl).toBe('https://banksia.io/embed/v1/post/@alice/hello-world?theme=light')
-      expect(wrapper.vm.iframeSnippet).toContain('src="https://banksia.io/embed/v1/post/@alice/hello-world?theme=light"')
-      expect(wrapper.vm.oEmbedUrl).toContain('https://banksia.io/oembed?url=')
+      expect(wrapper.vm.embedUrl).toBe('https://banksia.io/embed/v1/post/@hiveio/hive-5-celebrating-our-5th-anniversary-as-hive?theme=light')
+      expect(wrapper.vm.iframeSnippet).toContain('src="https://banksia.io/embed/v1/post/@hiveio/hive-5-celebrating-our-5th-anniversary-as-hive?theme=light"')
+      expect(wrapper.vm.iframeSnippet).toContain('width="480" height="400"')
+      expect(wrapper.vm.iframeSnippet).toContain('title="Hive post by @hiveio"')
+      expect(wrapper.vm.oEmbedUrl).toBe(
+        'https://banksia.io/oembed?url=' +
+        encodeURIComponent('https://banksia.io/embed/v1/post/@hiveio/hive-5-celebrating-our-5th-anniversary-as-hive') +
+        '&theme=light'
+      )
 
       wrapper.vm.embedType = 'account'
       wrapper.vm.account = '@hiveio'
@@ -921,8 +985,10 @@ describe('embed builder page', () => {
       wrapper.vm.compact = true
       await wrapper.vm.$nextTick()
       expect(wrapper.vm.embedUrl).toBe('https://banksia.io/embed/v1/account/hiveio?theme=dark&compact=1')
-      expect(wrapper.vm.iframeSnippet).toContain('width="380" height="140"')
+      expect(wrapper.vm.iframeSnippet).toContain('width="380" height="260"')
+      expect(wrapper.vm.iframeSnippet).toContain('title="@hiveio on Hive"')
       expect(wrapper.vm.oEmbedUrl).toContain('theme=dark')
+      expect(wrapper.vm.oEmbedUrl).not.toContain('theme%3Ddark')
 
       wrapper.vm.account = '@hive.fund'
       await wrapper.vm.$nextTick()

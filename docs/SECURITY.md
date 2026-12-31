@@ -63,6 +63,14 @@ Notes:
   `docker logs banksia-metadata` on the origin host. `Report-To` and
   `Reporting-Endpoints` are both sent for browser coverage, with `report-uri`
   kept for older Safari.
+- The framing-deny headers above apply to the app and blog vhosts. The `/embed/`
+  and `/oembed` locations include
+  `deploy/nginx/snippets/banksia-embeds-proxy.conf`, which intentionally omits
+  `X-Frame-Options` and `frame-ancestors 'none'`: the embed sidecar sets its own
+  CSP with `frame-ancestors *` and `Cross-Origin-Resource-Policy: cross-origin`,
+  because read-only cards are meant to be iframed by third-party sites. Those
+  responses allow no scripts, connections, fonts, frames or forms and set no
+  cookies.
 - The vhost sets `server_tokens off;` and denies dotfiles (except
   `/.well-known`).
 - In the single-public-IP profile HAProxy owns public 443 and forwards via
