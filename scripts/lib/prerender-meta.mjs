@@ -24,6 +24,7 @@ export const PRERENDER_ROUTES = [
   '/swap',
   '/health',
   '/nodes',
+  '/nfts',
   '/magi',
   '/join',
   '/join/keys',
