@@ -204,7 +204,7 @@ export const SURFACES = [
     key: 'blog',
     label: 'Banksia blogs',
     patterns: ['src/pages/blog/', 'src/pages/blogSettings.vue', 'src/pages/blogs.vue', 'src/components/blog/', 'src/layouts/BlogLayout.vue', 'src/router/blogRoutes.js', 'src/services/blog'],
-    routes: ['/settings/blog', '/blogs', '/domains'],
+    routes: ['/customise/blog', '/blogs', '/domains'],
     docs: ['W84', 'W85', 'W86', 'W138', 'W135', 'W136', 'W134', 'W131', 'W114', 'W129', 'W128', 'W106', 'W99'],
     shots: ['blog-settings', 'blogs-directory', 'domains', 'domains-preview', 'blog-host-home', 'blog-host-post']
   },
@@ -998,7 +998,7 @@ export const SHOT_RECIPES = {
     caption: 'Batch creation accepts up to ten claim links and signs them in one approval.'
   },
   'blog-settings': {
-    route: '/settings/blog',
+    route: '/customise/blog',
     sessionStorage: { loggedInUser: 'ausbitbank' },
     waitMs: 9000,
     viewport: { width: 1440, height: 1500 },
@@ -1007,7 +1007,7 @@ export const SHOT_RECIPES = {
     caption: 'Blog settings keep the subdomain, theme, layout and sections in one owner-facing page.'
   },
   'blog-settings-preview': {
-    route: '/settings/blog?account={{account}}',
+    route: '/customise/blog?account={{account}}',
     sessionStorage: { loggedInUser: 'ausbitbank' },
     waitMs: 9000,
     viewport: { width: 1440, height: 1500 },

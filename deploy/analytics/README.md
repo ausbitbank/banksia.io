@@ -190,7 +190,8 @@ the batching/flush path.
 ## Not included yet
 
 - Product/cart/checkout/Vault funnel events (the event types and schema exist).
-- A public operator UI; the API is admin-token protected.
+- A separate operator console; `/analytics` is the creator-facing SPA dashboard
+  and the API is admin-token protected.
 - Cloudflare Logpush; the client beacon is the source for SPA activity and the
   nginx tail is the server baseline.
 - Cross-day unique audiences; uniques are distinct daily-hash visitors over the

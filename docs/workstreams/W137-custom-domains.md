@@ -1,7 +1,7 @@
 # W137 — Paid custom blog domains (Caddy edge)
 
 Date: 2026-11-30
-Status: edge cutover and entitlement control plane deployed; the monthly plan is active on `blog.ausbit.dev` through 2026-12-30. The annual plan is implemented and deployed but its on-chain listing is awaiting signature.
+Status: edge cutover and entitlement control plane deployed; the monthly plan is active on `blog.ausbit.dev` through 2026-12-30. The annual plan is implemented, deployed and listed active on chain at 30 HBD, and `/domains` exposes both plan payment actions; an end-to-end annual payment smoke has not been recorded.
 
 ## Scope
 
@@ -189,6 +189,7 @@ Live state on 2026-11-30:
   `trx_id`; an open `recurrent_transfer` is never treated as money.
 - Both plans are implemented: monthly 3.000 HBD (24 payments) and annual
   30.000 HBD one-time prepaid (12 months, manual renewal). The annual listing is
-  live; an end-to-end annual payment still needs a live HBD smoke test.
+  live and `/domains` enables the payment actions; an end-to-end annual payment
+  smoke has not been recorded.
 - Caddy/HAProxy are one ingress host; high availability needs shared
   certificate/storage or an anycast front end.

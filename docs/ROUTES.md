@@ -4,10 +4,14 @@ This is the complete surface map for the current `master` branch. The README
 keeps the product highlights; this page is the reference for every route.
 
 This map tracks the current `master` branch. The last recorded production
-build is `20261222T122425Z-8592a4ab91cc` (merge `8592a4ab`, 2026-12-22); routes
-added or changed on `master` after that build are not live until deployed. A
-workstream record's `Status` line describes the state when it was written; use
-[`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
+build is `20261222T122425Z-8592a4ab91cc` (merge `8592a4ab`, 2026-12-22);
+`master` has merged work through 2026-12-31 beyond that build, including decode
+sync, the Hive NFT explorer, full-year ledger history, embeds sidecar
+deployment wiring, Guard discoverability, route loading previews and PeakD
+spoiler rendering. No newer production build is recorded in the repo, so routes
+added or changed on `master` after the recorded build are not live until
+deployed. A workstream record's `Status` line describes the state when it was
+written; use [`docs/ROADMAP.md`](ROADMAP.md) for the current deployment state.
 
 `/browse` redirects to `/created`; `/blog` redirects to `/blogs`; `/c` redirects
 to `/communities`; `/profile` opens the remembered account or the newcomer
@@ -15,8 +19,11 @@ guide. `/dashboard` redirects home; `/explore` redirects to `/created`;
 `/discover` redirects to `/front`; `/signup` and `/register` redirect to `/join`;
 `/login` and `/signin` redirect to
 `/start#signing-in`; `/help` and `/faq` redirect to `/start`; and
-`/u/:username` and `/user/:username` redirect to `/@:username`; `/welcome`
-redirects to `/start`; and `/start-blog` redirects to `/claim`.
+`/u/:username`, `/user/:username` and `/profile/:username` redirect to
+`/@:username`; `/block/:blockNum` redirects to `/b/:blockNum`; `/drafts`
+redirects to `/compose`; `/welcome` redirects to `/start`; and `/start-blog`
+redirects to `/claim`. `/account/@:username` is an alias that renders the same
+account overview as `/@:username`.
 
 ## Explore and search
 
@@ -27,6 +34,7 @@ redirects to `/start`; and `/start-blog` redirects to `/claim`.
 | `/blocks`, `/b/:blockNum`, `/tx/:txId` | Latest blocks, block detail with grouped operations, transaction detail and raw JSON. NFT `custom_json` actions are decoded in operations and an NFT transaction shows tracker indexing results and created instances. |
 | `/nfts`, `/nfts/:creator/:symbol` | Read-only explorer for the native Hive NFT protocol (`custom_json` id `"NFT"`) as indexed by the Hive NFT tracker: registered collections, paginated collection instances, tag filters, burned and soulbound badges and a tracker sync block. Unknown collections return empty; no supply totals are claimed. |
 | `/@:username` | Account overview, activity filters, authorities, authority risk review, delegations, rewards and profile links. |
+| `/account/@:username` | Alias of `/@:username` that renders the same account overview. |
 | `/@:username/nfts` | Indexed collectibles held by an account, queried from the Hive NFT tracker per registered collection with bounded concurrency, load limits, progress, and burn-filtered active holdings. |
 | `/@:username/delegations` | Incoming/outgoing Hive Power delegations, effective HP and recent delegation changes. |
 | `/@:username/upvotes`, `/@:username/downvotes` | Received/given vote history for either direction: voter, weight, exact or estimated dollar impact, timing, patterns, comment context, target payout state, private notes, saved views, watchlist and per-voter local exclusion. |
@@ -34,7 +42,7 @@ redirects to `/start`; and `/start-blog` redirects to `/claim`.
 | `/@:username/wrapped/:year?`, `/wrapped` | Hive Wrapped: a client-computed year in review with top tags, reply partners, most-discussed post, controversial post, HP grown and first/last post, plus a downloadable share card. No Wrapped backend. |
 | `/@:username/vibe` | Shareable profile vibe card with badges, account age, follow counts and top posts, downloadable as a PNG for X, Bluesky, Mastodon or Discord. |
 | `/@:username/posts`, `/@:username/blog`, `/@:username/feed`, `/@:username/replies`, `/@:username/comments` | Account-scoped post, blog, feed, reply and comment views. |
-| `/search` | Unified search for accounts, posts, tags, communities, blocks, transactions, proposals and witnesses, plus Lightning invoice/address jumps, with facets, topic analytics, saved searches and optional AI semantic post search (HiveSense). |
+| `/search` | Unified search for accounts, posts, shorts, tags, communities, blocks, transactions, proposals and witnesses, plus Lightning invoice/address jumps, with facets, topic analytics, saved searches and optional AI semantic post search (HiveSense). |
 | `/saved` | Local reading list: posts bookmarked in this browser, scoped to the signed-in account, with no chain write. |
 
 ## Read, write and discover
@@ -42,6 +50,9 @@ redirects to `/start`; and `/start-blog` redirects to `/claim`.
 | Route | What it does |
 | --- | --- |
 | `/@:author/:permlink` | Content-first post page, comments, replies and the native markdown composer. |
+| `/:tag/@:author/:permlink` | Tagged post path that renders the same post page. |
+| `/@:author/:permlink/revisions` | Read-only on-chain post and comment revision history with frozen views, diffs and verification. |
+| `/@:author/:permlink/v/:version` | Frozen view of a specific historical post revision. |
 | `/@:author/:permlink/notes`, `/margin-notes` | Margin Notes: quote/context anchors with fallback relocation, local notes, signed share fragments and explicit reviewed reply queueing. |
 | `/drafts/rooms` | Encrypted Draft Rooms: local editorial rooms with revisions, anchored comments, approvals, three-way merge and passphrase-sealed `.banksia-room` export/import. |
 | `/studio/media` | Creator Media & Rights Vault: IndexedDB originals with SHA-256, alt/credit/license/usages, health audit, snippets and metadata-only rights manifests. |
@@ -63,6 +74,7 @@ redirects to `/start`; and `/start-blog` redirects to `/claim`.
 | `/compose` | Local-first creator workflow: autosaved drafts with history and archive, markdown/split preview, image uploads with per-image alt text, optional browser-side web optimization and EXIF stripping, media embeds, snippets and templates, community/tags, Hive Open Market product authoring and editing, cross-post attribution, beneficiaries, checklists, reminders, cross-tab sync and JSON backup. Queue-aware publish receipts correlate the queued signing action with the local draft snapshot, keep the draft until sent, restore or re-queue failed/cancelled actions and prune unchanged sent drafts. Edits show a collapsible body/title diff against the published version. Visual mode and portable galleries are deployed. |
 | `/communities` (`/c`) | Public community browser: search all Hive communities by title, description, category or partial `hive-123` id with relevance ranking and paged matches; compare subscribers and active authors; sort by trending/subscribers/activity/newest; browse new, active and largest shelves; hide NSFW communities. |
 | `/c/:username` | Community feed with subscriber, activity, top-author, payout and moderation insights. |
+| `/c/:username/:sortMethod` | Sorted community feed; discontinued sort methods redirect via the router guard. |
 | `/@:username/communities` | Community directory for an account: one card per community with description, role and live stats, role/name filters, plus a merged expanded feed across the communities it belongs to. |
 | `/communities/create`, `/c/:name/manage` | Create a Hive community and manage its owner/admin/moderator team, settings and moderation from one console. |
 | `/browse`, `/trending`, `/created`, `/hot`, `/payout`, `/payout_comments`, `/muted` | Post discovery with cards/list/table layouts and filters, including local ignored-tag filters; `/created` is the canonical new-posts surface and `/browse` redirects to it. |
@@ -86,6 +98,7 @@ to read older pages. Account blogs keep their own `/rss.xml`.
 
 | Route | What it does |
 | --- | --- |
+| `/wallet` | Wallet landing page: signed-in accounts open their own wallet, signed-out visitors can sign in or look up any account's wallet, and feature cards link to send/receive, power up, savings and tokens/Lightning. |
 | `/@:username/wallet`, `/@:username/transfers` | Portfolio, liquid/saved/staked balances, pending actions, history, Hive-Engine tokens, lazy indexed collectibles card, Magi balances/tokens, transfers, a tax-friendly CSV export, optional keepsats and a local sats-received summary. |
 | `/accounts` | Saved Hive identities on this device: switch accounts without signing out, with each tab able to hold a different account. |
 | `/@:username/wallet/:token`, `/token/:token` | Hive-Engine token detail: metadata, price, volume, balances, order book and buy/sell/cancel orders. |

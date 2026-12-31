@@ -15,15 +15,22 @@ const HELP = `
 devlog — build a Hive development blog post from git, GitHub and the live site
 
 Usage:
-  node scripts/devlog.mjs collect  [range] [--slug <slug>] [--tests] [--no-comments]
-  node scripts/devlog.mjs tour     --surface <key> [--slug <slug>] [--title "..."]
-  node scripts/devlog.mjs shots    --slug <slug> [--only home,wallet] [--build]
-  node scripts/devlog.mjs sync     --slug <slug> [--dry-run] [--host <ssh-host>]
-  node scripts/devlog.mjs draft    --slug <slug> [--type devlog|tour] [--sections blog,vault] [--max-sections 5] [--force] [--out <file>]
-  node scripts/devlog.mjs check    <post.md> [--slug <slug>] [--type devlog|tour] [--description "..."] [--strict]
-  node scripts/devlog.mjs coverage --slug <slug> [--context <context.json>] [--post <post.md>] [--skip <scope|hash|#pr>=<why>] [--strict]
-  node scripts/devlog.mjs package  --slug <slug> [--amend] [--tag] [--tag-target <commit>] [--push]
+  node scripts/devlog.mjs collect  [--slug <slug>] [--title "..."] [--description "..."] [--tags a,b,c] [--tests]
+                                  [--no-github] [--no-comments] [--no-pr-comments] [--allow-overlap] [range flags]
+  node scripts/devlog.mjs tour     --surface <key> [--slug <slug>] [--title "..."] [--description "..."] [--tags a,b,c]
+  node scripts/devlog.mjs shots    (--slug <slug> | --plan <file>) [--only home,wallet] [--base-url <url>] [--build] [--list]
+  node scripts/devlog.mjs sync     --slug <slug> [--dir <path>] [--dry-run] [--host <ssh-host>] [--no-verify]
+  node scripts/devlog.mjs draft    --slug <slug> [--type devlog|tour] [--tour] [--surface <key>] [--sections blog,vault]
+                                  [--max-sections 5] [--all-sections] [--title "..."] [--description "..."] [--tags a,b,c]
+                                  [--video <url>] [--poster <url>] [--video-alt "..."] [--force] [--out <file>]
+  node scripts/devlog.mjs check    <post.md> [--slug <slug>] [--type devlog|tour] [--description "..."] [--meta <file>]
+                                  [--tags a,b,c] [--max-bytes N] [--warn-bytes N] [--skip <key=why>] [--strict]
+  node scripts/devlog.mjs coverage --slug <slug> [--post <post.md>] [--context <context.json>]
+                                  [--skip <scope|hash|#pr>=<why>] [--strict]
+  node scripts/devlog.mjs package  --slug <slug> [--type devlog|tour] [--dir <path>] [--dry-run] [--message "..."]
+                                  [--amend] [--tag [name]] [--tag-target <commit>] [--force-tag] [--push]
   node scripts/devlog.mjs record   --slug <slug> --url <hive-post-url> [--type devlog|tour] [--account banksia-io]
+                                  [--date YYYY-MM-DD] [--title "..."] [--commit <rev>] [--recorded-at <iso>]
   node scripts/devlog.mjs status
   node scripts/devlog.mjs recipes
 
@@ -45,6 +52,8 @@ Outputs:
   ${WORK_DIR}/<slug>/meta.json         title, 120-char description, tags, poll
   ${WORK_DIR}/<slug>/poll.json         Hive Open Polls definition for publishing
   ${WORK_DIR}/<slug>/praise.md         ready-to-paste contributor thanks
+  ${WORK_DIR}/<slug>/coverage.md       per-commit coverage checklist
+  ${WORK_DIR}/<slug>/coverage.json
   docs/screenshots/devlog/<slug>/      cropped screenshots
   docs/blog/<slug>.md                  the draft
   docs/devlog-posts.json               published-post history and previous-post link
@@ -87,6 +96,9 @@ Rules:
   - Images are served from ${IMAGE_BASE}/; run sync after capture and before publishing.
   - Publish the series from @banksia-io. Record the account and type so the
     next post links the previous devlog, not an unrelated tour.
+  - docs/blog/*.md and .devlog/ are local working data. Only entries in
+    docs/devlog-posts.json are published history; check prints whether the
+    slug is recorded. Do not hand-add an unrecorded draft to the history.
 
 Examples:
   node scripts/devlog.mjs collect --since 2026-11-27 --until 2026-12-01 --slug 2026-12-01

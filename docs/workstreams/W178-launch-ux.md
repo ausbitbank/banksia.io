@@ -1,4 +1,4 @@
-# W177 — Public-launch newcomer UX pass
+# W178 — Public-launch newcomer UX pass
 
 Date: 2026-12-03
 Status: implemented, verified locally and deployed to banksia.io
@@ -69,9 +69,10 @@ semantics.
   page.
 - The 404 search box falls back to full search for free-text queries.
 - “My full feed” opens the account feed rather than the `#my` tag.
-- The community header no longer calls a removed method, no longer falls back to
-  the operator's personal cover image, and its community stats are not
-  interactive controls that do nothing.
+- The community header no longer calls a removed method, no longer falls back to the
+  operator's personal cover image, and its community stats are not
+  interactive controls that do nothing. Subscriber/activity load failures and
+  community errors now show explicit error and retry states (shipped in W232).
 - Post pages show a friendly not-available message and put raw RPC details
   behind a disclosure.
 - Embedded iframes without a provider title now get an accessible label, so
@@ -140,8 +141,6 @@ semantics.
 
 - `/notifications` is still not a page. The inbox is a header popup, and the
   dashboard widget now opens it directly. A full-page inbox is a follow-up.
-- Community header subscriber/activity failures still collapse to an empty tab;
-  they need explicit error and retry states.
 - Orders tabs and wallet activity filters remain local UI state rather than URL
   state.
 - `/pricing`, `/contact` and a legal review of the new Privacy and Terms copy

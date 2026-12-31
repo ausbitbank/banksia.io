@@ -31,9 +31,11 @@ no server-side copy of the plaintext.
 
 ## What is shipped
 
-- One membership plan per blog, priced in HBD.
+- Up to three membership levels per blog, priced in HBD. The first is the
+  default; a legacy single-plan vault still reads as one level.
 - Monthly recurring payments, or a one-month payment.
-- A locked section inside a public post, or a whole members-only post.
+- A locked section inside a public post, or a whole members-only post, with
+  per-tier encrypted sections where higher levels inherit lower-tier access.
 - Public teaser for every locked post, with paywall SEO markup.
 - Encrypted text with a per-period keyring and a reader key held on the reader's
   device.
@@ -51,7 +53,7 @@ no server-side copy of the plaintext.
 
 Say this plainly in public:
 
-- No multi-tier, trial, gift, coupon, annual, lifetime or metered plans.
+- No trial, gift, coupon, annual, lifetime or metered plans.
 - Text and links only. Images and videos keep public URLs once known.
 - Custom domains are read-only for premium content; members read on
   `banksia.io`.
@@ -72,13 +74,14 @@ Say this plainly in public:
 >
 > **Banksia Vault is live for Banksia blogs.**
 >
-> A blog can now keep a public teaser and lock the rest for members. You set one
-> price in HBD. Readers pay you directly. Banksia takes 0%.
+> A blog can now keep a public teaser and lock the rest for members. You can set
+> up to three membership levels in HBD. Readers pay you directly. Banksia takes
+> 0%.
 >
 > **How it works**
 >
-> 1. Turn on memberships in your blog settings. Give the membership a name, a
->    price and a short list of what members get.
+> 1. Turn on memberships in your blog settings. Give the membership (or each of
+>    up to three levels) a name, a price and a short list of what members get.
 > 2. Write as usual. Mark a section as members-only, or lock the whole post. The
 >    locked text is encrypted in your browser before it is published.
 > 3. Share your membership page. Readers pay in HBD from their own Hive wallet.
@@ -97,7 +100,7 @@ Say this plainly in public:
 >
 > **What this is not**
 >
-> This is a focused beta. One plan per blog. Text and links, not encrypted media.
+> This is a focused beta. Up to three support levels per blog. Text and links, not encrypted media.
 > Access is issued by the creator, so a reader may wait while the creator is
 > offline, unless auto-issue or a relay is running. Custom domains still send
 > premium reads to banksia.io. And no system can stop a member from copying what
@@ -119,15 +122,15 @@ Say this plainly in public:
 
 1. Hive writers own their words. Now they can sell them without a platform
    middleman. Banksia Vault is live for Banksia blogs. 0% fee, direct HBD.
-2. Set one membership price. Keep a public teaser. Lock a section or a whole
-   post. The locked text is encrypted in your browser before it reaches Hive.
+2. Set up to three membership levels. Keep a public teaser. Lock a section or a
+   whole post. The locked text is encrypted in your browser before it reaches Hive.
 3. Readers pay you directly from their Hive wallet. No escrow, no platform
    balance, no monthly payout hold.
 4. Members unlock in the browser with a key held on their device. The creator
    dashboard issues access; `/subscriptions` handles plans, payments and device
    recovery.
-5. Honest limits: text-first, one plan, custom domains read-only, and access is
-   creator-issued while this is a beta. No DRM.
+5. Honest limits: text-first, up to three levels, custom domains read-only, and
+   access is creator-issued while this is a beta. No DRM.
 6. If you already publish on Hive, your archive is already there. Claim
    `you.banksia.io`, turn on memberships and share one link.
 
@@ -240,11 +243,13 @@ Do not show real reader keys, wallet balances or a real account's private data.
   a relay is running.
 - “Encrypted media” — v1 is text and links; images keep public URLs.
 - “Works on your own domain” — premium reads happen on the apex.
-- “Replace Substack” — there is no email list, multi-tier or fiat checkout yet.
+- “Replace Substack” — there is no email list or fiat checkout yet.
 
 ## References
 
-- Workstream: [`docs/workstreams/W126-vault-public-ux.md`](../workstreams/W126-vault-public-ux.md)
+- Workstreams: [`W126-vault-public-ux.md`](../workstreams/W126-vault-public-ux.md),
+  [`W206-membership-levels.md`](../workstreams/W206-membership-levels.md) and
+  [`W207-tiered-post-sections.md`](../workstreams/W207-tiered-post-sections.md)
 - Protocol: [`docs/integrations/vault-protocol.md`](../integrations/vault-protocol.md)
 - Security model: [`docs/SECURITY.md`](../SECURITY.md)
 - Research and rationale: [`docs/research/members-only-content.md`](../research/members-only-content.md)

@@ -13,6 +13,7 @@ import { localImagePath } from './assets.mjs'
 import { pollProblems } from './poll.mjs'
 import { auditCoverage } from './coverage.mjs'
 import { findRepeats } from './repeat.mjs'
+import { readPublishedPosts } from './history.mjs'
 import {
   exists,
   fileSize,
@@ -30,6 +31,209 @@ import { ignoreError } from '../../../src/utils/bestEffort.js'
 
 function escapeRegex (value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+const ROUTE_ASSET_RE = /\.(?:png|jpe?g|gif|webp|svg|ico|css|js|mjs|json|xml|txt|pdf|mp4|webm|zip)$/i
+
+function tokenizeRouteSource (source) {
+  const tokens = []
+  let index = 0
+  while (index < source.length) {
+    const char = source[index]
+    if (/\s/.test(char)) { index++; continue }
+    if (char === "'" || char === '"' || char === '`') {
+      const quote = char
+      let value = ''
+      index++
+      while (index < source.length && source[index] !== quote) {
+        if (source[index] === '\\') { value += source[index + 1] ?? ''; index += 2; continue }
+        value += source[index++]
+      }
+      index++
+      tokens.push({ type: 'string', value })
+      continue
+    }
+    if (/[A-Za-z_$]/.test(char)) {
+      let end = index + 1
+      while (end < source.length && /[\w$]/.test(source[end])) end++
+      tokens.push({ type: 'ident', value: source.slice(index, end) })
+      index = end
+      continue
+    }
+    tokens.push({ type: 'punct', value: char })
+    index++
+  }
+  return tokens
+}
+
+function routeSegmentRegex (segment) {
+  if (segment === '*' || segment.startsWith(':catchAll')) return { regex: '.*', optional: false }
+  let core = segment
+  const optional = /^:[A-Za-z0-9_]+(?:\([^)]*\))?\?$/.test(core)
+  if (optional) core = core.slice(0, -1)
+  let regex = ''
+  let last = 0
+  core.replace(/:([A-Za-z0-9_]+)(?:\(([^)]*)\))?/g, (match, name, custom, offset) => {
+    regex += escapeRegex(core.slice(last, offset))
+    regex += custom && /\.\*/.test(custom) ? '.*' : '[^/]+'
+    last = offset + match.length
+    return match
+  })
+  regex += escapeRegex(core.slice(last))
+  return { regex, optional }
+}
+
+function routePatternRegex (pattern) {
+  if (pattern === '/') return /^\/$/
+  let body = pattern.startsWith('/') ? '^' : '^/'
+  for (const segment of pattern.split('/').slice(1)) {
+    const { regex, optional } = routeSegmentRegex(segment)
+    body += optional ? `(?:/${regex})?` : `/${regex}`
+  }
+  return new RegExp(`${body}$`)
+}
+
+function readRouterRoutes () {
+  const file = 'src/router/routes.js'
+  if (!exists(file)) return []
+  const source = readText(file).replace(/^\s*\/\/.*$/gm, '')
+  const tokens = tokenizeRouteSource(source)
+  const stack = []
+  const records = []
+  const nearestRoute = () => {
+    for (let index = stack.length - 1; index >= 0; index--) {
+      if (stack[index].type === 'object' && stack[index].route) return stack[index]
+    }
+    return null
+  }
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]
+    const value = token.value
+    if (token.type === 'punct' && value === '{') {
+      const top = stack[stack.length - 1]
+      const route = Boolean(top && top.type === 'array')
+      stack.push({
+        type: 'object',
+        route,
+        parentObj: route ? top.parentObj || null : null,
+        path: null,
+        resolvedPath: '',
+        name: '',
+        hasComponent: false,
+        hasRedirect: false,
+        captureRedirect: false,
+        redirectPath: '',
+        redirectName: ''
+      })
+      continue
+    }
+    if (token.type === 'punct' && value === '[') {
+      const top = stack[stack.length - 1]
+      const isChildren = tokens[index - 2]?.value === 'children' && tokens[index - 1]?.value === ':' && top?.type === 'object'
+      stack.push({ type: 'array', parentObj: isChildren ? top : null })
+      continue
+    }
+    if (token.type === 'punct' && value === '}') {
+      const popped = stack.pop()
+      if (popped?.type === 'object' && popped.route && popped.path !== null) {
+        records.push({
+          path: popped.resolvedPath || '/',
+          redirect: popped.hasRedirect,
+          redirectPath: popped.redirectPath,
+          redirectName: popped.redirectName,
+          name: popped.name
+        })
+      }
+      continue
+    }
+    if (token.type === 'punct' && value === ']') {
+      stack.pop()
+      continue
+    }
+    if (token.type === 'ident' && tokens[index + 1]?.value === ':') {
+      const key = value
+      const next = tokens[index + 2]
+      const current = stack[stack.length - 1]
+      if (current?.type === 'object' && current.route) {
+        if (key === 'path' && next?.type === 'string') {
+          const raw = next.value
+          const parentPath = current.parentObj?.resolvedPath || ''
+          current.path = raw
+          if (raw.startsWith('/')) current.resolvedPath = raw
+          else if (raw === '') current.resolvedPath = parentPath || '/'
+          else current.resolvedPath = `${parentPath === '/' ? '' : parentPath}/${raw}`
+        } else if (key === 'name' && next?.type === 'string') {
+          current.name = next.value
+        } else if (key === 'component') {
+          current.hasComponent = true
+        } else if (key === 'redirect') {
+          current.hasRedirect = true
+          current.captureRedirect = true
+          if (next?.type === 'string') current.redirectPath = next.value
+        } else if (key === 'meta' || key === 'beforeEnter' || key === 'props') {
+          current.captureRedirect = false
+        }
+      } else if (current?.type === 'object') {
+        const owner = nearestRoute()
+        if (owner?.captureRedirect) {
+          if (key === 'path' && next?.type === 'string' && !owner.redirectPath) owner.redirectPath = next.value
+          if (key === 'name' && next?.type === 'string' && !owner.redirectName) owner.redirectName = next.value
+        }
+      }
+    }
+  }
+  const byName = new Map()
+  for (const record of records) {
+    if (record.name && !record.redirect) byName.set(record.name, record.path)
+  }
+  return records.map(record => ({
+    ...record,
+    canonical: !record.redirect,
+    catchAll: /(?:^|\/)(?:\*|:catchAll)/.test(record.path),
+    regex: routePatternRegex(record.path),
+    redirectTo: record.redirect ? (record.redirectPath || byName.get(record.redirectName) || '') : ''
+  }))
+}
+
+function normalizeRoutePath (pathname) {
+  let value = String(pathname || '').split(/[?#]/)[0] || '/'
+  if (!value.startsWith('/')) value = `/${value}`
+  if (value.length > 1) value = value.replace(/\/+$/, '')
+  return value || '/'
+}
+
+function validateTourRoutes (text, metaRoutes, failOrWarn) {
+  const records = readRouterRoutes()
+  if (!records.length) return
+  const canonical = records.filter(route => route.canonical && !route.catchAll)
+  const redirects = records.filter(route => route.redirect && !route.catchAll)
+  const seen = new Set()
+  const checkRoute = (raw, label) => {
+    const pathname = normalizeRoutePath(raw)
+    if (seen.has(pathname) || ROUTE_ASSET_RE.test(pathname)) return
+    seen.add(pathname)
+    if (canonical.some(route => route.regex.test(pathname))) return
+    const stale = redirects.find(route => route.regex.test(pathname))
+    if (stale) {
+      failOrWarn(`${label} uses a redirect route "${pathname}"${stale.redirectTo ? `; use "${stale.redirectTo}" instead` : ''}.`)
+    } else {
+      failOrWarn(`${label} points to unknown route "${pathname}"; update it to match src/router/routes.js.`)
+    }
+  }
+  for (const raw of Array.isArray(metaRoutes) ? metaRoutes : []) {
+    if (typeof raw !== 'string') continue
+    checkRoute(raw.replace(/\{\{[^}]+\}\}/g, 'sample'), 'Tour meta route')
+  }
+  for (const match of text.matchAll(/\[[^\]]+\]\((https?:\/\/(?:www\.)?banksia\.io[^)\s]*|\/[^)\s]*)\)/gi)) {
+    let raw = match[1]
+    if (/^https?:\/\//i.test(raw)) {
+      let url
+      try { url = new URL(raw) } catch { continue }
+      if (!/(^|\.)banksia\.io$/i.test(url.hostname)) continue
+      raw = url.pathname
+    }
+    checkRoute(raw, 'Tour link')
+  }
 }
 
 function resolveImagePath (url, postPath) {
@@ -122,6 +326,7 @@ export function check (args) {
   if (type === 'tour' && !/How to get there/i.test(text)) {
     failOrWarn('No "How to get there" block. A tour needs a first click.')
   }
+  if (type === 'tour') validateTourRoutes(text, meta?.routes, failOrWarn)
   if (!/\*\*AI usage:\*\*/i.test(text)) {
     failOrWarn('No "**AI usage:**" disclosure. Say how AI helped; publishing also requires json_metadata.ai_tools.')
   }
@@ -202,12 +407,23 @@ export function check (args) {
     }
   }
 
-  const placeholders = [...text.matchAll(/<!--\s*DEVLOG:[\s\S]*?-->/g)]
+  const placeholders = [...text.matchAll(/<!--\s*DEVLOG:[\s\S]*?-->/gi)]
   if (placeholders.length) {
     failOrWarn(`${placeholders.length} editor placeholder(s) left in the draft.`)
   }
-  for (const token of ['_Write the user-visible change', 'TODO']) {
-    if (text.includes(token)) failOrWarn(`Placeholder text remains: "${token}"`)
+  const placeholderPatterns = [
+    ['scaffold text', /_?write the user-visible change first, then the one detail or number that proves it\.?/i],
+    ['TODO', /\btodo\b/i],
+    ['TBD', /\btbd\b/i],
+    ['FIXME', /\bfixme\b/i],
+    ['XXX', /\bxxx\b/i],
+    ['placeholder', /\bplaceholder\b/i],
+    ['bracketed marker', /\[(?:placeholder|todo|tbd|insert\b[^\]]*)\]/i],
+    ['lorem ipsum', /\blorem ipsum\b/i]
+  ]
+  for (const [label, pattern] of placeholderPatterns) {
+    const match = pattern.exec(text)
+    if (match) failOrWarn(`Placeholder text remains (${label}): "${truncate(match[0], 80)}"`)
   }
 
   if (args.type && meta?.type && args.type !== meta.type) {
@@ -287,11 +503,15 @@ export function check (args) {
 
   const repeatFindings = findRepeats({ slug, text, context })
   for (const finding of repeatFindings) failOrWarn(finding.message)
+  const published = readPublishedPosts().find(post => post.slug === slug) || null
 
   const report = {
     file: postPath,
     slug,
     type,
+    recorded: Boolean(published),
+    publishedAt: published?.publishedAt || '',
+    url: published?.url || '',
     bytes,
     words,
     maxBytes,
@@ -314,6 +534,7 @@ export function check (args) {
   console.log(`  body      ${bytes.toLocaleString()} / ${maxBytes.toLocaleString()} bytes (${formatBytes(maxBytes - bytes)} headroom)`)
   console.log(`  length    ${words} words (budget ${editorial.minWords}–${editorial.maxWords})`)
   console.log(`  images    ${images.length} (${formatBytes(imageBytes)})`)
+  console.log(`  history   ${published ? `recorded ${published.url}` : 'not in docs/devlog-posts.json (unpublished local draft)'}`)
   console.log(`  hero video ${report.heroVideo || '(none)'}`)
   console.log(`  headings  ${h1.length} H1, ${h2Count} H2 (budget ${editorial.maxH2})`)
   if (description) console.log(`  preview   ${description.length}/${DESCRIPTION_MAX} chars`)

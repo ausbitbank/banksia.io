@@ -91,7 +91,7 @@ See [Development](#development) for the full command and test matrix.
 | | | | |
 | --- | --- | --- | --- |
 | **15** site themes | **16** interface locales | **3** signing methods | **0** server-held keys |
-| **5** short-form formats | **5** blog themes | **8** search categories | **4** loopback services |
+| **5** short-form formats | **5** blog themes | **9** search categories | **5** loopback services |
 
 ## Project status
 
@@ -106,7 +106,7 @@ live, what is still open and what is deliberately deferred.
 | **Account blogs** | Live on `*.banksia.io`. Paid custom domains use the separate HAProxy + Caddy control plane. |
 | **Banksia Vault** | Members-only posts, membership levels and tiered sections, including per-tier relay bundles, are deployed. The relay is optional and self-hostable. |
 | **Creator analytics** | Deployed at `/analytics` behind the 1 HBD / 30-day analytics plan; direct-address until the product is published. |
-| **Origin services** | nginx, the metadata/CSP service, the entitlement plane, the analytics collector and the custom-domain control plane run on the origin host. |
+| **Origin services** | nginx, the metadata/CSP service, the entitlement plane, the analytics collector, the embeds sidecar (`127.0.0.1:8793`) and the custom-domain control plane run on the origin host. |
 | **Latest work** | See the [roadmap](docs/ROADMAP.md) and the [workstream index](docs/workstreams/README.md) for the current delivery log and deployment status. |
 
 > [!NOTE]
@@ -131,7 +131,7 @@ live, what is still open and what is deliberately deferred.
 
 | | |
 | --- | --- |
-| **Explore the chain**<br>Blocks, transactions, accounts, authorities, delegations, followers, upvote/downvote history and a unified search across eight chain categories plus Lightning invoice/address jumps. | **Own your wallet**<br>HIVE, HBD, Hive Power, savings, Hive-Engine tokens, Magi balances, transfers and a tax-friendly CSV export. |
+| **Explore the chain**<br>Blocks, transactions, accounts, authorities, delegations, followers, upvote/downvote history and a unified search across nine chain categories plus Lightning invoice/address jumps. | **Own your wallet**<br>HIVE, HBD, Hive Power, savings, Hive-Engine tokens, Magi balances, transfers and a tax-friendly CSV export. |
 | **Create and publish**<br>A local-first markdown composer with drafts, history, media uploads, embeds, snippets, templates, checklists and cross-posting. | **Find your people**<br>Public community discovery, per-account community feeds, short-form readers and Lightning tips. |
 | **Trade and earn**<br>The internal Hive market, external charts, HBD peg tools, witness and proposal governance, and sats quotes. | **Sign your way**<br>Keychain, HiveAuth or SmartLock. Posting and active actions stay separated, reviewed and queued. |
 | **Make it yours**<br>Fifteen built-in themes, including seasonal year-end palettes with app-owned background scenes, plus draggable dashboard layouts, profile skins, one-click theme packs, generated blog skins, badges and a theme wall. | **Moderate locally**<br>Open, Balanced, Strict, Follow-only or custom moderation policy with explainable decisions, overrides, ignored-tag feed filters and portable JSON. |
@@ -205,6 +205,7 @@ flowchart TB
   subgraph Origin["Origin services (nginx)"]
     Meta["Metadata + CSP<br/>deploy/origin"]
     Ent["Entitlements + analytics<br/>deploy/entitlements · deploy/analytics"]
+    Embeds["Embeds sidecar<br/>deploy/embeds · :8793"]
     DomainEdge["Custom-domain edge<br/>HAProxy + Caddy"]
   end
 
@@ -225,6 +226,7 @@ flowchart TB
   UI --> Bridge
   UI -->|"HTML shell · /api/*"| Meta
   UI -->|"consent · gates"| Ent
+  UI --> Embeds
   Meta --> DomainEdge
   Ent --> DomainEdge
 ```
@@ -233,8 +235,8 @@ Pages and components call the data layer directly for route-local reads; Pinia
 stores hold shared state (account, queue, appearance, moderation) and the
 persisted queue. The origin services only supply
 crawler metadata, blog-host HTML, CSP reports, entitlements, consent-gated
-analytics and custom-domain routing. They never receive a private key or hold a
-user balance.
+analytics, embeds proxying and custom-domain routing. They never receive a
+private key or hold a user balance.
 
 <details>
 <summary><strong>Source layout</strong></summary>
@@ -482,7 +484,8 @@ mounts.
 
 Production runs nginx from `/var/www/banksia.io` on a single origin host, with
 Cloudflare in front and loopback services for metadata/CSP, entitlements,
-analytics and custom domains. Deploy the SPA with:
+analytics, custom domains and the embeds sidecar on `127.0.0.1:8793`. Deploy the
+SPA with:
 
 ```bash
 ./scripts/deploy.sh
@@ -495,8 +498,9 @@ Roll back to the printed backup with:
 ```
 
 The full operator reference — vhost layout, `.env`, metadata service,
-entitlements/analytics/custom domains, certificates, host provisioning, caching
-and real-IP logging — is in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+entitlements/analytics/custom domains, embeds, query gateway, certificates, host
+provisioning, caching and real-IP logging — is in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 | Service | Path |
 | --- | --- |
@@ -505,6 +509,8 @@ and real-IP logging — is in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 | Entitlements | [`deploy/entitlements/README.md`](deploy/entitlements/README.md) |
 | Analytics | [`deploy/analytics/README.md`](deploy/analytics/README.md) |
 | Custom domains | [`deploy/custom-domains/README.md`](deploy/custom-domains/README.md) |
+| Embeds sidecar | [`deploy/embeds/README.md`](deploy/embeds/README.md) |
+| Optional Query Gateway | [`deploy/query-gateway/README.md`](deploy/query-gateway/README.md) |
 | Optional Vault relay | [`deploy/relay-portal/README.md`](deploy/relay-portal/README.md) |
 
 ## Data sources

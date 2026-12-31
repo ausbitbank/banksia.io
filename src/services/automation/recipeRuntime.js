@@ -5,6 +5,7 @@
 // network/storage errors.
 
 import { browserStorage, readStoredJson, storageSetJson } from '../../utils/storage'
+import { DEFAULT_HIVE_ENGINE_NODE } from '../hive/hiveNodes'
 import {
   RECIPES_STORAGE_KEY,
   RECIPE_INBOX_KEY,
@@ -18,6 +19,7 @@ export const RECIPE_RUNTIME_STATE_KEY = 'banksia.recipeRuntime.v1'
 const MAX_RUNTIME_OBSERVATIONS = 200
 
 const PRICE_URL = 'https://api.coingecko.com/api/v3/simple/price?ids=hive,hive_dollar&vs_currencies=usd'
+const HIVE_ENGINE_CONTRACTS_URL = DEFAULT_HIVE_ENGINE_NODE.replace(/\/+$/, '') + '/contracts'
 
 function finiteNow (value) {
   if (typeof value === 'function') {
@@ -86,8 +88,19 @@ function numericValue (value) {
   return null
 }
 
-async function fetchPriceSnapshot (fetchImpl) {
-  if (typeof fetchImpl !== 'function') return null
+function heSymbolsFromRules (rules) {
+  const symbols = new Set()
+  for (const rule of Array.isArray(rules) ? rules : []) {
+    if (rule?.trigger?.type !== 'price') continue
+    const asset = normalizeAssetKey(rule.trigger.params?.asset)
+    if (!asset.startsWith('HE:')) continue
+    const symbol = asset.slice(3)
+    if (symbol) symbols.add(symbol)
+  }
+  return [...symbols]
+}
+
+async function fetchCoinGeckoSnapshot (fetchImpl) {
   const response = await fetchImpl(PRICE_URL, {
     method: 'GET',
     headers: { accept: 'application/json' },
@@ -105,6 +118,89 @@ async function fetchPriceSnapshot (fetchImpl) {
   if (hive !== null && hive > 0) prices.HIVE = hive
   if (hbd !== null && hbd > 0) prices.HBD = hbd
   return Object.keys(prices).length ? { prices } : null
+}
+
+async function fetchHiveEngineMetrics (fetchImpl, symbols) {
+  if (!symbols.length) return []
+  const response = await fetchImpl(HIVE_ENGINE_CONTRACTS_URL, {
+    method: 'POST',
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    credentials: 'omit',
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'find',
+      params: {
+        contract: 'market',
+        table: 'metrics',
+        query: { symbol: { $in: symbols } },
+        limit: 1000,
+        offset: 0,
+        indexes: []
+      }
+    })
+  })
+  if (!response) return []
+  if (response.ok === false) return []
+  let data = response
+  if (typeof response.json === 'function') data = await response.json()
+  else if (response.data !== undefined) data = response.data
+  if (Array.isArray(data)) return data
+  return Array.isArray(data?.result) ? data.result : []
+}
+
+function hePriceInUsd (metric, symbol, hiveUsd, hbdUsd) {
+  if (symbol === 'SWAP.HIVE') return hiveUsd
+  const last = numericValue(metric?.lastPrice)
+  if (last === null || last <= 0) return null
+  const quote = String(metric?.quote || 'SWAP.HIVE').toUpperCase()
+  if (quote.includes('HBD')) {
+    const hbd = hbdUsd !== null && hbdUsd > 0 ? hbdUsd : 1
+    return last * hbd
+  }
+  return hiveUsd !== null && hiveUsd > 0 ? last * hiveUsd : null
+}
+
+function heChangePercent (metric) {
+  const direct = numericValue(metric?.priceChangePercent ?? metric?.change24h)
+  if (direct !== null) return direct
+  const last = numericValue(metric?.lastPrice)
+  const previous = numericValue(metric?.lastDayPrice)
+  if (last === null || previous === null || previous <= 0) return null
+  return ((last - previous) / previous) * 100
+}
+
+async function fetchPriceSnapshot (fetchImpl, heSymbols = []) {
+  if (typeof fetchImpl !== 'function') return null
+  const symbols = Array.isArray(heSymbols) ? heSymbols : []
+  if (!symbols.length) return fetchCoinGeckoSnapshot(fetchImpl)
+  const [coinResult, engineResult] = await Promise.allSettled([
+    fetchCoinGeckoSnapshot(fetchImpl),
+    fetchHiveEngineMetrics(fetchImpl, symbols)
+  ])
+  if (coinResult.status === 'rejected') throw coinResult.reason
+  const base = coinResult.value
+  if (!base) return null
+  if (engineResult.status !== 'fulfilled') return base
+  const prices = { ...base.prices }
+  const changePercent = {}
+  const hiveUsd = base.prices.HIVE ?? null
+  const hbdUsd = base.prices.HBD ?? null
+  const bySymbol = new Map()
+  for (const row of engineResult.value) {
+    const symbol = String(row?.symbol || '').trim().toUpperCase()
+    if (symbol) bySymbol.set(symbol, row)
+  }
+  for (const symbol of symbols) {
+    const metric = bySymbol.get(symbol)
+    const usd = hePriceInUsd(metric, symbol, hiveUsd, hbdUsd)
+    if (usd === null || usd <= 0) continue
+    const asset = 'HE:' + symbol
+    prices[asset] = usd
+    const change = heChangePercent(metric)
+    if (change !== null) changePercent[asset] = change
+  }
+  return Object.keys(changePercent).length ? { prices, changePercent } : { prices }
 }
 
 function readRuntimeObservations (storage) {
@@ -313,7 +409,7 @@ export function createRecipeRuntime (options = {}) {
     }
     if (fetchImpl) {
       const needsPrice = enabledRules.some(rule => rule.trigger?.type === 'price')
-      if (needsPrice) return fetchPriceSnapshot(fetchImpl)
+      if (needsPrice) return fetchPriceSnapshot(fetchImpl, heSymbolsFromRules(enabledRules))
     }
     return null
   }
