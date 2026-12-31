@@ -7,6 +7,7 @@
 //   GET /embed/v1/block/:blockNum
 //   GET /embed/v1/market
 //   GET /oembed?url=...
+//   GET /health
 //
 // The service never signs, never queues or broadcasts a transaction, never
 // reads Vault/private/draft data and never asks for a key. It talks only to
@@ -64,26 +65,28 @@ const IMAGE_HOST_SUFFIXES = ['hive.blog', 'peakd.com', 'ecency.com']
 const EMBED_CSS = `
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45;background:#f4f6f8;color:#1e2833}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45;background:#f4f6f8;color:#1e2833}
 body.embed-theme--dark{background:#0d1114;color:#e4eaed}
-.embed-card{max-width:720px;margin:0 auto;padding:1.25rem;background:#ffffff;border:1px solid #d8dee5;border-radius:12px}
+.embed-card{width:100%;max-width:720px;margin:0 auto;padding:1.25rem;background:#ffffff;border:1px solid #d8dee5;border-radius:12px;overflow:hidden}
 .embed-theme--dark .embed-card{background:#151c21;border-color:#2a3942}
 .embed-card.is-compact{padding:.85rem}
 .embed-kicker{margin:0 0 .3rem;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5b6b7c}
 .embed-theme--dark .embed-kicker{color:#9fb0bf}
-.embed-title{margin:0 0 .4rem;font-size:1.15rem;line-height:1.25;word-break:break-word}
+.embed-title{margin:0 0 .4rem;font-size:1.15rem;line-height:1.25;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .embed-card.is-compact .embed-title{font-size:1.02rem}
 .embed-byline,.embed-handle{margin:0 0 .45rem;font-size:.85rem;color:#4a5a6a}
 .embed-theme--dark .embed-byline,.embed-theme--dark .embed-handle{color:#a8b8c5}
 .embed-author{font-weight:600;color:#0b65c6}
 .embed-theme--dark .embed-author{color:#81d4fa}
-.embed-excerpt{margin:0 0 .75rem;font-size:.92rem;word-break:break-word}
-.embed-card.is-compact .embed-excerpt{font-size:.84rem;margin-bottom:.55rem}
+.embed-excerpt{margin:0 0 .75rem;font-size:.92rem;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.embed-card.is-compact .embed-excerpt{font-size:.84rem;margin-bottom:.55rem;-webkit-line-clamp:1}
 .embed-meta{display:flex;flex-wrap:wrap;gap:.35rem .75rem;margin:0 0 .65rem;font-size:.8rem;color:#556575}
 .embed-theme--dark .embed-meta{color:#a8b8c5}
-.embed-image{display:block;width:100%;max-height:220px;object-fit:cover;margin:0 0 .75rem;border-radius:8px;background:#e9eef3}
+.embed-image{display:block;width:100%;max-height:120px;object-fit:cover;margin:0 0 .75rem;border-radius:8px;background:#e9eef3}
+.embed-card.is-compact .embed-image{max-height:80px;margin-bottom:.5rem}
 .embed-theme--dark .embed-image{background:#1f2a32}
-.embed-avatar{display:block;width:56px;height:56px;border-radius:50%;object-fit:cover;margin:0 0 .55rem;background:#e9eef3}
+.embed-avatar{display:block;width:48px;height:48px;border-radius:50%;object-fit:cover;margin:0 0 .55rem;background:#e9eef3}
+.embed-card.is-compact .embed-avatar{width:40px;height:40px;margin-bottom:.4rem}
 .embed-theme--dark .embed-avatar{background:#1f2a32}
 .embed-id{margin:0 0 .65rem;font-size:.78rem;color:#556575;word-break:break-all}
 .embed-theme--dark .embed-id{color:#a8b8c5}
@@ -764,21 +767,21 @@ export function renderOEmbed (target, options = {}) {
     title = 'Post by @' + target.author
     authorName = target.author
     authorUrl = publicBase + '/@' + target.author
-    dimensions = compact ? [420, 180] : [480, 280]
+    dimensions = compact ? [420, 300] : [480, 400]
   } else if (target.type === 'account') {
     if (!isValidAccount(target.account)) return null
     path = '/embed/v1/account/' + target.account
     title = '@' + target.account + ' on Hive'
     authorName = target.account
     authorUrl = publicBase + '/@' + target.account
-    dimensions = compact ? [380, 140] : [420, 220]
+    dimensions = compact ? [380, 260] : [420, 320]
   } else if (target.type === 'block') {
     if (!isValidBlockNum(target.blockNum)) return null
     path = '/embed/v1/block/' + Number(target.blockNum)
     title = 'Hive block ' + Number(target.blockNum)
     authorName = 'Hive'
     authorUrl = publicBase + '/b/' + Number(target.blockNum)
-    dimensions = compact ? [380, 140] : [420, 200]
+    dimensions = compact ? [380, 180] : [420, 200]
   } else {
     return null
   }
@@ -939,7 +942,11 @@ function createRpcClient ({ fetchImpl, endpoint, timeoutMs }) {
       throw new EmbedUpstreamError('invalid_json')
     }
     if (!payload || typeof payload !== 'object') throw new EmbedUpstreamError('invalid_payload')
-    if (payload.error) throw new EmbedUpstreamError('rpc_error')
+    if (payload.error) {
+      const error = new EmbedUpstreamError('rpc_error')
+      error.rpcError = payload.error
+      throw error
+    }
     if (!Object.prototype.hasOwnProperty.call(payload, 'result')) throw new EmbedUpstreamError('missing_result')
     return payload.result
   }
@@ -983,8 +990,25 @@ async function loadCached (cache, key, now, loader) {
   return value
 }
 
+function isMissingPostRpcError (rpcError) {
+  if (!rpcError || typeof rpcError !== 'object') return false
+  const extension = rpcError.data && typeof rpcError.data === 'object' ? rpcError.data.extension : null
+  const message = String(
+    (extension && typeof extension === 'object' && extension.assertion_expression) ||
+    rpcError.message ||
+    ''
+  )
+  return /post\b.*\bdoes not exist/i.test(message)
+}
+
 async function loadPost (rpc, target) {
-  const result = await rpc('bridge.get_post', { author: target.author, permlink: target.permlink, observer: '' })
+  let result
+  try {
+    result = await rpc('bridge.get_post', { author: target.author, permlink: target.permlink, observer: '' })
+  } catch (error) {
+    if (error instanceof EmbedUpstreamError && isMissingPostRpcError(error.rpcError)) return null
+    throw error
+  }
   if (result === null || result === undefined) return null
   if (typeof result !== 'object' || Array.isArray(result)) throw new EmbedUpstreamError('invalid_post')
   if (!result.author && !result.permlink && !result.title && !result.body && !result.created) return null
@@ -1118,6 +1142,18 @@ function parseDimension (value) {
   return Math.min(1600, number)
 }
 
+function parseOEmbedSourceOptions (value) {
+  try {
+    const source = new URL(String(value || '').trim())
+    return {
+      theme: source.searchParams.get('theme'),
+      compact: source.searchParams.get('compact')
+    }
+  } catch {
+    return { theme: null, compact: null }
+  }
+}
+
 function routeOEmbed (url, runtime) {
   const cors = { 'access-control-allow-origin': '*' }
   const urlParam = url.searchParams.get('url')
@@ -1131,11 +1167,13 @@ function routeOEmbed (url, runtime) {
   if (!target.ok) {
     return jsonResult(404, { error: 'unsupported_url' }, { ...cors, 'cache-control': 'no-store' })
   }
-  const theme = url.searchParams.get('theme')
+  const sourceOptions = parseOEmbedSourceOptions(urlParam)
+  const theme = url.searchParams.get('theme') || sourceOptions.theme
+  const compact = url.searchParams.get('compact') || sourceOptions.compact
   const payload = renderOEmbed(target, {
     publicOrigin: runtime.publicOrigin,
     theme: theme === 'dark' || theme === 'light' ? theme : '',
-    compact: isCompactFlag(url.searchParams.get('compact')),
+    compact: isCompactFlag(compact),
     maxWidth: parseDimension(url.searchParams.get('maxwidth')),
     maxHeight: parseDimension(url.searchParams.get('maxheight'))
   })
@@ -1214,6 +1252,10 @@ export async function handleEmbedRequest (request = {}, deps = {}) {
     const result = methodNotAllowed(isEmbed, isOEmbed)
     if (isOEmbed) result.headers['access-control-allow-origin'] = '*'
     return finalizeResult(result, method, headers)
+  }
+
+  if (url.pathname === '/health') {
+    return finalizeResult(jsonResult(200, { ok: true, service: 'banksia-embeds' }), method, headers)
   }
 
   if (url.search.length > MAX_QUERY_LENGTH) {

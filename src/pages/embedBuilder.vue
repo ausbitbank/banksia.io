@@ -16,8 +16,8 @@
           <q-card-section>
             <h2 class="eb-section-title">1. Choose what to embed</h2>
             <p class="eb-note">
-              Example values are filled in; replace them with the post, account,
-              block or market card you want to embed.
+              Working example values are filled in; replace them with the post,
+              account, block or market card you want to embed.
             </p>
 
             <div class="eb-fields">
@@ -108,8 +108,8 @@
                 flat
                 dense
                 color="primary"
-                icon="content_copy"
-                label="Copy URL"
+                :icon="copiedKind === 'url' ? 'check' : 'content_copy'"
+                :label="copiedKind === 'url' ? 'Copied' : 'Copy URL'"
                 :disable="!embedUrl"
                 @click="copy('url')"
               />
@@ -127,13 +127,17 @@
                 flat
                 dense
                 color="primary"
-                icon="content_copy"
-                label="Copy iframe"
+                :icon="copiedKind === 'iframe' ? 'check' : 'content_copy'"
+                :label="copiedKind === 'iframe' ? 'Copied' : 'Copy iframe'"
                 :disable="!iframeSnippet"
                 @click="copy('iframe')"
               />
             </div>
             <pre class="eb-pre"><code>{{ iframeSnippet || 'No snippet yet.' }}</code></pre>
+            <p class="eb-note">
+              Paste this HTML where the card should appear. The iframe sizes to
+              the card and only loads when near the viewport.
+            </p>
           </q-card-section>
 
           <q-separator />
@@ -146,8 +150,8 @@
                 flat
                 dense
                 color="primary"
-                icon="content_copy"
-                label="Copy oEmbed URL"
+                :icon="copiedKind === 'oembed' ? 'check' : 'content_copy'"
+                :label="copiedKind === 'oembed' ? 'Copied' : 'Copy oEmbed URL'"
                 :disable="!oEmbedUrl"
                 @click="copy('oembed')"
               />
@@ -241,13 +245,15 @@ export default {
     return {
       origin: BASE_URL,
       embedType: 'post',
-      author: 'alice',
-      permlink: 'hello-world',
-      account: 'alice',
+      author: 'hiveio',
+      permlink: 'hive-5-celebrating-our-5th-anniversary-as-hive',
+      account: 'hiveio',
       blockNum: '100000000',
       theme: 'light',
       compact: false,
+      copiedKind: '',
       copyMessage: '',
+      copyTimer: null,
       typeOptions: [
         { label: 'Hive post', value: 'post' },
         { label: 'Hive account', value: 'account' },
@@ -321,20 +327,31 @@ export default {
     },
     oEmbedUrl () {
       if (!this.embedUrl || this.embedType === 'market') return ''
-      const params = ['url=' + encodeURIComponent(this.embedUrl), 'theme=' + encodeURIComponent(this.theme)]
+      const source = this.origin + this.targetPath
+      const params = ['url=' + encodeURIComponent(source), 'theme=' + encodeURIComponent(this.theme)]
       if (this.compact) params.push('compact=1')
       return this.origin + '/oembed?' + params.join('&')
     },
     iframeSize () {
-      if (this.embedType === 'post') return this.compact ? [420, 180] : [480, 280]
-      if (this.embedType === 'account') return this.compact ? [380, 140] : [420, 220]
-      return this.compact ? [380, 140] : [420, 200]
+      if (this.embedType === 'post') return this.compact ? [420, 300] : [480, 400]
+      if (this.embedType === 'account') return this.compact ? [380, 260] : [420, 320]
+      if (this.embedType === 'block') return this.compact ? [380, 180] : [420, 200]
+      return this.compact ? [380, 180] : [420, 200]
+    },
+    iframeTitle () {
+      if (this.embedType === 'post') return 'Hive post by @' + this.authorName
+      if (this.embedType === 'account') return '@' + this.accountName + ' on Hive'
+      if (this.embedType === 'block') return 'Hive block ' + this.blockNumber
+      return 'HIVE / HBD market'
     },
     iframeSnippet () {
       if (!this.embedUrl) return ''
       const [width, height] = this.iframeSize
-      return `<iframe src="${this.embedUrl}" width="${width}" height="${height}" loading="lazy" title="Banksia embed" referrerpolicy="no-referrer" style="border:0;max-width:100%"></iframe>`
+      return `<iframe src="${this.embedUrl}" width="${width}" height="${height}" loading="lazy" title="${this.iframeTitle}" referrerpolicy="no-referrer" style="border:0;max-width:100%"></iframe>`
     }
+  },
+  beforeUnmount () {
+    if (this.copyTimer) clearTimeout(this.copyTimer)
   },
   mounted () {
     setPageMeta({
@@ -350,9 +367,20 @@ export default {
           ? this.iframeSnippet
           : this.oEmbedUrl
       if (!value) return
+      const label = kind === 'url'
+        ? 'Embed URL copied to clipboard.'
+        : kind === 'iframe'
+          ? 'Iframe snippet copied to clipboard.'
+          : 'oEmbed URL copied to clipboard.'
       try {
         await copyToClipboard(value)
-        this.copyMessage = 'Copied to clipboard.'
+        this.copyMessage = label
+        this.copiedKind = kind
+        if (this.copyTimer) clearTimeout(this.copyTimer)
+        this.copyTimer = setTimeout(() => {
+          this.copiedKind = ''
+          this.copyTimer = null
+        }, 2000)
       } catch {
         this.copyMessage = 'Could not copy automatically. Select the text and copy it manually.'
       }

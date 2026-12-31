@@ -90,6 +90,10 @@ async function routeCheck (baseUrl) {
     '/developers/actions',
     '/developers/embed',
     '/developers/query',
+    // Server-rendered embed card and its oEmbed wrapper. Both are proxied to
+    // the embed sidecar; a stale vhost or stopped container returns 404/502.
+    '/embed/v1/account/ausbitbank?theme=light&compact=1',
+    '/oembed?url=' + encodeURIComponent('https://banksia.io/embed/v1/account/ausbitbank'),
     '/@hive.blog/till',
     '/margin-notes',
     '/@hive.blog/smoke-test/notes',
@@ -169,6 +173,73 @@ async function metadataCheck (baseUrl) {
   } catch (error) {
     return ['/@hive.blog metadata check failed: ' + String(error?.message || error)]
   }
+}
+
+/**
+ * Embed cards must be served by the embed sidecar through nginx: HTML with
+ * `frame-ancestors *` and no X-Frame-Options, plus oEmbed JSON. The apex SPA
+ * CSP denies framing, so a missing proxy location shows up as a 404 or as a
+ * framed-blocked page even when the builder itself loads.
+ */
+export async function embedsCheck (baseUrl) {
+  const problems = []
+  const embedPath = '/embed/v1/account/ausbitbank?theme=light&compact=1'
+  const oembedPath = '/oembed?url=' + encodeURIComponent('https://banksia.io/embed/v1/account/ausbitbank')
+  const headers = { 'user-agent': 'Banksia deploy check' }
+
+  try {
+    const response = await fetch(new URL(embedPath, baseUrl), {
+      headers: { ...headers, accept: 'text/html' },
+      signal: AbortSignal.timeout(15000)
+    })
+    await response.body?.cancel()
+    if ((response.status === 403 || response.status === 503) && response.headers.get('cf-mitigated')) {
+      warn('edge challenged the embed check; skipping')
+      return []
+    }
+    if (response.status !== 200) {
+      problems.push(embedPath + ' returned HTTP ' + response.status + ' (embed sidecar or nginx proxy missing)')
+    } else {
+      const type = response.headers.get('content-type') || ''
+      const csp = response.headers.get('content-security-policy') || ''
+      if (!type.startsWith('text/html')) problems.push(embedPath + ' has content-type ' + type + ' (expected text/html)')
+      if (!/frame-ancestors\s+\*/.test(csp)) problems.push(embedPath + ' CSP is missing frame-ancestors *')
+      if (response.headers.get('x-frame-options')) problems.push(embedPath + ' still sends X-Frame-Options')
+    }
+  } catch (error) {
+    problems.push(embedPath + ' check failed: ' + String(error?.message || error))
+  }
+
+  try {
+    const response = await fetch(new URL(oembedPath, baseUrl), {
+      headers: { ...headers, accept: 'application/json' },
+      signal: AbortSignal.timeout(15000)
+    })
+    const body = await response.text()
+    if ((response.status === 403 || response.status === 503) && response.headers.get('cf-mitigated')) {
+      warn('edge challenged the oEmbed check; skipping')
+      return problems
+    }
+    if (response.status !== 200) {
+      problems.push(oembedPath + ' returned HTTP ' + response.status)
+    } else {
+      const type = response.headers.get('content-type') || ''
+      if (!type.includes('application/json')) problems.push('oEmbed has content-type ' + type + ' (expected application/json)')
+      if (response.headers.get('access-control-allow-origin') !== '*') problems.push('oEmbed is missing Access-Control-Allow-Origin: *')
+      try {
+        const payload = JSON.parse(body)
+        if (payload.type !== 'rich' || !String(payload.html || '').includes('<iframe')) {
+          problems.push('oEmbed response is not rich iframe JSON')
+        }
+      } catch {
+        problems.push('oEmbed response is not valid JSON')
+      }
+    }
+  } catch (error) {
+    problems.push(oembedPath + ' check failed: ' + String(error?.message || error))
+  }
+
+  return problems
 }
 
 async function browserCheck ({ url, originIp }) {
@@ -315,6 +386,12 @@ async function main () {
     for (const problem of await metadataCheck(url)) failures.push(problem)
   } catch (error) {
     warn('metadata check failed: ' + error.message)
+  }
+
+  try {
+    for (const problem of await embedsCheck(url)) failures.push(problem)
+  } catch (error) {
+    warn('embeds check failed: ' + error.message)
   }
 
   let result

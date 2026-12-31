@@ -61,6 +61,27 @@ grep -q 'location = /api/analytics' "$CONF" || {
   echo "error: $CONF is missing the /api/analytics location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
 }
+grep -Fq 'location ^~ /embed/ {' "$CONF" || {
+  echo "error: $CONF is missing the /embed/ location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -Fq 'location = /oembed {' "$CONF" || {
+  echo "error: $CONF is missing the /oembed location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -Fq 'include snippets/banksia-embeds-proxy.conf;' "$CONF" || {
+  echo "error: $CONF is missing the embed proxy include; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+EMBEDS_SNIPPET=/etc/nginx/snippets/banksia-embeds-proxy.conf
+[ -f "$EMBEDS_SNIPPET" ] || {
+  echo "error: $EMBEDS_SNIPPET is missing; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -q 'proxy_pass http://127.0.0.1:8793;' "$EMBEDS_SNIPPET" || {
+  echo "error: $EMBEDS_SNIPPET does not proxy to the embed sidecar on 127.0.0.1:8793" >&2
+  exit 1
+}
 
 # The metadata migration moved the theme shells and the chain-aware HTML into
 # nginx. A stale vhost keeps serving 404s while the sidecar looks healthy, so
