@@ -59,6 +59,17 @@ describe('nginx W224-W229 routes', () => {
     for (const marker of markers) expect(CONFIG).toContain(marker)
   })
 
+  it('serves the native Hive NFT directory, collection and inventory routes', () => {
+    const directory = 'location = /nfts {'
+    const collection = 'location ~ "^/nfts/(?<creator>[a-z0-9.-]+)/(?<symbol>[A-Za-z0-9._-]+)$" {'
+    const account = 'location ~ "^/@(?<acct>[a-z0-9.-]+)/nfts$" {'
+    const post = 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)$" {'
+    expect(CONFIG).toContain(directory)
+    expect(CONFIG).toContain(collection)
+    expect(CONFIG).toContain(account)
+    expect(CONFIG.indexOf(account)).toBeLessThan(CONFIG.indexOf(post))
+  })
+
   it('serves the dynamic Till and Margin Notes routes before the generic account regexes', () => {
     const till = 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<page>wallet|lightning|pos|communities|tip|till)$" {'
     const notes = 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)/notes$" {'

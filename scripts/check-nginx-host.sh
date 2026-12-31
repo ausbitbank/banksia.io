@@ -123,7 +123,10 @@ for marker in \
   'location = /developers/actions {' \
   'location = /developers/embed {' \
   'location = /developers/query {' \
-  'location = /margin-notes {'; do
+  'location = /margin-notes {' \
+  'location = /nfts {' \
+  'location ~ "^/nfts/(?<creator>[a-z0-9.-]+)/(?<symbol>[A-Za-z0-9._-]+)$" {' \
+  'location ~ "^/@(?<acct>[a-z0-9.-]+)/nfts$" {'; do
   grep -Fq "$marker" "$CONF" || {
     echo "error: $CONF is missing $marker; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
     exit 1
