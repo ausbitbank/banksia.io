@@ -72,8 +72,10 @@ describe('render image proxy', () => {
     const wrapper = await renderBody(BODY)
     const html = wrapper.html()
     expect(html).toContain('https://i.ecency.com/p/')
-    expect(html).toContain('<source')
-    expect(html).toContain('format=avif')
+    expect(html).toContain('type="image/avif"')
+    expect(html).toContain('type="image/webp"')
+    expect(html).toContain('format=match')
+    expect(html).toContain('format=webp')
   })
 
   it('marks the lead image eager and high priority without waiting for dimensions', async () => {
