@@ -14,7 +14,7 @@ flowchart LR
   Nginx --> Ent["Entitlements<br/>127.0.0.1 loopback"]
   Nginx --> Analytics["Analytics<br/>127.0.0.1 loopback"]
   Nginx --> Embeds["Embeds<br/>127.0.0.1:8793"]
-  Nginx --> Query["Query gateway (optional)<br/>127.0.0.1:8788"]
+  Nginx --> Query["Query gateway (optional)<br/>127.0.0.1:8806"]
   Nginx --> Domains["Custom domains<br/>127.0.0.1 loopback"]
   Domains --> Edge["HAProxy SNI + Caddy<br/>on-demand TLS"]
 ```
@@ -24,7 +24,7 @@ origin host, with history-mode fallback to `index.html`. Cloudflare sits in
 front. Five loopback services share the origin host: the metadata/CSP service
 (`127.0.0.1:8790`), entitlements, analytics, embeds (`127.0.0.1:8793`) and the
 custom-domain control plane. An optional sixth sidecar, the query gateway
-(`127.0.0.1:8788`), serves `/api/v1` when deployed. The canonical virtual-host
+(`127.0.0.1:8806`), serves `/api/v1` when deployed. The canonical virtual-host
 file is
 [`deploy/nginx/banksia.io.conf`](../deploy/nginx/banksia.io.conf); it owns the
 security headers, the no-trailing-slash redirect, real 404 statuses, the
@@ -208,7 +208,7 @@ nginx exposes them only through the `/api/entitlements`, `/api/analytics`,
 
 The optional Hive Query Gateway
 ([`deploy/query-gateway/`](../deploy/query-gateway/)) is a read-only sidecar on
-`127.0.0.1:8788`; the origin vhost proxies `/api/v1` to it through
+`127.0.0.1:8806`; the origin vhost proxies `/api/v1` to it through
 [`deploy/nginx/snippets/banksia-query-gateway-api.conf`](../deploy/nginx/snippets/banksia-query-gateway-api.conf).
 Deploy it with `bun run query-gateway:deploy` when its API is enabled; the SPA
 does not require it. Follow
@@ -328,7 +328,7 @@ prompted it.
 - [`deploy/entitlements/README.md`](../deploy/entitlements/README.md) — entitlement plane
 - [`deploy/analytics/README.md`](../deploy/analytics/README.md) — analytics collector
 - [`deploy/embeds/README.md`](../deploy/embeds/README.md) — embed sidecar on `127.0.0.1:8793`
-- [`deploy/query-gateway/README.md`](../deploy/query-gateway/README.md) — optional Hive Query Gateway on `127.0.0.1:8788`
+- [`deploy/query-gateway/README.md`](../deploy/query-gateway/README.md) — optional Hive Query Gateway on `127.0.0.1:8806`
 - [`deploy/custom-domains/README.md`](../deploy/custom-domains/README.md) — custom-domain edge
 - [`deploy/relay-portal/README.md`](../deploy/relay-portal/README.md) — managed Vault relay portal
 - [`docs/integrations/entitlements-cutover-runbook.md`](integrations/entitlements-cutover-runbook.md) — money/consent cutover

@@ -10,8 +10,8 @@
 #
 # The remote host needs Docker and the /api/v1 locations from
 # deploy/nginx/banksia.io.conf installed (scripts/apply-nginx-vhost-remote.sh).
-# No sudo is required: the container binds 127.0.0.1:8788 and is restarted by
-# Docker after a reboot.
+# No sudo is required: the container is published on 127.0.0.1:8806 and is
+# restarted by Docker after a reboot.
 
 set -euo pipefail
 
@@ -25,7 +25,7 @@ require_remote >/dev/null
 # Use a dedicated override: the shared `.env` REMOTE_DIR is the SPA docroot and
 # must not be reused as the query gateway service's home directory.
 REMOTE_DIR="${QUERY_GATEWAY_REMOTE_DIR:-banksia-query-gateway}"
-PORT="${QUERY_GATEWAY_PORT:-8788}"
+PORT="${QUERY_GATEWAY_PORT:-8806}"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 

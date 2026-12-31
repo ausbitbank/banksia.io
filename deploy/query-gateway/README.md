@@ -83,7 +83,7 @@ curl -si -X POST 'http://127.0.0.1:8788/api/v1/posts' -d '{"author":"alice"}'
 
 The gateway is an optional loopback sidecar, like the embeds and analytics
 services. `deploy/nginx/banksia.io.conf` proxies `/api/v1` to
-`127.0.0.1:8788` through `snippets/banksia-query-gateway-api.conf`; the SPA
+`127.0.0.1:8806` through `snippets/banksia-query-gateway-api.conf`; the SPA
 does not depend on it (see the Query Studio fallback behaviour below).
 
 ```bash
@@ -99,7 +99,8 @@ bun run query-gateway:deploy
 with Bun, copies the bundled image inputs to `~/banksia-query-gateway` on the
 remote host, builds `deploy/query-gateway/Dockerfile` and runs the container
 with a read-only root filesystem, a 256 MB memory cap, one CPU and a
-`127.0.0.1:8788 -> 8788` port mapping. Do not run `docker build` directly on
+`127.0.0.1:8806 -> 8788` port mapping. `QUERY_GATEWAY_PORT` overrides the
+published host loopback port; the container always listens on `8788`. Do not run `docker build` directly on
 the source directory: the image copies only `server.mjs`, so the bundle step
 is required and the Dockerfile rejects unbundled source that imports `src/`.
 
