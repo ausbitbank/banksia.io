@@ -48,8 +48,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # html-minifier-terser (build-only via @quasar/app-vite) has unpatched
+      # advisories; the ignores live in the package script so local runs match CI.
       - name: Dependency audit
-        run: bun audit --audit-level=high
+        run: bun run audit
 
       - name: Lint
         run: bun run lint
