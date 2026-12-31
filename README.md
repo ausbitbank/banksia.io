@@ -539,6 +539,7 @@ Prices and third-party charts can be delayed or temporarily unavailable.
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — origin, services, certificates and host provisioning
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — setup, checks and review expectations
 - [`docs/SECURITY.md`](docs/SECURITY.md) — response headers and the client-side key model
+- [`docs/security-audit-2026-12-08.md`](docs/security-audit-2026-12-08.md) — full security audit record (December 2026)
 - [`SECURITY.md`](SECURITY.md) — private vulnerability reporting
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — community standards
 

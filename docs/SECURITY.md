@@ -5,6 +5,9 @@ key model. Nothing here needs a build step; apply the headers at the reverse
 proxy (nginx) and/or at Cloudflare. Replace `banksia.io` if the canonical
 domain changes.
 
+The most recent full audit is recorded in
+[`docs/security-audit-2026-12-08.md`](security-audit-2026-12-08.md).
+
 ## Response headers
 
 The production header policy is applied by the nginx origin. The canonical
