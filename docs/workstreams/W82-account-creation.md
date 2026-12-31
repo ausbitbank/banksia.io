@@ -1,6 +1,6 @@
 # W82 — Account creation and claim-link signup
 
-**Status:** static phase implemented (2026-11-26); free sponsor-pool phase implemented (2026-12-25)  
+**Status:** static phase implemented (2026-11-26); free sponsor-pool phase implemented (2026-12-25); opt-in post-creation RC/HP delegation shipped in W107 and the free sponsor-pool recovery policy ships on `/join#recovery`  
 **Depends on:** `docs/account-creation-research.md`, `docs/account-creation-plan.md`
 
 ## What changed
@@ -176,8 +176,6 @@
 - Run one small live Hivedex payment smoke (invoice → pay → account → status)
   before advertising the paid flow; the API calls are mocked in unit tests and
   the price/API path is verified live.
-- Add RC/HP delegation after creation (`delegate_rc` / `delegate_vesting_shares`)
-  as an opt-in.
 - Keyless Worker queue deferred by the operator; static batch page is the
   current substitute.
 - Google/GitHub OAuth (Butter Auth) and v4vapp Lightning are later experiments.

@@ -19,6 +19,12 @@ The build series is one series, not one series per account.
 - `docs/devlog-posts.json` is the canonical history. Each entry records the
   `type` (`devlog` or `tour`) and the publishing `account`. The next range
   devlog links the previous **devlog**, never an unrelated feature tour.
+- `docs/blog/` and `.devlog/` are gitignored local working data. A markdown
+  file in `docs/blog/` is not published history until `docs/devlog-posts.json`
+  has an entry for its slug; `check` reports whether the slug is recorded.
+  `tour-front-page.md` and `tour-theme-packs.md` were never recorded (their
+  features are covered by the 2026-12-09 range devlog), so they remain local
+  reference drafts and must not be added to the history by hand.
 - A cross-post from `@ausbitbank` should be a short pointer to the Banksia post,
   not a second full copy. Two full copies split the comments and the search
   result.
@@ -155,7 +161,7 @@ sensible split:
 - **Range devlog — "A blog that is yours".** Three main sections: blogs plus
   custom domains, Vault, and the platform/reliability work. **Also shipped**:
   the shop, moderation changes and the smaller fixes. Link the first two tours.
-- **Tour 1 — "Your blog, on your domain".** Publish first. `/settings/blog`,
+- **Tour 1 — "Your blog, on your domain".** Publish first. `/customise/blog`,
   `/blogs`, `/domains` and a blog host. Themes, layouts, sections, custom CSS,
   DNS, billing and the limits.
 - **Tour 2 — "Members-only writing with Vault".** Publish a few days later.
@@ -795,7 +801,8 @@ Then the agent replaces the placeholders. The scaffold is not the post.
 `check` fails on:
 
 - body over 65,535 bytes;
-- missing local images or hero video/poster;
+- missing local images, or a hero video/poster that is present but missing on
+  disk;
 - missing workstream documents;
 - descriptions over 120 characters;
 - more than five tags;
@@ -806,14 +813,19 @@ Then the agent replaces the placeholders. The scaffold is not the post.
 - word count or H2 count outside the format budget;
 - too many images overall or in one section;
 - more than two links in an **Under the hood** line;
-- leftover `<!-- DEVLOG: ... -->` comments, `TODO`, or the draft's
-  `_Write the user-visible change…_` placeholder;
+- leftover `<!-- DEVLOG: ... -->` comments or placeholder text: case-insensitive
+  `TODO`, `TBD`, `FIXME`, `XXX`, `placeholder` or lorem ipsum, bracketed markers
+  such as `[TODO]`, or the scaffold's `_Write the user-visible change…_`
+  sentence;
 - a missing **AI usage:** disclosure;
 - a missing devlog **Try it** line, hero video (above the first section and
   "The short version"), final poll with a question, or closing Discord invite;
 - uncovered user-visible commits when `context.json` exists;
 - repeat findings: a title, non-generic heading, near-identical section or
   overlapping commit range already published, or bot handles in **Thanks**.
+
+Tour checks read `src/router/routes.js`: a `banksia.io` link that uses an old
+redirect path or an unknown route warns normally and fails under `--strict`.
 
 Run without `--strict` first for advisory warnings; run with `--strict` before
 publishing. `publish-devlog-posts.mjs` runs it automatically and refuses to
@@ -1009,13 +1021,17 @@ The module layout:
 ```
 scripts/devlog.mjs                  CLI
 scripts/lib/devlog/config.mjs       surfaces, sections, recipes, limits
+scripts/lib/devlog/assets.mjs       asset URLs and static-host sync
 scripts/lib/devlog/collect.mjs      git/GitHub/docs collection + brief
+scripts/lib/devlog/coverage.mjs     per-commit coverage audit and skips
 scripts/lib/devlog/tour.mjs         feature-tour plan and draft
 scripts/lib/devlog/shots.mjs        Playwright capture, crop, manifest
 scripts/lib/devlog/draft.mjs        markdown scaffold
 scripts/lib/devlog/check.mjs        Hive limits, links and editorial budget
 scripts/lib/devlog/history.mjs      published-post history and previous links
 scripts/lib/devlog/package.mjs      screenshot commit/tag/push
+scripts/lib/devlog/poll.mjs         Hive Open Polls definition and validation
+scripts/lib/devlog/repeat.mjs       duplicate title/heading/section/range detection
 scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 ```
 
@@ -1034,7 +1050,8 @@ scripts/lib/devlog/util.mjs         shared formatting and shell helpers
 - [ ] The body carries the **AI usage:** line.
 - [ ] `json_metadata.ai_tools` matches the actual AI help (default: `post_draft`, `writing_edit`, `research`).
 - [ ] The 30-second hero video is rendered from real captures, its 720p MP4 and poster are uploaded, and the video block is above the short version.
-- [ ] No leftover `<!-- DEVLOG: ... -->`, `TODO` or scaffold text.
+- [ ] No leftover `<!-- DEVLOG: ... -->` comments, placeholder text (`TODO`,
+      `TBD`, `FIXME`, `placeholder`, lorem ipsum) or scaffold text.
 - [ ] `coverage --strict` passes; every user-visible change is in a section or **Also shipped**, or explicitly skipped with a reason in `coverage-skip.json`.
 - [ ] `check --strict` passes with no coverage gaps or repeat findings.
 - [ ] The images are synced to `files.banksia.io`; committing them is optional.

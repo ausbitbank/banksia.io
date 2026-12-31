@@ -19,6 +19,15 @@ HOST="${1:-${REMOTE:-}}"
 
 ssh "$HOST" bash -s <<'REMOTE'
 set -euo pipefail
+# Shared real-IP includes are installed alongside the vhost and are required by
+# both the apex and files servers. A rebuilt host that skips them fails nginx -t
+# before this check can even run, so assert their presence directly.
+for cf in /etc/nginx/cloudflare-realip.conf /etc/nginx/cloudflare-client-ip.conf; do
+  [ -f "$cf" ] || {
+    echo "error: $cf is missing; sync it with scripts/apply-nginx-vhost-remote.sh" >&2
+    exit 1
+  }
+done
 CONF=/etc/nginx/sites-enabled/banksia.io
 [ -f "$CONF" ] || { echo "error: $CONF is missing" >&2; exit 1; }
 grep -Eq 'server_name[^;]*[[:space:]]banksia\.io([[:space:]]|;)' "$CONF" || {
@@ -80,6 +89,27 @@ EMBEDS_SNIPPET=/etc/nginx/snippets/banksia-embeds-proxy.conf
 }
 grep -q 'proxy_pass http://127.0.0.1:8793;' "$EMBEDS_SNIPPET" || {
   echo "error: $EMBEDS_SNIPPET does not proxy to the embed sidecar on 127.0.0.1:8793" >&2
+  exit 1
+}
+grep -Fq 'location = /api/v1 {' "$CONF" || {
+  echo "error: $CONF is missing the query gateway listener; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -Fq 'location ^~ /api/v1/ {' "$CONF" || {
+  echo "error: $CONF is missing the /api/v1/ prefix proxy; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -Fq 'include snippets/banksia-query-gateway-api.conf;' "$CONF" || {
+  echo "error: $CONF is missing the query gateway proxy include; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+QUERY_GATEWAY_SNIPPET=/etc/nginx/snippets/banksia-query-gateway-api.conf
+[ -f "$QUERY_GATEWAY_SNIPPET" ] || {
+  echo "error: $QUERY_GATEWAY_SNIPPET is missing; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -q 'proxy_pass http://127.0.0.1:8788;' "$QUERY_GATEWAY_SNIPPET" || {
+  echo "error: $QUERY_GATEWAY_SNIPPET does not proxy to the query gateway on 127.0.0.1:8788" >&2
   exit 1
 }
 
@@ -161,6 +191,18 @@ grep -Fq 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)/
   echo "error: $CONF is missing the /@author/:permlink/notes location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
 }
+grep -Fq 'location = /share {' "$CONF" || {
+  echo "error: $CONF is missing the /share location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -Fq 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)/revisions$"' "$CONF" || {
+  echo "error: $CONF is missing the /@author/:permlink/revisions location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
+grep -Fq 'location ~ "^/@(?<acct>[a-z0-9.-]+)/(?<permlink>[a-z0-9][a-z0-9._-]*)/v/(?<version>[0-9]+)$"' "$CONF" || {
+  echo "error: $CONF is missing the /@author/:permlink/v/:version location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
+  exit 1
+}
 grep -Fq 'location ~ "^/witness/(?<witness>[a-z0-9.-]+)$"' "$CONF" || {
   echo "error: $CONF is missing the public witness profile location; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
@@ -184,14 +226,14 @@ grep -Eq 'server_name[[:space:]]+\*\.banksia\.io;' "$CONF" || {
 
 META_CONF=/etc/nginx/conf.d/banksia-metadata.conf
 [ -f "$META_CONF" ] || { echo "error: $META_CONF is missing" >&2; exit 1; }
-grep -q 'zone=banksia_meta_rl' "$META_CONF" || {
-  echo "error: $META_CONF is missing the banksia_meta_rl limit" >&2
+grep -Eq 'zone=banksia_meta_rl2(:|[[:space:]]|$)' "$META_CONF" || {
+  echo "error: $META_CONF is missing the banksia_meta_rl2 limit" >&2
   exit 1
 }
 META_SNIPPET=/etc/nginx/snippets/banksia-metadata-proxy.conf
 [ -f "$META_SNIPPET" ] || { echo "error: $META_SNIPPET is missing" >&2; exit 1; }
-grep -q 'limit_req zone=banksia_meta_rl' "$META_SNIPPET" || {
-  echo "error: $META_SNIPPET is missing the banksia_meta_rl limit_req" >&2
+grep -Eq 'limit_req zone=banksia_meta_rl2([[:space:];]|$)' "$META_SNIPPET" || {
+  echo "error: $META_SNIPPET is missing the banksia_meta_rl2 limit_req" >&2
   exit 1
 }
 CUSTOM_API_SNIPPET=/etc/nginx/snippets/banksia-custom-domains-api.conf

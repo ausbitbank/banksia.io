@@ -176,6 +176,45 @@ async function metadataCheck (baseUrl) {
 }
 
 /**
+ * The query gateway is optional for the SPA, but when /api/v1 is deployed it
+ * must answer through nginx with its own health payload rather than the SPA
+ * 404 or a Cloudflare challenge page.
+ */
+export async function queryGatewayCheck (baseUrl) {
+  const path = '/api/v1/health'
+  try {
+    const response = await fetch(new URL(path, baseUrl), {
+      headers: { accept: 'application/json', 'user-agent': 'banksia-verify-deploy' },
+      signal: AbortSignal.timeout(15000)
+    })
+    const body = await response.text()
+    if ((response.status === 403 || response.status === 503) && response.headers.get('cf-mitigated')) {
+      warn(`${path} was challenged by Cloudflare (${response.status}); re-run outside that network to probe it.`)
+      return []
+    }
+    if (response.status !== 200) {
+      return [`${path} returned HTTP ${response.status} (query gateway or nginx proxy missing)`]
+    }
+    const type = response.headers.get('content-type') || ''
+    if (!type.includes('application/json')) {
+      return [`${path} has content-type ${type} (expected application/json)`]
+    }
+    let payload
+    try {
+      payload = JSON.parse(body)
+    } catch {
+      return [`${path} returned invalid JSON`]
+    }
+    if (payload.service !== 'banksia-query-gateway' || payload.readOnly !== true) {
+      return [`${path} did not return the query gateway health payload`]
+    }
+    return []
+  } catch (error) {
+    return [`${path} check failed: ${error && error.message ? error.message : error}`]
+  }
+}
+
+/**
  * Embed cards must be served by the embed sidecar through nginx: HTML with
  * `frame-ancestors *` and no X-Frame-Options, plus oEmbed JSON. The apex SPA
  * CSP denies framing, so a missing proxy location shows up as a 404 or as a
@@ -392,6 +431,12 @@ async function main () {
     for (const problem of await embedsCheck(url)) failures.push(problem)
   } catch (error) {
     warn('embeds check failed: ' + error.message)
+  }
+
+  try {
+    for (const problem of await queryGatewayCheck(url)) failures.push(problem)
+  } catch (error) {
+    warn('query gateway check failed: ' + error.message)
   }
 
   let result

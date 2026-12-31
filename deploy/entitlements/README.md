@@ -227,8 +227,8 @@ custom-domain migration.
 
 ## Not included
 
-- No UI. The SPA still reads the existing domain API and relay listings.
-- No nginx location, systemd unit or Dockerfile.
+- No dedicated entitlement admin UI; the SPA still reads the existing domain API
+  and relay listings.
 - No multi-seller process. Run one instance per seller store.
 - No subscription-cancellation reconciliation beyond what the chain reports as
   fills.

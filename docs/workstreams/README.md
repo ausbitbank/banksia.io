@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number (currently **W230**), use
+Give the workstream the next free number (currently **W233**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -45,7 +45,10 @@ delivered independently. The filename disambiguates them:
 - **W160** — recovery console IA and creator dashboard density.
 - **W205** — the first-paint reader pass and the creator claim/showcase slice.
 
-The next free implementation workstream number is **W230**; **W229** adds the
+The next free implementation workstream number is **W233**; **W232** covers
+Guard discoverability, route loading previews and PeakD spoiler rendering,
+**W231** adds full-year Hive ledger history with historical USD prices, **W230**
+adds the Hive NFT explorer and tracker integration, **W229** adds the
 Banksia Home self-hosting CLI, **W228** adds Recipes, Action Links and Query
 Studio, **W227** adds Wire, composer clip studio, Margin Notes and Embeds,
 **W226** adds Basis, Treasury Desk, Payout Studio and Till, **W225** adds Kit,
@@ -312,3 +315,6 @@ service.
 | [W227-publishing-2](W227-publishing-2.md) | Provenance-linked Banksia Wire, composer clip studio, Margin Notes, read-only Embeds/oEmbed |
 | [W228-automation-open-web](W228-automation-open-web.md) | Declarative Banksia Recipes, fragment Action Links, Query Studio and read-only Query Gateway |
 | [W229-banksia-home](W229-banksia-home.md) | Self-hosted Banksia Home origin CLI and compose bundle with doctor/backup/restore |
+| [W230-nft-explorer](W230-nft-explorer.md) | Read-only Hive NFT explorer, tracker client, holdings inventory and block/tx/nodes/wallet wiring |
+| [W231-full-year-ledger-history](W231-full-year-ledger-history.md) | Full-year Hive account-history scan with historical USD prices in the Basis ledger |
+| [W232-discoverability-and-ui-polish](W232-discoverability-and-ui-polish.md) | Guard discoverability and fail-closed fixes, route loading previews and PeakD spoiler rendering |

@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-22
+Last updated: 2026-12-31
 
 Active roadmap: current state, priorities and open work. Delivered work and
 verification records live in [`docs/workstreams/`](workstreams/README.md); that
@@ -11,9 +11,9 @@ index is the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> permanently redirects to the apex; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | `20261222T122425Z-8592a4ab91cc` from merge `8592a4ab` (2026-12-22), including the W224–W229 product waves. The apex nginx vhost was synced with the W224–W229 route locations in PR #391. Next free workstream: **W230**. |
+| **Production build** | Last recorded production build: `20261222T122425Z-8592a4ab91cc` from merge `8592a4ab` (2026-12-22), including the W224–W229 product waves; the apex nginx vhost was synced with the W224–W229 route locations in PR #391. `master` has merged work through 2026-12-31 beyond that build (decode sync, Hive NFT explorer, full-year ledger history, embeds sidecar deployment wiring, Guard discoverability, route loading previews and PeakD spoiler rendering); no newer production build is recorded. Next free workstream: **W233**. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
-| **Custom domains** | HAProxy SNI split plus Caddy on-demand TLS is live. The monthly `@banksia-io` plan is active; the annual plan is deployed and listed on chain at 30 HBD, with payments disabled pending smoke testing. |
+| **Custom domains** | HAProxy SNI split plus Caddy on-demand TLS is live. The monthly `@banksia-io` plan is active on `blog.ausbit.dev` through 2026-12-30; the annual plan (30 HBD, 12-month prepaid) is deployed and listed active on chain, and `/domains` exposes both payment actions. An end-to-end annual payment smoke is not recorded. |
 | **Banksia Vault** | Members-only posts, up to three membership levels (W206), per-tier encrypted sections (W207) and per-tier relay bundles are live. The creator dashboard shows MRR, active members, next renewal and per-level breakdown. |
 | **Entitlements** | `deploy/entitlements` runs in `shadow` mode behind `/api/entitlements`; the domain plane is not yet authoritative. |
 | **Analytics** | `deploy/analytics` v2 is live behind `/api/analytics`. `/analytics` is direct-address only; the 1 HBD / 30-day product is not published. |
@@ -22,11 +22,12 @@ index is the canonical implementation history.
 
 ### Capability map
 
-- **Explore and search:** blocks, transactions, accounts, authorities, delegations, vote history, on-chain post and comment revision history, Hive Wrapped and Wrapped archives/comparison, profile vibes, content-first `/front` with local tag/community follows and RSS, feed views, follow manager, faceted search with operators/filters, saved searches, short-form search and HiveSense semantic search, Query Studio and the read-only Query Gateway, Action Links handoff, plus an offline reader and library.
-- **Wallet and markets:** HIVE/HBD/Hive Power, savings and APR planning, saved public portfolios, Hive-Engine and Magi balances, transfers, tax CSV and consolidated tax packs, Basis cost-basis/P&L, Treasury Desk TAPOS multisig co-signing, Payout Studio, persistent Till merchant ledger, internal market, charts and depth chart, HBD peg tools, DCA planning, price alerts, Hive-Engine wrap/unwrap, `/swap`, Lightning keepsats and Hive Open Market.
-- **Publishing:** Markdown and lazy Tiptap visual modes, drafts/history, autosave, quick drafts, encrypted Draft Rooms, composer clip studio, media uploads with alt-text coverage and client-side image preparation, creator Media & Rights Vault, queue-aware publish receipts, share import, opt-in Giphy search, portable galleries, direct video playback, snippets, templates, reminders, cross-posting, provenance-linked Banksia Wire, Margin Notes and read-only Embeds/oEmbed.
+- **Explore and search:** blocks, transactions, accounts, authorities, delegations, vote history, a read-only Hive NFT explorer (collections, instances and account collectibles) with tracker host probes, on-chain post and comment revision history, Hive Wrapped and Wrapped archives/comparison, profile vibes, content-first `/front` with local tag/community follows and RSS, feed views, follow manager, faceted search with operators/filters, saved searches, short-form search and HiveSense semantic search, Query Studio and the read-only Query Gateway, Action Links handoff, plus an offline reader and library.
+- **Wallet and markets:** HIVE/HBD/Hive Power, savings and APR planning, saved public portfolios, Hive-Engine and Magi balances, transfers, tax CSV and consolidated tax packs, Basis cost-basis/P&L with full-year Hive history and historical USD prices, Treasury Desk TAPOS multisig co-signing, Payout Studio, persistent Till merchant ledger, internal market, charts and depth chart, HBD peg tools, DCA planning, price alerts, Hive-Engine wrap/unwrap, `/swap`, Lightning keepsats and Hive Open Market.
+- **Publishing:** Markdown and lazy Tiptap visual modes, drafts/history, autosave, quick drafts, encrypted Draft Rooms, composer clip studio, media uploads with alt-text coverage and client-side image preparation, creator Media & Rights Vault, queue-aware publish receipts, share import, opt-in Giphy search, portable galleries, direct video playback, PeakD `<details>`/blockquote spoiler rendering, snippets, templates, reminders, cross-posting, provenance-linked Banksia Wire, Margin Notes and read-only Embeds/oEmbed.
 - **Blogs, shop and Vault:** free blogs, custom domains, showcase, importer, portfolio, blog follow/discovery and reader tools, product authoring, cart/checkout/orders, purchase-bound reviews, memberships, tiered sections and the optional relay.
 - **Social, moderation, identity and tools:** communities with visited-community cards, five short-form formats with replies/threads, explicit unvote, local-first moderation with the `@hiveio` safety floor, profile skins, theme packs, generated blog skins, Keychain/HiveAuth/SmartLock (including passkey-protected keys), Banksia Guard signing firewall, digest-bound passkey approvals/scoped grants, revocable device trust, encrypted Banksia Kit, declarative Banksia Recipes, signed margin-note fragments, last-session inventory, authority preflight, key backup verification and rotation, device lockdown, recovery tooling, governance renewal/journal and ballot comparison, proposal thresholds, witness tooling, DHF views, sixteen locales, on-device TTS/dictation/grammar, accessible charts, cross-tab local sync and network failover.
+- **Reader polish and signing safety:** route loading previews and error states, PeakD spoiler rendering, Guard discoverability in the command palette and settings, and fail-closed Guard checks on ambiguous signing inputs.
 
 ### Feature waves W224–W229
 
@@ -36,6 +37,13 @@ index is the canonical implementation history.
 - **W227 Publishing 2.0:** `src/services/publishing/wire.js`, `src/services/composerSuggestions.js`, `src/services/publishing/marginNotes.js`, `deploy/embeds/server.mjs` and builder page.
 - **W228 Automation and open web:** `src/services/automation/recipes.js`, `src/services/automation/recipeRuntime.js` (price/manual triggers, lazy boot), `src/services/actions/actionLinks.js`, `src/services/query/queryStudio.js`, `deploy/query-gateway/server.mjs`.
 - **W229 Self-hosting:** `deploy/home/banksia-home.mjs` CLI and runbook.
+
+### Feature waves W230–W232
+
+- **W230 Hive NFT explorer:** `src/services/hive/nftProtocol.js`, `nftTracker.js` and `nftHoldings.js`, pages `nfts`, `nftCollection` and `accountNfts`, block/transaction/node/wallet/account wiring, nginx locations and unit tests; shipped on `master`, no live deployment smoke recorded.
+- **W231 Full-year ledger history:** `src/services/account/accountHistory.js` and `src/services/prices.js` with full-year scan, historical USD pricing with HBD peg fallback, Basis ledger mapping and the Basis UI; shipped on `master`, no live deployment smoke recorded.
+- **W232 Discoverability and UI polish:** Guard discoverability and fail-closed fixes, route loading previews and progressive surfaces, explicit community error/retry states, and PeakD spoiler rendering in `src/utils/postDetails.js`; shipped on `master`, no live deployment smoke recorded.
+- **Embeds deployment wiring:** the W227 embeds sidecar deployment script and nginx locations landed 2026-12-31; no live deployment smoke is recorded.
 
 ## Priorities
 
@@ -67,11 +75,12 @@ Shipped: creator dashboard metrics (MRR, active members, next renewal and per-le
 
 ### Vault and relay — W89
 
-- Hosted relay write control plane: authenticated `/v1/tenants`, bundle PUT and suspend/resume/delete; dashboard-side control-plane status.
+- Hosted relay write control plane: authenticated `/v1/tenants`, bundle PUT and suspend/resume/delete; dashboard-side control-plane status. Tenant onboarding remains CLI-only, and control-plane detail beyond on/fix status and paid-through remains open.
+- Managed portal bundle upload and automatic lazy monthly bundle rotation are shipped; self-host bundle upload is manual.
 - Encrypted media; v1 is text-only and media URLs leak.
 - Trials, gifts/claim codes, annual and lifetime plans.
+- Billing, grace periods and automatic suspension; per-tenant isolation (currently one shared SQLite suite); alert routing and a tenant support runbook.
 - HF28 multi-pair cancellation testnet confirmation.
-- Refresh [`docs/promotion/vault-launch.md`](promotion/vault-launch.md) for tiers and current plan limits.
 
 ### Core dev follow-ups — W216
 
@@ -81,7 +90,8 @@ Shipped: creator dashboard metrics (MRR, active members, next renewal and per-le
 
 ### Account creation — W82
 
-- Test multi-operation `create_claimed_account` batch signing on Hive testnet; run one live Hivedex payment smoke; publish a recovery-account policy before advertising the free pool.
+- Open: test multi-operation `create_claimed_account` batch signing on Hive testnet; run one live Hivedex payment smoke; apply the Discord preset and add `/join/claim-status` to E2E/a11y route coverage.
+- Shipped: opt-in post-creation RC/HP delegation (W107) and the free sponsor-pool recovery policy on `/join#recovery`.
 - Keyless Worker queue remains deferred; Butter Auth and v4vapp onboarding are later experiments.
 
 ### Blog, customisation and shop — W84–W88
@@ -101,7 +111,21 @@ Shipped: creator dashboard metrics (MRR, active members, next renewal and per-le
 
 - Moderation remains optional: on-chain list creation and cross-account aggregate signals/labelers; reuse the existing explainability and override pattern.
 - KE accountability ratio (W65): validate the data source, history truncation and failure modes or drop the widget. It is contextual and explicitly not a score.
-- `W178` polish: community header subscriber/activity error and retry states; URL state for orders tabs and wallet activity filters.
+- `W178` polish: URL state for orders tabs and wallet activity filters (community header subscriber/activity error and retry states shipped in W232).
+
+### Product-wave follow-ups — W224–W229
+
+- **W224:** real hardware authenticator and physical QR device smoke tests.
+- **W225:** optional cross-device transport adapters (WebDAV or a user relay) and media sync; originals stay device-local.
+- **W226:** automatic live Magi/Hive-Engine trade import into the Basis ledger; hardware/offline co-signer mobile UX for Treasury packets; live merchant bridge reconciliation smoke against a real test sale.
+- **W227:** optional published-post wire badges on the main post page (feeds already read the metadata); the embeds sidecar is deployed.
+- **W228:** query gateway production deployment wiring (server and runbook exist in `deploy/query-gateway`; no production nginx/Compose wiring or live gateway smoke is recorded, and deployment wiring is being added separately) and recipe triggers beyond price/manual, which remain unsupported until data adapters exist.
+- **W229:** fresh-host operator smoke and the first production TLS issuance/update cycle; the Banksia Home compose bundle (`deploy/home/docker-compose.template.yml`) packages origin, metadata and optional analytics/entitlements but lacks the embeds sidecar and query gateway.
+
+### Test coverage gaps
+
+- Among trust and money pages, page-level tests exist for `draft-rooms-page.spec.js`, `media-vault-page.spec.js` and `basis-page.spec.js`; `guard`, `passkeyApprovals`, `devices`, `kit`, `treasury`, `payoutStudio` and `till` have service-level tests only.
+- Devlog modules collect, tour, shots, package and history have no tests, and the devlog package bug is not pinned by a regression test.
 
 ## Non-goals
 

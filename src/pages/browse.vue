@@ -244,7 +244,9 @@ const CommunityHeaderLoading = defineComponent({
           h(QSkeleton, { type: 'text', width: '45%' }),
           h(QSkeleton, { type: 'text', width: '90%' }),
           h(QSkeleton, { type: 'text', width: '70%' })
-        ])))
+        ]))),
+        h('div', { class: 'community-posts-standalone' },
+          this.$slots.posts ? this.$slots.posts() : null)
       ])
     ])
   }

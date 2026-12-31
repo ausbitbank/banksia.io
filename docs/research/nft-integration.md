@@ -1,16 +1,18 @@
 # NFT integration — availability, protocol and opportunity brief
 
 Date: 2026-12-31
-Status: **exploration and brainstorm only.** No runtime, route, schema or
-signing change. Live probes ran 2026-12-31 ~00:50–01:05 UTC against Hive head
-~112,991,000.
+Status: research brief from 2026-12-31; the read-only slices 1–4 and the
+`/nodes` tracker probe (slice 6) shipped later the same day in
+[`W230`](../workstreams/W230-nft-explorer.md). No NFT write path, signing change
+or new backend was added. Live probes ran 2026-12-31 ~00:50–01:05 UTC against
+Hive head ~112,991,000.
 Base: current working tree (`banksia.io`, Hive explorer/wallet/creator toolkit).
 
 This brief answers two questions: **what can Banksia actually read from the HAF
 NFT tracker today**, and **what is worth building in Banksia from it?** Every
 availability and protocol claim below was checked against the live public
-endpoints, the tracker source, or the local source. Nothing here authorises
-implementation.
+endpoints, the tracker source, or the local source. The shipped scope is
+read-only; NFT writes and the later/optional items below remain unbuilt.
 
 ---
 
@@ -28,6 +30,13 @@ implementation.
 | 8 | Hive-Engine NFT reads | Real NFT volume (160 collections, 37.6M supply) lives on a sidechain with per-symbol tables | M–L | Med | **Later / optional.** One featured collection at most; no global sweep. |
 | 9 | Magi NFT indexer | 6 tiny collections, latest transfer 2026-11-18, third-party single point of failure | S–M | Med | **Optional, low priority.** |
 | 10 | NFT writes (register/issue/transfer/burn/soulbind/set_data/update_tags) | Active-authority custom JSON; Guard does not classify it, Action Links rejects it | L | High | **No** in this phase. Separate security workstream. |
+
+**Shipped 2026-12-31 (W230):** slices 1–4 plus the `/nodes` tracker host probe
+(slice 6) are implemented read-only: `src/services/hive/nftTracker.js`,
+`src/services/hive/nftHoldings.js` and `src/services/hive/nftProtocol.js`,
+pages `/nfts`, `/nfts/:creator/:symbol` and `/@:username/nfts`, the
+wallet/account cards, block/tx decoding and `/nodes` probes. Slices 5, 7–15
+remain unbuilt; NFT writes (slice 10) remain out of scope.
 
 **Explicitly not worth building now:** marketplace/listings, token-gated
 members-only access or gating promises, "Verified" credentials from NFTs,
@@ -189,7 +198,16 @@ and should be scoped to an account's holdings, not a global registry.
 
 ## 3. What Banksia has today
 
-No runtime NFT code exists. The only mentions are the beacon feature label
+The read-only NFT layer shipped in W230: `src/services/hive/nftTracker.js`
+(beacon-selected tracker hosts, static fallback, timeouts, abort, TTLs,
+BigInt-safe ids), `nftHoldings.js` (bounded per-collection holder queries,
+burn filtering) and `nftProtocol.js` (`custom_json` id `"NFT"` decoding and
+authority classification). The explorer routes are `/nfts`,
+`/nfts/:creator/:symbol` and `/@:username/nfts`; wallet, account, block, tx and
+nodes pages wire the cards/panels. No NFT writes, Hive-Engine or Magi NFT reads,
+badge semantics or new backend exist.
+
+Before W230 the only mentions were the beacon feature label
 (`src/services/network.js:274`, `:337`, shown by
 `src/components/nodes/NodeFeatureCoverage.vue`), outbound NFTShowroom links
 (`src/components/UserServices.vue`, `src/utils/profileServices.js`,
@@ -300,13 +318,14 @@ reads tokens/market only; Magi reads tokens/ledger; neither touches NFTs.
 
 ## 5. Open decisions
 
-- Do collectibles get a dedicated neutral badge/allowlist, or stay as a plain
-  profile card with no badge semantics?
-- Are `/nfts` and `/@:username/nfts` new top-level routes, or sections under an
-  existing "market/explore" area? Either way they need budget and
-  `docs/ROUTES.md` entries.
+- Do collectibles get a neutral badge/allowlist in addition to the shipped
+  plain wallet/account cards? Never present tracker state as "Verified".
+- The collection directory `/nfts`, collection page `/nfts/:creator/:symbol`
+  and account inventory `/@:username/nfts` shipped as top-level routes in W230
+  with route-atlas entries and budget coverage.
 - Is the optional query gateway deployed anywhere? Gateway aggregation and
-  Query Studio items depend on it.
+  Query Studio items depend on it; `deploy/query-gateway` currently contains the
+  server and runbook without production deployment wiring.
 - Is Hive-Engine NFT support in scope at all? If yes, start with one
   allowlisted collection and do not promise account-wide coverage.
 - Any NFT write surface needs a preceding security workstream: Guard must

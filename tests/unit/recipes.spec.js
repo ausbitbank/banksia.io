@@ -802,6 +802,41 @@ describe('createRecipeRuntime', () => {
     expect(provider).toHaveBeenCalledTimes(2)
   })
 
+  it('fetches Hive-Engine metrics for HE: asset triggers and converts to USD', async () => {
+    const storage = memoryStorage()
+    const fetchImpl = vi.fn(async (url, init) => {
+      if (String(url).includes('coingecko')) {
+        return { ok: true, json: async () => ({ hive: { usd: 0.5 }, hive_dollar: { usd: 1 } }) }
+      }
+      const body = JSON.parse(init.body)
+      expect(body.params.table).toBe('metrics')
+      expect(body.params.query).toEqual({ symbol: { $in: ['LEO'] } })
+      return {
+        ok: true,
+        json: async () => ({
+          result: [{ symbol: 'LEO', lastPrice: '2', quote: 'SWAP.HIVE', priceChangePercent: '4.5' }]
+        })
+      }
+    })
+    storedState(storage, [priceRecipe({
+      id: 'he-1',
+      trigger: { type: 'price', params: { asset: 'HE:LEO', direction: 'above', threshold: 0.9 } },
+      actions: [{ type: 'history', params: { message: 'LEO {value}' } }]
+    })])
+    runtime = createRecipeRuntime({
+      intervalMs: 1000,
+      fetchImpl,
+      storage,
+      visibility: fakeVisibility,
+      win: fakeWin,
+      now: () => Date.now()
+    })
+    const result = await runtime.poll()
+    expect(result.matched).toBe(1)
+    expect(result.fired[0].recipeId).toBe('he-1')
+    expect(readRecipesState(storage, { now: Date.now() }).history[0].message).toBe('LEO 1')
+  })
+
   it('does not poll when there are no enabled rules and stops on manual trigger', async () => {
     const storage = memoryStorage()
     const manualRule = priceRecipe({

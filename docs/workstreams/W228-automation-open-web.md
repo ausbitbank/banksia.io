@@ -66,7 +66,9 @@ fixed public Hive endpoints when the gateway is unavailable.
 
 ## Remaining work
 
-- Deploy/query-gateway runbook and live gateway smoke.
+- Production deployment of the query gateway: `deploy/query-gateway` contains
+  the server and a runbook, but no production nginx/Compose wiring or live
+  gateway smoke is recorded here. Deployment wiring is being added separately.
 - Additional recipe triggers remain intentionally unsupported until real data
   adapters exist.
 

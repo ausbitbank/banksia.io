@@ -13,13 +13,19 @@ flowchart LR
   Nginx --> Meta["Metadata + CSP<br/>127.0.0.1:8790"]
   Nginx --> Ent["Entitlements<br/>127.0.0.1 loopback"]
   Nginx --> Analytics["Analytics<br/>127.0.0.1 loopback"]
+  Nginx --> Embeds["Embeds<br/>127.0.0.1:8793"]
+  Nginx --> Query["Query gateway (optional)<br/>127.0.0.1:8788"]
   Nginx --> Domains["Custom domains<br/>127.0.0.1 loopback"]
   Domains --> Edge["HAProxy SNI + Caddy<br/>on-demand TLS"]
 ```
 
 The production site is served by nginx from `/var/www/banksia.io` on a single
 origin host, with history-mode fallback to `index.html`. Cloudflare sits in
-front. The canonical virtual-host file is
+front. Five loopback services share the origin host: the metadata/CSP service
+(`127.0.0.1:8790`), entitlements, analytics, embeds (`127.0.0.1:8793`) and the
+custom-domain control plane. An optional sixth sidecar, the query gateway
+(`127.0.0.1:8788`), serves `/api/v1` when deployed. The canonical virtual-host
+file is
 [`deploy/nginx/banksia.io.conf`](../deploy/nginx/banksia.io.conf); it owns the
 security headers, the no-trailing-slash redirect, real 404 statuses, the
 manifest content type and the SSI metadata shell for dynamic routes.
@@ -58,15 +64,17 @@ and activates it with rsync. Before activation it runs
 [`scripts/check-nginx-host.sh`](../scripts/check-nginx-host.sh), which aborts if
 the one shared vhost stops serving `banksia.io` or stops accepting the legacy
 `hive.ausbit.dev` name, if the docroot moves, if the `/about`, `/domains`,
-`/analytics`, `/api/domains`, `/api/entitlements` or `/api/analytics` locations
-are missing, if a second enabled vhost claims either host, or if a docroot
-directory named like a route (for example `join/`) would redirect `/join` to
-`/join/` and back.
+`/analytics`, `/share`, `/api/domains`, `/api/entitlements`, `/api/analytics`,
+`/api/v1` or revision-shell locations are missing, if the shared Cloudflare
+real-IP includes are missing, if a second enabled vhost claims either host, or
+if a docroot directory named like a route (for example `join/`) would redirect
+`/join` to `/join/` and back.
 
 SPA deploys never write nginx config, so sync the vhost whenever a prerendered
 route or proxy location is added. The same script installs the vhost, the
-metadata/custom-domain `conf.d` files and every API snippet, including the
-entitlement and analytics proxies:
+metadata/custom-domain `conf.d` files, the shared Cloudflare real-IP includes,
+every API snippet (entitlement, analytics, embeds and query gateway) and
+`files.banksia.io.conf` when its certificate exists:
 
 ```bash
 bash scripts/apply-nginx-vhost-remote.sh --apply
@@ -181,19 +189,29 @@ The SPA deploy script does not touch it. Edge traffic-rule plans and the traffic
 analysis behind them live in [`deploy/cloudflare/RULES.md`](../deploy/cloudflare/RULES.md)
 and [`docs/analytics-review.md`](analytics-review.md).
 
-## Entitlements, analytics and custom domains
+## Entitlements, analytics, embeds, query gateway and custom domains
 
-Three more loopback services share the origin host:
+Four more loopback services share the origin host:
 
 - the entitlement control plane ([`deploy/entitlements/`](../deploy/entitlements/))
   polls `@banksia-io` history and keeps one entitlement row per paid subject;
 - the consent-gated analytics collector ([`deploy/analytics/`](../deploy/analytics/))
   stores first-party events in SQLite and serves creator/operator summaries;
+- the embed renderer ([`deploy/embeds/`](../deploy/embeds/)) serves public embed
+  cards and oEmbed on `127.0.0.1:8793`;
 - the custom-domain control plane ([`deploy/custom-domains/`](../deploy/custom-domains/))
   verifies DNS, writes `domains.json` and hands certificates to Caddy.
 
-nginx exposes them only through the `/api/entitlements`, `/api/analytics` and
-`/api/domains` locations. Follow
+nginx exposes them only through the `/api/entitlements`, `/api/analytics`,
+`/embed/`, `/oembed` and `/api/domains` locations. Deploy the embed sidecar with
+`bun run embeds:deploy`.
+
+The optional Hive Query Gateway
+([`deploy/query-gateway/`](../deploy/query-gateway/)) is a read-only sidecar on
+`127.0.0.1:8788`; the origin vhost proxies `/api/v1` to it through
+[`deploy/nginx/snippets/banksia-query-gateway-api.conf`](../deploy/nginx/snippets/banksia-query-gateway-api.conf).
+Deploy it with `bun run query-gateway:deploy` when its API is enabled; the SPA
+does not require it. Follow
 [`docs/integrations/entitlements-service.md`](integrations/entitlements-service.md)
 and the [cutover runbook](integrations/entitlements-cutover-runbook.md) before
 changing the money or consent model.
@@ -217,13 +235,31 @@ The `*.banksia.io` origin certificate is a Let's Encrypt DNS-01 wildcard renewed
 by `~/bin/renew-wildcard-cert.sh`, installed from
 [`scripts/renew-wildcard-cert.sh`](../scripts/renew-wildcard-cert.sh). It reads
 the Cloudflare credentials from `CLOUDFLARE_CREDENTIALS` (or from
-`~/.config/banksia/certbot.env`, then `~/.config/banksia/cloudflare.ini`).
+`~/.config/banksia/certbot.env`, then `~/.config/banksia/cloudflare.ini`). On a
+fresh host, issue it once with certbot's DNS-01 Cloudflare authenticator under
+`--cert-name banksia-wildcard`; the renewal script only renews an existing
+certificate.
 
-For the apex and compatibility names, install the vhost and run this once on the
-host so the certificate covers all three names:
+For the apex and compatibility names, issue the certificate once with certbot's
+webroot authenticator so it covers all three names:
 
 ```bash
-certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev
+sudo certbot certonly --webroot -w /var/www/banksia.io \
+  -d banksia.io -d www.banksia.io -d hive.ausbit.dev --cert-name banksia.io
+```
+
+`certbot --nginx` is not used: the repository owns the vhost, and certbot only
+issues and renews the certificate. The existing `ssl_certificate` lines already
+point at `/etc/letsencrypt/live/banksia.io/`. The webroot server must answer
+`/.well-known/acme-challenge/` on port 80 first; on a fresh host, run a temporary
+HTTP-only server (or use `--standalone` with nginx stopped) until issuance
+succeeds.
+
+The files host uses the same webroot flow:
+
+```bash
+sudo certbot certonly --webroot -w /var/www/files.banksia.io \
+  -d files.banksia.io --cert-name files.banksia.io
 ```
 
 ## Host provisioning
@@ -231,31 +267,42 @@ certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev
 The cutover is complete; these steps are only needed when rebuilding a host from
 scratch.
 
-1. Point `banksia.io` and `www.banksia.io` at Cloudflare and add the zone.
-2. Install the vhost, enable it and disable any old symlink so only one server
-   block owns the names:
+1. Point `banksia.io`, `www.banksia.io`, `files.banksia.io` and the account
+   hosts at Cloudflare and add the zone.
+2. Install nginx, certbot, Docker and rsync on the host, and create the docroots:
 
    ```bash
-   scp deploy/nginx/banksia.io.conf "$REMOTE:/tmp/"
-   ssh "$REMOTE" 'sudo install -m 644 /tmp/banksia.io.conf /etc/nginx/sites-available/banksia.io'
-   ssh "$REMOTE" 'sudo ln -sf /etc/nginx/sites-available/banksia.io /etc/nginx/sites-enabled/banksia.io'
+   ssh "$REMOTE" 'sudo install -d -m 755 /var/www/banksia.io /var/www/files.banksia.io'
+   ```
+
+3. Before the repo vhosts can pass `nginx -t`, their certificate files must
+   exist under `/etc/letsencrypt/live/`. Serve the docroots over port 80 with a
+   temporary HTTP-only server and issue the apex, `files.banksia.io` and
+   `*.banksia.io` certificates as described in [Certificates](#certificates).
+   The wildcard is issued once with the DNS-01 Cloudflare authenticator and
+   then renewed by [`scripts/renew-wildcard-cert.sh`](../scripts/renew-wildcard-cert.sh).
+4. Remove any old vhost symlink and apply the complete repository config:
+
+   ```bash
    ssh "$REMOTE" 'sudo rm -f /etc/nginx/sites-enabled/hive.ausbit.dev'
-   ssh "$REMOTE" 'sudo nginx -t && sudo systemctl reload nginx'
+   bash scripts/apply-nginx-vhost-remote.sh --apply
    ```
 
-3. Issue or expand the certificate so the same vhost covers all three names:
+   On a fresh host the script installs the apex vhost, creates its enabled
+   symlink, installs the `cloudflare-realip.conf` and `cloudflare-client-ip.conf`
+   includes, the metadata/custom-domain `conf.d` files, all API snippets and,
+   when its certificate exists, `files.banksia.io.conf`. It runs `nginx -t`,
+   reloads nginx and rolls back every managed file if the test fails.
+5. Deploy the SPA with `./scripts/deploy.sh` and the origin services with:
 
    ```bash
-   ssh "$REMOTE" 'sudo certbot --nginx -d banksia.io -d www.banksia.io -d hive.ausbit.dev'
+   bun run metadata:deploy
+   bun run embeds:deploy
+   bun run query-gateway:deploy   # optional /api/v1 gateway
    ```
 
-   Keep the certbot-managed `ssl_certificate` lines it writes.
-
-4. Deploy the SPA with `./scripts/deploy.sh`.
-5. Deploy the origin metadata service with `bun run metadata:deploy`, install the
-   `deploy/nginx/` conf.d and snippet files, issue the `*.banksia.io` wildcard
-   certificate, and remove any legacy Worker routes. The origin vhost now
-   handles account/post metadata, blog hosts, RSS, sitemap, robots and CSP.
+   Remove any legacy Worker routes. The origin vhost handles account/post
+   metadata, blog hosts, RSS, sitemap, robots and CSP.
 6. Confirm `https://banksia.io` returns the app. `https://www.banksia.io` and
    `https://hive.ausbit.dev/` must both 301 to the apex; the legacy host is
    never advertised or canonical. Canonical, Open Graph and JSON-LD URLs must
@@ -266,8 +313,11 @@ scratch.
 The origin trusts Cloudflare's `CF-Connecting-IP` header so access logs record
 real visitor IPs instead of edge IPs. The trusted ranges live in
 [`deploy/nginx/cloudflare-realip.conf`](../deploy/nginx/cloudflare-realip.conf)
-and are refreshed from Cloudflare with `bun run nginx:ips`; the real-IP include
-and JSON access log ship in `banksia.io.conf`. See
+and the client-IP recovery rules in
+[`deploy/nginx/cloudflare-client-ip.conf`](../deploy/nginx/cloudflare-client-ip.conf);
+both are refreshed from Cloudflare with `bun run nginx:ips` and installed by
+`scripts/apply-nginx-vhost-remote.sh`. The real-IP includes and JSON access log
+ship in `banksia.io.conf`. See
 [`docs/analytics-review.md`](analytics-review.md) for the traffic analysis that
 prompted it.
 
@@ -277,6 +327,8 @@ prompted it.
 - [`deploy/origin/README.md`](../deploy/origin/README.md) — metadata service
 - [`deploy/entitlements/README.md`](../deploy/entitlements/README.md) — entitlement plane
 - [`deploy/analytics/README.md`](../deploy/analytics/README.md) — analytics collector
+- [`deploy/embeds/README.md`](../deploy/embeds/README.md) — embed sidecar on `127.0.0.1:8793`
+- [`deploy/query-gateway/README.md`](../deploy/query-gateway/README.md) — optional Hive Query Gateway on `127.0.0.1:8788`
 - [`deploy/custom-domains/README.md`](../deploy/custom-domains/README.md) — custom-domain edge
 - [`deploy/relay-portal/README.md`](../deploy/relay-portal/README.md) — managed Vault relay portal
 - [`docs/integrations/entitlements-cutover-runbook.md`](integrations/entitlements-cutover-runbook.md) — money/consent cutover

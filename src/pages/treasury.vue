@@ -474,6 +474,7 @@
 import { copyToClipboard, exportFile } from 'quasar'
 import { apiBroadcastTransaction, apiGetAccounts, apiGetGlobalProps, apiGetTransaction } from 'src/services/api'
 import { validateAccountName } from 'src/services/hive/hiveNames'
+import { guardDirectSigning } from 'src/services/security/signingGate'
 import {
   authorityReachability,
   authorityStillMatches,
@@ -1041,6 +1042,16 @@ export default {
         if (!blockedPrep.ok) throw new Error(blockedPrep.errors[0] || 'This treasury request is not ready to broadcast.')
         if (!prep.transaction || !prep.txId) {
           throw new Error('The broadcast preparation did not produce a signed transaction.')
+        }
+
+        const gate = await guardDirectSigning(this, {
+          account: request.account,
+          keyType: request.keyType,
+          operations: request.operations
+        })
+        if (!gate.ok) {
+          this.broadcastError = gate.error || 'Banksia Guard did not approve this broadcast.'
+          return null
         }
 
         let broadcastResponse

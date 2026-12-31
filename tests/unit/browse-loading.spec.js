@@ -80,6 +80,9 @@ describe('community browse loading state', () => {
 
     await flushPromises()
     await wrapper.vm.$nextTick()
+    await vi.waitFor(() => {
+      expect(wrapper.find('.community-page--loading').exists()).toBe(false)
+    })
     expect(wrapper.find('[aria-label="Loading community"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="browse-container"]').exists()).toBe(true)
     wrapper.unmount()
@@ -89,6 +92,9 @@ describe('community browse loading state', () => {
     const getAccount = vi.fn(() => new Promise(() => {}))
     const getCommunityInfo = vi.fn(async () => null)
     const wrapper = mountCommunity({ getAccount, getCommunityInfo })
+    await vi.waitFor(() => {
+      expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+    })
     await flushPromises()
     await wrapper.vm.$nextTick()
 

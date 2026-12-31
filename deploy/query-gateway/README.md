@@ -22,7 +22,7 @@ Environment variables:
 | --- | --- | --- |
 | `QUERY_GATEWAY_HOST` | `127.0.0.1` | Bind host. Put a TLS reverse proxy in front for public deployments. |
 | `QUERY_GATEWAY_PORT` | `8788` | Bind port. |
-| `QUERY_GATEWAY_TRUST_PROXY` | unset | Comma-separated allowlist of reverse-proxy IPs trusted to supply `x-real-ip`. When unset, `x-real-ip` is ignored and the socket remote address is used. Invalid entries fail startup. |
+| `QUERY_GATEWAY_TRUST_PROXY` | unset | Comma-separated allowlist of reverse-proxy IPs trusted to supply `x-real-ip`. When unset, `x-real-ip` is ignored and the socket remote address is used. Invalid entries fail startup. The deploy script sets `127.0.0.1` to match the loopback nginx proxy. |
 
 Programmatic usage:
 
@@ -78,6 +78,35 @@ curl -si -X POST 'http://127.0.0.1:8788/api/v1/posts' -d '{"author":"alice"}'
 # Allow: GET, HEAD, OPTIONS
 # {"error":{"code":"method_not_allowed","message":"Only GET, HEAD and OPTIONS are supported."}}
 ```
+
+## Deploy
+
+The gateway is an optional loopback sidecar, like the embeds and analytics
+services. `deploy/nginx/banksia.io.conf` proxies `/api/v1` to
+`127.0.0.1:8788` through `snippets/banksia-query-gateway-api.conf`; the SPA
+does not depend on it (see the Query Studio fallback behaviour below).
+
+```bash
+# Install the /api/v1 locations and proxy snippet on the origin host first.
+bash scripts/apply-nginx-vhost-remote.sh --apply
+
+# Build the single-file bundle, upload it, restart the container and probe
+# both the loopback health endpoint and the public /api/v1/health path.
+bun run query-gateway:deploy
+```
+
+`scripts/deploy-query-gateway.sh` bundles `deploy/query-gateway/server.mjs`
+with Bun, copies the bundled image inputs to `~/banksia-query-gateway` on the
+remote host, builds `deploy/query-gateway/Dockerfile` and runs the container
+with a read-only root filesystem, a 256 MB memory cap, one CPU and a
+`127.0.0.1:8788 -> 8788` port mapping. Do not run `docker build` directly on
+the source directory: the image copies only `server.mjs`, so the bundle step
+is required and the Dockerfile rejects unbundled source that imports `src/`.
+
+The script sets `QUERY_GATEWAY_TRUST_PROXY=127.0.0.1` so the rate limiter uses
+the `X-Real-IP` value set by nginx while ignoring that header from any other
+peer. Override it with a comma-separated IP allowlist if the loopback proxy
+uses a different address.
 
 ## Endpoints and parameters
 
