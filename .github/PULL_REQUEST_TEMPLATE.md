@@ -15,7 +15,7 @@
 
 - [ ] No new `v-html`, `innerHTML`, `document.write` or dynamic code outside the reviewed sanitizer
 - [ ] No new external origin, embed host or third-party script without a matching CSP update
-- [ ] `bun audit --audit-level=high` is clean for new dependencies
+- [ ] `bun run audit` is clean for new dependencies
 - [ ] New chain-controlled links use `safeExternalUrl`/`safeHrefAttrs` and new tabs keep `rel="noopener noreferrer"`
 
 ## Verification
