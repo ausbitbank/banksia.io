@@ -274,6 +274,20 @@
           </q-card-section>
         </q-card>
       </section>
+
+      <section class="net-section" aria-labelledby="nft-tracker-title">
+        <div class="net-section__head">
+          <div>
+            <h2 id="nft-tracker-title" class="net-section__title">NFT tracker</h2>
+            <span class="net-section__hint">
+              On-demand health check of the HAF NFT tracker indexes advertised by some Hive API
+              nodes. These are tracker indexes, not chain nodes.
+            </span>
+          </div>
+        </div>
+
+        <nft-tracker-panel />
+      </section>
     </div>
   </q-page>
 </template>
@@ -445,6 +459,7 @@ import NodeCompareTable from 'components/nodes/NodeCompareTable.vue'
 import NodeLayer2CompareTable from 'components/nodes/NodeLayer2CompareTable.vue'
 import NodeFeatureCoverage from 'components/nodes/NodeFeatureCoverage.vue'
 import MagiNetworkPanel from 'components/nodes/MagiNetworkPanel.vue'
+import NftTrackerPanel from 'components/nft/NftTrackerPanel.vue'
 import {
   DEFAULT_HIVE_ENGINE_NODE,
   DEFAULT_HIVE_NODE,
@@ -565,7 +580,8 @@ export default {
     NodeCompareTable,
     NodeLayer2CompareTable,
     NodeFeatureCoverage,
-    MagiNetworkPanel
+    MagiNetworkPanel,
+    NftTrackerPanel
   },
   mixins: [VueTimers],
   timers: {

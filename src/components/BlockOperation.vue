@@ -68,6 +68,77 @@
             <span v-if="keepsats.parentId" class="block-op__muted">· ref {{ keepsats.parentId }}</span>
             <span v-if="keepsats.notification && keepsats.memo" class="block-op__muted">· {{ truncate(keepsats.memo, 100) }}</span>
           </template>
+          <template v-else-if="nftDecoded">
+            <div class="block-op__nft">
+              <div class="block-op__nft-head">
+                <q-badge color="blue-grey-9" class="block-op__amount">NFT</q-badge>
+                <span v-if="nftSigner" class="block-op__muted">
+                  by <router-link :to="'/@' + nftSigner">@{{ nftSigner }}</router-link>
+                </span>
+                <q-badge
+                  v-if="nftAuth"
+                  :color="nftAuth.color"
+                  :title="nftAuth.label === 'active authority' ? 'The Hive NFT protocol requires active authority' : 'Posting authority does not match the Hive NFT protocol requirement'"
+                >
+                  {{ nftAuth.label }}
+                </q-badge>
+              </div>
+
+              <div v-if="!nftDecoded.ok" class="block-op__nft-error">
+                <q-icon name="warning_amber" size="16px" aria-hidden="true" />
+                <span>{{ nftDecoded.error || 'Invalid NFT JSON' }}</span>
+              </div>
+              <div v-else-if="!nftDecoded.actions.length" class="block-op__nft-error block-op__muted">
+                No NFT actions found in the JSON payload
+              </div>
+              <ul v-else class="block-op__nft-actions">
+                <li
+                  v-for="(action, index) in nftDecoded.actions"
+                  :key="index"
+                  class="block-op__nft-action"
+                >
+                  <q-badge color="deep-purple" class="block-op__nft-action-name">{{ action.action }}</q-badge>
+                  <span class="block-op__nft-desc">{{ describeNftAction(action) }}</span>
+                  <router-link
+                    v-if="nftCollectionLink(action)"
+                    :to="nftCollectionLink(action)"
+                    class="block-op__nft-collection"
+                  >
+                    {{ nftCollectionLabel(action) }}
+                  </router-link>
+                  <span v-if="action.ids.length" class="block-op__nft-ids">
+                    <code
+                      v-for="id in visibleNftIds(action)"
+                      :key="id"
+                      :title="id"
+                    >{{ truncate(id, 20) }}</code>
+                    <span v-if="extraNftIdCount(action)" class="block-op__muted">
+                      +{{ extraNftIdCount(action) }} more
+                    </span>
+                  </span>
+                  <q-badge
+                    v-if="action.soulbound"
+                    color="deep-purple"
+                    outline
+                    title="Soulbound is irreversible"
+                  >soulbound</q-badge>
+                  <q-badge
+                    v-if="action.action === 'transfer' && action.to === 'null'"
+                    color="red-9"
+                    title="Transfer to the account &quot;null&quot; burns the token"
+                  >burn</q-badge>
+                  <span v-if="action.tags.length" class="block-op__nft-tags">
+                    <q-badge
+                      v-for="tag in action.tags"
+                      :key="tag"
+                      color="blue-grey-8"
+                      outline
+                    >{{ truncate(tag, 16) }}</q-badge>
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </template>
           <template v-else>
             <span class="block-op__muted">custom JSON</span>
             <q-badge color="blue-grey-9" class="block-op__amount">{{ opData.id || 'unknown id' }}</q-badge>
@@ -301,7 +372,15 @@ import { cleanV4vappMemo, formatSats, parseV4vappMemo } from 'src/services/light
 import { describeKeepsatsCustomJson, parseKeepsatsCustomJson } from 'src/services/keepsats'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { parseRcDelegationOperation } from 'src/services/rcDelegation'
+import {
+  decodeNftCustomJson,
+  describeNftAction,
+  nftTypePath,
+  splitNftSymbol
+} from 'src/services/hive/nftProtocol'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
+
+const MAX_NFT_IDS = 3
 
 const COLORS = {
   vote: 'green',
@@ -403,10 +482,53 @@ export default {
     rcDelegation () {
       if (this.type !== 'delegate_rc' && this.type !== 'custom_json') return null
       return parseRcDelegationOperation([this.type, this.opData], this.firstAuth)
+    },
+    nftDecoded () {
+      if (this.type !== 'custom_json' || this.opData?.id !== 'NFT') return null
+      return decodeNftCustomJson(this.opData)
+    },
+    nftSigner () {
+      if (!this.nftDecoded) return null
+      const active = Array.isArray(this.opData?.required_auths) ? this.opData.required_auths[0] : null
+      if (active) return active
+      const posting = Array.isArray(this.opData?.required_posting_auths) ? this.opData.required_posting_auths[0] : null
+      return posting || null
+    },
+    nftAuth () {
+      if (!this.nftDecoded) return null
+      const active = Array.isArray(this.opData?.required_auths)
+        ? this.opData.required_auths.filter(Boolean)
+        : []
+      if (active.length) return { label: 'active authority', color: 'deep-orange' }
+      const posting = Array.isArray(this.opData?.required_posting_auths)
+        ? this.opData.required_posting_auths.filter(Boolean)
+        : []
+      if (posting.length) return { label: 'posting authority', color: 'blue-grey-9' }
+      return null
     }
   },
   methods: {
     formatSats,
+    describeNftAction,
+    nftCollectionLink (action) {
+      if (!action) return null
+      const parts = splitNftSymbol(action.symbol)
+      const creator = action.creator || parts.creator
+      const symbol = action.tokenSymbol || parts.symbol
+      if (!creator || !symbol) return null
+      return nftTypePath(creator, symbol)
+    },
+    nftCollectionLabel (action) {
+      if (!action) return ''
+      if (action.creator && action.tokenSymbol) return action.creator + '/' + action.tokenSymbol
+      return action.symbol || ''
+    },
+    visibleNftIds (action) {
+      return Array.isArray(action?.ids) ? action.ids.slice(0, MAX_NFT_IDS) : []
+    },
+    extraNftIdCount (action) {
+      return Array.isArray(action?.ids) ? Math.max(0, action.ids.length - MAX_NFT_IDS) : 0
+    },
     formatRc (value) {
       const amount = Number(value)
       if (!Number.isFinite(amount) || amount <= 0) return 'RC'
@@ -495,6 +617,79 @@ export default {
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-shadow) 18%, transparent);
   overflow-x: auto;
+}
+
+.block-op__nft {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.block-op__nft-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+}
+
+.block-op__nft-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block-op__nft-action {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.4rem;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.block-op__nft-action-name {
+  font-family: monospace;
+  font-size: var(--fs-2xs);
+}
+
+.block-op__nft-desc {
+  min-width: 0;
+  color: var(--c-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.block-op__nft-collection {
+  font-family: monospace;
+  font-size: var(--fs-2xs);
+}
+
+.block-op__nft-ids,
+.block-op__nft-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.block-op__nft-ids code {
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.block-op__nft-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--c-text-muted);
+  font-size: var(--fs-xs);
 }
 
 @media (max-width: 599px) {

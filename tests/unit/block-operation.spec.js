@@ -96,4 +96,25 @@ describe('BlockOperation bridge legibility', () => {
     expect(text).toContain('follow')
     expect(text).toContain('open JSON for payload')
   })
+
+  it('decodes native NFT custom JSON actions instead of showing raw JSON', () => {
+    const wrapper = mountOperation(['custom_json', {
+      required_auths: ['omgomg'],
+      required_posting_auths: [],
+      id: 'NFT',
+      json: JSON.stringify({
+        action: 'issue',
+        symbol: 'omgomg/HERO',
+        to: 'hivetoday',
+        soulbound: true,
+        data: { level: 1 }
+      })
+    }])
+
+    const text = wrapper.text()
+    expect(text).toContain('issued omgomg/HERO to @hivetoday')
+    expect(text).toContain('soulbound')
+    expect(text).toContain('active authority')
+    expect(text).not.toContain('open JSON for payload')
+  })
 })

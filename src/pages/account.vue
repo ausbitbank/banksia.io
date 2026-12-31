@@ -232,6 +232,8 @@
 
             <magi-account-summary :username="username" />
 
+            <account-nfts-card :username="username" variant="sidebar" />
+
             <lightning-address-card :account="username" compact :show-qr="true" />
 
             <q-card flat bordered class="account-card">
@@ -870,6 +872,7 @@ import moderation from 'src/mixins/moderation'
 import accountAuthorities from 'components/AccountAuthorities.vue'
 import AuthorityRiskCard from 'components/account/AuthorityRiskCard.vue'
 import MagiAccountSummary from 'components/account/MagiAccountSummary.vue'
+import AccountNftsCard from 'components/nft/AccountNftsCard.vue'
 import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { makeBitMaskFilter, resolveOperationFilter } from 'src/services/hive/hiveOperations'
 import rc from 'components/Rc.vue'
@@ -905,6 +908,7 @@ export default {
     accountAuthorities,
     AuthorityRiskCard,
     MagiAccountSummary,
+    AccountNftsCard,
     LightningAddressCard,
     withdrawRoutes,
     ShareMenu,

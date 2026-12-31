@@ -24,8 +24,10 @@ redirects to `/start`; and `/start-blog` redirects to `/claim`.
 | --- | --- |
 | `/` | Customisable dashboard with draggable widgets, built-in presets, named layouts, rows/masonry tiling and layout import/export. The public default starts with network status, a live block, coin prices, trending posts, a Hive news digest, community spotlight, HBD and witnesses. |
 | `/front` | Content-first front page: `Front` (all Hive), `New`, `Top` and `My topics`, where `My topics` merges tags and communities followed in this browser. `?tab=mine&sort=top` deep-links the local view. |
-| `/blocks`, `/b/:blockNum`, `/tx/:txId` | Latest blocks, block detail with grouped operations, transaction detail and raw JSON. |
+| `/blocks`, `/b/:blockNum`, `/tx/:txId` | Latest blocks, block detail with grouped operations, transaction detail and raw JSON. NFT `custom_json` actions are decoded in operations and an NFT transaction shows tracker indexing results and created instances. |
+| `/nfts`, `/nfts/:creator/:symbol` | Read-only explorer for the native Hive NFT protocol (`custom_json` id `"NFT"`) as indexed by the Hive NFT tracker: registered collections, paginated collection instances, tag filters, burned and soulbound badges and a tracker sync block. Unknown collections return empty; no supply totals are claimed. |
 | `/@:username` | Account overview, activity filters, authorities, authority risk review, delegations, rewards and profile links. |
+| `/@:username/nfts` | Indexed collectibles held by an account, queried from the Hive NFT tracker per registered collection with bounded concurrency, load limits, progress, and burn-filtered active holdings. |
 | `/@:username/delegations` | Incoming/outgoing Hive Power delegations, effective HP and recent delegation changes. |
 | `/@:username/upvotes`, `/@:username/downvotes` | Received/given vote history for either direction: voter, weight, exact or estimated dollar impact, timing, patterns, comment context, target payout state, private notes, saved views, watchlist and per-voter local exclusion. |
 | `/@:username/followers`, `/@:username/following` | Follower and following lists with live counts. |
@@ -84,7 +86,7 @@ to read older pages. Account blogs keep their own `/rss.xml`.
 
 | Route | What it does |
 | --- | --- |
-| `/@:username/wallet`, `/@:username/transfers` | Portfolio, liquid/saved/staked balances, pending actions, history, Hive-Engine tokens, Magi balances/tokens, transfers, a tax-friendly CSV export, optional keepsats and a local sats-received summary. |
+| `/@:username/wallet`, `/@:username/transfers` | Portfolio, liquid/saved/staked balances, pending actions, history, Hive-Engine tokens, lazy indexed collectibles card, Magi balances/tokens, transfers, a tax-friendly CSV export, optional keepsats and a local sats-received summary. |
 | `/accounts` | Saved Hive identities on this device: switch accounts without signing out, with each tab able to hold a different account. |
 | `/@:username/wallet/:token`, `/token/:token` | Hive-Engine token detail: metadata, price, volume, balances, order book and buy/sell/cancel orders. |
 | `/@:username/pos` | Public Lightning point-of-sale keypad that creates a fresh invoice per sale; it records the sale and paid status in the local Till ledger and keeps no login or keys on the page. |
@@ -108,7 +110,7 @@ to read older pages. Account blogs keep their own `/rss.xml`.
 | --- | --- |
 | `/witnesses`, `/witness`, `/witness/:username` | Witness directory, public witness pages, health warnings, vote concentration, feed freshness, version drift, missed-block trends, voting, proxies, vote-weight calculator and witness settings. |
 | `/proposals`, `/dao`, `/proposals/:id` | DHF proposals, funding status, votes, funding outlook, creator/receiver/topic mix and voter overlap. |
-| `/health`, `/nodes` | Network health and node latency/failover for Hive L1, Hive-Engine and Magi, including beacon reliability, feature coverage and Magi consensus/witness data. |
+| `/health`, `/nodes` | Network health and node latency/failover for Hive L1, Hive-Engine and Magi, including beacon reliability, feature coverage, Magi consensus/witness data, and on-demand NFT tracker host probes. |
 | `/magi` | Read-only Magi contract viewer: metadata, timelocked updates, recent outputs, state keys and call simulation. |
 | `/join` | Verified Hive signup providers and the public-key-only claim-link flow. |
 | `/join/keys` | Generate a master password and owner/active/posting/memo keys locally, then copy a claim link for a sponsor. |
