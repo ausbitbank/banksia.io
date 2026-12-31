@@ -166,6 +166,55 @@ describe('getHivePrices', () => {
     expect(results.every(value => value === results[0])).toBe(true)
   })
 
+  it('loads daily HIVE and HBD history and resolves nearest prices', async () => {
+    const day = 24 * 60 * 60 * 1000
+    const start = Date.UTC(2026, 0, 1)
+    globalThis.fetch.mockImplementation(async url => {
+      if (String(url).includes('/coins/hive/market_chart')) {
+        return coinGeckoResponse({ prices: [[start, 0.4], [start + day, 0.5]] })
+      }
+      if (String(url).includes('/coins/hive_dollar/market_chart')) {
+        return coinGeckoResponse({ prices: [[start, 1.0], [start + day, 1.02]] })
+      }
+      throw new Error('unexpected url ' + url)
+    })
+
+    const {
+      getHiveHistoricalPrices,
+      findHistoricalPrice,
+      resetPriceHistoryCache
+    } = await import('../../src/services/prices')
+    resetPriceHistoryCache()
+    const history = await getHiveHistoricalPrices({ days: 365 })
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2)
+    expect(findHistoricalPrice(history, 'HIVE', start + 60_000)).toBe(0.4)
+    expect(findHistoricalPrice(history, 'HP', start + 60_000)).toBe(0.4)
+    expect(findHistoricalPrice(history, 'HBD', start + 60_000)).toBe(1.0)
+    expect(findHistoricalPrice(history, 'HIVE', start + 10 * day)).toBeNull()
+    expect(findHistoricalPrice(history, 'HBD', start + 10 * day)).toBe(1)
+    expect(findHistoricalPrice(history, 'HE:TEST', start + 60_000)).toBeNull()
+  })
+
+  it('keeps usable HIVE history when the HBD series fails', async () => {
+    const day = 24 * 60 * 60 * 1000
+    const start = Date.UTC(2026, 0, 1)
+    globalThis.fetch.mockImplementation(async url => {
+      if (String(url).includes('/coins/hive/market_chart')) {
+        return coinGeckoResponse({ prices: [[start, 0.4], [start + day, 0.5]] })
+      }
+      throw new Error('HBD unavailable')
+    })
+
+    const { getHiveHistoricalPrices, resetPriceHistoryCache } = await import('../../src/services/prices')
+    resetPriceHistoryCache()
+    const history = await getHiveHistoricalPrices({ days: 365 })
+
+    expect(history.series.HIVE).toHaveLength(2)
+    expect(history.series.HBD).toBeUndefined()
+    expect(history.missing).toEqual(['HBD'])
+  })
+
   it('shares one market-chart request between concurrent callers', async () => {
     globalThis.fetch.mockResolvedValue(coinGeckoResponse({
       prices: [[1_700_000_000_000, 0.4], [1_700_086_400_000, 0.5]]

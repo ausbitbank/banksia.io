@@ -594,6 +594,126 @@ describe('Hive history normalization', () => {
     expect(normalized.warnings.some(line => /were not mapped/.test(line))).toBe(true)
   })
 
+  it('maps savings, power-down, delegation and order operations without review rows', () => {
+    const zeroTx = '0000000000000000000000000000000000000000'
+    const globalProps = {
+      total_vesting_shares: '1000.000000 VESTS',
+      total_vesting_fund_hive: '500.000 HIVE'
+    }
+    const ops = [
+      [0, {
+        timestamp: '2026-01-05T06:36:33',
+        trx_id: zeroTx,
+        op: ['fill_vesting_withdraw', {
+          deposited: '50.000 HIVE',
+          withdrawn: '100.000000 VESTS',
+          to_account: 'alice',
+          from_account: 'alice'
+        }]
+      }],
+      [1, {
+        timestamp: '2026-02-02T06:37:42',
+        trx_id: 'tx-withdraw',
+        op: ['withdraw_vesting', { account: 'alice', vesting_shares: '64094083.000000 VESTS' }]
+      }],
+      [2, {
+        timestamp: '2026-02-25T00:36:00',
+        trx_id: 'tx-delegate',
+        op: ['delegate_vesting_shares', {
+          delegatee: 'bob',
+          delegator: 'alice',
+          vesting_shares: '2040271.000000 VESTS'
+        }]
+      }],
+      [3, {
+        timestamp: '2026-09-15T10:56:15',
+        trx_id: zeroTx,
+        op: ['return_vesting_delegation', { account: 'alice', vesting_shares: '9155451.000000 VESTS' }]
+      }],
+      [4, {
+        timestamp: '2026-11-21T11:14:36',
+        trx_id: 'tx-to-savings',
+        op: ['transfer_to_savings', {
+          to: 'alice', from: 'alice', memo: '', amount: '0.002 HBD'
+        }]
+      }],
+      [5, {
+        timestamp: '2026-12-03T07:48:30',
+        trx_id: 'tx-from-savings',
+        op: ['transfer_from_savings', {
+          to: 'alice', from: 'alice', memo: '', amount: '0.015 HBD', request_id: 1
+        }]
+      }],
+      [6, {
+        timestamp: '2026-01-26T05:10:39',
+        trx_id: 'tx-cancel-savings',
+        op: ['cancel_transfer_from_savings', { from: 'alice', request_id: 2 }]
+      }],
+      [7, {
+        timestamp: '2026-02-28T00:36:54',
+        trx_id: zeroTx,
+        op: ['fill_transfer_from_savings', {
+          to: 'bob', from: 'alice', memo: '', amount: '1.659 HBD', request_id: 3
+        }]
+      }],
+      [8, {
+        timestamp: '2026-02-28T00:46:54',
+        trx_id: zeroTx,
+        op: ['fill_transfer_from_savings', {
+          to: 'alice', from: 'alice', memo: '', amount: '0.015 HBD', request_id: 4
+        }]
+      }],
+      [9, {
+        timestamp: '2026-05-12T23:46:00',
+        trx_id: 'tx-order',
+        op: ['limit_order_create', {
+          owner: 'alice',
+          orderid: 10,
+          amount_to_sell: '88.905 HIVE',
+          min_to_receive: '6.134 HBD'
+        }]
+      }],
+      [10, {
+        timestamp: '2026-11-21T11:05:36',
+        trx_id: 'tx-cancel-order',
+        op: ['limit_order_cancel', { owner: 'alice', orderid: 10 }]
+      }],
+      [11, {
+        timestamp: '2026-11-21T11:05:36',
+        trx_id: zeroTx,
+        op: ['limit_order_cancelled', { seller: 'alice', orderid: 10, amount_back: '0.028 HIVE' }]
+      }]
+    ]
+
+    const normalized = normalizeHiveHistoryOps(ops, 'alice', { globalProps })
+
+    expect(normalized.unmapped).toHaveLength(0)
+    expect(normalized.events).toHaveLength(3)
+    expect(normalized.events.find(event => event.type === 'convert')).toMatchObject({
+      asset: 'HP',
+      quantity: 50,
+      txId: zeroTx,
+      priceUsd: null
+    })
+    expect(normalized.events.find(event => event.type === 'transfer_in')).toMatchObject({
+      asset: 'HIVE',
+      quantity: 50,
+      txId: zeroTx,
+      priceUsd: null
+    })
+    expect(normalized.events.find(event => event.type === 'transfer_out')).toMatchObject({
+      asset: 'HBD',
+      quantity: 1.659,
+      counterparty: 'bob',
+      txId: zeroTx,
+      priceUsd: null
+    })
+    expect(new Set(normalized.events.map(event => event.id)).size).toBe(3)
+    expect(normalized.warnings.some(line =>
+      /Skipped 8 non-taxable or request-only Hive operation\(s\)/.test(line))).toBe(true)
+    expect(normalized.warnings.some(line => /Skipped 2 self-to-self savings/.test(line))).toBe(true)
+  })
+
   it('records VESTS rewards as HP income aggregated per UTC day and skips reward claims', () => {
     const globalProps = {
       total_vesting_shares: '1000.000000 VESTS',

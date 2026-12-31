@@ -354,10 +354,12 @@
             <div>
               <h2>Hive history</h2>
               <p class="basis-section-note">
-                Scan the last year of Hive account history for the signed-in account. Transfers, author/curation/
-                witness/savings rewards (VESTS converted to HP and aggregated per UTC day), conversion
-                requests/fills and order fills are mapped conservatively without inventing USD prices; anything
-                unrecognized is listed for review.
+                Scan the last {{ hiveHistoryDays }} days of Hive account history for the signed-in account.
+                Transfers, author/curation/witness/savings rewards (VESTS converted to HP and aggregated
+                per UTC day), conversion requests/fills and order fills are mapped conservatively.
+                Unpriced HIVE/HBD/HP events receive CoinGecko daily historical USD prices (HP uses HIVE;
+                HBD falls back to its $1 peg where market history is sparse); other assets stay blank and
+                anything unrecognized is listed for review.
               </p>
             </div>
             <q-btn
@@ -608,6 +610,7 @@ import {
   HIVE_HISTORY_OPERATIONS,
   MAX_COST_BASIS_CSV_CHARS,
   MAX_COST_BASIS_EVENTS,
+  attachMissingPrices,
   computeCostBasis,
   loadCostBasisEvents,
   mergeHiveHistoryEvents,
@@ -619,16 +622,59 @@ import {
   taxCsvName,
   validateCostBasisEvent
 } from 'src/services/wallet/costBasis'
-import { apiGetAccountHistoryFiltered, apiGetGlobalProps } from 'src/services/api'
-import { collectAccountHistory } from 'src/services/account/accountHistory'
+import { apiGetAccountHistory, apiGetAccountHistoryFiltered, apiGetGlobalProps } from 'src/services/api'
+import {
+  collectAccountHistory,
+  collectAccountHistoryWindows,
+  findAccountHistoryBoundary
+} from 'src/services/account/accountHistory'
+import { findHistoricalPrice, getHiveHistoricalPrices } from 'src/services/prices'
 import { makeBitMaskFilter } from 'src/services/hive/hiveOperations'
 import { normalizeAccountName } from 'src/utils/primitives'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 const HIVE_HISTORY_DAYS = 365
-const HIVE_HISTORY_PAGES = 10
+const HIVE_HISTORY_PAGES = 500
 const HIVE_HISTORY_LIMIT = 1000
-const HIVE_HISTORY_FILTER = makeBitMaskFilter(HIVE_HISTORY_OPERATIONS)
+const HIVE_PRODUCER_CONCURRENCY = 8
+const HIVE_HISTORY_RPC_RETRIES = 3
+const HIVE_PRODUCER_FILTER = Object.freeze({ low: '0', high: '1' })
+const HIVE_NON_PRODUCER_FILTER = makeBitMaskFilter(
+  HIVE_HISTORY_OPERATIONS.filter(operation => operation !== 64)
+)
+
+function producerRewardVests (value) {
+  const match = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))\s+VESTS$/i.exec(String(value || '').trim())
+  if (!match) return null
+  const vests = Number(match[1])
+  return Number.isFinite(vests) && vests > 0 ? vests : null
+}
+
+function aggregateProducerRewards (rows, account, sinceMs, totalsByDay) {
+  let added = 0
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const tx = Array.isArray(row) && row[1] ? row[1] : null
+    if (!tx || !Array.isArray(tx.op) || tx.op[0] !== 'producer_reward') continue
+    const timestamp = parseCostBasisTimestamp(tx.timestamp)
+    if (timestamp === null || timestamp < sinceMs) continue
+    const data = tx.op[1] && typeof tx.op[1] === 'object' ? tx.op[1] : {}
+    const producer = normalizeAccountName(data.producer)
+    if (producer && producer !== account) continue
+    const vests = producerRewardVests(data.vesting_shares)
+    if (vests === null) continue
+    const day = new Date(timestamp).toISOString().slice(0, 10)
+    let bucket = totalsByDay.get(day)
+    if (!bucket) {
+      bucket = { day, timestamp, vests: 0, count: 0 }
+      totalsByDay.set(day, bucket)
+    }
+    bucket.vests += vests
+    bucket.count += 1
+    if (timestamp > bucket.timestamp) bucket.timestamp = timestamp
+    added += 1
+  }
+  return added
+}
 
 const EVENT_TYPE_LABELS = {
   buy: 'Buy',
@@ -736,6 +782,7 @@ export default {
       importSummary: '',
       hiveLoading: false,
       hiveNotice: '',
+      hiveHistoryDays: HIVE_HISTORY_DAYS,
       hiveUnmapped: [],
       hiveWarnings: []
     }
@@ -993,35 +1040,88 @@ export default {
       }
       if (this.hiveLoading) return
       this.hiveLoading = true
-      this.hiveNotice = ''
+      this.hiveNotice = 'Loading the last ' + HIVE_HISTORY_DAYS + ' days of Hive history…'
       this.hiveUnmapped = []
       this.hiveWarnings = []
       try {
         const since = Date.now() - HIVE_HISTORY_DAYS * 24 * 60 * 60 * 1000
-        let globalProps = this.$hiveStore && this.$hiveStore.globalProps ? this.$hiveStore.globalProps : null
-        if ((!globalProps || globalProps.empty) && this.$hiveStore &&
-          typeof this.$hiveStore.getGlobalProps === 'function') {
-          try {
-            await this.$hiveStore.getGlobalProps()
-          } catch {
-            // Fall through to the direct RPC below.
+        const pricePromise = getHiveHistoricalPrices({ days: HIVE_HISTORY_DAYS })
+          .catch(error => ({ error }))
+        const globalPropsPromise = (async () => {
+          let globalProps = this.$hiveStore && this.$hiveStore.globalProps ? this.$hiveStore.globalProps : null
+          if ((!globalProps || globalProps.empty) && this.$hiveStore &&
+            typeof this.$hiveStore.getGlobalProps === 'function') {
+            try {
+              await this.$hiveStore.getGlobalProps()
+            } catch {
+              // Fall through to the direct RPC below.
+            }
+            globalProps = this.$hiveStore.globalProps || globalProps
           }
-          globalProps = this.$hiveStore.globalProps || globalProps
-        }
-        if (!globalProps || globalProps.empty) {
-          try {
-            globalProps = await apiGetGlobalProps()
-          } catch {
-            globalProps = null
+          if (!globalProps || globalProps.empty) {
+            try {
+              globalProps = await apiGetGlobalProps()
+            } catch {
+              globalProps = null
+            }
           }
-        }
+          return globalProps
+        })()
+
+        const producerTotalsByDay = new Map()
+        let producerRewardRows = 0
+        const producerPromise = (async () => {
+          // A single filtered row proves the account is a witness before the
+          // full year of raw index windows is scheduled.
+          const boundary = await findAccountHistoryBoundary({
+            account,
+            fetchPage: (name, options) => apiGetAccountHistoryFiltered(name, {
+              ...options,
+              low: HIVE_PRODUCER_FILTER.low,
+              high: HIVE_PRODUCER_FILTER.high,
+              force: true,
+              retries: HIVE_HISTORY_RPC_RETRIES
+            }),
+            since,
+            force: true
+          })
+          if (boundary.firstIndex === null || boundary.newestIndex === null) {
+            return { pages: 0, scanned: 0, producerRewardRows: 0 }
+          }
+          let lastProgressAt = 0
+          const windowed = await collectAccountHistoryWindows({
+            account,
+            fetchPage: (name, options) => apiGetAccountHistory(name, options.from, options.limit, {
+              force: true,
+              retries: HIVE_HISTORY_RPC_RETRIES
+            }),
+            firstIndex: boundary.firstIndex,
+            newestIndex: boundary.newestIndex,
+            limit: HIVE_HISTORY_LIMIT,
+            concurrency: HIVE_PRODUCER_CONCURRENCY,
+            force: true,
+            onPage: rows => {
+              producerRewardRows += aggregateProducerRewards(rows, account, since, producerTotalsByDay)
+            },
+            onProgress: progress => {
+              const now = Date.now()
+              if (now - lastProgressAt < 500) return
+              lastProgressAt = now
+              this.hiveNotice = 'Loading the last ' + HIVE_HISTORY_DAYS +
+                ' days of Hive history… witness rewards ' + progress.pages + '/' + progress.chunks + ' pages'
+            }
+          })
+          return { ...windowed, producerRewardRows }
+        })().catch(error => ({ error }))
+
         const scanned = await collectAccountHistory({
           account,
           fetchPage: (name, options) => apiGetAccountHistoryFiltered(name, {
             ...options,
-            low: HIVE_HISTORY_FILTER[0],
-            high: HIVE_HISTORY_FILTER[1],
-            force: true
+            low: HIVE_NON_PRODUCER_FILTER[0],
+            high: HIVE_NON_PRODUCER_FILTER[1],
+            force: true,
+            retries: HIVE_HISTORY_RPC_RETRIES
           }),
           pages: HIVE_HISTORY_PAGES,
           limit: HIVE_HISTORY_LIMIT,
@@ -1029,25 +1129,81 @@ export default {
           from: -1,
           force: true
         })
+        const producerResult = await producerPromise
+        if (producerResult.error) throw producerResult.error
+        const globalProps = await globalPropsPromise
+        const priceHistory = await pricePromise
+
         const historyRows = (scanned.rows || []).filter(row => {
           const timestamp = parseCostBasisTimestamp(row && row[1] ? row[1].timestamp : null)
           return timestamp === null || timestamp >= since
         })
-        const normalized = normalizeHiveHistoryOps(historyRows, account, { globalProps })
-        this.hiveUnmapped = normalized.unmapped
-        this.hiveWarnings = normalized.warnings
+        const producerRewardTotals = [...producerTotalsByDay.values()].map(total => ({
+          ...total,
+          vests: Number(total.vests.toFixed(6))
+        }))
+        const normalized = normalizeHiveHistoryOps(historyRows, account, {
+          globalProps,
+          producerRewardTotals
+        })
         const mergedResult = mergeHiveHistoryEvents(this.events, normalized.events)
-        const saved = this.persistEvents(mergedResult.events)
-        const dropped = Math.max(0, mergedResult.events.length - saved.length)
-        this.hiveNotice = 'Scanned ' + scanned.scanned + ' history row(s) over ' + scanned.pages + ' page(s) within ' +
-          HIVE_HISTORY_DAYS + ' days; added ' + mergedResult.added + ' event(s)' +
-          (mergedResult.updated ? '; updated ' + mergedResult.updated + ' daily reward total(s)' : '') +
-          (mergedResult.removedLegacy ? '; replaced ' + mergedResult.removedLegacy + ' unedited legacy reward-claim event(s)' : '') +
-          (normalized.unmapped.length ? '; ' + normalized.unmapped.length + ' operation(s) need manual review' : '') +
-          (scanned.truncated ? '; scan stopped at the ' + HIVE_HISTORY_PAGES + '-page limit, so older rows were not read' : '') +
-          (dropped ? '; ' + dropped + ' oldest event(s) dropped to stay within the ' + MAX_COST_BASIS_EVENTS + '-event limit' : '') +
-          '. Prices are intentionally left blank; fill them in before relying on gains.'
-        this.notify('Hive history loaded.', normalized.unmapped.length || scanned.truncated ? 'warning' : 'positive')
+
+        const priceWarnings = []
+        let pricedEventCount = 0
+        let finalEvents = mergedResult.events
+        if (priceHistory && priceHistory.error) {
+          const message = priceHistory.error && priceHistory.error.message
+            ? priceHistory.error.message
+            : 'price service unavailable'
+          priceWarnings.push('Historical USD prices were not loaded: ' + message)
+        } else if (priceHistory) {
+          if (Array.isArray(priceHistory.missing) && priceHistory.missing.length) {
+            priceWarnings.push('Historical USD prices are unavailable for ' +
+              priceHistory.missing.join(', ') + '; matching events remain unpriced.')
+          }
+          finalEvents = attachMissingPrices(finalEvents, event => {
+            if (!event || event.source !== 'hive-history' || event.manualEdited) return null
+            const price = findHistoricalPrice(priceHistory, event.asset, event.timestamp)
+            if (price !== null) pricedEventCount += 1
+            return price
+          })
+        }
+
+        const saved = this.persistEvents(finalEvents)
+        const dropped = Math.max(0, finalEvents.length - saved.length)
+        this.hiveUnmapped = normalized.unmapped
+        this.hiveWarnings = [...normalized.warnings, ...priceWarnings]
+
+        let notice = 'Scanned ' + scanned.scanned + ' non-witness history row(s) over ' + scanned.pages + ' page(s)'
+        if (producerResult.pages) {
+          notice += ' plus ' + producerResult.producerRewardRows + ' witness reward row(s) over ' +
+            producerResult.pages + ' page(s)'
+        }
+        notice += ' within ' + HIVE_HISTORY_DAYS + ' days; added ' + mergedResult.added + ' event(s)'
+        if (mergedResult.updated) notice += '; updated ' + mergedResult.updated + ' daily reward total(s)'
+        if (mergedResult.removedLegacy) {
+          notice += '; replaced ' + mergedResult.removedLegacy + ' unedited legacy reward-claim event(s)'
+        }
+        if (pricedEventCount) {
+          notice += '; filled ' + pricedEventCount +
+            ' historical USD price(s) from daily market history (HBD uses its $1 peg where sparse)'
+        } else if (priceHistory && priceHistory.error) {
+          notice += '; historical USD prices could not be loaded, so events remain unpriced'
+        }
+        if (normalized.unmapped.length) {
+          notice += '; ' + normalized.unmapped.length + ' operation(s) need manual review'
+        }
+        if (scanned.truncated) {
+          notice += '; scan stopped at the ' + HIVE_HISTORY_PAGES + '-page limit, so older rows were not read'
+        }
+        if (dropped) {
+          notice += '; ' + dropped + ' oldest event(s) dropped to stay within the ' + MAX_COST_BASIS_EVENTS + '-event limit'
+        }
+        notice += '. Historical prices are daily market values; verify before filing.'
+        this.hiveNotice = notice
+        const warning = normalized.unmapped.length || normalized.warnings.length || scanned.truncated ||
+          priceWarnings.length || dropped
+        this.notify('Hive history loaded.', warning ? 'warning' : 'positive')
       } catch (error) {
         this.hiveNotice = error && error.message ? error.message : 'Could not load Hive history.'
         this.notify(this.hiveNotice, 'negative')

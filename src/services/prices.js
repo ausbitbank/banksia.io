@@ -136,8 +136,121 @@ export async function getHivePriceHistory ({ days = 30, force = false } = {}) {
   return promise
 }
 
+const HISTORICAL_TTL = 10 * 60 * 1000
+const HISTORICAL_MAX_DAYS = 365
+const HISTORICAL_MAX_GAP_MS = 36 * 60 * 60 * 1000
+const historicalCache = new Map()
+const historicalInflight = new Map()
+
+/** Clamp a historical request to CoinGecko's free one-year daily window. */
+export function normaliseHistoricalDays (days) {
+  const number = Number(days)
+  if (!Number.isFinite(number) || number <= 0) return HISTORICAL_MAX_DAYS
+  return Math.max(1, Math.min(HISTORICAL_MAX_DAYS, Math.round(number)))
+}
+
+async function fetchMarketChartSeries (coinId, days) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 12000)
+  try {
+    const res = await fetch(
+      'https://api.coingecko.com/api/v3/coins/' + encodeURIComponent(coinId) +
+        '/market_chart?vs_currency=usd&days=' + encodeURIComponent(days),
+      { signal: controller.signal }
+    )
+    if (!res.ok) throw new Error('CoinGecko HTTP ' + res.status)
+    const points = normaliseMarketChart(await res.json())
+    if (points.length < 2) throw new Error('CoinGecko returned no usable history for ' + coinId)
+    return points
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+/**
+ * Daily USD history for HIVE and HBD, used to value ledger events at their
+ * transaction date. Partial success is returned so a failed HBD series does
+ * not discard usable HIVE prices; `missing` names unavailable assets.
+ */
+export async function getHiveHistoricalPrices ({ days = HISTORICAL_MAX_DAYS, force = false } = {}) {
+  const windowDays = normaliseHistoricalDays(days)
+  const cached = historicalCache.get(windowDays)
+  if (!force && cached && Date.now() - cached.at < HISTORICAL_TTL) return cached.value
+  if (historicalInflight.has(windowDays)) return historicalInflight.get(windowDays)
+
+  const promise = (async () => {
+    const [hiveResult, hbdResult] = await Promise.allSettled([
+      fetchMarketChartSeries('hive', windowDays),
+      fetchMarketChartSeries('hive_dollar', windowDays)
+    ])
+    const series = {}
+    const missing = []
+    if (hiveResult.status === 'fulfilled') series.HIVE = hiveResult.value
+    else missing.push('HIVE')
+    if (hbdResult.status === 'fulfilled') series.HBD = hbdResult.value
+    else missing.push('HBD')
+    if (!series.HIVE && !series.HBD) {
+      const firstError = [hiveResult, hbdResult]
+        .map(result => result.status === 'rejected' ? result.reason?.message : '')
+        .find(Boolean)
+      throw new Error(firstError || 'CoinGecko returned no usable historical prices')
+    }
+    const value = {
+      days: windowDays,
+      series,
+      missing,
+      source: 'coingecko',
+      fetchedAt: Date.now()
+    }
+    historicalCache.set(windowDays, { at: Date.now(), value })
+    return value
+  })().finally(() => { historicalInflight.delete(windowDays) })
+
+  historicalInflight.set(windowDays, promise)
+  return promise
+}
+
+/**
+ * Nearest daily USD price for an event asset. HP is valued as HIVE because HP
+ * is staked HIVE; unsupported assets stay unpriced. Quotes more than 36 hours
+ * away are rejected rather than silently using a stale HIVE price. HBD is a
+ * USD pegged stablecoin, so when CoinGecko has no nearby market point (its
+ * HBD series is thin) it falls back to the $1 peg, matching the spot quote
+ * fallback in `fromHiveMedian`.
+ */
+export function findHistoricalPrice (history, asset, timestamp, { maxGapMs = HISTORICAL_MAX_GAP_MS } = {}) {
+  const code = String(asset || '').trim().toUpperCase()
+  const seriesName = code === 'HP' ? 'HIVE' : code
+  if (seriesName !== 'HIVE' && seriesName !== 'HBD') return null
+  const points = history && history.series && Array.isArray(history.series[seriesName])
+    ? history.series[seriesName]
+    : null
+  const at = Number(timestamp)
+  if (!points || !points.length || !Number.isFinite(at) || at <= 0) return null
+
+  let lo = 0
+  let hi = points.length - 1
+  let before = -1
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (points[mid].at <= at) {
+      before = mid
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+  if (before >= 0 && at - points[before].at <= maxGapMs) return points[before].usd
+  const after = before + 1
+  if (after < points.length && points[after].at - at <= maxGapMs) return points[after].usd
+  if (seriesName === 'HBD') return 1
+  return null
+}
+
 /** Test helper: drop the memoised chart cache. */
 export function resetPriceHistoryCache () {
   chartCache.clear()
   chartInflight.clear()
+  historicalCache.clear()
+  historicalInflight.clear()
 }

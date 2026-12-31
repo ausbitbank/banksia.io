@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { collectAccountHistory, collectHistorySinceIndex, VAULT_HISTORY_FILTER, vaultHistorySince } from '../../src/services/account/accountHistory'
+import {
+  collectAccountHistory,
+  collectAccountHistoryWindows,
+  collectHistorySinceIndex,
+  findAccountHistoryBoundary,
+  VAULT_HISTORY_FILTER,
+  vaultHistorySince
+} from '../../src/services/account/accountHistory'
 
 function row (index, timestamp = '2026-11-27T12:00:00') {
   return [index, { timestamp, op: ['transfer', { from: 'bob', to: 'alice' }] }]
@@ -192,5 +199,51 @@ describe('Vault history filter', () => {
   it('matches the Hive operation bitmask for payments and plans', () => {
     expect(VAULT_HISTORY_FILTER.low).toBe(2 ** 2 + 2 ** 49)
     expect(VAULT_HISTORY_FILTER.high).toBe(2 ** 19 + 2 ** 20)
+  })
+})
+
+describe('Account history window helpers', () => {
+  it('finds the first index inside the requested time window', async () => {
+    const rows = Array.from({ length: 101 }, (_, index) => row(
+      index,
+      index >= 80 ? '2026-11-27T12:00:00' : '2020-01-01T00:00:00'
+    ))
+    const calls = []
+    const result = await findAccountHistoryBoundary({
+      account: 'alice',
+      since: Date.parse('2026-01-01T00:00:00Z'),
+      fetchPage: async (_account, { from, limit }) => {
+        calls.push({ from, limit })
+        if (from === -1) return [rows[100]]
+        return rows[Math.min(from, rows.length - 1)] ? [rows[Math.min(from, rows.length - 1)]] : []
+      }
+    })
+
+    expect(result.newestIndex).toBe(100)
+    expect(result.firstIndex).toBe(80)
+    expect(calls[0]).toEqual({ from: -1, limit: 1 })
+  })
+
+  it('reads a bounded index range concurrently without gaps', async () => {
+    const rows = Array.from({ length: 250 }, (_, index) => row(index))
+    const calls = []
+    const seen = []
+    const result = await collectAccountHistoryWindows({
+      account: 'alice',
+      firstIndex: 50,
+      newestIndex: 249,
+      limit: 100,
+      concurrency: 2,
+      fetchPage: async (_account, { from, limit }) => {
+        calls.push({ from, limit })
+        return rows.slice(Math.max(0, from - limit + 1), from + 1)
+      },
+      onPage: batch => { seen.push(...batch.map(item => item[0])) }
+    })
+
+    expect(result.pages).toBe(2)
+    expect(result.complete).toBe(true)
+    expect(calls.map(call => call.from).sort((a, b) => a - b)).toEqual([149, 249])
+    expect(seen.sort((a, b) => a - b)).toEqual(Array.from({ length: 200 }, (_, index) => index + 50))
   })
 })
