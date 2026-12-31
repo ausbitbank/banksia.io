@@ -164,6 +164,12 @@
                 </div>
               </div>
 
+              <nft-trx-panel
+                v-if="hasNftOperations"
+                :tx-id="txId"
+                :operations="operations"
+              />
+
               <div v-if="signatures.length" class="tx-signatures">
                 <div class="tx-signatures__head">
                   <div>
@@ -571,6 +577,7 @@ import dayjs from 'src/utils/dayjs'
 import { defineAsyncComponent } from 'vue'
 const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'))
 import BlockOperation from 'components/BlockOperation.vue'
+import NftTrxPanel from 'components/nft/NftTrxPanel.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
   describeTransactionStatus,
@@ -586,6 +593,7 @@ export default {
   components: {
     jsonViewer,
     BlockOperation,
+    NftTrxPanel,
     ShareMenu
   },
   data () {
@@ -606,6 +614,11 @@ export default {
     },
     operations () {
       return (this.tx && Array.isArray(this.tx.operations)) ? this.tx.operations : []
+    },
+    hasNftOperations () {
+      return this.operations.some(operation =>
+        Array.isArray(operation) && operation[0] === 'custom_json' && operation[1]?.id === 'NFT'
+      )
     },
     signatures () {
       return (this.tx && Array.isArray(this.tx.signatures)) ? this.tx.signatures : []

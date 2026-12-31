@@ -291,6 +291,21 @@
           />
         </section>
 
+        <section id="nfts" class="wallet-section" aria-labelledby="wallet-nfts-title">
+          <div class="wallet-section__head">
+            <div>
+              <div class="wallet-eyebrow">Hive NFT tracker</div>
+              <h2 id="wallet-nfts-title" class="wallet-section__title">Collectibles</h2>
+            </div>
+            <span class="wallet-section__hint">Indexed tokens only · read on demand</span>
+          </div>
+          <account-nfts-card
+            :username="username"
+            variant="wallet"
+            heading-id="wallet-nfts-title"
+          />
+        </section>
+
         <magi-balances
           :username="username"
           :logged-in="isOwner"
@@ -523,6 +538,7 @@ import WalletDelegations from 'components/wallet/WalletDelegations.vue'
 import LightningReceivedCard from 'components/lightning/LightningReceivedCard.vue'
 import HiveEngineTokens from 'components/wallet/HiveEngineTokens.vue'
 import MagiBalances from 'components/wallet/MagiBalances.vue'
+import AccountNftsCard from 'components/nft/AccountNftsCard.vue'
 
 const walletBitmask = makeBitMaskFilter([
   op.transfer,
@@ -586,6 +602,7 @@ export default {
     LightningReceivedCard,
     HiveEngineTokens,
     MagiBalances,
+    AccountNftsCard,
     LightningWalletPanel: defineAsyncComponent(() => import('components/lightning/LightningWalletPanel.vue'))
   },
   mixins: [VueTimers],
