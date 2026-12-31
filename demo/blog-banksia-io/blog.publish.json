@@ -1,0 +1,110 @@
+{
+  "account": "banksia-io",
+  "cssSourceLength": 30860,
+  "cssStoredLength": 7839,
+  "settings": {
+    "version": 1,
+    "claimed": true,
+    "title": "Banksia",
+    "description": "Field notes from the build: a fast, local-first Hive explorer, wallet and creator toolkit. Devlogs, feature tours and the reasoning behind the interface.",
+    "theme": "studio",
+    "mode": "auto",
+    "accent": "#3e92cc",
+    "layout": "magazine",
+    "width": "wide",
+    "typography": "sans",
+    "hero": "cover",
+    "showTags": true,
+    "showReadingTime": true,
+    "nav": [
+      {
+        "label": "Source",
+        "href": "https://github.com/ausbitbank/banksia.io"
+      },
+      {
+        "label": "Banksia",
+        "href": "https://banksia.io"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "hero",
+        "visible": true,
+        "title": "",
+        "body": "",
+        "layout": ""
+      },
+      {
+        "type": "pinned",
+        "visible": true,
+        "title": "Start here",
+        "body": "",
+        "layout": "list"
+      },
+      {
+        "type": "archive",
+        "visible": true,
+        "title": "The build log",
+        "body": "",
+        "layout": "magazine"
+      }
+    ],
+    "css": "gz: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",
+    "logo": "https://images.hive.blog/DQmauT4FcA9gqigAagRJVQeC8axCyKz4jDaYWoq4QsxcXjL/banksia-mark-512.png",
+    "heroImage": "https://files.banksia.io/docs/screenshots/devlog/2026-12-05/01-home.png",
+    "favicon": "https://images.hive.blog/DQmauT4FcA9gqigAagRJVQeC8axCyKz4jDaYWoq4QsxcXjL/banksia-mark-512.png",
+    "portfolio": {
+      "enabled": false,
+      "title": "Portfolio",
+      "description": "",
+      "layout": "grid",
+      "items": []
+    },
+    "shop": {
+      "enabled": false,
+      "title": "Shop",
+      "description": "",
+      "source": "account",
+      "tags": [],
+      "tag": "",
+      "featured": [],
+      "layout": "grid",
+      "showSoldOut": true,
+      "sort": "newest"
+    },
+    "vault": {
+      "v": 1,
+      "enabled": false,
+      "product": "",
+      "container": "banksia-vault",
+      "bulletin": {
+        "author": "",
+        "permlink": ""
+      },
+      "price": "5.000 HBD",
+      "period": "month",
+      "recurrence": 730,
+      "executions": 12,
+      "tier": "member",
+      "archive": "all",
+      "watermark": true,
+      "productTitle": "",
+      "productDescription": "",
+      "benefits": [],
+      "updatedAt": "2026-12-06T11:25:03.522Z"
+    },
+    "pinned": [
+      "rooted-in-hive-meet-banksia-20261126t235500z"
+    ],
+    "hiddenPosts": [],
+    "hiddenTags": [],
+    "authors": [],
+    "community": "",
+    "showPayout": false,
+    "showComments": true,
+    "directory": true,
+    "ogImage": "https://files.banksia.io/docs/screenshots/devlog/2026-12-05/01-home.png",
+    "customDomain": "",
+    "updatedAt": "2026-12-06T11:25:03.523Z"
+  }
+}

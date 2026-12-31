@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "claimed": true,
+  "title": "Banksia",
+  "description": "Field notes from the build: a fast, local-first Hive explorer, wallet and creator toolkit. Devlogs, feature tours and the reasoning behind the interface.",
+  "theme": "studio",
+  "mode": "auto",
+  "accent": "#3e92cc",
+  "layout": "magazine",
+  "width": "wide",
+  "typography": "sans",
+  "hero": "cover",
+  "showTags": true,
+  "showReadingTime": true,
+  "nav": [
+    {
+      "label": "Source",
+      "href": "https://github.com/ausbitbank/banksia.io"
+    },
+    {
+      "label": "Banksia",
+      "href": "https://banksia.io"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "hero",
+      "visible": true
+    },
+    {
+      "type": "pinned",
+      "visible": true,
+      "title": "Start here",
+      "layout": "list"
+    },
+    {
+      "type": "archive",
+      "visible": true,
+      "title": "The build log",
+      "layout": "magazine"
+    }
+  ],
+  "css": "",
+  "logo": "https://images.hive.blog/DQmauT4FcA9gqigAagRJVQeC8axCyKz4jDaYWoq4QsxcXjL/banksia-mark-512.png",
+  "heroImage": "https://files.banksia.io/docs/screenshots/devlog/2026-12-05/01-home.png",
+  "favicon": "https://images.hive.blog/DQmauT4FcA9gqigAagRJVQeC8axCyKz4jDaYWoq4QsxcXjL/banksia-mark-512.png",
+  "portfolio": {
+    "enabled": false,
+    "title": "Portfolio",
+    "description": "",
+    "layout": "grid",
+    "items": []
+  },
+  "shop": {
+    "enabled": false,
+    "title": "Shop",
+    "description": "",
+    "source": "account",
+    "tag": "",
+    "featured": [],
+    "layout": "grid",
+    "showSoldOut": true,
+    "sort": "newest"
+  },
+  "pinned": [
+    "rooted-in-hive-meet-banksia-20261126t235500z"
+  ],
+  "hiddenPosts": [],
+  "hiddenTags": [],
+  "authors": [],
+  "community": "",
+  "showPayout": false,
+  "showComments": true,
+  "directory": true,
+  "ogImage": "https://files.banksia.io/docs/screenshots/devlog/2026-12-05/01-home.png",
+  "customDomain": ""
+}

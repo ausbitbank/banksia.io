@@ -18,7 +18,7 @@
 
     <header class="blog-header">
       <div class="blog-header__inner">
-        <router-link to="/" class="blog-brand" :aria-label="title + ' home'">
+        <router-link to="/" class="blog-brand" :aria-label="title + ' — @' + accountName + ' home'">
           <blog-image
             v-if="logo"
             :src="logo"
