@@ -154,7 +154,7 @@ async function readJsonBody (request) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
 }
 
-export async function createDemoServer ({ account, data, boot = DEMO_BOOT, port = 4180 } = {}) {
+export async function createDemoServer ({ account, data, boot = DEMO_BOOT, port = 4180, host = 'banksia-demo.localhost' } = {}) {
   const handler = async (request, response) => {
     try {
       const url = new URL(request.url || '/', 'http://localhost')
@@ -232,7 +232,7 @@ export async function createDemoServer ({ account, data, boot = DEMO_BOOT, port 
 
   return {
     servers,
-    url: 'http://banksia-demo.localhost:' + port,
+    url: 'http://' + host + ':' + port,
     close: async () => {
       await Promise.all(servers.map(server => new Promise(resolveClose => server.close(resolveClose))))
     }

@@ -63,6 +63,7 @@
     "blog:demo:build": "bun scripts/blog-demo.mjs --build --screenshot /tmp/opencode/wild-index.png --mobile",
     "blog:demo:responsive": "bun scripts/blog-demo.mjs --responsive",
     "blog:demo:serve": "bun scripts/blog-demo.mjs --open --no-open",
+    "blog:live": "bun scripts/blog-live-preview.mjs",
     "blog:demo:publish": "bun scripts/blog-demo-publish.mjs",
     "metadata:deploy": "bash scripts/deploy-metadata.sh",
     "embeds:deploy": "bash scripts/deploy-embeds.sh",
