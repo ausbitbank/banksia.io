@@ -108,8 +108,8 @@ QUERY_GATEWAY_SNIPPET=/etc/nginx/snippets/banksia-query-gateway-api.conf
   echo "error: $QUERY_GATEWAY_SNIPPET is missing; sync the vhost with scripts/apply-nginx-vhost-remote.sh" >&2
   exit 1
 }
-grep -q 'proxy_pass http://127.0.0.1:8788;' "$QUERY_GATEWAY_SNIPPET" || {
-  echo "error: $QUERY_GATEWAY_SNIPPET does not proxy to the query gateway on 127.0.0.1:8788" >&2
+grep -q 'proxy_pass http://127.0.0.1:8806;' "$QUERY_GATEWAY_SNIPPET" || {
+  echo "error: $QUERY_GATEWAY_SNIPPET does not proxy to the query gateway on 127.0.0.1:8806" >&2
   exit 1
 }
 
