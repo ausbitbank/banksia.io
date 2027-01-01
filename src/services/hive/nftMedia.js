@@ -68,6 +68,11 @@ function normalizeKey (key) {
   return String(key).toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
+/** True when a top-level data key is an image field, not a trait. */
+export function isNftImageKey (key) {
+  return IMAGE_KEY_RANK.has(normalizeKey(key))
+}
+
 function hasControlCharacters (value) {
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index)
@@ -201,6 +206,45 @@ function holozingArtUrl (collection, data, itemName) {
   if (!name) return ''
   const slug = HOLOZING_ART_SLUGS.get(name.toLowerCase())
   return slug ? HOLOZING_ART_BASE + slug + '.webp' : ''
+}
+
+/**
+ * Resolve artwork for a whole collection card. Only collections with known
+ * public artwork (Holozing ZING) return a URL; others use a monogram glyph.
+ */
+export function resolveNftCollectionMedia (collection) {
+  const { creator, symbol } = collectionIdentity(collection)
+  if (creator.toLowerCase() !== HOLOZING_ZING.creator || symbol.toUpperCase() !== HOLOZING_ZING.symbol) {
+    return { url: '', alt: '' }
+  }
+  const label = collectionLabelFrom(collection) || creator + '/' + symbol
+  const heroSlug = HOLOZING_ART_SLUGS.get('infurno')
+  return {
+    url: HOLOZING_ART_BASE + heroSlug + '.webp',
+    alt: label + ' collection artwork'
+  }
+}
+
+/** Two-character fallback monogram for collections without confirmed art. */
+export function nftCollectionMonogram (collection) {
+  const name = typeof collection === 'string' ? '' : textField(collection?.name)
+  const symbol = typeof collection === 'string' ? '' : textField(collection?.symbol)
+  const source = name || symbol || collectionLabelFrom(collection)
+  const words = source.split(/\s+/).filter(Boolean)
+  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase()
+  const compact = source.replace(/[^a-zA-Z0-9]/g, '')
+  return (compact.slice(0, 2) || '?').toUpperCase()
+}
+
+/** Deterministic theme tone bucket (0-5) for a collection glyph. */
+export function nftCollectionTone (collection) {
+  const { creator, symbol } = collectionIdentity(collection)
+  const seed = (creator + '/' + symbol + '/' + collectionLabelFrom(collection)).toLowerCase()
+  let hash = 0
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = ((hash * 31) + seed.charCodeAt(index)) >>> 0
+  }
+  return hash % 6
 }
 
 /**

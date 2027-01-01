@@ -6,6 +6,40 @@
         :title="displayTitle"
         :intro="pageIntro"
       >
+        <template #meta>
+          <div class="nft-col-identity">
+            <nft-collection-glyph :type="collectionVisual" size="md" />
+            <div class="nft-col-identity__text">
+              <span class="nft-col-identity__path">{{ creator }}/{{ symbol }}</span>
+              <div
+                v-if="loadedBreakdown.total"
+                class="nft-col-identity__breakdown"
+                role="group"
+                aria-label="Breakdown of loaded instances"
+              >
+                <span class="nft-col-identity__snapshot">
+                  Loaded snapshot · {{ loadedBreakdown.total }} instance{{ loadedBreakdown.total === 1 ? '' : 's' }}
+                  (not collection totals)
+                </span>
+                <span
+                  v-for="item in loadedBreakdown.types"
+                  :key="'type-' + item.label"
+                  class="nft-chip"
+                >
+                  {{ item.label }} <span class="nft-chip__count">{{ item.count }}</span>
+                </span>
+                <span
+                  v-for="item in loadedBreakdown.rarities"
+                  :key="'rarity-' + item.label"
+                  class="nft-chip nft-chip--rarity"
+                >
+                  <nft-rarity-tag :value="item.label" />
+                  <span class="nft-chip__count">{{ item.count }}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </template>
         <template #actions>
           <q-btn
             no-caps
@@ -287,11 +321,14 @@ import PageHeader from 'components/ui/PageHeader.vue'
 import Skeleton from 'components/ui/Skeleton.vue'
 import EmptyState from 'components/ui/EmptyState.vue'
 import NftInstanceCard from 'components/nft/NftInstanceCard.vue'
+import NftCollectionGlyph from 'components/nft/NftCollectionGlyph.vue'
+import NftRarityTag from 'components/nft/NftRarityTag.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import dayjs from 'src/utils/dayjs'
 import { fetchAllNftTypes } from 'src/services/hive/nftHoldings'
 import { fetchNftInstances, fetchNftSyncStatus } from 'src/services/hive/nftTracker'
 import { nftTypePath } from 'src/services/hive/nftProtocol'
+import { summarizeNftAttributes } from 'src/services/hive/nftAttributes'
 
 const PAGE_SIZE = 24
 const MAX_PAGES = 20
@@ -317,7 +354,9 @@ export default {
     PageHeader,
     Skeleton,
     EmptyState,
-    NftInstanceCard
+    NftInstanceCard,
+    NftCollectionGlyph,
+    NftRarityTag
   },
   data () {
     return {
@@ -386,6 +425,16 @@ export default {
         symbol: this.symbol,
         name: this.metadataName
       }
+    },
+    collectionVisual () {
+      return {
+        creator: this.creator,
+        symbol: this.symbol,
+        name: this.metadataName || this.displayTitle
+      }
+    },
+    loadedBreakdown () {
+      return summarizeNftAttributes(this.instances)
     },
     hasTagInput () {
       return Boolean(String(this.tagInput || '').trim())
@@ -701,6 +750,69 @@ export default {
   text-decoration: underline;
 }
 
+.nft-col-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: nowrap;
+  margin-top: var(--space-3);
+  min-width: 0;
+}
+
+.nft-col-identity__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nft-col-identity__path {
+  color: var(--c-text-soft);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+}
+
+.nft-col-identity__breakdown {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.nft-col-identity__snapshot {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+}
+
+.nft-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-text) 4%, transparent);
+  color: var(--c-text-soft);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.nft-chip--rarity {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.nft-chip__count {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+}
+
 .nft-meta-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -842,9 +954,10 @@ export default {
 }
 
 .nft-instance-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: var(--space-3);
+  align-items: start;
 }
 
 .nft-banner {

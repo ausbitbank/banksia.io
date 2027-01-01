@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   HOLOZING_ART_BASE,
+  isNftImageKey,
+  nftCollectionMonogram,
+  nftCollectionTone,
   normalizeNftImageUrl,
+  resolveNftCollectionMedia,
   resolveNftMedia
 } from '../../src/services/hive/nftMedia'
 
@@ -121,5 +125,42 @@ describe('resolveNftMedia', () => {
     expect(resolveNftMedia({ id: '1' })).toMatchObject({ url: '', name: '', alt: 'NFT instance' })
     expect(resolveNftMedia({ id: '1', data: JSON.stringify({ title: 'Title Only' }) }))
       .toMatchObject({ url: '', name: 'Title Only', alt: 'Title Only' })
+  })
+})
+
+describe('collection artwork helpers', () => {
+  it('distinguishes image fields from other data keys', () => {
+    expect(isNftImageKey('image')).toBe(true)
+    expect(isNftImageKey('imageUrl')).toBe(true)
+    expect(isNftImageKey('thumbnail_url')).toBe(true)
+    expect(isNftImageKey('name')).toBe(false)
+    expect(isNftImageKey('imageCount')).toBe(false)
+  })
+
+  it('resolves collection artwork only for known collections', () => {
+    expect(resolveNftCollectionMedia(zing)).toEqual({
+      url: HOLOZING_ART_BASE + 'infurno.webp',
+      alt: 'HoloZing collection artwork'
+    })
+    expect(resolveNftCollectionMedia('zingtoken/ZING')).toEqual({
+      url: HOLOZING_ART_BASE + 'infurno.webp',
+      alt: 'zingtoken/ZING collection artwork'
+    })
+    expect(resolveNftCollectionMedia({ creator: 'enrique89', symbol: 'BULLS', name: 'HiveBull Warriors' }))
+      .toEqual({ url: '', alt: '' })
+    expect(resolveNftCollectionMedia(null)).toEqual({ url: '', alt: '' })
+  })
+
+  it('builds monograms and deterministic tone buckets for glyphs', () => {
+    expect(nftCollectionMonogram({ creator: 'c', symbol: 'ZING', name: 'HoloZing' })).toBe('HO')
+    expect(nftCollectionMonogram({ creator: 'enrique89', symbol: 'BULLS', name: 'HiveBull Warriors' })).toBe('HW')
+    expect(nftCollectionMonogram({ creator: 'c', symbol: 'TEST' })).toBe('TE')
+    expect(nftCollectionMonogram(null)).toBe('?')
+
+    const first = nftCollectionTone(zing)
+    expect(Number.isInteger(first)).toBe(true)
+    expect(first).toBeGreaterThanOrEqual(0)
+    expect(first).toBeLessThan(6)
+    expect(nftCollectionTone(zing)).toBe(first)
   })
 })
