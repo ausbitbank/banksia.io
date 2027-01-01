@@ -24,6 +24,20 @@
         <strong>{{ tidyNumber(unvotesOnly.length) }}</strong>
         <span>unvote{{ unvotesOnly.length === 1 ? '' : 's' }}</span>
       </div>
+      <div v-if="upvoteTotals.count > 0" class="votes-summary votes-summary--up votes-summary--value" role="listitem">
+        <q-icon name="monetization_on" size="17px" aria-hidden="true" />
+        <strong>{{ summaryValueLabel(upvoteTotals, false) }}</strong>
+        <span>upvoted</span>
+      </div>
+      <div v-if="downvoteTotals.count > 0" class="votes-summary votes-summary--down votes-summary--value" role="listitem">
+        <q-icon name="monetization_on" size="17px" aria-hidden="true" />
+        <strong>{{ summaryValueLabel(downvoteTotals, true) }}</strong>
+        <span>downvoted</span>
+      </div>
+      <div v-if="valuationLoading && pricedVotes.length && upvoteTotals.count === 0 && downvoteTotals.count === 0" class="votes-summary votes-summary--muted" role="listitem" title="Loading the reward pool and HBD price feed">
+        <q-spinner size="14px" color="primary" />
+        <span>Pricing votes…</span>
+      </div>
       <div v-if="totalRshares > 0" class="votes-summary votes-summary--muted" role="listitem" title="Total rshares from upvotes">
         <q-icon name="insights" size="17px" aria-hidden="true" />
         <strong>{{ compactNumber(totalRshares) }}</strong>
@@ -32,8 +46,8 @@
     </div>
 
     <div role="group" v-if="downvotesOnly.length" class="votes-dialog__context" aria-label="Downvote context">
-      <span><strong>{{ context.distinctDown }}</strong> distinct downvoters</span>
-      <span><strong>{{ context.distinctUp }}</strong> distinct upvoters</span>
+      <span><strong>{{ context.distinctDown }}</strong> distinct downvoter{{ context.distinctDown === 1 ? '' : 's' }}</span>
+      <span><strong>{{ context.distinctUp }}</strong> distinct upvoter{{ context.distinctUp === 1 ? '' : 's' }}</span>
       <span>top stake share <strong>{{ context.stakeConcentration }}%</strong></span>
       <span>net direction <strong>{{ context.netDirection }}</strong></span>
     </div>
@@ -57,12 +71,15 @@
         <h3 id="votes-top-up" class="votes-dialog__section-title">Largest upvotes</h3>
         <ul class="votes-grid">
           <li v-for="voter in biggestUpvotes" :key="voter.voter" class="votes-grid__item">
-            <router-link :to="linkAccount(voter.voter)" class="votes-grid__link" :title="'@' + voter.voter + ' · ' + weightLabel(voter)">
+            <router-link :to="linkAccount(voter.voter)" class="votes-grid__link" :title="voterTitle(voter)">
               <q-avatar size="34px" class="votes-grid__avatar">
                 <q-img :src="getHiveAvatarUrl(voter.voter)" :alt="'Avatar of @' + voter.voter" />
               </q-avatar>
               <span class="votes-grid__name">@{{ voter.voter }}</span>
-              <span class="votes-grid__weight">{{ weightLabel(voter) }}</span>
+              <span class="votes-grid__meta">
+                <span class="votes-grid__weight">{{ weightLabel(voter) }}</span>
+                <span v-if="hasAmount(voter)" class="votes-grid__value" :class="valueTone(voter)">{{ amountPrimary(voter) }}</span>
+              </span>
             </router-link>
           </li>
         </ul>
@@ -72,12 +89,15 @@
         <h3 id="votes-top-down" class="votes-dialog__section-title">Largest downvotes</h3>
         <ul class="votes-grid">
           <li v-for="voter in biggestDownvotes" :key="voter.voter" class="votes-grid__item">
-            <router-link :to="linkAccount(voter.voter)" class="votes-grid__link votes-grid__link--down" :title="'@' + voter.voter + ' · ' + weightLabel(voter)">
+            <router-link :to="linkAccount(voter.voter)" class="votes-grid__link votes-grid__link--down" :title="voterTitle(voter)">
               <q-avatar size="34px" class="votes-grid__avatar">
                 <q-img :src="getHiveAvatarUrl(voter.voter)" :alt="'Avatar of @' + voter.voter" />
               </q-avatar>
               <span class="votes-grid__name">@{{ voter.voter }}</span>
-              <span class="votes-grid__weight">{{ weightLabel(voter) }}</span>
+              <span class="votes-grid__meta">
+                <span class="votes-grid__weight">{{ weightLabel(voter) }}</span>
+                <span v-if="hasAmount(voter)" class="votes-grid__value" :class="valueTone(voter)">{{ amountPrimary(voter) }}</span>
+              </span>
             </router-link>
           </li>
         </ul>
@@ -99,65 +119,107 @@
       </div>
     </div>
 
-    <q-table
-      v-else
-      :rows="sortedVotes"
-      :columns="voteColumns"
-      row-key="voter"
-      :rows-per-page-options="[0]"
-      dense
-      flat
-      separator="horizontal"
-      class="votes-dialog__table"
-      aria-label="All votes"
-    >
-      <template #body-cell-voter="props">
-        <q-td :props="props">
-          <router-link :to="linkAccount(props.row.voter)" class="votes-dialog__voter">@{{ props.row.voter }}</router-link>
-        </q-td>
-      </template>
-      <template #body-cell-percent="props">
-        <q-td :props="props" class="votes-dialog__num">{{ percentLabel(props.row.percent) }}</q-td>
-      </template>
-      <template #body-cell-rshares="props">
-        <q-td :props="props" class="votes-dialog__num" :title="props.row.rshares">{{ compactNumber(props.row.rshares) }}</q-td>
-      </template>
-      <template #body-cell-reputation="props">
-        <q-td :props="props" class="votes-dialog__num">{{ reputationLabel(props.row.reputation) }}</q-td>
-      </template>
-      <template #body-cell-time="props">
-        <q-td :props="props">{{ relativeTime(props.row.time) }}</q-td>
-      </template>
-    </q-table>
+    <div v-else class="votes-dialog__table-wrap">
+      <div v-if="activeLoading && pricedVotes.length" class="votes-dialog__inline-state" role="status">
+        <q-spinner color="primary" size="16px" />
+        <span>Updating the current votes…</span>
+      </div>
+      <div v-else-if="activeError" class="votes-dialog__inline-state" role="alert">
+        <q-icon name="cloud_off" size="18px" aria-hidden="true" />
+        <span>{{ activeError }}</span>
+        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadActiveVotes" />
+      </div>
+      <div v-if="valueLegend" class="votes-dialog__legend">
+        <span>{{ valueLegend }}</span>
+        <q-btn v-if="showValuationRetry" flat dense no-caps size="sm" color="primary" label="Retry" @click="loadValuation" />
+      </div>
+
+      <q-table
+        :rows="sortedVotes"
+        :columns="voteColumns"
+        row-key="voter"
+        :rows-per-page-options="[0]"
+        dense
+        flat
+        hide-bottom
+        separator="horizontal"
+        class="votes-dialog__table"
+        aria-label="All votes"
+      >
+        <template #no-data>
+          <div v-if="activeLoading" class="votes-dialog__empty votes-dialog__empty--table" role="status">
+            <q-spinner color="primary" size="20px" />
+            <span>Loading the current votes…</span>
+          </div>
+          <div v-else-if="!activeError" class="votes-dialog__empty votes-dialog__empty--table">
+            <q-icon name="thumb_up_off_alt" size="22px" aria-hidden="true" />
+            <span>No votes have been cast on this post yet.</span>
+          </div>
+        </template>
+        <template #body-cell-voter="props">
+          <q-td :props="props">
+            <router-link :to="linkAccount(props.row.voter)" class="votes-dialog__voter">@{{ props.row.voter }}</router-link>
+          </q-td>
+        </template>
+        <template #body-cell-percent="props">
+          <q-td :props="props" class="votes-dialog__num">{{ percentLabel(props.row.percent) }}</q-td>
+        </template>
+        <template #body-cell-value="props">
+          <q-td :props="props" class="votes-dialog__num votes-dialog__value" :title="amountTitleText(props.row)">
+            <span v-if="props.row.valueSource === 'signal'" class="votes-dialog__value-note">after payout</span>
+            <template v-else-if="hasAmount(props.row)">
+              <span class="votes-dialog__value-main" :class="valueTone(props.row)">{{ amountPrimary(props.row) }}</span>
+              <span v-if="amountSecondary(props.row)" class="votes-dialog__value-sub">{{ amountSecondary(props.row) }}</span>
+            </template>
+            <span v-else class="votes-dialog__value-note">—</span>
+          </q-td>
+        </template>
+        <template #body-cell-rshares="props">
+          <q-td :props="props" class="votes-dialog__num" :title="props.row.rshares">{{ compactNumber(props.row.rshares) }}</q-td>
+        </template>
+        <template #body-cell-reputation="props">
+          <q-td :props="props" class="votes-dialog__num">{{ reputationLabel(props.row.reputation) }}</q-td>
+        </template>
+        <template #body-cell-time="props">
+          <q-td :props="props" :title="absoluteTime(props.row.time)">{{ relativeTime(props.row.time) }}</q-td>
+        </template>
+      </q-table>
+    </div>
   </q-card>
 </template>
+
 <script>
 import dayjs from 'src/utils/dayjs'
 import { formatReputation } from 'src/services/comments'
 import { downvoteContext } from 'src/services/downvote/downvotes'
 import { fetchActiveVotes } from 'src/services/account/accountDownvotes'
+import { fetchMedianHistoryPrice, fetchRewardFund } from 'src/services/chain/chainData'
+import { medianPrice } from 'src/services/network'
 import { hiveAvatarUrl } from 'src/utils/avatar'
-import { normalizeVotes } from 'src/services/voteBreakdown'
+import { normalizeVotes, postPayoutInfo, priceVotes, sumVoteValues } from 'src/services/voteBreakdown'
 import { voteDirection } from 'src/utils/vote'
 
 export default {
   name: 'votesDialog',
-  components: {
-  },
   data () {
     return {
       view: 'influencers',
       voteColumns: [
         { name: 'voter', label: 'Voter', field: 'voter', sortable: true, align: 'left' },
         { name: 'percent', label: 'Weight', field: 'percent', sortable: true, align: 'right' },
-        { name: 'rshares', label: 'rshares', field: 'rshares', sortable: true, align: 'right' },
+        { name: 'value', label: 'Value', field: 'valueSort', sortable: true, align: 'right' },
+        { name: 'rshares', label: 'Rshares', field: 'rshares', sortable: true, align: 'right' },
         { name: 'reputation', label: 'Reputation', field: 'reputation', sortable: true, align: 'right' },
         { name: 'time', label: 'When', field: 'time', sortable: true, align: 'right' }
       ],
       activeVotes: [],
       activeLoaded: false,
       activeLoading: false,
-      activeError: ''
+      activeError: '',
+      rewardFund: null,
+      medianHistory: null,
+      valuationLoading: false,
+      valuationError: ''
     }
   },
   props: {
@@ -166,10 +228,13 @@ export default {
     votes: { type: Array, required: false, default: () => [] },
     simple: { type: Boolean, required: false, default: false },
     author: { type: String, default: '' },
-    permlink: { type: String, default: '' }
+    permlink: { type: String, default: '' },
+    // When supplied, each vote's value is its exact share of the post payout.
+    post: { type: Object, required: false, default: null }
   },
   mounted () {
     if (this.needsVoteDetail && this.author && this.permlink) this.loadActiveVotes()
+    this.loadValuation()
   },
   computed: {
     needsVoteDetail () {
@@ -185,16 +250,34 @@ export default {
         return !hasPercent || !hasTime
       })
     },
+    hiveUsd () {
+      return medianPrice(this.medianHistory).hiveUsd || 0
+    },
     safeVotes () {
       return normalizeVotes(this.activeLoaded ? this.activeVotes : this.votes)
     },
-    sortedVotes () {
-      return [...this.safeVotes].sort(this.sortByRshares)
+    pricedVotes () {
+      return priceVotes(this.safeVotes, {
+        post: this.post,
+        rewardFund: this.rewardFund,
+        medianHistory: this.medianHistory
+      })
     },
-    upvotesOnly () { return this.safeVotes.filter(v => voteDirection(v) === 1) },
-    downvotesOnly () { return this.safeVotes.filter(v => voteDirection(v) === -1) },
-    unvotesOnly () { return this.safeVotes.filter(v => voteDirection(v) === 0) },
-    context () { return downvoteContext(this.safeVotes) },
+    hasPostShare () {
+      return this.pricedVotes.some(vote => vote.valueSource === 'post' || vote.valueSource === 'signal')
+    },
+    voteValuesEstimated () {
+      return this.pricedVotes.some(vote => vote.valueSource === 'estimate')
+    },
+    sortedVotes () {
+      return [...this.pricedVotes].sort(this.sortByRshares)
+    },
+    upvotesOnly () { return this.pricedVotes.filter(v => voteDirection(v) === 1) },
+    downvotesOnly () { return this.pricedVotes.filter(v => voteDirection(v) === -1) },
+    unvotesOnly () { return this.pricedVotes.filter(v => voteDirection(v) === 0) },
+    upvoteTotals () { return sumVoteValues(this.upvotesOnly) },
+    downvoteTotals () { return sumVoteValues(this.downvotesOnly) },
+    context () { return downvoteContext(this.pricedVotes) },
     totalRshares () {
       return this.upvotesOnly.reduce((sum, vote) => sum + (Number(vote.rshares) || 0), 0)
     },
@@ -203,6 +286,21 @@ export default {
     },
     biggestDownvotes () {
       return [...this.downvotesOnly].sort(this.sortByRshares).slice(0, 10)
+    },
+    valueLegend () {
+      if (!this.pricedVotes.length) return ''
+      if (this.hasPostShare) {
+        const info = postPayoutInfo(this.post)
+        const kind = info.paid ? 'final' : 'current pending'
+        return 'Each value is that vote\'s share of the post\'s ' + kind + ' payout (' + this.formatHbd(info.totalHbd) + ').'
+      }
+      if (this.valuationLoading) return 'Estimating values from rshares…'
+      if (!this.voteValuesEstimated) return 'Vote values are unavailable right now.'
+      if (this.hiveUsd <= 0) return 'Values are estimated from rshares at the current reward pool; no HBD price feed is available right now.'
+      return 'Values are estimated from each vote\'s rshares at the current reward pool and price feed.'
+    },
+    showValuationRetry () {
+      return !this.hasPostShare && !this.valuationLoading && !!this.valuationError
     }
   },
   methods: {
@@ -219,40 +317,166 @@ export default {
         this.activeLoading = false
       }
     },
+    async loadValuation () {
+      if (this.valuationLoading) return
+      this.valuationLoading = true
+      this.valuationError = ''
+      try {
+        const [fund, median] = await Promise.allSettled([
+          fetchRewardFund('post'),
+          fetchMedianHistoryPrice()
+        ])
+        if (fund.status === 'fulfilled') {
+          this.rewardFund = fund.value || null
+        } else {
+          this.rewardFund = null
+          this.valuationError = fund.reason?.message || 'Could not load the reward fund.'
+        }
+        if (median.status === 'fulfilled') {
+          this.medianHistory = median.value || null
+        } else {
+          this.medianHistory = null
+          this.valuationError = this.valuationError || median.reason?.message || 'Could not load the HBD price feed.'
+        }
+      } finally {
+        this.valuationLoading = false
+      }
+    },
     sortByRshares (a, b) { return Math.abs(Number(b.rshares) || 0) - Math.abs(Number(a.rshares) || 0) },
     getHiveAvatarUrl (user) { return hiveAvatarUrl(user) },
     linkAccount (username) { return username ? '/@' + username : '/' },
     percentLabel (value) {
       const percent = Number(value)
-      if (value === null || value === undefined || !Number.isFinite(percent)) return '—'
-      return (percent / 100) + '%'
+      if (value === null || value === undefined || value === '' || !Number.isFinite(percent)) return '—'
+      const scaled = percent / 100
+      return (scaled > 0 ? '+' : '') + scaled + '%'
     },
     tidyNumber (value) {
       return Number(value || 0).toLocaleString('en-US')
     },
     compactNumber (value) {
       const number = Number(value) || 0
-      if (number >= 1e12) return (number / 1e12).toFixed(1) + 'T'
-      if (number >= 1e9) return (number / 1e9).toFixed(1) + 'B'
-      if (number >= 1e6) return (number / 1e6).toFixed(1) + 'M'
-      if (number >= 1e3) return (number / 1e3).toFixed(1) + 'K'
+      const sign = number < 0 ? '-' : ''
+      const abs = Math.abs(number)
+      if (abs >= 1e12) return sign + (abs / 1e12).toFixed(1) + 'T'
+      if (abs >= 1e9) return sign + (abs / 1e9).toFixed(1) + 'B'
+      if (abs >= 1e6) return sign + (abs / 1e6).toFixed(1) + 'M'
+      if (abs >= 1e3) return sign + (abs / 1e3).toFixed(1) + 'K'
       return String(number)
     },
     weightLabel (vote) {
-      const raw = vote && vote.percent !== undefined && vote.percent !== null ? Number(vote.percent) : NaN
+      const raw = vote && vote.percent !== undefined && vote.percent !== null && vote.percent !== '' ? Number(vote.percent) : NaN
       if (!Number.isFinite(raw)) return ''
-      const percent = raw / 100
-      return (percent > 0 ? '+' : '') + percent + '%'
+      return this.percentLabel(raw)
     },
     relativeTime (value) {
       if (!value) return '—'
       return dayjs.utc(value).fromNow()
+    },
+    absoluteTime (value) {
+      if (!value) return ''
+      const time = dayjs.utc(value)
+      if (!time.isValid()) return ''
+      return time.format('YYYY-MM-DD HH:mm [UTC]')
     },
     reputationLabel (value) {
       // bridge/condenser expose reputation as an offset log score.
       const raw = Number(value)
       if (!Number.isFinite(raw) || raw === 0) return '—'
       return formatReputation(raw)
+    },
+    formatUsd (value, signed = true) {
+      if (value === null || value === undefined) return '—'
+      const number = Number(value)
+      if (!Number.isFinite(number) || number === 0) return '—'
+      const abs = Math.abs(number)
+      const amount = abs >= 0.01 ? abs.toFixed(2) : abs >= 0.0001 ? abs.toFixed(4) : '<0.0001'
+      const sign = signed ? (number < 0 ? '-' : '+') : ''
+      return sign + '$' + amount
+    },
+    formatHive (value, signed = true) {
+      if (value === null || value === undefined) return '—'
+      const number = Number(value)
+      if (!Number.isFinite(number) || number === 0) return '—'
+      const abs = Math.abs(number)
+      let amount
+      if (abs >= 1000) amount = abs.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      else if (abs >= 0.01) amount = abs.toFixed(2)
+      else if (abs >= 0.0001) amount = abs.toFixed(4)
+      else amount = '<0.0001'
+      const sign = signed ? (number < 0 ? '-' : '+') : ''
+      return sign + amount + ' HIVE'
+    },
+    formatHbd (value) {
+      const number = Number(value)
+      if (!Number.isFinite(number) || number === 0) return '—'
+      return number.toFixed(2) + ' HBD'
+    },
+    summaryValueLabel (totals, signed) {
+      const parts = []
+      if (totals.hive !== null) parts.push(this.formatHive(totals.hive, signed))
+      if (totals.usd !== null) parts.push('(' + this.formatUsd(totals.usd, signed) + ')')
+      if (!parts.length) return '—'
+      return (this.voteValuesEstimated ? '≈ ' : '') + parts.join(' ')
+    },
+    hasAmount (vote) {
+      const usd = vote?.valueUsd
+      const hive = vote?.valueHive
+      return (typeof usd === 'number' && Number.isFinite(usd) && usd !== 0) ||
+        (typeof hive === 'number' && Number.isFinite(hive) && hive !== 0)
+    },
+    amountPrimary (vote) {
+      if (!this.hasAmount(vote)) return '—'
+      if (typeof vote.valueUsd === 'number' && Number.isFinite(vote.valueUsd) && vote.valueUsd !== 0) {
+        return this.formatUsd(vote.valueUsd)
+      }
+      return this.formatHive(vote.valueHive)
+    },
+    amountSecondary (vote) {
+      if (!this.hasAmount(vote)) return ''
+      const usd = vote.valueUsd
+      const hive = vote.valueHive
+      if (typeof usd === 'number' && Number.isFinite(usd) && usd !== 0 &&
+        typeof hive === 'number' && Number.isFinite(hive) && hive !== 0) {
+        return this.formatHive(hive)
+      }
+      return ''
+    },
+    amountTitleText (vote) {
+      if (vote?.valueSource === 'signal') return 'Cast after the payout window; no payout impact.'
+      if (!this.hasAmount(vote)) return ''
+      const parts = []
+      if (typeof vote.valueUsd === 'number' && Number.isFinite(vote.valueUsd) && vote.valueUsd !== 0) {
+        parts.push(this.formatUsd(vote.valueUsd))
+      }
+      if (typeof vote.valueHive === 'number' && Number.isFinite(vote.valueHive) && vote.valueHive !== 0) {
+        parts.push(this.formatHive(vote.valueHive))
+      }
+      let basis
+      if (vote.valueSource === 'post') {
+        const paid = postPayoutInfo(this.post).paid
+        basis = paid ? 'share of the final payout' : 'share of the current pending payout'
+      } else {
+        basis = 'estimated from rshares and the reward pool'
+      }
+      return parts.join(' ') + ' · ' + basis
+    },
+    valueTone (vote) {
+      const value = this.hasAmount(vote)
+        ? (vote.valueUsd ?? vote.valueHive)
+        : vote?.rshares
+      const number = Number(value)
+      if (number < 0) return 'votes-dialog__tone--down'
+      if (number > 0) return 'votes-dialog__tone--up'
+      return ''
+    },
+    voterTitle (vote) {
+      const parts = ['@' + vote.voter]
+      const weight = this.weightLabel(vote)
+      if (weight) parts.push(weight)
+      const amount = this.amountTitleText(vote)
+      if (amount) parts.push(amount)
+      return parts.join(' · ')
     }
   }
 }
@@ -267,6 +491,13 @@ export default {
   overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--c-surface-2);
+}
+
+.votes-dialog__head,
+.votes-dialog__summary,
+.votes-dialog__context,
+.votes-dialog__tabs {
+  flex: 0 0 auto;
 }
 
 .votes-dialog__head {
@@ -345,6 +576,14 @@ export default {
   color: var(--c-text-faint);
 }
 
+.votes-summary--value strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.votes-summary--value span {
+  color: var(--c-text-muted);
+}
+
 .votes-dialog__context {
   display: flex;
   flex-wrap: wrap;
@@ -364,6 +603,8 @@ export default {
 }
 
 .votes-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -424,6 +665,15 @@ export default {
   white-space: nowrap;
 }
 
+.votes-grid__meta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.05rem;
+  line-height: 1.15;
+}
+
 .votes-grid__weight {
   flex: none;
   color: var(--c-positive);
@@ -432,7 +682,23 @@ export default {
   font-variant-numeric: tabular-nums;
 }
 
+.votes-grid__value {
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .votes-grid__link--down .votes-grid__weight {
+  color: var(--c-negative);
+}
+
+.votes-dialog__tone--up {
+  color: var(--c-positive);
+}
+
+.votes-dialog__tone--down {
   color: var(--c-negative);
 }
 
@@ -447,9 +713,49 @@ export default {
   text-align: center;
 }
 
+.votes-dialog__empty--table {
+  width: 100%;
+}
+
+.votes-dialog__table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.votes-dialog__inline-state {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem var(--space-4);
+  color: var(--c-text-muted);
+  font-size: var(--fs-2xs);
+}
+
+.votes-dialog__legend {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem var(--space-4);
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+}
+
 .votes-dialog__table {
-  overflow-y: auto;
+  min-width: 560px;
   font-size: var(--fs-xs);
+}
+
+.votes-dialog__table :deep(.q-table__middle) {
+  overflow: visible;
+}
+
+.votes-dialog__table :deep(thead tr th) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--c-surface-2);
 }
 
 .votes-dialog__voter {
@@ -459,5 +765,25 @@ export default {
 
 .votes-dialog__num {
   font-variant-numeric: tabular-nums;
+}
+
+.votes-dialog__value {
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.votes-dialog__value-main,
+.votes-dialog__value-sub {
+  display: block;
+}
+
+.votes-dialog__value-main {
+  font-weight: 600;
+}
+
+.votes-dialog__value-sub,
+.votes-dialog__value-note {
+  color: var(--c-text-subtle);
+  font-size: var(--fs-2xs);
 }
 </style>

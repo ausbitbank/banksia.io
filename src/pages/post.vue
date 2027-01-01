@@ -542,7 +542,7 @@
     </div>
 
     <q-dialog v-model="showVotes">
-      <votes-dialog v-if="post" :votes="post.active_votes || []" :author="post.author" :permlink="post.permlink" />
+      <votes-dialog v-if="post" :votes="post.active_votes || []" :author="post.author" :permlink="post.permlink" :post="post" />
     </q-dialog>
 
     <q-dialog v-model="showReply">

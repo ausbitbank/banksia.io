@@ -135,7 +135,7 @@
           :aria-label="'View ' + voteCount + (voteCount === 1 ? ' vote' : ' votes')"
         >
           <q-popup-proxy anchor="top right" self="bottom right" :offset="[0, 8]">
-            <votes-dialog :votes="activeVotes" :author="author" :permlink="permlink" />
+            <votes-dialog :votes="activeVotes" :author="author" :permlink="permlink" :post="post" />
           </q-popup-proxy>
         </q-btn>
         <span v-if="!loggedInUser" class="post-peek__hint" title="Log in to vote">

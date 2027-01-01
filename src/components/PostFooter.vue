@@ -30,7 +30,7 @@
       <span title="Token Rewards" v-if="!post.is_paidout && post.pending_token && post.precision">{{ post.pending_token / Math.pow(10, post.precision) }} {{ post.token }}</span>
       <span title="Hive Rewards" v-else>{{ payoutLabel }}</span>
       <q-popup-proxy v-if="!post.pending_token">
-        <votes-dialog :votes="post.active_votes || []" :simple="true" :author="post.author" :permlink="post.permlink" />
+        <votes-dialog :votes="post.active_votes || []" :simple="true" :author="post.author" :permlink="post.permlink" :post="post" />
       </q-popup-proxy>
     </q-btn>
     <vote v-on:Voted="showVoteEarly" :votes="post.active_votes || []" :author="post.author" :permlink="post.permlink" />

@@ -469,7 +469,12 @@ export async function mockPostReads (page, {
   title = 'Deterministic fixture post',
   body = 'A post body used by the functional E2E suite.',
   created = '2026-01-01T00:00:00',
-  activeVotes = []
+  activeVotes = [],
+  pendingPayoutValue = '0.000 HBD',
+  totalPayoutValue = '0.000 HBD',
+  curatorPayoutValue = '0.000 HBD',
+  netRshares = 0,
+  cashoutTime = ''
 } = {}) {
   const post = {
     post_id: 1234567,
@@ -487,9 +492,11 @@ export async function mockPostReads (page, {
     active_votes: activeVotes,
     author_reputation: '1234567890123',
     payout: 0,
-    pending_payout_value: '0.000 HBD',
-    total_payout_value: '0.000 HBD',
-    curator_payout_value: '0.000 HBD',
+    pending_payout_value: pendingPayoutValue,
+    total_payout_value: totalPayoutValue,
+    curator_payout_value: curatorPayoutValue,
+    net_rshares: netRshares,
+    ...(cashoutTime ? { cashout_time: cashoutTime } : {}),
     beneficiaries: [],
     max_accepted_payout: '1000000.000 HBD',
     percent_hbd: 10000,
@@ -519,6 +526,23 @@ export async function mockPostReads (page, {
         }
         case 'condenser_api.get_content_replies':
           result = []
+          break
+        case 'condenser_api.get_reward_fund':
+          result = {
+            id: 0,
+            name: 'post',
+            reward_balance: '50000.000 HIVE',
+            recent_claims: '1000000000000000000000',
+            last_update: '2026-01-01T00:00:00',
+            content_constant: '2000000000000',
+            percent_curation_rewards: 5000,
+            percent_content_rewards: 10000,
+            author_reward_curve: 'linear',
+            curation_reward_curve: 'square_root'
+          }
+          break
+        case 'condenser_api.get_current_median_history_price':
+          result = { base: '0.500 HBD', quote: '1.000 HIVE' }
           break
         default:
           return route.fallback()
