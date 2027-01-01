@@ -1,105 +1,124 @@
 <template>
-  <article class="nft-instance-card" :class="{ 'nft-instance-card--burned': isBurned }">
-    <header class="nft-instance-card__head">
-      <div class="nft-instance-card__ident">
-        <router-link
-          v-if="collectionPath"
-          :to="collectionPath"
-          class="nft-instance-card__collection"
-        >
-          {{ collectionLabel }}
-        </router-link>
-        <span v-else class="nft-instance-card__collection">Instance</span>
-        <div class="nft-instance-card__badges">
-          <q-badge
-            v-if="isSoulbound"
-            color="deep-purple-5"
-            class="nft-instance-card__badge"
-            title="Soulbound: the tracker reports this token as non-transferable. Soulbinding is irreversible."
-          >
-            Soulbound
-          </q-badge>
-          <q-badge
-            v-if="isBurned"
-            color="deep-orange-8"
-            class="nft-instance-card__badge"
-            title="Burned: the holder is the literal account &quot;null&quot;. The tracker keeps the row, and burned tokens still count against any max_count."
-          >
-            Burned
-          </q-badge>
-        </div>
-      </div>
-      <div class="nft-instance-card__holder">
-        <span class="nft-instance-card__label">Holder</span>
-        <span v-if="isBurned" class="nft-instance-card__burned">Burned (null holder)</span>
-        <router-link
-          v-else-if="holderValue"
-          :to="accountPath(holderValue)"
-          class="nft-instance-card__link"
-        >
-          @{{ holderValue }}
-        </router-link>
-        <span v-else class="nft-instance-card__muted">Holder unavailable</span>
-      </div>
-    </header>
-
-    <div v-if="tags.length" class="nft-instance-card__tags" role="group" aria-label="Tags">
-      <span
-        v-for="(tag, index) in tags"
-        :key="tag + '-' + index"
-        class="nft-instance-card__tag"
+  <article
+    class="nft-instance-card"
+    :class="{
+      'nft-instance-card--burned': isBurned,
+      'nft-instance-card--media': mediaUrl
+    }"
+  >
+    <figure v-if="mediaUrl" class="nft-instance-card__media">
+      <img
+        :src="mediaUrl"
+        :alt="mediaAlt"
+        loading="lazy"
+        decoding="async"
+        referrerpolicy="no-referrer"
+        @error="onImageError"
       >
-        {{ tag }}
-      </span>
-    </div>
+    </figure>
+    <div class="nft-instance-card__body">
+      <header class="nft-instance-card__head">
+        <div class="nft-instance-card__ident">
+          <span v-if="itemName" class="nft-instance-card__name">{{ itemName }}</span>
+          <router-link
+            v-if="collectionPath"
+            :to="collectionPath"
+            class="nft-instance-card__collection"
+          >
+            {{ collectionLabel }}
+          </router-link>
+          <span v-else class="nft-instance-card__collection">Instance</span>
+          <div class="nft-instance-card__badges">
+            <q-badge
+              v-if="isSoulbound"
+              color="deep-purple-5"
+              class="nft-instance-card__badge"
+              title="Soulbound: the tracker reports this token as non-transferable. Soulbinding is irreversible."
+            >
+              Soulbound
+            </q-badge>
+            <q-badge
+              v-if="isBurned"
+              color="deep-orange-8"
+              class="nft-instance-card__badge"
+              title="Burned: the holder is the literal account &quot;null&quot;. The tracker keeps the row, and burned tokens still count against any max_count."
+            >
+              Burned
+            </q-badge>
+          </div>
+        </div>
+        <div class="nft-instance-card__holder">
+          <span class="nft-instance-card__label">Holder</span>
+          <span v-if="isBurned" class="nft-instance-card__burned">Burned (null holder)</span>
+          <router-link
+            v-else-if="holderValue"
+            :to="accountPath(holderValue)"
+            class="nft-instance-card__link"
+          >
+            @{{ holderValue }}
+          </router-link>
+          <span v-else class="nft-instance-card__muted">Holder unavailable</span>
+        </div>
+      </header>
 
-    <dl class="nft-instance-card__meta">
-      <div class="nft-instance-card__meta-row">
-        <dt>Instance id</dt>
-        <dd>
-          <code class="nft-instance-card__id">{{ instanceId || 'Unavailable' }}</code>
-        </dd>
+      <div v-if="tags.length" class="nft-instance-card__tags" role="group" aria-label="Tags">
+        <span
+          v-for="(tag, index) in tags"
+          :key="tag + '-' + index"
+          class="nft-instance-card__tag"
+        >
+          {{ tag }}
+        </span>
       </div>
-      <div class="nft-instance-card__meta-row">
-        <dt>Encoded block</dt>
-        <dd>
-          <template v-if="blockNum">
-            <router-link :to="'/b/' + blockNum" class="nft-instance-card__link">
-              Block #{{ blockNum }}
-            </router-link>
-            <span class="nft-instance-card__hint"> — the block encoded in the instance id</span>
-          </template>
-          <span v-else class="nft-instance-card__muted">Not decodable from the instance id</span>
-        </dd>
-      </div>
-      <div class="nft-instance-card__meta-row">
-        <dt>Created</dt>
-        <dd :title="createdTitle || undefined">{{ createdLabel }}</dd>
-      </div>
-      <div class="nft-instance-card__meta-row">
-        <dt>Updated</dt>
-        <dd :title="updatedTitle || undefined">{{ updatedLabel }}</dd>
-      </div>
-    </dl>
 
-    <p v-if="isSoulbound" class="nft-instance-card__note">
-      Soulbound tokens cannot be transferred; the tracker indexes the soulbound flag as irreversible.
-    </p>
+      <dl class="nft-instance-card__meta">
+        <div class="nft-instance-card__meta-row">
+          <dt>Instance id</dt>
+          <dd>
+            <code class="nft-instance-card__id">{{ instanceId || 'Unavailable' }}</code>
+          </dd>
+        </div>
+        <div class="nft-instance-card__meta-row">
+          <dt>Encoded block</dt>
+          <dd>
+            <template v-if="blockNum">
+              <router-link :to="'/b/' + blockNum" class="nft-instance-card__link">
+                Block #{{ blockNum }}
+              </router-link>
+              <span class="nft-instance-card__hint"> — the block encoded in the instance id</span>
+            </template>
+            <span v-else class="nft-instance-card__muted">Not decodable from the instance id</span>
+          </dd>
+        </div>
+        <div class="nft-instance-card__meta-row">
+          <dt>Created</dt>
+          <dd :title="createdTitle || undefined">{{ createdLabel }}</dd>
+        </div>
+        <div class="nft-instance-card__meta-row">
+          <dt>Updated</dt>
+          <dd :title="updatedTitle || undefined">{{ updatedLabel }}</dd>
+        </div>
+      </dl>
 
-    <div class="nft-instance-card__data">
-      <span v-if="dataState === 'empty'" class="nft-instance-card__muted">
-        No instance data stored.
-      </span>
-      <details v-else class="nft-instance-card__details">
-        <summary class="nft-instance-card__summary">
-          <span class="nft-instance-card__summary-label">Data</span>
-          <span class="nft-instance-card__summary-preview">{{ dataSummary }}</span>
-        </summary>
-        <p v-if="dataState === 'invalid'" class="nft-instance-card__note">
-          The tracker stored this value as text that is not valid JSON. Showing the raw value.
-        </p>
-        <pre class="nft-instance-card__pre">{{ dataInfo.pretty }}</pre>
-      </details>
+      <p v-if="isSoulbound" class="nft-instance-card__note">
+        Soulbound tokens cannot be transferred; the tracker indexes the soulbound flag as irreversible.
+      </p>
+
+      <div class="nft-instance-card__data">
+        <span v-if="dataState === 'empty'" class="nft-instance-card__muted">
+          No instance data stored.
+        </span>
+        <details v-else class="nft-instance-card__details">
+          <summary class="nft-instance-card__summary">
+            <span class="nft-instance-card__summary-label">Data</span>
+            <span class="nft-instance-card__summary-preview">{{ dataSummary }}</span>
+          </summary>
+          <p v-if="dataState === 'invalid'" class="nft-instance-card__note">
+            The tracker stored this value as text that is not valid JSON. Showing the raw value.
+          </p>
+          <pre class="nft-instance-card__pre">{{ dataInfo.pretty }}</pre>
+        </details>
+      </div>
     </div>
   </article>
 </template>
@@ -112,6 +131,7 @@ import {
   nftTypePath,
   parseNftInstanceData
 } from 'src/services/hive/nftProtocol'
+import { resolveNftMedia } from 'src/services/hive/nftMedia'
 
 function textValue (value) {
   if (value === null || value === undefined) return ''
@@ -135,7 +155,25 @@ export default {
     instance: { type: Object, required: true },
     collection: { type: Object, default: null }
   },
+  data () {
+    return {
+      failedImageUrl: ''
+    }
+  },
   computed: {
+    media () {
+      return resolveNftMedia(this.instance, this.collection)
+    },
+    mediaUrl () {
+      const url = this.media.url
+      return url && url !== this.failedImageUrl ? url : ''
+    },
+    mediaAlt () {
+      return this.media.alt
+    },
+    itemName () {
+      return this.media.name
+    },
     instanceId () {
       return textValue(this.instance?.id)
     },
@@ -213,6 +251,9 @@ export default {
   methods: {
     accountPath (account) {
       return '/@' + encodeURIComponent(account)
+    },
+    onImageError () {
+      this.failedImageUrl = this.media.url
     }
   }
 }
@@ -228,6 +269,37 @@ export default {
   border-radius: var(--radius-card);
   background: var(--c-card);
   color: var(--c-text);
+  min-width: 0;
+}
+
+.nft-instance-card--media {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.nft-instance-card__media {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-text) 4%, var(--c-surface-2));
+  overflow: hidden;
+}
+
+.nft-instance-card__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+
+.nft-instance-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -251,6 +323,14 @@ export default {
   min-width: 0;
 }
 
+.nft-instance-card__name {
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
 .nft-instance-card__collection {
   color: var(--c-text);
   font-size: var(--fs-sm);
@@ -258,6 +338,12 @@ export default {
   line-height: 1.25;
   overflow-wrap: anywhere;
   text-decoration: none;
+}
+
+.nft-instance-card__name + .nft-instance-card__collection {
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  font-weight: 500;
 }
 
 a.nft-instance-card__collection:hover {
@@ -431,6 +517,11 @@ a.nft-instance-card__collection:hover {
 }
 
 @media (max-width: 599px) {
+  .nft-instance-card--media {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
   .nft-instance-card__head {
     flex-direction: column;
   }

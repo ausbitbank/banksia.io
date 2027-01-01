@@ -24,6 +24,12 @@ scope.
   handling.
 - `src/services/hive/nftProtocol.js` — `"NFT"` custom JSON decoding, active
   authority classification, action descriptions and collection/type links.
+- `src/services/hive/nftMedia.js` — best-effort instance artwork: reads common
+  image fields from instance data (`image`, `image_url`, `thumbnail`, nested
+  `{ url }` objects, `ipfs://` converted to the public gateway) and falls back
+  to Holozing's public `/haf-art/*.webp` assets for known `zingtoken/ZING`
+  item names. Only `https:` URLs are returned; cards hide images that fail to
+  load.
 - Routes `/nfts` (collection directory), `/nfts/:creator/:symbol` (paginated
   instances, tag filters, load more, burned/soulbound badges and tracker sync
   block) and `/@:username/nfts` (account inventory), registered lazily in
@@ -49,8 +55,9 @@ or failed lookups are shown as unknown or unavailable, never as unowned.
 
 ## Verification
 
-- Added `tests/unit/nft-tracker.spec.js`, `tests/unit/nft-holdings.spec.js`
-  and `tests/unit/nft-account-card.spec.js`; extended
+- Added `tests/unit/nft-tracker.spec.js`, `tests/unit/nft-holdings.spec.js`,
+  `tests/unit/nft-account-card.spec.js`, `tests/unit/nft-media.spec.js` and
+  `tests/unit/nft-instance-card.spec.js`; extended
   `tests/unit/block-operation.spec.js`.
 - Added nginx route assertions in `tests/unit/nginx-routes.spec.js` and
   extended prerender/verify-deploy checks.
