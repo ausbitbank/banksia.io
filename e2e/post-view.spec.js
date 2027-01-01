@@ -187,6 +187,59 @@ test('selecting text saves and removes a local highlight', async ({ page }) => {
   await expect(page.locator('mark.reader-highlight')).toHaveCount(0)
 })
 
+test('vote breakdown shows vote values without clipping the full data tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockHiveAccountReads(page)
+  const activeVotes = [
+    ...Array.from({ length: 20 }, (_, index) => ({
+      voter: 'voter' + (index + 1),
+      rshares: 50,
+      percent: 500,
+      time: '2026-12-02T00:00:00'
+    })),
+    { voter: 'bob', rshares: -100, percent: -1000, time: '2026-12-02T00:00:00' }
+  ]
+  await mockPostReads(page, {
+    author: 'ausbitbank',
+    permlink: 'vote-values',
+    title: 'Vote value fixture',
+    created: '2026-12-01T00:00:00',
+    pendingPayoutValue: '10.000 HBD',
+    netRshares: 1000,
+    activeVotes
+  })
+  await page.goto('/@ausbitbank/vote-values', { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+
+  const votesButton = page.locator('.post-fact__button')
+  await expect(votesButton).toBeVisible({ timeout: 30000 })
+  await votesButton.click()
+  const dialog = page.locator('.votes-dialog')
+  await expect(dialog).toBeVisible({ timeout: 15000 })
+  await expect(dialog).toContainText('20.00 HIVE ($10.00)')
+  await expect(dialog).toContainText('-2.00 HIVE (-$1.00)')
+
+  const tabs = dialog.locator('.votes-dialog__tabs')
+  const fullData = tabs.getByRole('tab', { name: /Full data/ })
+  await expect(fullData).toBeVisible()
+  const tabsBox = await tabs.boundingBox()
+  const labelBox = await fullData.locator('.q-tab__label').boundingBox()
+  expect(tabsBox).not.toBeNull()
+  expect(labelBox).not.toBeNull()
+  expect(labelBox.y).toBeGreaterThanOrEqual(tabsBox.y - 1)
+  expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(tabsBox.y + tabsBox.height + 1)
+
+  await fullData.click()
+  const table = dialog.locator('.votes-dialog__table')
+  await expect(table).toBeVisible()
+  await expect(table.getByRole('columnheader', { name: 'Value' })).toBeVisible()
+  await expect(table).toContainText('+$0.50')
+  await expect(table).toContainText('+1.00 HIVE')
+  await expect(table).toContainText('-$1.00')
+  await expect(table).toContainText('-2.00 HIVE')
+  await expect(dialog.locator('.votes-dialog__legend')).toContainText('10.00 HBD')
+})
+
 test('the share dialog offers quote intents', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto(POST_ROUTE, { waitUntil: 'domcontentloaded' })
