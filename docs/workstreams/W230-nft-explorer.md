@@ -29,7 +29,19 @@ scope.
   `{ url }` objects, `ipfs://` converted to the public gateway) and falls back
   to Holozing's public `/haf-art/*.webp` assets for known `zingtoken/ZING`
   item names. Only `https:` URLs are returned; cards hide images that fail to
-  load.
+  load. Also exposes collection artwork/monogram helpers for collection cards
+  and account summaries.
+- `src/services/hive/nftAttributes.js` — best-effort display attributes from
+  arbitrary instance JSON: name, issue number, type, rarity, numeric stats
+  with bars relative to the instance's own largest stat, simple traits and
+  OpenSea-style `attributes`, plus loaded-row type/rarity snapshots. Missing
+  fields are omitted, raw JSON stays available, and snapshots never claim
+  collection totals.
+- Visual collector layer: `NftCollectionGlyph.vue` (Holozing ZING artwork or
+  deterministic monogram), `NftRarityTag.vue`, grid galleries on collection and
+  account inventory pages, stats/trait panels on instance cards, artwork in
+  transaction instance rows, and loaded-snapshot breakdowns in the collection
+  header.
 - Routes `/nfts` (collection directory), `/nfts/:creator/:symbol` (paginated
   instances, tag filters, load more, burned/soulbound badges and tracker sync
   block) and `/@:username/nfts` (account inventory), registered lazily in
@@ -56,8 +68,9 @@ or failed lookups are shown as unknown or unavailable, never as unowned.
 ## Verification
 
 - Added `tests/unit/nft-tracker.spec.js`, `tests/unit/nft-holdings.spec.js`,
-  `tests/unit/nft-account-card.spec.js`, `tests/unit/nft-media.spec.js` and
-  `tests/unit/nft-instance-card.spec.js`; extended
+  `tests/unit/nft-account-card.spec.js`, `tests/unit/nft-media.spec.js`,
+  `tests/unit/nft-attributes.spec.js`, `tests/unit/nft-collection-glyph.spec.js`
+  and `tests/unit/nft-instance-card.spec.js`; extended
   `tests/unit/block-operation.spec.js`.
 - Added nginx route assertions in `tests/unit/nginx-routes.spec.js` and
   extended prerender/verify-deploy checks.

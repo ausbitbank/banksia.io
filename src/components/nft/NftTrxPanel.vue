@@ -115,7 +115,19 @@
             v-for="row in instanceRows"
             :key="row.key"
             class="nft-trx__row"
+            :class="{ 'nft-trx__row--with-media': rowMediaUrl(row) }"
           >
+            <figure v-if="rowMediaUrl(row)" class="nft-trx__media">
+              <img
+                :src="rowMediaUrl(row)"
+                :alt="row.media.alt"
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+                @error="onMediaError(row)"
+              >
+            </figure>
+            <div class="nft-trx__row-body">
             <div class="nft-trx__row-line">
               <span class="nft-trx__label">Holder</span>
               <template v-if="isBurned(row)">
@@ -183,6 +195,7 @@
               </template>
               <span v-else class="nft-trx__muted">No data</span>
             </div>
+            </div>
           </div>
         </div>
       </section>
@@ -199,6 +212,7 @@ import {
   splitNftSymbol
 } from 'src/services/hive/nftProtocol'
 import { fetchNftInstancesByTrx, fetchNftTrxResults } from 'src/services/hive/nftTracker'
+import { resolveNftMedia } from 'src/services/hive/nftMedia'
 
 export default {
   name: 'nft-trx-panel',
@@ -213,7 +227,8 @@ export default {
       instances: [],
       resultsError: null,
       instancesError: null,
-      dataOpen: {}
+      dataOpen: {},
+      failedMedia: {}
     }
   },
   computed: {
@@ -235,17 +250,22 @@ export default {
       return ''
     },
     instanceRows () {
-      return this.instances.map((instance, index) => ({
-        key: instance?.id == null ? 'instance-' + index : String(instance.id),
-        id: instance?.id == null ? '' : String(instance.id),
-        holder: instance?.holder == null ? '' : String(instance.holder),
-        creator: instance?.creator == null ? '' : String(instance.creator),
-        symbol: instance?.symbol == null ? '' : String(instance.symbol),
-        soulbound: Boolean(instance?.soulbound),
-        tags: normalizeNftTags(instance?.tags),
-        parsed: parseNftInstanceData(instance?.data),
-        decodedId: decodeNftInstanceId(instance?.id)
-      }))
+      return this.instances.map((instance, index) => {
+        const creator = instance?.creator == null ? '' : String(instance.creator)
+        const symbol = instance?.symbol == null ? '' : String(instance.symbol)
+        return {
+          key: instance?.id == null ? 'instance-' + index : String(instance.id),
+          id: instance?.id == null ? '' : String(instance.id),
+          holder: instance?.holder == null ? '' : String(instance.holder),
+          creator,
+          symbol,
+          soulbound: Boolean(instance?.soulbound),
+          tags: normalizeNftTags(instance?.tags),
+          parsed: parseNftInstanceData(instance?.data),
+          decodedId: decodeNftInstanceId(instance?.id),
+          media: resolveNftMedia(instance, { creator, symbol })
+        }
+      })
     }
   },
   watch: {
@@ -279,6 +299,7 @@ export default {
       this.resultsError = null
       this.instancesError = null
       this.dataOpen = {}
+      this.failedMedia = {}
     },
     async load (force = false) {
       const txId = String(this.txId || '')
@@ -291,6 +312,7 @@ export default {
       this.resultsError = null
       this.instancesError = null
       this.dataOpen = {}
+      this.failedMedia = {}
 
       let resultsRes
       let instancesRes
@@ -324,6 +346,14 @@ export default {
     },
     isBurned (row) {
       return row?.holder === 'null'
+    },
+    rowMediaUrl (row) {
+      if (!row?.media?.url) return ''
+      return this.failedMedia[row.key] ? '' : row.media.url
+    },
+    onMediaError (row) {
+      if (!row?.key) return
+      this.failedMedia = { ...this.failedMedia, [row.key]: true }
     },
     previewText (value) {
       const flat = String(value ?? '').replace(/\s+/g, ' ').trim()
@@ -489,6 +519,43 @@ export default {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.nft-trx__row--with-media {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.6rem;
+}
+
+.nft-trx__row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.nft-trx__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-link) 10%, var(--c-surface-2));
+  overflow: hidden;
+}
+
+.nft-trx__media img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .nft-trx__row-line {

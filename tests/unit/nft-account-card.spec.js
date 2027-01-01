@@ -106,7 +106,30 @@ describe('AccountNftsCard', () => {
     expect(wrapper.text()).toContain('2 indexed tokens across 1 indexed collection')
     expect(wrapper.text()).toContain('Hive Art')
     expect(wrapper.find('a[href="/nfts/creator/ART"]').exists()).toBe(true)
+    expect(wrapper.find('.nft-account__collection .nft-glyph').text()).toBe('HA')
     expect(wrapper.find('a[href="/@alice/nfts"]').text()).toContain('View all collectibles')
+  })
+
+  it('shows known collection artwork inside collection rows', async () => {
+    mocks.collectNftHoldings.mockResolvedValue({
+      ok: true,
+      tokenCount: 1,
+      failed: 0,
+      total: 1,
+      typesComplete: true,
+      collections: [
+        { type: type('zingtoken', 'ZING', 'HoloZing'), instances: [instance(1)], hasMore: false }
+      ]
+    })
+    const wrapper = mountCard()
+    await wrapper.find('button').trigger('click')
+    await flushPromises()
+
+    const glyph = wrapper.find('.nft-account__collection .nft-glyph')
+    expect(glyph.attributes('aria-label')).toBe('HoloZing artwork')
+    const img = glyph.find('img')
+    expect(img.exists()).toBe(true)
+    expect(img.attributes('src')).toBe('https://holozing.com/haf-art/infurno.webp')
   })
 
   it('loads explicitly and reports partial failures without inventing coverage', async () => {

@@ -25,9 +25,12 @@
         <ul v-if="topCollections.length" class="nft-account__collections">
           <li v-for="entry in topCollections" :key="entry.type.creator + '/' + entry.type.symbol">
             <router-link :to="collectionPath(entry.type)" class="nft-account__collection">
-              <span class="nft-account__collection-name">{{ collectionLabel(entry.type) }}</span>
-              <span class="nft-account__collection-meta">
-                {{ entry.type.creator }}/{{ entry.type.symbol }} · {{ entry.instances.length }} indexed
+              <nft-collection-glyph :type="entry.type" size="sm" />
+              <span class="nft-account__collection-text">
+                <span class="nft-account__collection-name">{{ collectionLabel(entry.type) }}</span>
+                <span class="nft-account__collection-meta">
+                  {{ entry.type.creator }}/{{ entry.type.symbol }} · {{ entry.instances.length }} indexed
+                </span>
               </span>
             </router-link>
           </li>
@@ -133,8 +136,8 @@
 
 .nft-account__collection {
   display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+  align-items: center;
+  gap: var(--space-2);
   padding: 0.45rem 0.55rem;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -145,6 +148,13 @@
 
 .nft-account__collection:hover {
   border-color: var(--c-link);
+}
+
+.nft-account__collection-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
 }
 
 .nft-account__collection-name {
@@ -190,9 +200,13 @@
 <script>
 import { collectNftHoldings } from 'src/services/hive/nftHoldings'
 import { nftInventoryPath, nftTypePath } from 'src/services/hive/nftProtocol'
+import NftCollectionGlyph from 'components/nft/NftCollectionGlyph.vue'
 
 export default {
   name: 'AccountNftsCard',
+  components: {
+    NftCollectionGlyph
+  },
   props: {
     username: { type: String, required: true },
     variant: { type: String, default: 'card' },

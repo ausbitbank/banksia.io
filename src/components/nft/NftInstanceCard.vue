@@ -15,6 +15,7 @@
         referrerpolicy="no-referrer"
         @error="onImageError"
       >
+      <span v-if="serial" class="nft-instance-card__serial" title="Issue number from instance data">#{{ serial }}</span>
     </figure>
     <div class="nft-instance-card__body">
       <header class="nft-instance-card__head">
@@ -29,6 +30,8 @@
           </router-link>
           <span v-else class="nft-instance-card__collection">Instance</span>
           <div class="nft-instance-card__badges">
+            <span v-if="itemType" class="nft-instance-card__type">{{ itemType }}</span>
+            <nft-rarity-tag v-if="itemRarity" :value="itemRarity" />
             <q-badge
               v-if="isSoulbound"
               color="deep-purple-5"
@@ -60,6 +63,33 @@
           <span v-else class="nft-instance-card__muted">Holder unavailable</span>
         </div>
       </header>
+
+      <section v-if="stats.length" class="nft-instance-card__stats" aria-label="Instance stats">
+        <div v-for="stat in stats" :key="stat.key" class="nft-stat">
+          <div class="nft-stat__head">
+            <span class="nft-stat__label">{{ stat.label }}</span>
+            <span class="nft-stat__numbers">
+              <span class="nft-stat__value">{{ stat.display }}</span>
+              <nft-rarity-tag v-if="stat.rarity" :value="stat.rarity" />
+            </span>
+          </div>
+          <div class="nft-stat__track" aria-hidden="true">
+            <span class="nft-stat__bar" :style="{ width: stat.percent + '%' }"></span>
+          </div>
+        </div>
+      </section>
+
+      <ul v-if="traits.length" class="nft-instance-card__traits" aria-label="Instance attributes">
+        <li
+          v-for="trait in traits"
+          :key="trait.key"
+          class="nft-trait"
+          :class="trait.tone ? 'nft-trait--' + trait.tone : ''"
+        >
+          <span class="nft-trait__label">{{ trait.label }}</span>
+          <span class="nft-trait__value">{{ trait.value }}</span>
+        </li>
+      </ul>
 
       <div v-if="tags.length" class="nft-instance-card__tags" role="group" aria-label="Tags">
         <span
@@ -132,6 +162,8 @@ import {
   parseNftInstanceData
 } from 'src/services/hive/nftProtocol'
 import { resolveNftMedia } from 'src/services/hive/nftMedia'
+import { extractNftAttributes } from 'src/services/hive/nftAttributes'
+import NftRarityTag from 'components/nft/NftRarityTag.vue'
 
 function textValue (value) {
   if (value === null || value === undefined) return ''
@@ -151,6 +183,9 @@ function preview (text, max = 72) {
 
 export default {
   name: 'NftInstanceCard',
+  components: {
+    NftRarityTag
+  },
   props: {
     instance: { type: Object, required: true },
     collection: { type: Object, default: null }
@@ -171,8 +206,26 @@ export default {
     mediaAlt () {
       return this.media.alt
     },
+    attributes () {
+      return extractNftAttributes(this.instance)
+    },
     itemName () {
-      return this.media.name
+      return this.media.name || this.attributes.name
+    },
+    itemType () {
+      return this.attributes.type
+    },
+    itemRarity () {
+      return this.attributes.rarity
+    },
+    serial () {
+      return this.attributes.serial
+    },
+    stats () {
+      return this.attributes.stats
+    },
+    traits () {
+      return this.attributes.traits
     },
     instanceId () {
       return textValue(this.instance?.id)
@@ -272,28 +325,47 @@ export default {
   min-width: 0;
 }
 
-.nft-instance-card--media {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-4);
-}
-
 .nft-instance-card__media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 200px;
   margin: 0;
-  padding: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--c-border-subtle);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--c-text) 4%, var(--c-surface-2));
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--c-link) 12%, var(--c-surface-2)),
+    var(--c-surface-2)
+  );
   overflow: hidden;
 }
 
 .nft-instance-card__media img {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
-  aspect-ratio: 1 / 1;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
+}
+
+.nft-instance-card__serial {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--c-surface-glass);
+  color: var(--c-text-soft);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .nft-instance-card__body {
@@ -356,6 +428,135 @@ a.nft-instance-card__collection:hover {
   align-items: center;
   gap: 0.3rem;
   flex-wrap: wrap;
+}
+
+.nft-instance-card__type {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--c-text) 4%, transparent);
+  color: var(--c-text-soft);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.nft-instance-card__stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: var(--space-3);
+  border: 1px solid var(--c-border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--c-text) 2%, transparent);
+}
+
+.nft-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.nft-stat__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.nft-stat__label {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.nft-stat__numbers {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nft-stat__value {
+  color: var(--c-text);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.nft-stat__track {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+  overflow: hidden;
+}
+
+.nft-stat__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--c-primary), var(--c-link));
+}
+
+.nft-instance-card__traits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nft-trait {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--c-border-subtle);
+  border-left: 3px solid var(--c-border-subtle);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--c-text) 3%, transparent);
+}
+
+.nft-trait--red {
+  border-left-color: var(--c-negative);
+}
+
+.nft-trait--blue {
+  border-left-color: var(--c-link);
+}
+
+.nft-trait--green {
+  border-left-color: var(--c-positive);
+}
+
+.nft-trait--yellow {
+  border-left-color: var(--c-warning);
+}
+
+.nft-trait--purple {
+  border-left-color: var(--c-accent);
+}
+
+.nft-trait__label {
+  color: var(--c-text-faint);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nft-trait__value {
+  color: var(--c-text-soft);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .nft-instance-card__badge {
@@ -517,9 +718,8 @@ a.nft-instance-card__collection:hover {
 }
 
 @media (max-width: 599px) {
-  .nft-instance-card--media {
-    grid-template-columns: 88px minmax(0, 1fr);
-    gap: var(--space-3);
+  .nft-instance-card__media {
+    height: 180px;
   }
 
   .nft-instance-card__head {

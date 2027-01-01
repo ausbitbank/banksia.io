@@ -5,6 +5,8 @@
     class="nft-collection-card"
     :class="{ 'nft-collection-card--static': !collectionPath }"
   >
+    <nft-collection-glyph :type="type" size="banner" />
+
     <div class="nft-collection-card__head">
       <span class="nft-collection-card__symbol">{{ symbol || '—' }}</span>
       <span class="nft-collection-card__updated">Updated {{ updatedLabel }}</span>
@@ -42,6 +44,7 @@
 import { RouterLink } from 'vue-router'
 import dayjs from 'src/utils/dayjs'
 import { nftTypePath } from 'src/services/hive/nftProtocol'
+import NftCollectionGlyph from 'components/nft/NftCollectionGlyph.vue'
 
 function textValue (value) {
   if (value === null || value === undefined) return ''
@@ -56,6 +59,9 @@ function formatDate (value) {
 
 export default {
   name: 'NftCollectionCard',
+  components: {
+    NftCollectionGlyph
+  },
   props: {
     type: { type: Object, required: true }
   },

@@ -67,16 +67,19 @@
           :aria-labelledby="collectionHeadingId(index)"
         >
           <header class="nft-inventory__collection-head">
-            <div class="nft-inventory__collection-copy">
-              <h2 :id="collectionHeadingId(index)" class="nft-inventory__collection-title">
-                {{ collectionLabel(collection.type) }}
-              </h2>
-              <p class="nft-inventory__collection-meta">
-                <router-link :to="collectionPath(collection.type)" class="nft-inventory__collection-link">
-                  {{ collection.type.creator }}/{{ collection.type.symbol }}
-                </router-link>
-                <span> · {{ instanceCountLabel(collection.instances.length) }} indexed by the Hive NFT tracker</span>
-              </p>
+            <div class="nft-inventory__collection-title-row">
+              <nft-collection-glyph :type="collection.type" size="sm" />
+              <div class="nft-inventory__collection-copy">
+                <h2 :id="collectionHeadingId(index)" class="nft-inventory__collection-title">
+                  {{ collectionLabel(collection.type) }}
+                </h2>
+                <p class="nft-inventory__collection-meta">
+                  <router-link :to="collectionPath(collection.type)" class="nft-inventory__collection-link">
+                    {{ collection.type.creator }}/{{ collection.type.symbol }}
+                  </router-link>
+                  <span> · {{ instanceCountLabel(collection.instances.length) }} indexed by the Hive NFT tracker</span>
+                </p>
+              </div>
             </div>
             <router-link :to="collectionPath(collection.type)" class="nft-inventory__collection-open">
               Open collection
@@ -242,10 +245,17 @@
 
 .nft-inventory__collection-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+.nft-inventory__collection-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .nft-inventory__collection-copy {
@@ -326,11 +336,13 @@ import { collectNftHoldings } from 'src/services/hive/nftHoldings'
 import { nftInventoryPath, nftTypePath } from 'src/services/hive/nftProtocol'
 import { setPageMeta } from 'src/utils/pageMeta'
 import NftInstanceCard from 'components/nft/NftInstanceCard.vue'
+import NftCollectionGlyph from 'components/nft/NftCollectionGlyph.vue'
 
 export default {
   name: 'accountNfts',
   components: {
-    NftInstanceCard
+    NftInstanceCard,
+    NftCollectionGlyph
   },
   data () {
     return {

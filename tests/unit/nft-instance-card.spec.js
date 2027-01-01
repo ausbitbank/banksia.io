@@ -81,3 +81,64 @@ describe('NftInstanceCard media', () => {
     expect(wrapper.text()).toContain('alice')
   })
 })
+
+describe('NftInstanceCard attributes', () => {
+  const creature = {
+    iid: 1,
+    name: 'Infurno',
+    type: 'Creature',
+    color: 'Red',
+    stats: { attack: 76910, health: 72997, agility: 84879, defense: 18125 },
+    border: 'Regular',
+    rarity: 'Rare',
+    holomax: false,
+    radiant: false,
+    individualRarities: {
+      attack: 'Rare',
+      health: 'Rare',
+      agility: 'Rare',
+      defense: 'Uncommon'
+    }
+  }
+
+  it('shows serial, type, rarity, stats bars and trait tiles for ZING creature data', () => {
+    const wrapper = mountCard({
+      instance: { data: JSON.stringify(creature) },
+      collection: { creator: 'zingtoken', symbol: 'ZING', name: 'HoloZing' }
+    })
+    expect(wrapper.find('.nft-instance-card__serial').text()).toBe('#1')
+    expect(wrapper.find('.nft-instance-card__type').text()).toBe('Creature')
+    expect(wrapper.findAll('.nft-rarity-tag')[0].text()).toBe('Rare')
+
+    const stats = wrapper.findAll('.nft-stat')
+    expect(stats).toHaveLength(4)
+    expect(stats[0].text()).toContain('Attack')
+    expect(stats[0].text()).toContain('76,910')
+    expect(stats[0].find('.nft-stat__bar').attributes('style')).toContain('width: 91%')
+    expect(stats[3].text()).toContain('Uncommon')
+
+    const traits = wrapper.find('.nft-instance-card__traits').text()
+    expect(traits).toContain('Color')
+    expect(traits).toContain('Red')
+    expect(traits).toContain('Border')
+    expect(traits).toContain('Regular')
+    expect(traits).toContain('Holomax')
+    expect(traits).toContain('No')
+  })
+
+  it('renders basic traits without inventing stats for sparse data', () => {
+    const wrapper = mountCard({
+      instance: {
+        data: JSON.stringify({ name: 'Char', type: 'Fire', gen: 1, level: 7, power: 42 })
+      },
+      collection: { creator: 'omgomg', symbol: 'HERO', name: 'Hero' }
+    })
+    expect(wrapper.find('.nft-instance-card__stats').exists()).toBe(false)
+    expect(wrapper.find('.nft-rarity-tag').exists()).toBe(false)
+    const traits = wrapper.find('.nft-instance-card__traits').text()
+    expect(traits).toContain('Gen')
+    expect(traits).toContain('Level')
+    expect(traits).toContain('Power')
+    expect(traits).toContain('42')
+  })
+})

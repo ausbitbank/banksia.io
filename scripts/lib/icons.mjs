@@ -8,9 +8,14 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 // Data tables, not icon usage: the IANA TLD list contains words such as
-// `android`, `apple` and `abc`, and the NFT media table contains Holozing item
-// names such as `backpack`, `diamond` and `photo`. Those are not Material icons.
-const SKIP = new Set(['src/utils/tlds.js', 'src/services/hive/nftMedia.js'])
+// `android`, `apple` and `abc`, the NFT media table contains Holozing item
+// names such as `backpack`, `diamond` and `photo`, and the NFT attribute table
+// contains color/element words such as `grass`. Those are not Material icons.
+const SKIP = new Set([
+  'src/utils/tlds.js',
+  'src/services/hive/nftMedia.js',
+  'src/services/hive/nftAttributes.js'
+])
 
 function walk (dir, out = []) {
   for (const name of readdirSync(dir)) {
