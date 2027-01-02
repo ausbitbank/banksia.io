@@ -5,55 +5,55 @@
   >
     <q-card class="tts-download" role="document" aria-labelledby="tts-download-title">
       <q-card-section class="tts-download__body">
-        <div class="tts-download__eyebrow">Voice engine</div>
+        <div class="tts-download__eyebrow">{{ $t('ttsDownloadDialog.eyebrow') }}</div>
         <h2 id="tts-download-title" class="tts-download__title">{{ provider.label }}</h2>
         <p class="tts-download__description">{{ provider.description }}</p>
 
         <dl class="tts-download__facts">
           <div>
-            <dt>Download</dt>
+            <dt>{{ $t('ttsDownloadDialog.download') }}</dt>
             <dd>{{ downloadSize }}</dd>
           </div>
           <div>
-            <dt>Languages</dt>
+            <dt>{{ $t('ttsDownloadDialog.languages') }}</dt>
             <dd>{{ languageSummary }}</dd>
           </div>
           <div>
-            <dt>Licence</dt>
+            <dt>{{ $t('ttsDownloadDialog.licence') }}</dt>
             <dd>{{ provider.licence }}</dd>
           </div>
           <div>
-            <dt>Source</dt>
+            <dt>{{ $t('ttsDownloadDialog.source') }}</dt>
             <dd class="tts-download__mono">{{ sourceLabel }}</dd>
           </div>
         </dl>
 
         <p class="tts-download__privacy">
           <q-icon name="lock" size="15px" aria-hidden="true" />
-          Runs locally; post text never leaves this device.
+          {{ $t('ttsDownloadDialog.privacy') }}
         </p>
         <p v-if="provider.attribution" class="tts-download__attribution">{{ provider.attribution }}</p>
         <p v-if="storageLabel" class="tts-download__storage">{{ storageLabel }}</p>
 
         <p v-if="saveData && !allowMetered" class="tts-download__warning" role="alert">
-          Data Saver is on. Downloading a voice engine can use a lot of mobile data.
+          {{ $t('ttsDownloadDialog.dataSaverWarning') }}
         </p>
         <q-checkbox
           v-if="saveData && !installed?.installed"
           v-model="allowMetered"
           dense
           class="tts-download__metered"
-          label="Download anyway"
+          :label="$t('ttsDownloadDialog.downloadAnyway')"
         />
 
         <div v-if="installed?.installed" class="tts-download__ready">
           <div class="tts-download__ready-line">
             <q-icon name="check_circle" size="18px" aria-hidden="true" />
-            <span>Downloaded and ready</span>
+            <span>{{ $t('ttsDownloadDialog.ready') }}</span>
           </div>
           <div class="tts-download__ready-actions">
-            <q-btn flat dense no-caps label="Done" @click="close" />
-            <q-btn flat dense no-caps color="negative" label="Remove" @click="remove" />
+            <q-btn flat dense no-caps :label="$t('ttsDownloadDialog.done')" @click="close" />
+            <q-btn flat dense no-caps color="negative" :label="$t('ttsDownloadDialog.remove')" @click="remove" />
           </div>
         </div>
 
@@ -65,7 +65,7 @@
             :aria-valuenow="progress"
             aria-valuemin="0"
             aria-valuemax="100"
-            :aria-label="'Downloading ' + provider.label"
+            :aria-label="$t('ttsDownloadDialog.downloadingAria', { label: provider.label })"
           >
             <span :style="{ width: progress + '%' }"></span>
           </div>
@@ -75,7 +75,7 @@
               v-if="downloading"
               flat
               no-caps
-              label="Cancel"
+              :label="$t('ttsDownloadDialog.cancel')"
               @click="cancel"
             />
             <q-btn
@@ -83,7 +83,7 @@
               unelevated
               no-caps
               color="primary"
-              :label="'Download ' + downloadSize"
+              :label="$t('ttsDownloadDialog.downloadSize', { size: downloadSize })"
               :disable="saveData && !allowMetered"
               @click="start"
             />
@@ -92,7 +92,7 @@
 
         <p v-if="error" class="tts-download__error" role="alert">{{ error }}</p>
         <div v-if="error" class="tts-download__buttons">
-          <q-btn flat no-caps label="Repair browser storage" @click="repairStorage" />
+          <q-btn flat no-caps :label="$t('ttsDownloadDialog.repairStorage')" @click="repairStorage" />
         </div>
       </q-card-section>
     </q-card>
@@ -100,6 +100,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { formatBytes, ttsProvider, ttsQuality } from 'src/services/tts/registry'
 import { getModelManifest, manifestTotalBytes } from 'src/services/tts/modelManifests'
 import { ttsDownloadProgressLabel } from 'src/services/tts/modelManager'
@@ -143,7 +144,9 @@ export default {
       if (!this.storageUsage?.usage) return ''
       const usage = formatBytes(this.storageUsage.usage)
       const quota = this.storageUsage.quota ? formatBytes(this.storageUsage.quota) : ''
-      return 'Browser storage used: ' + usage + (quota ? ' of ' + quota : '')
+      return quota
+        ? t('ttsDownloadDialog.storageUsedOf', { usage, quota })
+        : t('ttsDownloadDialog.storageUsed', { usage })
     },
     sourceLabel () {
       if (this.manifest) return this.manifest.repo + '@' + this.manifest.revision.slice(0, 7)
@@ -155,7 +158,7 @@ export default {
       }
       const languages = this.provider.languages || []
       if (languages.length <= 4) return languages.join(', ')
-      return languages.length + ' languages (' + languages.slice(0, 4).join(', ') + ', …)'
+      return t('ttsDownloadDialog.languageSummary', { count: languages.length, languages: languages.slice(0, 4).join(', ') })
     },
     saveData () {
       try {
@@ -170,7 +173,7 @@ export default {
       if (open) {
         this.progress = 0
         this.error = ''
-        this.statusText = this.installed?.installed ? 'Downloaded and ready.' : ''
+        this.statusText = this.installed?.installed ? t('ttsDownloadDialog.readyDone') : ''
         this.downloading = false
         ttsController.checkInstalled(this.providerId, this.quality)
         ttsController.storageUsage().then(usage => { this.storageUsage = usage }).catch(() => {})
@@ -192,7 +195,7 @@ export default {
       if (this.downloading) {
         this.abortController?.abort()
         this.downloading = false
-        this.statusText = 'Download cancelled.'
+        this.statusText = t('ttsDownloadDialog.cancelled')
       }
     },
     async start () {
@@ -200,7 +203,7 @@ export default {
       this.error = ''
       this.downloading = true
       this.progress = 0
-      this.statusText = 'Starting download…'
+      this.statusText = t('ttsDownloadDialog.starting')
       this.abortController = new AbortController()
       try {
         await ttsController.download({
@@ -213,16 +216,16 @@ export default {
             this.statusText = ttsDownloadProgressLabel(progress)
           }
         })
-        this.statusText = 'Downloaded and ready.'
+        this.statusText = t('ttsDownloadDialog.readyDone')
         this.$emit('downloaded')
       } catch (error) {
         if (error?.code === TTS_ERRORS.CANCELLED) {
-          this.statusText = 'Download cancelled.'
+          this.statusText = t('ttsDownloadDialog.cancelled')
           this.progress = 0
         } else if (error?.code === TTS_ERRORS.SAVE_DATA) {
           this.error = error.message
         } else {
-          this.error = error?.message || 'The download failed.'
+          this.error = error?.message || t('ttsDownloadDialog.failed')
           this.statusText = ''
         }
       } finally {
@@ -235,32 +238,32 @@ export default {
       try {
         await ttsController.remove({ providerId: this.providerId, quality: this.quality })
         this.storageUsage = await ttsController.storageUsage()
-        this.statusText = 'Removed.'
+        this.statusText = t('ttsDownloadDialog.removed')
         this.$emit('removed')
       } catch (error) {
-        this.error = error?.message || 'The model could not be removed.'
+        this.error = error?.message || t('ttsDownloadDialog.removeFailed')
       }
     },
     repairStorage () {
       this.$q.dialog({
-        title: 'Repair browser storage?',
-        message: 'This clears the site’s cached files and service worker, then reloads. It keeps your account, drafts, reader settings, and Vault reader keys.',
+        title: t('ttsDownloadDialog.repairDialogTitle'),
+        message: t('ttsDownloadDialog.repairDialogMessage'),
         cancel: true,
         persistent: true
       }).onOk(async () => {
         try {
           await ttsController.repairStorage()
           this.error = ''
-          this.statusText = 'Browser storage repaired. Reloading…'
+          this.statusText = t('ttsDownloadDialog.repairedReloading')
           this.$q.notify({
             type: 'positive',
-            message: 'Browser storage repaired',
-            caption: 'Cached files were cleared; your settings and Vault keys were kept.',
+            message: t('ttsDownloadDialog.repaired'),
+            caption: t('ttsDownloadDialog.repairedCaption'),
             timeout: 2500
           })
           setTimeout(() => window.location.reload(), 700)
         } catch (error) {
-          this.error = error?.message || 'Could not repair browser storage.'
+          this.error = error?.message || t('ttsDownloadDialog.repairFailed')
         }
       })
     }

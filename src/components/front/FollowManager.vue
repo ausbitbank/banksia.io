@@ -4,13 +4,13 @@
       <q-card-section>
         <div class="follow-manager__head">
           <div>
-            <div class="follow-manager__eyebrow">Local follows</div>
-            <h2 class="follow-manager__title">Your local follows</h2>
+            <div class="follow-manager__eyebrow">{{ $t('followManager.eyebrow') }}</div>
+            <h2 class="follow-manager__title">{{ $t('followManager.title') }}</h2>
             <p class="follow-manager__hint">
-              Tags, communities and people saved in this browser. Signing in does not publish them, and no key is needed.
+              {{ $t('followManager.hint') }}
             </p>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close follow manager" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('followManager.closeAria')" v-close-popup />
         </div>
 
         <div class="follow-manager__add">
@@ -18,17 +18,17 @@
             v-model="draft"
             dense
             outlined
-            label="Add a tag or community"
+            :label="$t('followManager.addTagLabel')"
             placeholder="#photography or hive-123456"
-            aria-label="Add a tag or community to follow"
+            :aria-label="$t('followManager.addTagAria')"
             @keyup.enter="add"
           />
-          <q-btn unelevated no-caps color="primary" label="Add" aria-label="Add tag or community" :disable="!draft.trim()" @click="add" />
+          <q-btn unelevated no-caps color="primary" :label="$t('common.add')" :aria-label="$t('followManager.addTagButtonAria')" :disable="!draft.trim()" @click="add" />
         </div>
 
         <section class="follow-manager__section" aria-labelledby="follow-manager-tags">
           <div class="follow-manager__section-head">
-            <h3 id="follow-manager-tags">Tags</h3>
+            <h3 id="follow-manager-tags">{{ $t('followManager.tags') }}</h3>
             <span>{{ tags.length }}</span>
           </div>
           <div v-if="tags.length" class="follow-manager__chips">
@@ -47,17 +47,17 @@
                 round
                 size="xs"
                 icon="close"
-                :aria-label="'Stop following #' + tag"
+                :aria-label="$t('followManager.stopFollowingTag', { tag })"
                 @click="removeTag(tag)"
               />
             </q-chip>
           </div>
-          <p v-else class="follow-manager__empty">No tags yet.</p>
+          <p v-else class="follow-manager__empty">{{ $t('followManager.noTags') }}</p>
         </section>
 
         <section class="follow-manager__section" aria-labelledby="follow-manager-communities">
           <div class="follow-manager__section-head">
-            <h3 id="follow-manager-communities">Communities</h3>
+            <h3 id="follow-manager-communities">{{ $t('followManager.communities') }}</h3>
             <span>{{ communities.length }}</span>
           </div>
           <div v-if="communities.length" class="follow-manager__chips">
@@ -77,8 +77,8 @@
               <span
                 v-if="badgeFor(community).hasNew"
                 class="follow-manager__new"
-                :title="badgeFor(community).count + ' new posts since your last visit'"
-              >{{ badgeFor(community).count }}<span class="sr-only"> new posts since your last visit</span></span>
+                :title="$t('followManager.newPostsSince', { count: badgeFor(community).count })"
+              ><span aria-hidden="true">{{ badgeFor(community).count }}</span><span class="sr-only">{{ $t('followManager.newPostsSince', { count: badgeFor(community).count }) }}</span></span>
               <q-btn
                 class="follow-manager__chip-remove"
                 flat
@@ -86,17 +86,17 @@
                 round
                 size="xs"
                 icon="close"
-                :aria-label="'Stop following ' + community"
+                :aria-label="$t('followManager.stopFollowingCommunity', { community })"
                 @click="removeCommunity(community)"
               />
             </q-chip>
           </div>
-          <p v-else class="follow-manager__empty">No communities yet.</p>
+          <p v-else class="follow-manager__empty">{{ $t('followManager.noCommunities') }}</p>
         </section>
 
         <section class="follow-manager__section" aria-labelledby="follow-manager-authors">
           <div class="follow-manager__section-head">
-            <h3 id="follow-manager-authors">People</h3>
+            <h3 id="follow-manager-authors">{{ $t('followManager.people') }}</h3>
             <span>{{ authors.length }}</span>
           </div>
           <div class="follow-manager__add follow-manager__add--compact">
@@ -104,23 +104,23 @@
               v-model="authorDraft"
               dense
               outlined
-              label="Add a Hive account"
+              :label="$t('followManager.addAccountLabel')"
               placeholder="@alice"
-              aria-label="Add a Hive account to follow"
+              :aria-label="$t('followManager.addAccountAria')"
               @keyup.enter="addAuthor"
             />
             <q-btn
               unelevated
               no-caps
               color="primary"
-              label="Add"
-              aria-label="Add Hive account"
+              :label="$t('common.add')"
+              :aria-label="$t('followManager.addAccountButtonAria')"
               :disable="!authorDraft.trim() || authors.length >= maxAuthors"
               @click="addAuthor"
             />
           </div>
           <p v-if="authors.length >= maxAuthors" class="follow-manager__empty">
-            You can follow up to {{ maxAuthors }} people in this browser.
+            {{ $t('followManager.authorLimit', { count: maxAuthors }) }}
           </p>
           <div v-if="authors.length" class="follow-manager__chips">
             <q-chip
@@ -138,27 +138,27 @@
                 round
                 size="xs"
                 icon="close"
-                :aria-label="'Stop following @' + author"
+                :aria-label="$t('followManager.stopFollowingAuthor', { author })"
                 @click="removeAuthor(author)"
               />
             </q-chip>
           </div>
-          <p v-else class="follow-manager__empty">No people followed yet. Author follows stay local and are never broadcast.</p>
+          <p v-else class="follow-manager__empty">{{ $t('followManager.noAuthors') }}</p>
         </section>
 
         <div class="follow-manager__actions">
-          <q-btn flat no-caps icon="download" label="Export JSON" @click="exportJson" />
-          <q-btn flat no-caps icon="upload" label="Import JSON" @click="$refs.fileInput.click()" />
-          <q-btn flat no-caps icon="download" label="Export people" @click="exportAuthors" />
-          <q-btn flat no-caps icon="upload" label="Import people" @click="$refs.authorsInput.click()" />
-          <q-btn flat no-caps icon="upload_file" label="Import OPML" @click="$refs.opmlInput.click()" />
-          <q-btn flat no-caps icon="rss_feed" label="Export OPML" @click="exportOpml" />
+          <q-btn flat no-caps icon="download" :label="$t('followManager.exportJson')" @click="exportJson" />
+          <q-btn flat no-caps icon="upload" :label="$t('followManager.importJson')" @click="$refs.fileInput.click()" />
+          <q-btn flat no-caps icon="download" :label="$t('followManager.exportPeople')" @click="exportAuthors" />
+          <q-btn flat no-caps icon="upload" :label="$t('followManager.importPeople')" @click="$refs.authorsInput.click()" />
+          <q-btn flat no-caps icon="upload_file" :label="$t('followManager.importOpml')" @click="$refs.opmlInput.click()" />
+          <q-btn flat no-caps icon="rss_feed" :label="$t('followManager.exportOpml')" @click="exportOpml" />
           <input
             ref="fileInput"
             class="follow-manager__file"
             type="file"
             accept="application/json,.json"
-            aria-label="Import local follows JSON file"
+            :aria-label="$t('followManager.importJsonAria')"
             @change="importFile"
           />
           <input
@@ -166,7 +166,7 @@
             class="follow-manager__file"
             type="file"
             accept="application/json,.json"
-            aria-label="Import local author follows JSON file"
+            :aria-label="$t('followManager.importAuthorsAria')"
             @change="importAuthorsFile"
           />
           <input
@@ -174,20 +174,17 @@
             class="follow-manager__file"
             type="file"
             accept=".opml,.xml,application/xml,text/xml"
-            aria-label="Import local follows OPML file"
+            :aria-label="$t('followManager.importOpmlAria')"
             @change="importOpmlFile"
           />
         </div>
         <p v-if="message" class="follow-manager__message" role="status">{{ message }}</p>
 
         <p class="follow-manager__note">
-          These local follows only change what this browser shows. Your Hive account is untouched until you
-          choose to follow something on chain.
+          {{ $t('followManager.note') }}
         </p>
         <p v-if="accountCommunityCount" class="follow-manager__note">
-          Your Hive account also follows {{ accountCommunityCount }}
-          {{ accountCommunityCount === 1 ? 'community' : 'communities' }}. Those are read-only here
-          and are already included in My topics.
+          {{ $t('followManager.accountCommunityNote', { count: accountCommunityCount }) }}
         </p>
       </q-card-section>
     </q-card>
@@ -304,8 +301,10 @@ export default {
     },
     visitLinkLabel (community) {
       const badge = this.badgeFor(community)
-      const base = 'Open community ' + community
-      return badge.hasNew ? base + ', ' + badge.count + ' new ' + (badge.count === 1 ? 'post' : 'posts') + ' since your last visit' : base
+      if (badge.hasNew) {
+        return this.$t('followManager.visitLinkNew', { community, count: badge.count })
+      }
+      return this.$t('followManager.visitLink', { community })
     },
     markVisited (community) {
       markCommunityVisitedInBrowser(community)
@@ -327,15 +326,15 @@ export default {
       if (!draft) return
       const name = normalizeLocalAuthor(draft)
       if (!name) {
-        this.message = 'Enter a valid Hive account name such as @alice.'
+        this.message = this.$t('followManager.validAccount')
         return
       }
       if (this.authors.includes(name)) {
-        this.message = '@' + name + ' is already followed.'
+        this.message = this.$t('followManager.accountAlreadyFollowed', { name })
         return
       }
       if (this.authors.length >= MAX_LOCAL_AUTHORS) {
-        this.message = 'You can follow up to ' + MAX_LOCAL_AUTHORS + ' people in this browser.'
+        this.message = this.$t('followManager.authorLimit', { count: MAX_LOCAL_AUTHORS })
         return
       }
       const next = addLocalAuthor({ authors: this.authors }, name)
@@ -373,11 +372,11 @@ export default {
         writeLocalAuthors(browserStorage(), result.state)
         this.authors = result.state.authors
         this.message = result.skipped
-          ? 'Imported ' + result.state.authors.length + ' people; ' + result.skipped + ' rows skipped.'
-          : 'Imported ' + result.state.authors.length + ' people.'
+          ? this.$t('followManager.importedPeopleSkipped', { count: result.state.authors.length, skipped: result.skipped })
+          : this.$t('followManager.importedPeople', { count: result.state.authors.length })
         this.$emit('change')
       } catch {
-        this.message = 'Could not read that file.'
+        this.message = this.$t('searchPage.readFileFailed')
       }
     },
     add () {
@@ -387,7 +386,7 @@ export default {
       if (isCommunityName(draft) || /^hive-/i.test(draft)) this.store.addCommunity(draft)
       else this.store.addTag(draft)
       if (this.store.count === before) {
-        this.message = 'Enter a Hive tag or a community id such as hive-123456.'
+        this.message = this.$t('followManager.invalidTag')
         return
       }
       this.draft = ''
@@ -436,10 +435,10 @@ export default {
         }
         this.store.replace(result.state)
         this.message = result.skipped
-          ? 'Imported ' + (result.state.tags.length + result.state.communities.length) + ' follows; ' + result.skipped + ' rows skipped.'
-          : 'Imported ' + (result.state.tags.length + result.state.communities.length) + ' follows.'
+          ? this.$t('followManager.importedFollowsSkipped', { count: result.state.tags.length + result.state.communities.length, skipped: result.skipped })
+          : this.$t('followManager.importedFollows', { count: result.state.tags.length + result.state.communities.length })
       } catch {
-        this.message = 'Could not read that file.'
+        this.message = this.$t('searchPage.readFileFailed')
       }
     },
     async importOpmlFile (event) {
@@ -455,12 +454,12 @@ export default {
         const before = this.store.count
         this.store.merge(result.state)
         const added = this.store.count - before
-        const skipped = result.skipped ? '; ' + result.skipped + ' rows skipped' : ''
+        const skipped = result.skipped ? this.$t('followManager.skippedRows', { count: result.skipped }) : ''
         this.message = added
-          ? 'Imported ' + added + ' new follow' + (added === 1 ? '' : 's') + skipped + '.'
-          : 'No new follows; everything in that file is already here.'
+          ? this.$t('followManager.importedNewFollows', { count: added, skipped })
+          : this.$t('followManager.noNewFollows')
       } catch {
-        this.message = 'Could not read that file.'
+        this.message = this.$t('searchPage.readFileFailed')
       }
     }
   }

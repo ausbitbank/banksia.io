@@ -4,12 +4,12 @@
       v-if="lint"
       class="grammar-fix"
       role="dialog"
-      aria-label="Grammar suggestion"
+      :aria-label="$t('grammarFixPopover.dialogAria')"
       :style="{ left: left + 'px', top: top + 'px' }"
     >
       <div class="grammar-fix__head">
         <span class="grammar-fix__problem">{{ lint.problem }}</span>
-        <q-btn flat dense round size="sm" icon="close" aria-label="Dismiss suggestion" title="Dismiss" @click="$emit('dismiss')" />
+        <q-btn flat dense round size="sm" icon="close" :aria-label="$t('grammarFixPopover.dismissAria')" :title="$t('grammarFixPopover.dismiss')" @click="$emit('dismiss')" />
       </div>
       <p class="grammar-fix__message">{{ lint.message }}</p>
       <div v-if="lint.suggestions && lint.suggestions.length" class="grammar-fix__actions">
@@ -24,12 +24,14 @@
           @click="$emit('apply', suggestion)"
         />
       </div>
-      <p v-else class="grammar-fix__empty">No automatic fix — edit the text directly.</p>
+      <p v-else class="grammar-fix__empty">{{ $t('grammarFixPopover.empty') }}</p>
     </div>
   </teleport>
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'GrammarFixPopover',
   props: {
@@ -41,7 +43,7 @@ export default {
   methods: {
     label (suggestion) {
       const replacement = String(suggestion?.replacement ?? '').trim()
-      if (!replacement) return 'Remove'
+      if (!replacement) return t('common.remove')
       return replacement.length > 28 ? replacement.slice(0, 27) + '…' : replacement
     }
   }

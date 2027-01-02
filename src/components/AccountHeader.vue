@@ -9,10 +9,10 @@
       <router-link
         class="account-header__avatar"
         :to="accountLink"
-        :aria-label="'View @' + account.name + ' profile'"
+        :aria-label="$t('accountHeader.viewProfileAria', { account: account.name })"
       >
         <q-avatar class="hvr">
-          <profile-avatar :account="account" :username="account.name" size="medium" :alt="'Avatar of @' + account.name" />
+          <profile-avatar :account="account" :username="account.name" size="medium" :alt="$t('settings.beneficiaries.avatarAlt', { account: account.name })" />
         </q-avatar>
       </router-link>
 
@@ -23,24 +23,24 @@
         <p v-if="about" class="account-header__bio" dir="auto">{{ about }}</p>
 
         <ul v-if="locationText || safeWebsite || joinedLabel" class="account-header__meta">
-          <li v-if="locationText" title="Location">
+          <li v-if="locationText" :title="$t('accountHeader.locationTitle')">
             <q-icon name="place" aria-hidden="true" />
             <span>{{ locationText }}</span>
           </li>
-          <li v-if="safeWebsite" title="Website">
+          <li v-if="safeWebsite" :title="$t('accountHeader.websiteTitle')">
             <a :href="safeWebsite" target="_blank" rel="noopener noreferrer">
               <q-icon name="link" aria-hidden="true" />
               <span>{{ websiteLabel }}</span>
             </a>
           </li>
-          <li v-if="joinedLabel" title="Joined Hive">
+          <li v-if="joinedLabel" :title="$t('accountHeader.joinedTitle')">
             <q-icon name="calendar_month" aria-hidden="true" />
-            <span>Joined {{ joinedLabel }}</span>
+            <span>{{ $t('accountHeader.joinedLabel', { date: joinedLabel }) }}</span>
           </li>
         </ul>
 
         <div class="account-header__bar">
-          <nav v-if="showFollowCount" class="account-header__stats" aria-label="Follow counts">
+          <nav v-if="showFollowCount" class="account-header__stats" :aria-label="$t('accountHeader.followCountsAria')">
             <router-link
               :to="linkFollowing"
               class="account-header__stat"
@@ -48,7 +48,7 @@
               :aria-current="onFollowing ? 'page' : undefined"
             >
               <strong>{{ formatFollowCount('following_count') }}</strong>
-              <span>Following</span>
+              <span>{{ $t('accountHeader.following') }}</span>
             </router-link>
             <router-link
               :to="linkFollowers"
@@ -57,7 +57,7 @@
               :aria-current="onFollowers ? 'page' : undefined"
             >
               <strong>{{ formatFollowCount('follower_count') }}</strong>
-              <span>Followers</span>
+              <span>{{ $t('accountHeader.followers') }}</span>
             </router-link>
           </nav>
 
@@ -69,7 +69,7 @@
               outline
               color="primary"
               icon="star"
-              label="Following"
+              :label="$t('accountHeader.following')"
               @click="unfollowUser(account.name)"
             />
             <q-btn
@@ -79,7 +79,7 @@
               unelevated
               color="primary"
               icon="person_add"
-              label="Follow"
+              :label="$t('accountHeader.follow')"
               @click="followUser(account.name)"
             />
             <q-btn
@@ -89,7 +89,7 @@
               outline
               color="negative"
               icon="volume_off"
-              label="Ignored"
+              :label="$t('accountHeader.ignored')"
               @click="unignoreUser(account.name)"
             />
             <q-btn
@@ -99,7 +99,7 @@
               outline
               color="grey-4"
               icon="volume_off"
-              label="Ignore"
+              :label="$t('accountHeader.ignore')"
               @click="ignoreUser(account.name)"
             />
           </div>
@@ -127,7 +127,7 @@
         no-caps
         inline-label
         class="text-soft full-width"
-        aria-label="Account sections"
+        :aria-label="$t('accountHeader.sectionsAria')"
       >
         <template v-for="(tab, index) in navTabs" :key="tab.name">
           <span
@@ -593,6 +593,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
+import { formatDate, formatNumber } from 'src/i18n'
 import { stripHtml, safeJsonParse } from 'src/utils/safeHtml'
 import { safeExternalUrl } from 'src/utils/safeUrl'
 import { followOperation } from 'src/services/followOps'
@@ -682,7 +683,7 @@ export default {
     formatFollowCount (key) {
       const counts = this.followCount
       if (!counts || counts[key] === undefined || counts[key] === null) return '—'
-      return Number(counts[key]).toLocaleString('en-US')
+      return formatNumber(Number(counts[key]))
     },
     getRelationshipBetweenAccounts (account1, account2) {
       var method = 'bridge.get_relationship_between_accounts'
@@ -775,7 +776,7 @@ export default {
       if (!created) return ''
       const date = new Date(created)
       if (Number.isNaN(date.getTime())) return ''
-      return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+      return formatDate(date, { month: 'long', year: 'numeric' })
     },
     showServices () {
       return hasProfileServices(this.profile)
@@ -783,16 +784,16 @@ export default {
     navTabs () {
       const name = this.account.name
       const tabs = [
-        { name: 'overview', label: 'Overview', icon: 'space_dashboard', to: '/@' + name, exact: true },
-        { name: 'posts', label: 'Posts', icon: 'library_books', to: '/@' + name + '/posts' },
-        { name: 'blog', label: 'Blog', icon: 'menu_book', to: '/@' + name + '/blog' },
-        { name: 'feed', label: 'Feed', icon: 'rss_feed', to: '/@' + name + '/feed' },
-        { name: 'replies', label: 'Replies', icon: 'comment', to: '/@' + name + '/replies' },
-        { name: 'comments', label: 'Comments', icon: 'message', to: '/@' + name + '/comments' },
-        { name: 'communities', label: 'Communities', icon: 'forum', to: '/@' + name + '/communities' },
-        { name: 'wallet', label: 'Wallet', icon: 'account_balance', to: '/@' + name + '/wallet' },
-        { name: 'upvotes', label: 'Upvotes', icon: 'thumb_up_alt', to: '/@' + name + '/upvotes' },
-        { name: 'downvotes', label: 'Downvotes', icon: 'thumb_down_alt', to: '/@' + name + '/downvotes' }
+        { name: 'overview', label: this.$t('accountHeader.tabOverview'), icon: 'space_dashboard', to: '/@' + name, exact: true },
+        { name: 'posts', label: this.$t('accountHeader.tabPosts'), icon: 'library_books', to: '/@' + name + '/posts' },
+        { name: 'blog', label: this.$t('accountHeader.tabBlog'), icon: 'menu_book', to: '/@' + name + '/blog' },
+        { name: 'feed', label: this.$t('accountHeader.tabFeed'), icon: 'rss_feed', to: '/@' + name + '/feed' },
+        { name: 'replies', label: this.$t('accountHeader.tabReplies'), icon: 'comment', to: '/@' + name + '/replies' },
+        { name: 'comments', label: this.$t('accountHeader.tabComments'), icon: 'message', to: '/@' + name + '/comments' },
+        { name: 'communities', label: this.$t('accountHeader.tabCommunities'), icon: 'forum', to: '/@' + name + '/communities' },
+        { name: 'wallet', label: this.$t('accountHeader.tabWallet'), icon: 'account_balance', to: '/@' + name + '/wallet' },
+        { name: 'upvotes', label: this.$t('accountHeader.tabUpvotes'), icon: 'thumb_up_alt', to: '/@' + name + '/upvotes' },
+        { name: 'downvotes', label: this.$t('accountHeader.tabDownvotes'), icon: 'thumb_down_alt', to: '/@' + name + '/downvotes' }
       ]
       return tabs
     },

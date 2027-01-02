@@ -2,10 +2,10 @@
   <div class="dw-fg">
     <q-card-section class="home-panel__head dw-fg__head">
       <div>
-        <div class="home-eyebrow">Audience</div>
+        <div class="home-eyebrow">{{ $t('widgetFollowerGrowth.eyebrow') }}</div>
         <h2 class="home-panel__title">
           <template v-if="accountName">@{{ accountName }}</template>
-          <template v-else>Follower growth</template>
+          <template v-else>{{ $t('widgetFollowerGrowth.title') }}</template>
         </h2>
       </div>
       <q-btn
@@ -13,8 +13,8 @@
         dense
         round
         icon="refresh"
-        aria-label="Refresh follower growth"
-        title="Refresh follower growth"
+        :aria-label="$t('widgetFollowerGrowth.refreshAria')"
+        :title="$t('widgetFollowerGrowth.refreshAria')"
         :loading="loading || countLoading"
         @click="refresh"
       />
@@ -23,8 +23,8 @@
     <dashboard-widget-state
       :state="displayState"
       :error="stateError"
-      guest-title="Log in to track follower growth"
-      guest-text="Followers, following and growth measured from a baseline saved in this browser."
+      :guest-title="$t('widgetFollowerGrowth.guestTitle')"
+      :guest-text="$t('widgetFollowerGrowth.guestText')"
       @retry="refresh"
     />
 
@@ -37,17 +37,17 @@
       <div v-if="!summary.hasCounts" class="dw-fg__empty">
         <q-icon name="person_off" size="22px" aria-hidden="true" />
         <div>
-          <strong>Follower counts unavailable.</strong>
-          <span>Hive returned no follower count for @{{ accountName }}.</span>
+          <strong>{{ $t('widgetFollowerGrowth.unavailableTitle') }}</strong>
+          <span>{{ $t('widgetFollowerGrowth.unavailableText', { account: accountName }) }}</span>
         </div>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="refresh" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="refresh" />
       </div>
 
       <template v-else>
         <q-card-section class="dw-fg__grid" :class="{ 'dw-fg__grid--single': !showFollowing }">
           <article class="dw-fg__stat">
             <div class="dw-fg__stat-head">
-              <span class="dw-fg__label">Followers</span>
+              <span class="dw-fg__label">{{ $t('widgetFollowerGrowth.followers') }}</span>
               <span
                 v-if="!summary.isNew && summary.followerDelta !== null"
                 class="dw-fg__delta"
@@ -56,13 +56,13 @@
             </div>
             <span class="dw-fg__value">{{ countLabel(summary.followers) }}</span>
             <span v-if="!summary.isNew && summary.followerRatePerDay !== null" class="dw-fg__hint">
-              {{ summary.followerRateLabel }} since tracking
+              {{ $t('widgetFollowerGrowth.rateSinceTracking', { rate: summary.followerRateLabel }) }}
             </span>
           </article>
 
           <article v-if="showFollowing" class="dw-fg__stat">
             <div class="dw-fg__stat-head">
-              <span class="dw-fg__label">Following</span>
+              <span class="dw-fg__label">{{ $t('widgetFollowerGrowth.following') }}</span>
               <span
                 v-if="!summary.isNew && summary.followingDelta !== null"
                 class="dw-fg__delta"
@@ -71,7 +71,7 @@
             </div>
             <span class="dw-fg__value">{{ countLabel(summary.following) }}</span>
             <span v-if="!summary.isNew && summary.followingRatePerDay !== null" class="dw-fg__hint">
-              {{ summary.followingRateLabel }} since tracking
+              {{ $t('widgetFollowerGrowth.rateSinceTracking', { rate: summary.followingRateLabel }) }}
             </span>
           </article>
         </q-card-section>
@@ -79,9 +79,9 @@
         <div v-if="summary.isNew" class="dw-fg__new">
           <q-icon name="hourglass_top" size="20px" aria-hidden="true" />
           <div>
-            <strong>{{ summary.hasBaseline ? 'Tracking starts now' : 'Waiting for a follower count' }}</strong>
-            <span v-if="summary.hasBaseline">This browser saved @{{ accountName }}'s current counts as a baseline. Deltas and daily rates appear after the next refresh.</span>
-            <span v-else>Hive returned no follower count for @{{ accountName }} yet, so tracking could not start.</span>
+            <strong>{{ summary.hasBaseline ? $t('widgetFollowerGrowth.trackingStartsNow') : $t('widgetFollowerGrowth.waitingForCount') }}</strong>
+            <span v-if="summary.hasBaseline">{{ $t('widgetFollowerGrowth.baselineSaved', { account: accountName }) }}</span>
+            <span v-else>{{ $t('widgetFollowerGrowth.waitingCountText', { account: accountName }) }}</span>
           </div>
         </div>
 
@@ -93,8 +93,8 @@
 
       <q-card-section class="home-panel__footer dw-fg__footer">
         <div class="dw-fg__links">
-          <router-link :to="followersPath">Followers</router-link>
-          <router-link v-if="showFollowing" :to="followingPath">Following</router-link>
+          <router-link :to="followersPath">{{ $t('widgetFollowerGrowth.followers') }}</router-link>
+          <router-link v-if="showFollowing" :to="followingPath">{{ $t('widgetFollowerGrowth.following') }}</router-link>
         </div>
         <q-btn
           flat
@@ -103,7 +103,7 @@
           size="sm"
           color="primary"
           icon="refresh"
-          label="Refresh"
+          :label="$t('moderationPage.refresh')"
           :loading="loading || countLoading"
           @click="refresh"
         />
@@ -323,6 +323,7 @@ import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { fetchFollowCount } from 'src/services/chain/chainData'
 import { followerGrowthSummary } from 'src/services/followerGrowth'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
+import { formatNumber, t } from 'src/i18n'
 
 const BASELINE_PREFIX = 'followers:'
 const BASELINE_TTL_MS = 365 * 24 * 60 * 60 * 1000
@@ -374,7 +375,9 @@ export default {
     stateError () {
       if (this.countError) return this.countError
       if (this.loadError) return this.loadError
-      if (this.targetAccount) return 'Could not load follower counts for @' + this.targetAccount + '.'
+      if (this.targetAccount) {
+        return t('widgetFollowerGrowth.stateError', { account: this.targetAccount })
+      }
       return ''
     },
     followersPath () {
@@ -393,7 +396,7 @@ export default {
   },
   methods: {
     countLabel (value) {
-      return value === null ? '—' : Number(value).toLocaleString('en-US')
+      return value === null ? '—' : formatNumber(Number(value))
     },
     deltaClass (value) {
       if (value === null) return 'is-muted'
@@ -499,8 +502,8 @@ export default {
         if (this.growthAccount !== name) return
         console.error('Failed to load follower counts for @' + name, error)
         this.countError = this.countLoaded
-          ? 'Follower counts could not refresh — showing the last known values.'
-          : 'Could not load follower counts for @' + name + '.'
+          ? t('widgetFollowerGrowth.refreshFailed')
+          : t('widgetFollowerGrowth.loadFailed', { account: name })
       } finally {
         if (this.growthAccount === name) this.countLoading = false
       }

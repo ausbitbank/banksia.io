@@ -4,11 +4,12 @@
 // names and which roles are present; it never returns, logs or compares the
 // ciphertext, and it never has access to an unlocked private key.
 import { publicPasskeySlots } from './smartlockPasskey'
+import { t } from '../i18n'
 
 export const SMARTLOCK_PERMISSION_LABELS = {
-  posting: 'Posting',
-  active: 'Active',
-  memo: 'Memo'
+  get posting () { return t('queue.key.posting.short') },
+  get active () { return t('queue.key.active.short') },
+  get memo () { return t('subscribePage.memoLabel') }
 }
 
 function normaliseName (value) {
@@ -58,15 +59,15 @@ export function summariseSmartlockAccounts ({
     count: rows.length,
     unlockedCount: rows.filter(row => row.unlocked).length,
     hasAccounts: rows.length > 0,
-    note: 'SmartLock stores encrypted key blobs in this browser. Banksia shows only which permissions are present, never a key.'
+    note: t('smartlockAudit.note')
   }
 }
 
 /** Human session label for one account row. */
 export function smartlockSessionLabel (row) {
-  if (!row?.unlocked) return 'Locked'
+  if (!row?.unlocked) return t('smartlock.session.locked')
   const minutes = Number(row.idleMinutes)
-  if (!Number.isFinite(minutes)) return 'Unlocked'
-  if (minutes < 1) return 'Unlocked just now'
-  return 'Unlocked, idle ' + minutes + ' min'
+  if (!Number.isFinite(minutes)) return t('smartlock.session.unlocked')
+  if (minutes < 1) return t('smartlock.session.justNow')
+  return t('smartlockAudit.session.idle', { minutes })
 }

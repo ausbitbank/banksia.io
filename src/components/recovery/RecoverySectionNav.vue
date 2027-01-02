@@ -21,17 +21,17 @@
           v-if="alertFor(item.id).critical"
           class="recovery-nav__dot recovery-nav__dot--critical"
           role="img"
-          :aria-label="alertFor(item.id).critical + ' critical signal' + (alertFor(item.id).critical === 1 ? '' : 's')"
+          :aria-label="$t('recoverySectionNav.criticalSignals', { count: alertFor(item.id).critical })"
         />
         <span
           v-else-if="alertFor(item.id).warning"
           class="recovery-nav__dot recovery-nav__dot--warning"
           role="img"
-          :aria-label="alertFor(item.id).warning + ' warning signal' + (alertFor(item.id).warning === 1 ? '' : 's')"
+          :aria-label="$t('recoverySectionNav.warningSignals', { count: alertFor(item.id).warning })"
         />
       </q-tab>
     </q-tabs>
-    <span class="recovery-nav__mode">{{ modeLabel }} view</span>
+    <span class="recovery-nav__mode">{{ $t('recoverySectionNav.modeView', { mode: modeLabel }) }}</span>
   </div>
 </template>
 

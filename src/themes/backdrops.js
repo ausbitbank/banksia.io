@@ -4,30 +4,32 @@
 // scenes ship with the app, so a theme cannot load third-party pixels or break
 // offline rendering. Profile skins keep using their own <img> atmosphere path.
 
+import { t } from '../i18n/index.js'
+
 export const SITE_BACKDROPS = Object.freeze({
   'pine-forest': Object.freeze({
     id: 'pine-forest',
-    label: 'Snowy pine forest',
+    get label () { return t('backdrop.pineForest.label') },
     url: '/statics/backdrops/pine-forest.svg'
   }),
   'candle-lights': Object.freeze({
     id: 'candle-lights',
-    label: 'Festival candle lights',
+    get label () { return t('backdrop.candleLights.label') },
     url: '/statics/backdrops/candle-lights.svg'
   }),
   'harvest-table': Object.freeze({
     id: 'harvest-table',
-    label: 'Kinara harvest table',
+    get label () { return t('backdrop.harvestTable.label') },
     url: '/statics/backdrops/harvest-table.svg'
   }),
   'ember-solstice': Object.freeze({
     id: 'ember-solstice',
-    label: 'Solstice ember sun',
+    get label () { return t('backdrop.emberSolstice.label') },
     url: '/statics/backdrops/ember-solstice.svg'
   }),
   'midnight-fireworks': Object.freeze({
     id: 'midnight-fireworks',
-    label: 'Midnight fireworks',
+    get label () { return t('backdrop.midnightFireworks.label') },
     url: '/statics/backdrops/midnight-fireworks.svg'
   })
 })

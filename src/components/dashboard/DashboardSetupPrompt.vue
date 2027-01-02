@@ -4,23 +4,20 @@
       <q-icon name="dashboard_customize" size="22px" />
     </div>
     <div class="dw-setup__text">
-      <h2 id="dw-setup-title" class="dw-setup__title">Make this dashboard yours</h2>
+      <h2 id="dw-setup-title" class="dw-setup__title">{{ $t('dashboardSetupPrompt.title') }}</h2>
       <p class="dw-setup__body">
-        Add your wallet, notifications and posting tools to the front page, then
-        drag the cards into the order you want. Or open Customise → Layouts to
-        start from a Reader, Everyday, Creator, Witness, Trader, Community,
-        Governance or Developer template.
+        {{ $t('dashboardSetupPrompt.body') }}
       </p>
     </div>
     <div class="dw-setup__actions">
-      <q-btn flat no-caps dense label="Not now" @click="$emit('dismiss')" />
+      <q-btn flat no-caps dense :label="$t('dashboardSetupPrompt.notNow')" @click="$emit('dismiss')" />
       <q-btn
         no-caps
         dense
         unelevated
         color="primary"
         icon="auto_awesome"
-        label="Use my starter layout"
+        :label="$t('dashboardSetupPrompt.useStarter')"
         @click="$emit('apply')"
       />
     </div>

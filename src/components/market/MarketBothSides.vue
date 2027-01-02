@@ -2,51 +2,49 @@
   <div class="both-sides">
     <div class="both-sides__fields">
       <label class="ticket__compact">
-        <span>Size each side (HIVE)</span>
+        <span>{{ $t('marketBothSides.sizeEachSide') }}</span>
         <input :value="sizeHive" type="text" inputmode="decimal" placeholder="0.000" @input="onNumber('sizeHive', $event)">
       </label>
       <label class="ticket__compact">
-        <span>Spread %</span>
+        <span>{{ $t('marketBothSides.spreadPercent') }}</span>
         <input :value="spreadPercent" type="text" inputmode="decimal" @input="onNumber('spreadPercent', $event)">
       </label>
       <label class="ticket__compact">
-        <span>Inventory skew %</span>
+        <span>{{ $t('marketBothSides.skewPercent') }}</span>
         <input :value="skewPercent" type="text" inputmode="decimal" @input="onNumber('skewPercent', $event)">
       </label>
     </div>
 
     <div v-if="plan" class="both-sides__quote">
       <div class="both-sides__side">
-        <span class="both-sides__side-label is-buy">Bid · buy HIVE</span>
+        <span class="both-sides__side-label is-buy">{{ $t('marketBothSides.bidBuy') }}</span>
         <strong>{{ formatPrice(plan.bid.price) }}</strong>
         <span>{{ formatAmount(plan.bid.hive) }} HIVE</span>
       </div>
       <div class="both-sides__side">
-        <span class="both-sides__side-label is-sell">Ask · sell HIVE</span>
+        <span class="both-sides__side-label is-sell">{{ $t('marketBothSides.askSell') }}</span>
         <strong>{{ formatPrice(plan.ask.price) }}</strong>
         <span>{{ formatAmount(plan.ask.hive) }} HIVE</span>
       </div>
     </div>
 
     <p class="both-sides__skew-hint">
-      Positive skew moves both prices down; negative moves them up. Sizes stay equal.
+      {{ $t('marketBothSides.skewHint') }}
     </p>
 
     <p v-if="plan" class="both-sides__capture">
-      If both sides fill: <strong>{{ formatAmount(plan.capture) }} HBD</strong>
-      ({{ plan.capturePercent.toFixed(2) }}% of the quoted size). One side filling leaves you
-      holding inventory until the other fills or you cancel.
+      {{ $t('marketBothSides.captureLead') }} <strong>{{ formatAmount(plan.capture) }} HBD</strong>
+      {{ $t('marketBothSides.captureTail', { percent: plan.capturePercent.toFixed(2) }) }}
     </p>
 
     <market-expiry-picker v-model="expirySeconds" />
 
     <label v-if="openOrders.length" class="both-sides__replace">
       <input v-model="replaceOpen" type="checkbox">
-      <span>Cancel my {{ openOrders.length }} open order{{ openOrders.length === 1 ? '' : 's' }} first</span>
+      <span>{{ $t('marketBothSides.cancelOpenOrders', { count: openOrders.length }) }}</span>
     </label>
     <p v-if="replaceOpen" class="both-sides__replace-hint">
-      Queues {{ openOrders.length }} cancels before the quote. The freed funds are available to this review,
-      but there is a moment when the old orders are gone and the new ones are not on the book.
+      {{ $t('marketBothSides.replaceHint', { count: openOrders.length }) }}
     </p>
 
     <p v-if="balanceError" class="both-sides__error">{{ balanceError }}</p>
@@ -58,13 +56,14 @@
       color="primary"
       text-color="black"
       :disable="!canSubmit"
-      :label="orders.length ? 'Review both sides' : 'Enter a size for both sides'"
+      :label="orders.length ? $t('marketBothSides.review') : $t('marketBothSides.enterSize')"
       @click="submit"
     />
   </div>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   bothSidesPlan,
   formatAmount,
@@ -158,13 +157,13 @@ export default {
       return this.orders.filter(order => order.side === 'sell').reduce((sum, order) => sum + order.amountToSell, 0)
     },
     balanceError () {
-      if (!this.loggedIn) return 'Log in to quote both sides.'
+      if (!this.loggedIn) return t('marketBothSides.loginRequired')
       if (!this.orders.length) return ''
       if (this.totalSpendHbd > this.balanceHbd + this.freedHbd + 1e-9) {
-        return 'The bid needs ' + formatAmount(this.totalSpendHbd) + ' HBD. Reduce the size.'
+        return t('marketBothSides.bidNeeds', { amount: formatAmount(this.totalSpendHbd) })
       }
       if (this.totalSpendHive > this.balanceHive + this.freedHive + 1e-9) {
-        return 'The ask needs ' + formatAmount(this.totalSpendHive) + ' HIVE. Reduce the size.'
+        return t('marketBothSides.askNeeds', { amount: formatAmount(this.totalSpendHive) })
       }
       return ''
     },
@@ -182,7 +181,7 @@ export default {
       if (!this.canSubmit) return
       this.$emit('submit', {
         kind: 'batch',
-        label: 'two-sided quote',
+        label: t('marketBothSides.submitLabel'),
         orders: this.orders,
         cancels: this.cancelIds
       })

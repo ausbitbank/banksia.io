@@ -10,9 +10,14 @@ import {
 } from 'src/services/recovery/recoveryOperations'
 import { normalizeAuthority } from 'src/services/authority'
 import { validateAccountName } from 'src/services/hive/hiveNames'
+import { t } from '../../i18n'
 
 const PERMISSIONS = ['owner', 'active', 'posting']
-const LABELS = { owner: 'Owner', active: 'Active', posting: 'Posting' }
+const LABELS = {
+  get owner () { return t('nftCollection.metaOwner') },
+  get active () { return t('queue.key.active.short') },
+  get posting () { return t('queue.key.posting.short') }
+}
 
 export function authoritySatisfaction (authority) {
   const normalized = normalizeAuthority(authority)
@@ -68,7 +73,7 @@ function reusedKeys (account, permission, proposed) {
       warnings.push({
         code: 'key-reuse',
         severity: 'warning',
-        message: 'A key in the proposed ' + LABELS[permission] + ' authority is already used by ' + LABELS[other] + '. Reusing a key widens what a single leak can sign.'
+        message: t('authorityPreflight.warning.keyReuse', { permission: LABELS[permission], other: LABELS[other] })
       })
     }
   }
@@ -77,7 +82,7 @@ function reusedKeys (account, permission, proposed) {
     warnings.push({
       code: 'key-reuse-memo',
       severity: 'warning',
-      message: 'A key in the proposed ' + LABELS[permission] + ' authority is already used as the memo key. Reusing a key widens what a single leak can decrypt or sign.'
+      message: t('authorityPreflight.warning.keyReuseMemo', { permission: LABELS[permission] })
     })
   }
   return warnings
@@ -89,7 +94,7 @@ function reusedKeys (account, permission, proposed) {
  */
 export function preflightAuthorityChange ({ account, permission, operation } = {}) {
   const perm = String(permission || '').trim().toLowerCase()
-  const label = LABELS[perm] || 'Authority'
+  const label = LABELS[perm] || t('authorityPreflight.label.authority')
   const errors = []
   const warnings = []
 
@@ -102,7 +107,7 @@ export function preflightAuthorityChange ({ account, permission, operation } = {
       permission: perm,
       before: null,
       after: null,
-      errors: ['The account is not loaded.'],
+      errors: [t('authorityPreflight.error.accountNotLoaded')],
       warnings: []
     }
   }
@@ -115,15 +120,15 @@ export function preflightAuthorityChange ({ account, permission, operation } = {
       permission: perm,
       before: authoritySatisfaction(account.owner),
       after: authoritySatisfaction(account.owner),
-      errors: ['Owner authority is read-only in Banksia.'],
+      errors: [t('authorityPreflight.error.ownerReadOnly')],
       warnings: []
     }
   }
   if (perm !== 'active' && perm !== 'posting') {
-    errors.push('Only active and posting authorities can be queued here.')
+    errors.push(t('authorityPreflight.error.onlyActivePosting'))
   }
   if (!Array.isArray(operation) || operation[0] !== 'account_update' || !operation[1] || typeof operation[1] !== 'object') {
-    errors.push('That authority change is not a valid account update.')
+    errors.push(t('authorityPreflight.error.invalidAccountUpdate'))
   }
 
   const body = operation?.[1] || {}
@@ -144,7 +149,7 @@ export function preflightAuthorityChange ({ account, permission, operation } = {
       after = authoritySatisfaction(canonical)
     } catch (error) {
       if (currentValid) {
-        errors.push(error?.message || label + ' authority is not valid.')
+        errors.push(error?.message || t('authorityPreflight.error.invalidAuthority', { label }))
       } else {
         // Existing test/legacy fixtures may contain placeholder keys. Validate
         // every entry the change introduces or alters instead of blocking on
@@ -157,28 +162,28 @@ export function preflightAuthorityChange ({ account, permission, operation } = {
           const key = String(row?.[0] || '')
           const weight = Number(row?.[1]) || 0
           if (currentRows.has(key) && currentRows.get(key) === weight) continue
-          if (!key || !HIVE_PUBLIC_KEY_RE.test(key)) errors.push(label + ' contains an invalid Hive public key.')
-          if (!Number.isInteger(weight) || weight < 1 || weight > 65535) errors.push(label + ' key weight must be between 1 and 65535.')
+          if (!key || !HIVE_PUBLIC_KEY_RE.test(key)) errors.push(t('authorityPreflight.error.invalidPublicKey', { label }))
+          if (!Number.isInteger(weight) || weight < 1 || weight > 65535) errors.push(t('authorityPreflight.error.keyWeightRange', { label }))
         }
         for (const row of Array.isArray(proposed?.account_auths) ? proposed.account_auths : []) {
           const name = String(row?.[0] || '').toLowerCase()
           const weight = Number(row?.[1]) || 0
           if (currentRows.has(String(row?.[0] || '')) && currentRows.get(String(row?.[0] || '')) === weight) continue
           const nameError = validateAccountName(name)
-          if (nameError) errors.push(label + ' account: ' + nameError)
-          if (name === String(account.name).toLowerCase()) errors.push(label + ' cannot delegate to the account itself.')
-          if (!Number.isInteger(weight) || weight < 1 || weight > 65535) errors.push(label + ' account weight must be between 1 and 65535.')
+          if (nameError) errors.push(t('authorityPreflight.error.accountEntry', { label, message: nameError }))
+          if (name === String(account.name).toLowerCase()) errors.push(t('authorityPreflight.error.selfDelegation', { label }))
+          if (!Number.isInteger(weight) || weight < 1 || weight > 65535) errors.push(t('authorityPreflight.error.accountWeightRange', { label }))
         }
         const seenKeys = new Set()
         for (const row of Array.isArray(proposed?.key_auths) ? proposed.key_auths : []) {
           const key = String(row?.[0] || '')
-          if (seenKeys.has(key)) errors.push(label + ' contains a duplicate key entry.')
+          if (seenKeys.has(key)) errors.push(t('authorityPreflight.error.duplicateKey', { label }))
           seenKeys.add(key)
         }
         const seenAccounts = new Set()
         for (const row of Array.isArray(proposed?.account_auths) ? proposed.account_auths : []) {
           const name = String(row?.[0] || '')
-          if (seenAccounts.has(name)) errors.push(label + ' contains a duplicate account entry.')
+          if (seenAccounts.has(name)) errors.push(t('authorityPreflight.error.duplicateAccount', { label }))
           seenAccounts.add(name)
         }
         // Drop the raw validator text; delta-specific messages above are used.
@@ -199,29 +204,29 @@ export function preflightAuthorityChange ({ account, permission, operation } = {
       warnings.push({
         code: 'removal',
         severity: 'critical',
-        message: 'This change removes ' + (removedKeys.length + removedAccounts.length) + ' existing authority entry. Confirm you still have another signing path before queueing.'
+        message: t('authorityPreflight.warning.removal', { count: removedKeys.length + removedAccounts.length })
       })
     }
     if (changedWeights.length) {
       warnings.push({
         code: 'weight-change',
         severity: 'warning',
-        message: 'This change alters the weight of an existing authority entry. Confirm the new threshold can still be reached.'
+        message: t('authorityPreflight.warning.weightChange')
       })
     }
     if (!after.satisfied) {
-      errors.push(label + ' threshold ' + after.threshold + ' cannot be met by total weight ' + after.totalWeight + '.')
+      errors.push(t('authorityPreflight.error.thresholdUnmet', { label, threshold: after.threshold, totalWeight: after.totalWeight }))
     }
     const selfDelegation = authorityAccounts(proposed).includes(String(account.name).toLowerCase())
     if (selfDelegation) {
-      errors.push(label + ' authority cannot delegate to the account itself.')
+      errors.push(t('authorityPreflight.error.authoritySelfDelegation', { label }))
     }
     warnings.push(...reusedKeys(account, perm, proposed))
     if (changedWeights.length && removedKeys.length === 0 && addedKeys.length === 0) {
       warnings.push({
         code: 'readd-existing-key',
         severity: 'warning',
-        message: 'An existing authority entry was replaced with a new weight. Review the change before queueing.'
+        message: t('authorityPreflight.warning.replacedWeight')
       })
     }
     const addedExistingAccount = accountChanges.accountAdded
@@ -230,14 +235,14 @@ export function preflightAuthorityChange ({ account, permission, operation } = {
       warnings.push({
         code: 'account-weight-change',
         severity: 'warning',
-        message: 'An existing account authority is being updated. Confirm the new weight is intended.'
+        message: t('authorityPreflight.warning.accountWeightUpdated')
       })
     }
     if (after.satisfied && after.margin <= 0 && after.totalWeight === after.threshold && removedKeys.length === 0 && changedWeights.length === 0) {
       warnings.push({
         code: 'no-threshold-margin',
         severity: 'info',
-        message: 'The new total weight exactly meets the threshold for ' + label + '.'
+        message: t('authorityPreflight.info.noThresholdMargin', { label })
       })
     }
   }

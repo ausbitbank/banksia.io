@@ -4,9 +4,9 @@
     dense
     no-caps
     icon="bookmarks"
-    :label="$q.screen.gt.xs ? 'Views' : ''"
+    :label="$q.screen.gt.xs ? $t('feedViews.views') : ''"
     :aria-label="buttonAriaLabel"
-    title="Saved feed views"
+    :title="$t('feedViews.buttonTitle')"
     :class="{ 'feed-views--active': Boolean(activeViewId) }"
   >
     <q-badge v-if="views.length" color="primary" floating>{{ views.length }}</q-badge>
@@ -15,10 +15,10 @@
         <q-card-section>
           <div class="feed-views__head">
             <div>
-              <div class="feed-views__title">Feed views</div>
-              <div class="feed-views__hint">Save and restore sort, filters and sources. Stored in this browser.</div>
+              <div class="feed-views__title">{{ $t('feedViews.title') }}</div>
+              <div class="feed-views__hint">{{ $t('feedViews.hint') }}</div>
             </div>
-            <q-btn flat dense round icon="close" aria-label="Close feed views" v-close-popup />
+            <q-btn flat dense round icon="close" :aria-label="$t('feedViews.closeAria')" v-close-popup />
           </div>
 
           <q-list v-if="views.length" dense separator class="feed-views__list">
@@ -29,30 +29,30 @@
               </q-item-section>
               <q-item-section side>
                 <div class="feed-views__item-actions">
-                  <q-btn flat dense no-caps color="primary" label="Apply" :aria-label="'Apply view ' + view.name" @click="applyView(view)" />
-                  <q-btn flat dense round icon="share" :aria-label="'Copy link to view ' + view.name" title="Copy share link" @click="shareView(view)" />
-                  <q-btn flat dense round icon="delete_outline" color="negative" :aria-label="'Delete view ' + view.name" title="Delete view" @click="removeView(view)" />
+                  <q-btn flat dense no-caps color="primary" :label="$t('feedViews.apply')" :aria-label="$t('feedViews.applyViewAria', { name: view.name })" @click="applyView(view)" />
+                  <q-btn flat dense round icon="share" :aria-label="$t('feedViews.copyLinkAria', { name: view.name })" :title="$t('feedViews.copyShareLinkTitle')" @click="shareView(view)" />
+                  <q-btn flat dense round icon="delete_outline" color="negative" :aria-label="$t('feedViews.deleteViewAria', { name: view.name })" :title="$t('feedViews.deleteViewTitle')" @click="removeView(view)" />
                 </div>
               </q-item-section>
             </q-item>
           </q-list>
-          <p v-else class="feed-views__empty">No saved views yet. Set up your sort and filters, then save them below.</p>
+          <p v-else class="feed-views__empty">{{ $t('feedViews.empty') }}</p>
 
           <div class="feed-views__save">
             <q-input
               v-model="saveName"
               dense
               outlined
-              label="View name"
-              aria-label="View name"
+              :label="$t('feedViews.viewNameLabel')"
+              :aria-label="$t('feedViews.viewNameLabel')"
               maxlength="40"
               @keyup.enter="saveCurrent"
             />
-            <q-btn unelevated no-caps color="primary" label="Save current" icon="bookmark_add" :disable="!saveName.trim()" @click="saveCurrent" />
+            <q-btn unelevated no-caps color="primary" :label="$t('feedViews.saveCurrent')" icon="bookmark_add" :disable="!saveName.trim()" @click="saveCurrent" />
           </div>
           <div v-if="message" class="feed-views__message" role="status">{{ message }}</div>
           <div v-if="shareLink" class="feed-views__share">
-            <q-input :model-value="shareLink" dense outlined readonly label="Share link" aria-label="Share link" @focus="$event.target.select()" />
+            <q-input :model-value="shareLink" dense outlined readonly :label="$t('feedViews.shareLinkLabel')" :aria-label="$t('feedViews.shareLinkLabel')" @focus="$event.target.select()" />
           </div>
         </q-card-section>
       </q-card>
@@ -84,7 +84,7 @@ export default {
     /** Current feed state captured when the reader saves a view. */
     state: { type: Object, default: () => ({}) },
     activeViewId: { type: String, default: '' },
-    buttonAriaLabel: { type: String, default: 'Saved feed views' }
+    buttonAriaLabel: { type: String, default: '' }
   },
   emits: ['apply'],
   data () {
@@ -116,13 +116,13 @@ export default {
       this.views = next.views
       this.saveName = ''
       this.shareLink = ''
-      this.message = 'Saved “' + name + '”.'
+      this.message = this.$t('feedViews.saved', { name })
     },
     removeView (view) {
       const next = removeFeedView(readLocalFeedViews(browserStorage()), view.id)
       writeLocalFeedViews(browserStorage(), next)
       this.views = next.views
-      this.message = 'Removed “' + view.name + '”.'
+      this.message = this.$t('feedViews.removed', { name: view.name })
     },
     async shareView (view) {
       const token = encodeFeedView(view)
@@ -141,13 +141,13 @@ export default {
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(url)
-          this.message = 'Share link copied.'
+          this.message = this.$t('feedViews.shareCopied')
           return
         }
       } catch {
         // Fall through to showing the link for manual copying.
       }
-      this.message = 'Copy the link below to share this view.'
+      this.message = this.$t('feedViews.copyPrompt')
     }
   }
 }

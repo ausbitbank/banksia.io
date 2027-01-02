@@ -3,16 +3,16 @@
     <q-card class="demo-dialog">
       <q-card-section v-if="demo" class="demo-dialog__head">
         <div class="demo-dialog__eyebrow">
-          {{ demo.profile && demo.blog ? 'Profile skin + blog look' : demo.blog ? 'Blog look' : 'Profile skin' }}
-          · apply in Banksia
+          {{ demo.profile && demo.blog ? $t('demoLookDialog.eyebrowBoth') : demo.blog ? $t('demoLookDialog.eyebrowBlog') : $t('demoLookDialog.eyebrowProfile') }}
+          · {{ $t('demoLookDialog.applyInBanksia') }}
         </div>
         <div class="demo-dialog__heading">
           <q-avatar size="42px" class="demo-dialog__avatar">
-            <q-img :src="demoAvatarUrl(demo.account)" :alt="'Avatar of @' + demo.account" />
+            <q-img :src="demoAvatarUrl(demo.account)" :alt="$t('demoLookDialog.avatarAlt', { account: demo.account })" />
           </q-avatar>
           <div>
             <h2 class="demo-dialog__title">{{ demo.concept }}</h2>
-            <p class="demo-dialog__byline">@{{ demo.account }} · {{ demo.mode === 'light' ? 'Light' : 'Dark' }} · {{ demo.tags }}</p>
+            <p class="demo-dialog__byline">@{{ demo.account }} · {{ demo.mode === 'light' ? $t('demoLookDialog.modeLight') : $t('demoLookDialog.modeDark') }} · {{ demo.tags }}</p>
           </div>
         </div>
         <p class="demo-dialog__lede">{{ demo.description }}</p>
@@ -20,41 +20,41 @@
 
       <q-card-section v-if="loading" class="demo-dialog__state">
         <q-spinner color="primary" size="1.4rem" />
-        <span>Loading the demo pack…</span>
+        <span>{{ $t('demoLookDialog.loading') }}</span>
       </q-card-section>
 
       <q-card-section v-else-if="error" class="demo-dialog__state demo-dialog__state--error" role="alert">
         <q-icon name="error_outline" size="1.2rem" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps label="Try again" @click="load" />
+        <q-btn flat dense no-caps :label="$t('common.retry')" @click="load" />
       </q-card-section>
 
       <template v-else-if="pack">
         <q-card-section class="demo-dialog__body">
-          <div class="demo-dialog__label">Apply the look to</div>
+          <div class="demo-dialog__label">{{ $t('demoLookDialog.applyTo') }}</div>
           <label v-if="demo.profile" class="demo-target" :class="{ 'is-disabled': busy }">
             <span class="demo-target__copy">
-              <strong>Your profile skin</strong>
-              <span>Colours, type, shape and profile treatment.</span>
+              <strong>{{ $t('demoLookDialog.profileTitle') }}</strong>
+              <span>{{ $t('demoLookDialog.profileDescription') }}</span>
             </span>
-            <q-toggle v-model="applyProfile" color="primary" :disable="busy" aria-label="Apply the profile skin" />
+            <q-toggle v-model="applyProfile" color="primary" :disable="busy" :aria-label="$t('demoLookDialog.applyProfileAria')" />
           </label>
           <label v-if="demo.blog" class="demo-target" :class="{ 'is-disabled': busy }">
             <span class="demo-target__copy">
-              <strong>Your blog look</strong>
-              <span>Reading theme, layout, sections and stylesheet.</span>
+              <strong>{{ $t('demoLookDialog.blogTitle') }}</strong>
+              <span>{{ $t('demoLookDialog.blogDescription') }}</span>
             </span>
-            <q-toggle v-model="applyBlog" color="primary" :disable="busy" aria-label="Apply the blog look" />
+            <q-toggle v-model="applyBlog" color="primary" :disable="busy" :aria-label="$t('demoLookDialog.applyBlogAria')" />
           </label>
 
           <p class="demo-dialog__note">
             <q-icon name="info" size="15px" aria-hidden="true" />
-            Only the design is copied. Your name, avatar, posts, blog title, links, logo, images and other blog settings stay yours.
+            {{ $t('demoLookDialog.note') }}
           </p>
         </q-card-section>
 
         <q-card-section v-if="applyBlog && blogPreview" class="demo-dialog__preview">
-          <div class="demo-dialog__label">Blog preview <span>with your account details</span></div>
+          <div class="demo-dialog__label">{{ $t('demoLookDialog.previewLabel') }} <span>{{ $t('demoLookDialog.previewSub') }}</span></div>
           <blog-design-preview
             :theme="blogPreview.theme"
             :mode="blogPreview.settings.mode"
@@ -65,7 +65,7 @@
             :hero-focus="blogPreview.settings.heroFocus"
             :css="blogPreview.css"
             :title="previewTitle"
-            :account="username || 'yourname'"
+            :account="username || $t('demoLookDialog.placeholderName')"
             :avatar="previewAvatar"
             height="330px"
           />
@@ -73,7 +73,7 @@
 
         <q-card-section v-if="!loggedIn" class="demo-dialog__signin">
           <q-icon name="login" size="1.1rem" color="primary" aria-hidden="true" />
-          <span>Sign in with your Hive account to apply this look.</span>
+          <span>{{ $t('demoLookDialog.signInPrompt') }}</span>
         </q-card-section>
       </template>
 
@@ -83,20 +83,20 @@
           dense
           no-caps
           icon="open_in_new"
-          label="Preview full demo"
+          :label="$t('demoLookDialog.previewFull')"
           :href="galleryUrl"
           target="_blank"
           rel="noopener noreferrer"
         />
         <q-space />
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup />
         <q-btn
           v-if="!loggedIn"
           unelevated
           no-caps
           color="primary"
           icon="login"
-          label="Sign in to apply"
+          :label="$t('demoLookDialog.signInToApply')"
           @click="signIn"
         />
         <q-btn
@@ -105,7 +105,7 @@
           no-caps
           color="primary"
           icon="auto_fix_high"
-          :label="busy ? 'Preparing…' : 'Add to signing queue'"
+          :label="busy ? $t('demoLookDialog.preparing') : $t('demoLookDialog.addToQueue')"
           :loading="busy"
           :disable="!canApply"
           @click="apply"
@@ -333,7 +333,7 @@ export default {
       }
     },
     previewTitle () {
-      return this.accountMeta?.['banksia.io']?.blog?.title || this.accountMeta?.profile?.name || 'Your blog'
+      return this.accountMeta?.['banksia.io']?.blog?.title || this.accountMeta?.profile?.name || this.$t('demoLookDialog.defaultBlogTitle')
     },
     previewAvatar () {
       return this.accountMeta?.profile?.profile_image || ''
@@ -381,7 +381,7 @@ export default {
       if (token !== this.loadToken) return
       this.loading = false
       if (!result.ok) {
-        this.error = result.error || 'Could not load that demo pack.'
+        this.error = result.error || this.$t('demoLookDialog.loadError')
         return
       }
       this.pack = result.pack
@@ -396,7 +396,7 @@ export default {
       try {
         const fresh = await fetchAccount(this.username, { force: true })
         if (!fresh) {
-          this.$q.notify({ type: 'negative', message: 'Could not refresh your account before applying the demo.' })
+          this.$q.notify({ type: 'negative', message: this.$t('demoLookDialog.refreshError') })
           return
         }
         this.$hiveStore.updateAccountData(fresh)
@@ -411,14 +411,14 @@ export default {
         }
         const result = await buildThemePackOperation(fresh, look.pack)
         if (!result.ok || !result.operation) {
-          this.$q.notify({ type: 'negative', message: result.error || 'Could not prepare the demo look.' })
+          this.$q.notify({ type: 'negative', message: result.error || this.$t('demoLookDialog.prepareError') })
           return
         }
         this.$hiveStore.addToQueue([this.username, 'posting', result.operation])
         this.$q.notify({
           type: 'positive',
-          message: 'Demo look queued for signing.',
-          caption: 'Review and broadcast it from the signing queue.',
+          message: this.$t('demoLookDialog.queuedTitle'),
+          caption: this.$t('demoLookDialog.queuedCaption'),
           timeout: 4200
         })
         this.$emit('applied', {
@@ -431,7 +431,7 @@ export default {
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'Could not prepare the demo look.'
+          message: error?.message || this.$t('demoLookDialog.prepareError')
         })
       } finally {
         this.busy = false

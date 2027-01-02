@@ -1,12 +1,13 @@
+import { t } from '../i18n'
 import { postMetadata } from './hiveMetadata'
 
 export const AI_TOOL_LABELS = {
-  media_generation: 'AI-generated media',
-  translation: 'AI-assisted translation',
-  post_draft: 'AI-written draft',
-  writing_edit: 'AI grammar or editing',
-  research: 'AI-assisted research',
-  other: 'Other AI assistance'
+  get media_generation () { return t('aiDisclosure.toolMediaGeneration') },
+  get translation () { return t('aiDisclosure.toolTranslation') },
+  get post_draft () { return t('aiDisclosure.toolPostDraft') },
+  get writing_edit () { return t('aiDisclosure.toolWritingEdit') },
+  get research () { return t('aiDisclosure.toolResearch') },
+  get other () { return t('aiDisclosure.toolOther') }
 }
 
 /** Any truthy tool flag means the author disclosed AI usage. */

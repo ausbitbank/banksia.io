@@ -12,6 +12,7 @@ import {
   SHOP_MIN_RECURRENCE_HOURS,
   SHOP_MIN_SUBSCRIPTION_EXECUTIONS
 } from 'src/config/blog'
+import { t } from '../../i18n'
 import { isValidHiveAccountName } from '../blog/blogHost'
 import {
   formatProductAmount,
@@ -291,52 +292,52 @@ export function validateCheckout (products, items, username, { executionsByKey }
   }
 
   if (!String(username || '').trim()) {
-    errors.push('Sign in with your Hive account to continue to checkout.')
+    errors.push(t('shopCart.errorSignIn'))
   } else if (!isValidHiveAccountName(String(username).trim())) {
-    errors.push('The signed-in Hive account name is not valid.')
+    errors.push(t('shopCart.errorAccountInvalid'))
   }
   if (list.length === 0) {
-    errors.push('Your cart is empty.')
+    errors.push(t('shopCart.errorEmpty'))
     return { ok: false, errors, invalid, lines }
   }
 
   for (const value of list) {
     const item = normalizeCartItem(value)
     if (!item) {
-      reject('', 'A cart item has an invalid Hive account or permlink.')
+      reject('', t('shopCart.errorItemInvalid'))
       continue
     }
     const key = cartItemKey(item)
     const product = catalog.get(key)
     if (!product) {
-      reject(key, '@' + key + ' could not be loaded from Hive.')
+      reject(key, t('shopCart.errorLoad', { key }))
       continue
     }
     if (buyer && buyer === String(product.author || '').toLowerCase()) {
-      reject(key, 'You cannot buy your own product (@' + key + ').')
+      reject(key, t('shopCart.errorOwnProduct', { key }))
       continue
     }
     if (isMembershipProduct(product)) {
-      reject(key, '@' + key + ' is a Banksia Vault membership. Use the Subscribe page so your reader key can be attached.')
+      reject(key, t('shopCart.errorMembership', { key }))
       continue
     }
     if (!isSupportedProduct(product)) {
-      reject(key, '@' + key + ' uses a currency Banksia does not support yet.')
+      reject(key, t('shopCart.errorUnsupported', { key }))
       continue
     }
     if (product.status !== 1) {
-      reject(key, '@' + key + ' is ' + String(product.statusLabel || 'unavailable').toLowerCase() + '.')
+      reject(key, t('shopCart.errorUnavailable', { key, status: String(product.statusLabel || 'unavailable').toLowerCase() }))
       continue
     }
     const subscription = Boolean(product.subscription)
     const recurrenceHours = subscription ? Number(product.recurrenceHours) || 0 : 0
     if (subscription && !maxSubscriptionExecutions(recurrenceHours)) {
-      reject(key, '@' + key + ' does not have a valid recurring payment schedule.')
+      reject(key, t('shopCart.errorRecurrence', { key }))
       continue
     }
     const rawQuantity = Number(value.quantity)
     if (!subscription && (!Number.isInteger(rawQuantity) || rawQuantity < 1 || rawQuantity > MAX_CART_QUANTITY)) {
-      reject(key, 'Quantity for @' + key + ' must be between 1 and ' + MAX_CART_QUANTITY + '.')
+      reject(key, t('shopCart.errorQuantity', { key, max: MAX_CART_QUANTITY }))
       continue
     }
     const quantity = subscription ? 1 : clampCartQuantity(rawQuantity)
@@ -345,7 +346,7 @@ export function validateCheckout (products, items, username, { executionsByKey }
       : undefined
     const operation = buildPaymentOperation(product, quantity, username, { executions: requested })
     if (!operation) {
-      reject(key, '@' + key + ' could not be paid safely.')
+      reject(key, t('shopCart.errorPayment', { key }))
       continue
     }
     lines.push({

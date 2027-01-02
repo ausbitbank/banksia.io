@@ -1,8 +1,8 @@
 <template>
   <div class="account-login">
     <div v-if="showCancel" class="account-login__head">
-      <span class="account-login__title">Add another account</span>
-      <q-btn flat dense round icon="close" aria-label="Cancel adding an account" @click="$emit('cancel')" />
+      <span class="account-login__title">{{ $t('accountLoginForm.title') }}</span>
+      <q-btn flat dense round icon="close" :aria-label="$t('accountLoginForm.cancelAria')" @click="$emit('cancel')" />
     </div>
 
     <div v-if="switchHint" class="account-login__switch" role="status">
@@ -13,7 +13,7 @@
     <q-item class="account-login__username login-username">
       <q-input
         :model-value="username"
-        label="Username"
+        :label="$t('accountLoginForm.usernameLabel')"
         filled
         dense
         maxlength="16"
@@ -30,19 +30,19 @@
         <q-btn flat no-caps class="login-method__btn" label="Hive Keychain" icon="img:/statics/hive-keychain.svg" :loading="keychainBusy" :disable="keychainBusy" @click="login('keychain')" />
       </q-item>
       <q-item dense class="login-method">
-        <q-btn flat no-caps class="login-method__btn" label="SmartLock (this browser)" icon="lock" :disable="keychainBusy" @click="openSmartlock">
-          <q-tooltip>Encrypt your posting key in this browser and sign in without an extension.</q-tooltip>
+        <q-btn flat no-caps class="login-method__btn" :label="$t('accountLoginForm.smartlockBrowser')" icon="lock" :disable="keychainBusy" @click="openSmartlock">
+          <q-tooltip>{{ $t('accountLoginForm.smartlockTooltip') }}</q-tooltip>
         </q-btn>
       </q-item>
       <q-item dense class="login-method">
         <q-btn flat no-caps class="login-method__btn" label="HiveAuth" icon="smartphone" :disable="keychainBusy" @click="login('hiveauth')">
-          <q-tooltip>Approve in Hive Keychain Mobile. Keys stay on your phone.</q-tooltip>
+          <q-tooltip>{{ $t('accountLoginForm.hiveauthTooltip') }}</q-tooltip>
         </q-btn>
       </q-item>
     </template>
 
     <p class="account-login__hint">
-      Accounts you sign in to stay on this device for one-click switching. Keys stay with the method you choose.
+      {{ $t('accountLoginForm.hint') }}
     </p>
   </div>
 </template>

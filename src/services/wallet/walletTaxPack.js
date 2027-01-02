@@ -24,6 +24,7 @@ import {
 } from './walletExport'
 import { collectAccountHistory } from '../account/accountHistory'
 import { csvCell } from '../../utils/csv'
+import { t } from '../../i18n'
 
 const LIGHTNING_ADDRESS_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i
 const TAX_YEAR_RE = /^\d{4}$/
@@ -90,19 +91,19 @@ function priceForAsset (asset, options) {
 
 function valuationNote (asset, priceInfo, options) {
   if (!asset) return ''
-  if (asset === 'sats') return 'No BTC price supplied; sats fiat value left blank.'
-  if (asset === 'VESTS') return 'No VESTS conversion available; fiat value left blank.'
+  if (asset === 'sats') return t('walletTaxPack.valuation.noBtc')
+  if (asset === 'VESTS') return t('walletTaxPack.valuation.noVestsConvert')
   if (!priceInfo) {
     if (asset === 'HIVE' || asset === 'HBD' || asset === 'HP') {
-      return 'No public ' + (asset === 'HP' ? 'HIVE' : asset) + ' price available; fiat value left blank.'
+      return t('walletTaxPack.valuation.noPublicPrice', { asset: asset === 'HP' ? 'HIVE' : asset })
     }
-    return 'No public price available for ' + asset + '; fiat value left blank.'
+    return t('walletTaxPack.valuation.noPublicPriceAsset', { asset })
   }
   const source = options.priceSource ? ' (' + options.priceSource + ')' : ''
   const base = asset === 'HP'
-    ? 'HP valued at current public HIVE price'
-    : 'Valued at current public ' + asset + ' price'
-  return base + source + ' at export; not historical spot.'
+    ? t('walletTaxPack.valuation.hpAtHive')
+    : t('walletTaxPack.valuation.atCurrentPrice', { asset })
+  return base + source + t('walletTaxPack.valuation.exportSuffix')
 }
 
 function makeRow (entry, username, fields = {}) {
@@ -163,8 +164,8 @@ function unsupportedRow (entry, username, options, reason = '') {
   return taxRow(entry, username, options, {
     category: 'unsupported',
     tax_treatment: 'unsupported',
-    status: 'unsupported operation',
-    note: 'Unsupported operation: ' + label + suffix + '. Included so it is not silently dropped; review manually.'
+    status: t('walletTaxPack.status.unsupportedOperation'),
+    note: t('walletTaxPack.note.unsupported', { label, suffix })
   })
 }
 
@@ -179,14 +180,14 @@ function vestRow (entry, username, options, rawVests, fields = {}) {
       ...fields,
       asset: 'HP',
       amount: formatNumber(hive),
-      note: [fields.note, 'VESTS converted to HP using current global properties.'].filter(Boolean).join(' ')
+      note: [fields.note, t('walletTaxPack.note.vestsConverted')].filter(Boolean).join(' ')
     })
   }
   return taxRow(entry, username, options, {
     ...fields,
     asset: 'VESTS',
     amount: formatNumber(vests),
-    note: [fields.note, 'VESTS left unconverted; no global properties supplied.'].filter(Boolean).join(' ')
+    note: [fields.note, t('walletTaxPack.note.vestsUnconverted')].filter(Boolean).join(' ')
   })
 }
 
@@ -197,33 +198,33 @@ function transferTaxRow (entry, username, normalized, options) {
   let category = 'transfer'
   let treatment = direction === 'in' ? 'income' : direction === 'out' ? 'expense' : 'review'
   let note = direction === 'in'
-    ? 'Incoming transfer: confirm whether income or a transfer between your own accounts.'
+    ? t('walletTaxPack.note.incomingTransfer')
     : direction === 'out'
-      ? 'Outgoing transfer/disposal: confirm cost basis and purpose.'
-      : 'Transfer with no matching account side; review manually.'
+      ? t('walletTaxPack.note.outgoingTransfer')
+      : t('walletTaxPack.note.transferUnmatched')
 
   if (parsed?.kind === 'deposit' || parsed?.kind === 'received') {
     category = 'exchange'
     treatment = 'exchange'
     note = parsed.kind === 'deposit'
-      ? 'HIVE/HBD converted to keepsats/sats via v4vapp.'
-      : 'Sats converted to HIVE/HBD via v4vapp.'
+      ? t('walletTaxPack.note.deposit')
+      : t('walletTaxPack.note.received')
   } else if (normalized.rail === 'lightning') {
     category = 'lightning'
     treatment = direction === 'in' ? 'income' : direction === 'out' ? 'expense' : 'review'
     note = direction === 'in'
-      ? 'Lightning/keepsats received; confirm income treatment.'
-      : 'Lightning payment via v4vapp; confirm disposal treatment.'
+      ? t('walletTaxPack.note.lightningReceived')
+      : t('walletTaxPack.note.lightningPayment')
   } else if (normalized.rail === 'keepsats') {
     category = 'exchange'
     treatment = 'exchange'
-    note = 'Transfer to v4vapp for keepsats.'
+    note = t('walletTaxPack.note.transferKeepsats')
   }
 
   if (data.from && data.to && data.from === data.to) {
     category = 'transfer'
     treatment = 'internal'
-    note = 'Self-transfer; not a disposal.'
+    note = t('walletTaxPack.note.selfTransfer')
   }
 
   let hiveEquivalent = normalized.hive_equivalent || ''
@@ -244,24 +245,24 @@ function transferTaxRow (entry, username, normalized, options) {
 function keepsatsTaxRow (entry, username, normalized, options) {
   const [, data = {}] = walletTransactionOperation(entry)
   const parsed = parseKeepsatsCustomJson(data)
-  if (!parsed) return unsupportedRow(entry, username, options, 'unrecognised keepsats payload')
+  if (!parsed) return unsupportedRow(entry, username, options, t('walletTaxPack.reason.keepsatsUnrecognised'))
   const direction = normalized.direction
   let category = 'keepsats'
   let treatment = direction === 'in' ? 'income' : direction === 'out' ? 'expense' : 'review'
-  let note = 'Keepsats instruction; pair with the settlement row to avoid double counting.'
+  let note = t('walletTaxPack.note.keepsatsInstruction')
   if (parsed.notification) {
     treatment = 'reference'
-    note = 'v4vapp notification mirrors a keepsats settlement; do not count separately from the matching instruction or transfer.'
+    note = t('walletTaxPack.note.keepsatsNotification')
   } else {
     const memo = String(parsed.memo || '')
     if (/^#(HIVE|HBD)\b/i.test(memo)) {
       category = 'exchange'
       treatment = 'exchange'
-      note = 'Keepsats converted to ' + memo.slice(1, 5).toUpperCase() + '; pair with the settlement row.'
+      note = t('walletTaxPack.note.keepsatsConverted', { asset: memo.slice(1, 5).toUpperCase() })
     } else if (/^lnbc[0-9a-z]+$/i.test(memo) || LIGHTNING_ADDRESS_RE.test(memo)) {
       category = 'lightning'
       treatment = direction === 'in' ? 'income' : 'expense'
-      note = 'Keepsats Lightning payment instruction; pair with the settlement row.'
+      note = t('walletTaxPack.note.keepsatsLightning')
     }
   }
   return taxRow(entry, username, options, {
@@ -302,34 +303,40 @@ function rewardRows (entry, username, options) {
   }
 
   switch (type) {
-    case 'claim_reward_balance':
-      pushAmount(data.reward_hive, 'HIVE', 'Reward balance claim; income when received.')
-      pushAmount(data.reward_hbd, 'HBD', 'Reward balance claim; income when received.')
-      pushVests(data.reward_vests, 'Reward balance claim; income when received.')
+    case 'claim_reward_balance': {
+      const note = t('walletTaxPack.note.rewardBalanceClaim')
+      pushAmount(data.reward_hive, 'HIVE', note)
+      pushAmount(data.reward_hbd, 'HBD', note)
+      pushVests(data.reward_vests, note)
       break
-    case 'author_reward':
-      pushAmount(data.hive_payout, 'HIVE', 'Author reward; income when received.')
-      pushAmount(data.hbd_payout, 'HBD', 'Author reward; income when received.')
-      pushVests(data.vesting_payout, 'Author reward; income when received.')
+    }
+    case 'author_reward': {
+      const note = t('walletTaxPack.note.authorReward')
+      pushAmount(data.hive_payout, 'HIVE', note)
+      pushAmount(data.hbd_payout, 'HBD', note)
+      pushVests(data.vesting_payout, note)
       break
-    case 'comment_benefactor_reward':
-      pushAmount(data.hive_payout, 'HIVE', 'Benefactor reward; income when received.')
-      pushAmount(data.hbd_payout, 'HBD', 'Benefactor reward; income when received.')
-      pushVests(data.vesting_payout, 'Benefactor reward; income when received.')
+    }
+    case 'comment_benefactor_reward': {
+      const note = t('walletTaxPack.note.benefactorReward')
+      pushAmount(data.hive_payout, 'HIVE', note)
+      pushAmount(data.hbd_payout, 'HBD', note)
+      pushVests(data.vesting_payout, note)
       break
+    }
     case 'curation_reward':
-      pushVests(data.reward, 'Curation reward; income when received.')
+      pushVests(data.reward, t('walletTaxPack.note.curationReward'))
       break
     case 'liquidity_reward':
-      pushAmount(data.payout, 'HIVE', 'Liquidity reward; income when received.')
+      pushAmount(data.payout, 'HIVE', t('walletTaxPack.note.liquidityReward'))
       break
     case 'interest':
-      pushAmount(data.interest, 'HBD', 'HBD savings interest; income when received.')
+      pushAmount(data.interest, 'HBD', t('walletTaxPack.note.savingsInterest'))
       break
     default:
       break
   }
-  return rows.length ? rows : [unsupportedRow(entry, username, options, 'no positive reward amounts')]
+  return rows.length ? rows : [unsupportedRow(entry, username, options, t('walletTaxPack.reason.noRewardAmounts'))]
 }
 
 function savingsRows (entry, username, options) {
@@ -338,18 +345,18 @@ function savingsRows (entry, username, options) {
     category: 'savings',
     tax_treatment: 'internal',
     status: type.replace(/_/g, ' '),
-    note: 'Savings move between liquid and savings balances for the same account; not a disposal.'
+    note: t('walletTaxPack.note.savingsMove')
   }
   if (type === 'cancel_transfer_from_savings') {
     return [taxRow(entry, username, options, {
       ...fields,
-      status: 'savings withdrawal cancelled',
-      note: 'Savings withdrawal cancelled; no funds moved.'
+      status: t('walletTaxPack.status.savingsWithdrawalCancelled'),
+      note: t('walletTaxPack.note.savingsWithdrawalCancelled')
     })]
   }
   const parsed = splitAmount(data.amount)
   if (!parsed.amount || toNumber(parsed.amount) === 0) {
-    return [unsupportedRow(entry, username, options, 'savings operation with no amount')]
+    return [unsupportedRow(entry, username, options, t('walletTaxPack.reason.savingsNoAmount'))]
   }
   return [taxRow(entry, username, options, {
     ...fields,
@@ -370,13 +377,13 @@ function conversionRows (entry, username, options) {
   if (type === 'convert' || type === 'collateralized_convert') {
     const parsed = splitAmount(data.amount)
     if (!parsed.amount || toNumber(parsed.amount) === 0) {
-      return [unsupportedRow(entry, username, options, 'conversion request with no amount')]
+      return [unsupportedRow(entry, username, options, t('walletTaxPack.reason.conversionRequestNoAmount'))]
     }
     return [taxRow(entry, username, options, {
       ...fields,
       asset: parsed.asset,
       amount: parsed.amount,
-      note: 'Conversion request; pair with the fill operation.'
+      note: t('walletTaxPack.note.conversionRequest')
     })]
   }
   const rows = []
@@ -388,8 +395,8 @@ function conversionRows (entry, username, options) {
       asset: amountIn.asset,
       amount: amountIn.amount,
       direction: 'out',
-      status: 'conversion fill',
-      note: 'Conversion fill disposal leg; pair with the acquisition leg.'
+      status: t('walletTaxPack.status.conversionFill'),
+      note: t('walletTaxPack.note.conversionFillDisposal')
     }))
   }
   if (amountOut.amount && toNumber(amountOut.amount) !== 0) {
@@ -398,11 +405,11 @@ function conversionRows (entry, username, options) {
       asset: amountOut.asset,
       amount: amountOut.amount,
       direction: 'in',
-      status: 'conversion fill',
-      note: 'Conversion fill acquisition leg; pair with the disposal leg.'
+      status: t('walletTaxPack.status.conversionFill'),
+      note: t('walletTaxPack.note.conversionFillAcquisition')
     }))
   }
-  return rows.length ? rows : [unsupportedRow(entry, username, options, 'conversion fill with no amounts')]
+  return rows.length ? rows : [unsupportedRow(entry, username, options, t('walletTaxPack.reason.conversionFillNoAmounts'))]
 }
 
 function marketRows (entry, username, options) {
@@ -410,7 +417,7 @@ function marketRows (entry, username, options) {
   const fields = {
     category: 'exchange',
     tax_treatment: 'exchange',
-    status: 'order fill',
+    status: t('walletTaxPack.status.orderFill'),
     counterparty: data.open_owner !== username ? data.open_owner : data.current_owner
   }
   const open = splitAmount(data.open_pays)
@@ -426,7 +433,7 @@ function marketRows (entry, username, options) {
       asset: outgoing.asset,
       amount: outgoing.amount,
       direction: 'out',
-      note: 'Market order disposal leg; pair with the acquisition leg.'
+      note: t('walletTaxPack.note.marketDisposal')
     }))
   }
   if (incoming.amount && toNumber(incoming.amount) !== 0) {
@@ -435,10 +442,10 @@ function marketRows (entry, username, options) {
       asset: incoming.asset,
       amount: incoming.amount,
       direction: 'in',
-      note: 'Market order acquisition leg; pair with the disposal leg.'
+      note: t('walletTaxPack.note.marketAcquisition')
     }))
   }
-  return rows.length ? rows : [unsupportedRow(entry, username, options, 'order fill with no amounts')]
+  return rows.length ? rows : [unsupportedRow(entry, username, options, t('walletTaxPack.reason.marketNoAmounts'))]
 }
 
 function taxRowsForEntry (entry, username, options) {
@@ -465,7 +472,7 @@ function taxRowsForEntry (entry, username, options) {
     case 'transfer_to_vesting': {
       const parsed = splitAmount(data.amount)
       if (!parsed.amount || toNumber(parsed.amount) === 0) {
-        return [unsupportedRow(entry, username, options, 'power up with no amount')]
+        return [unsupportedRow(entry, username, options, t('walletTaxPack.reason.powerUpNoAmount'))]
       }
       const fromOther = data.from && data.from !== username
       return [taxRow(entry, username, options, {
@@ -473,11 +480,11 @@ function taxRowsForEntry (entry, username, options) {
         amount: parsed.amount,
         category: 'staking',
         tax_treatment: fromOther ? 'income' : 'internal',
-        status: 'power up',
+        status: t('walletTaxPack.status.powerUp'),
         counterparty: fromOther ? data.from : '',
         note: fromOther
-          ? 'HIVE powered up for this account by another account; confirm income treatment.'
-          : 'Power up moves HIVE to HP; internal conversion, not a disposal.'
+          ? t('walletTaxPack.note.powerUpByOther')
+          : t('walletTaxPack.note.powerUp')
       })]
     }
     case 'withdraw_vesting': {
@@ -488,30 +495,30 @@ function taxRowsForEntry (entry, username, options) {
           amount: '0',
           category: 'unstaking',
           tax_treatment: 'internal',
-          status: 'power down cancelled',
-          note: 'Power down cancelled; no funds moved.'
+          status: t('walletTaxPack.status.powerDownCancelled'),
+          note: t('walletTaxPack.note.powerDownCancelled')
         })]
       }
       const row = vestRow(entry, username, options, data.vesting_shares, {
         category: 'unstaking',
         tax_treatment: 'internal',
-        status: 'power down started',
-        note: 'Power down moves HP to liquid HIVE over time; internal conversion, not a disposal.'
+        status: t('walletTaxPack.status.powerDownStarted'),
+        note: t('walletTaxPack.note.powerDownStarted')
       })
-      return [row || unsupportedRow(entry, username, options, 'power down with no amount')]
+      return [row || unsupportedRow(entry, username, options, t('walletTaxPack.reason.powerDownNoAmount'))]
     }
     case 'fill_vesting_withdraw': {
       const parsed = splitAmount(data.deposited)
       if (!parsed.amount || toNumber(parsed.amount) === 0) {
-        return [unsupportedRow(entry, username, options, 'power down payment with no amount')]
+        return [unsupportedRow(entry, username, options, t('walletTaxPack.reason.powerDownPaymentNoAmount'))]
       }
       return [taxRow(entry, username, options, {
         asset: parsed.asset,
         amount: parsed.amount,
         category: 'unstaking',
         tax_treatment: 'internal',
-        status: 'power down payment',
-        note: 'Power down installment; internal conversion, not a disposal.'
+        status: t('walletTaxPack.status.powerDownPayment'),
+        note: t('walletTaxPack.note.powerDownPayment')
       })]
     }
     case 'transfer_to_savings':
@@ -536,9 +543,9 @@ function taxRowsForEntry (entry, username, options) {
           amount: parsed.amount || '0',
           category: 'transfer',
           tax_treatment: 'internal',
-          status: 'recurring payment cancelled',
+          status: t('walletTaxPack.status.recurringPaymentCancelled'),
           counterparty: direction === 'in' ? data.from : data.to,
-          note: 'Recurring payment cancelled; no transfer.'
+          note: t('walletTaxPack.note.recurringPaymentCancelled')
         })]
       }
       return [taxRow(entry, username, options, {
@@ -546,18 +553,18 @@ function taxRowsForEntry (entry, username, options) {
         amount: parsed.amount,
         category: 'transfer',
         tax_treatment: direction === 'in' ? 'income' : direction === 'out' ? 'expense' : 'review',
-        status: 'recurring payment',
+        status: t('walletTaxPack.status.recurringPayment'),
         counterparty: direction === 'in' ? data.from : data.to,
-        note: 'Recurring transfer; review like a normal transfer.'
+        note: t('walletTaxPack.note.recurringTransfer')
       })]
     }
     case 'failed_recurrent_transfer':
       return [taxRow(entry, username, options, {
         category: 'transfer',
         tax_treatment: 'internal',
-        status: 'failed recurring payment',
+        status: t('walletTaxPack.status.failedRecurringPayment'),
         counterparty: data.to || '',
-        note: 'Failed recurring payment; no funds moved.'
+        note: t('walletTaxPack.note.failedRecurringPayment')
       })]
     default:
       return [unsupportedRow(entry, username, options)]
@@ -658,7 +665,7 @@ function summaryRows (summary) {
   rows.push(['history_scanned', summary.scanned, ''])
   rows.push([
     'valuation_note',
-    'Fiat values use current public prices at export where available; blank means no price was available. Current prices are not historical spot prices.',
+    t('walletTaxPack.summary.valuationNote'),
     ''
   ])
   return rows

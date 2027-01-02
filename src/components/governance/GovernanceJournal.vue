@@ -354,7 +354,7 @@ export default {
     formatTime (timestamp) {
       const date = new Date(Number(timestamp))
       if (!Number.isFinite(date.valueOf())) return '—'
-      return formatDate(date.toISOString(), { dateStyle: 'medium' }) + ' · ' + date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+      return formatDate(date.toISOString(), { dateStyle: 'medium' }) + ' · ' + formatDate(date, { hour: '2-digit', minute: '2-digit' })
     },
     noteValue (entry) {
       if (this.noteDrafts[entry.id] !== undefined) return this.noteDrafts[entry.id]

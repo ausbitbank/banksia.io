@@ -13,6 +13,7 @@ import { authoritySatisfaction } from '../security/authorityPreflight'
 import { preflightAuthorityChange } from '../security/authorityPreflight'
 import { validateAccountName } from '../hive/hiveNames'
 import { normalizeOperation } from '../hive/hiveTx'
+import { t } from '../../i18n'
 
 export const TREASURY_REQUEST_FORMAT = 'banksia-treasury-request'
 export const TREASURY_REQUEST_VERSION = 1
@@ -55,23 +56,23 @@ function isPlainObject (value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 
-function normalizeAccount (value, label = 'Account') {
+function normalizeAccount (value, label = t('treasuryDesk.label.account')) {
   const raw = isPlainObject(value) ? value.name : value
   const account = String(raw || '').trim().replace(/^@/, '').toLowerCase()
   const error = validateAccountName(account)
-  if (error) throw new Error(label + ': ' + error)
+  if (error) throw new Error(t('treasuryDesk.error.accountInvalid', { label, error }))
   return account
 }
 
 function normalizeKeyType (value, fallback = 'active') {
   const keyType = String(value || fallback).trim().toLowerCase()
   if (!TREASURY_KEY_TYPES.includes(keyType)) {
-    throw new Error('Key type must be owner, active or posting.')
+    throw new Error(t('treasuryDesk.error.keyType'))
   }
   return keyType
 }
 
-function normalizeTimestamp (value, label = 'Timestamp') {
+function normalizeTimestamp (value, label = t('treasuryDesk.label.timestamp')) {
   let ms
   if (value instanceof Date) {
     ms = value.getTime()
@@ -83,7 +84,7 @@ function normalizeTimestamp (value, label = 'Timestamp') {
   } else {
     ms = NaN
   }
-  if (!Number.isFinite(ms)) throw new Error(label + ' is not a valid date or timestamp.')
+  if (!Number.isFinite(ms)) throw new Error(t('treasuryDesk.error.invalidTimestamp', { label }))
   return Math.trunc(ms)
 }
 
@@ -100,10 +101,10 @@ function chainTimestampMs (value) {
   return Date.parse(text)
 }
 
-function cloneJson (value, label = 'Value') {
+function cloneJson (value, label = t('treasuryDesk.label.value')) {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return value
   if (typeof value === 'number') {
-    if (!Number.isFinite(value)) throw new Error(label + ' contains a number that cannot be serialized.')
+    if (!Number.isFinite(value)) throw new Error(t('treasuryDesk.error.valueNumberNotSerializable', { label }))
     return value
   }
   if (Array.isArray(value)) {
@@ -113,13 +114,13 @@ function cloneJson (value, label = 'Value') {
     const output = {}
     for (const [key, entry] of Object.entries(value)) {
       if (entry === undefined || typeof entry === 'function' || typeof entry === 'symbol' || typeof entry === 'bigint') {
-        throw new Error(label + ' contains a value that cannot be serialized at "' + key + '".')
+        throw new Error(t('treasuryDesk.error.valueNotSerializableAt', { label, key }))
       }
       output[key] = cloneJson(entry, label + '.' + key)
     }
     return output
   }
-  throw new Error(label + ' contains a value that cannot be serialized.')
+  throw new Error(t('treasuryDesk.error.valueNotSerializable', { label }))
 }
 
 function canonicalize (value) {
@@ -154,7 +155,7 @@ function bytesToHex (bytes) {
 
 function hexToBytes (hex) {
   const clean = String(hex || '').trim().toLowerCase()
-  if (!/^[0-9a-f]{64}$/.test(clean)) throw new Error('A signing digest must be 64 hexadecimal characters.')
+  if (!/^[0-9a-f]{64}$/.test(clean)) throw new Error(t('treasuryDesk.error.signingDigestInvalid'))
   const output = new Uint8Array(clean.length / 2)
   for (let index = 0; index < output.length; index++) {
     output[index] = parseInt(clean.slice(index * 2, index * 2 + 2), 16)
@@ -172,13 +173,13 @@ function bytesToBase64Url (bytes) {
 }
 
 function base64UrlToBytes (text) {
-  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error('The treasury packet is not valid base64url.')
+  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new Error(t('treasuryDesk.error.packetInvalidBase64'))
   const padded = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4)
   let binary
   try {
     binary = atob(padded)
   } catch {
-    throw new Error('The treasury packet is not valid base64url.')
+    throw new Error(t('treasuryDesk.error.packetInvalidBase64'))
   }
   const bytes = new Uint8Array(binary.length)
   for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index)
@@ -200,17 +201,17 @@ function normalizeRequestId (value) {
   if (value === undefined || value === null) return generateRequestId()
   const id = String(value).trim()
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
-    throw new Error('A treasury request id must be 8-64 base64url characters.')
+    throw new Error(t('treasuryDesk.error.requestIdInvalid'))
   }
   return id
 }
 
 function normalizeChainId (value) {
   if (value === undefined || value === null || value === '') return DEFAULT_TREASURY_CHAIN_ID
-  if (typeof value !== 'string') throw new Error('Chain id must be a string.')
+  if (typeof value !== 'string') throw new Error(t('treasuryDesk.error.chainIdMustBeString'))
   const chainId = value.trim()
   if (!chainId || chainId.length > 128 || /\s/.test(chainId)) {
-    throw new Error('Chain id must be a non-empty identifier without whitespace.')
+    throw new Error(t('treasuryDesk.error.chainIdInvalid'))
   }
   return chainId
 }
@@ -221,7 +222,7 @@ function compareCodePoint (a, b) {
 
 export function snapshotAuthority (authority, accountName = '') {
   const canonical = validateAuthority(authority, {
-    label: 'Authority',
+    label: t('treasuryDesk.label.authority'),
     accountName
   })
   return {
@@ -267,33 +268,34 @@ function canonicalAuthority (authority) {
 
 function normalizeOperationForRequest (operation, index) {
   if (!Array.isArray(operation) || operation.length !== 2) {
-    throw new Error('Operation ' + (index + 1) + ' must be a [name, body] pair.')
+    throw new Error(t('treasuryDesk.error.operationPair', { index: index + 1 }))
   }
   const [name, body] = operation
   if (typeof name !== 'string' || !/^[a-z][a-z0-9_]*$/.test(name)) {
-    throw new Error('Operation ' + (index + 1) + ' has an invalid operation name.')
+    throw new Error(t('treasuryDesk.error.operationNameInvalid', { index: index + 1 }))
   }
   if (!isPlainObject(body)) {
-    throw new Error('Operation ' + (index + 1) + ' body must be an object.')
+    throw new Error(t('treasuryDesk.error.operationBodyObject', { index: index + 1 }))
   }
-  const normalized = normalizeOperation([name, cloneJson(body, 'Operation ' + (index + 1))])
-  return [normalized[0], cloneJson(normalized[1], 'Operation ' + (index + 1))]
+  const label = t('treasuryDesk.label.operationIndexed', { index: index + 1 })
+  const normalized = normalizeOperation([name, cloneJson(body, label)])
+  return [normalized[0], cloneJson(normalized[1], label)]
 }
 
 function validateOperations (operations) {
   if (!Array.isArray(operations) || operations.length === 0) {
-    throw new Error('A treasury request needs at least one operation.')
+    throw new Error(t('treasuryDesk.error.operationsRequired'))
   }
   if (operations.length > MAX_TREASURY_OPERATIONS) {
-    throw new Error('A treasury request can contain at most ' + MAX_TREASURY_OPERATIONS + ' operations.')
+    throw new Error(t('treasuryDesk.error.tooManyOperations', { max: MAX_TREASURY_OPERATIONS }))
   }
   return operations.map((operation, index) => normalizeOperationForRequest(operation, index))
 }
 
 function normalizeAuthorityMirror (authority, accountName) {
-  if (!isPlainObject(authority)) throw new Error('An authority snapshot is required.')
+  if (!isPlainObject(authority)) throw new Error(t('treasuryDesk.error.authorityRequired'))
   const canonical = validateAuthority(authority, {
-    label: 'Authority',
+    label: t('treasuryDesk.label.authority'),
     accountName
   })
   return snapshotAuthority(canonical, accountName)
@@ -319,32 +321,32 @@ function validateReviewedAuthorityChanges ({
     if (!operationAffectsAuthority(operation)) continue
     const [name, body] = operation
     if (allowAuthorityChange !== true) {
-      throw new Error('Treasury requests cannot include ' + name + ' unless allowAuthorityChange is explicitly enabled and reviewed.')
+      throw new Error(t('treasuryDesk.error.authorityChangeNotAllowed', { name }))
     }
 
     if (name === 'account_update' || name === 'account_update2') {
       if (body.account !== undefined) {
-        const target = normalizeAccount(body.account, 'Operation account')
-        if (target !== account) throw new Error('An authority operation must target the treasury account @' + account + '.')
+        const target = normalizeAccount(body.account, t('treasuryDesk.label.operationAccount'))
+        if (target !== account) throw new Error(t('treasuryDesk.error.authorityOperationTarget', { account }))
       }
       if (body.memo_key !== undefined && !HIVE_PUBLIC_KEY_RE.test(String(body.memo_key))) {
-        throw new Error('The proposed memo key is not a valid Hive public key.')
+        throw new Error(t('treasuryDesk.error.memoKeyInvalid'))
       }
       const changed = ['owner', 'active', 'posting'].filter(permission => body[permission] !== undefined)
       for (const permission of changed) {
         const proposed = validateAuthority(body[permission], {
-          label: permission + ' authority',
+          label: t('treasuryDesk.label.permissionAuthority', { permission }),
           accountName: account
         })
         const satisfaction = authoritySatisfaction(proposed)
         if (!satisfaction.satisfied) {
-          throw new Error('The proposed ' + permission + ' authority cannot meet its own threshold.')
+          throw new Error(t('treasuryDesk.error.permissionThresholdUnmet', { permission }))
         }
         if (permission === 'owner' && keyType !== 'owner') {
-          throw new Error('Owner authority changes require a request signed with owner authority.')
+          throw new Error(t('treasuryDesk.error.ownerRequired'))
         }
         if (permission === 'active' && keyType !== 'owner' && keyType !== 'active') {
-          throw new Error('Active authority changes require an owner or active request.')
+          throw new Error(t('treasuryDesk.error.activeRequired'))
         }
         const current = currentAccount && isPlainObject(currentAccount[permission])
           ? currentAccount
@@ -356,7 +358,7 @@ function validateReviewedAuthorityChanges ({
             operation: [name, body]
           })
           if (preflight.blocked || !preflight.valid) {
-            throw new Error(preflight.errors?.[0] || 'The proposed ' + permission + ' authority change is not valid.')
+            throw new Error(preflight.errors?.[0] || t('treasuryDesk.error.permissionChangeInvalid', { permission }))
           }
         }
       }
@@ -365,14 +367,14 @@ function validateReviewedAuthorityChanges ({
 
     if (body?.new_owner_authority !== undefined) {
       const proposed = validateAuthority(body.new_owner_authority, {
-        label: 'New owner authority',
+        label: t('treasuryDesk.label.newOwnerAuthority'),
         accountName: account
       })
       if (!authoritySatisfaction(proposed).satisfied) {
-        throw new Error('The proposed owner authority cannot meet its own threshold.')
+        throw new Error(t('treasuryDesk.error.ownerAuthorityThresholdUnmet'))
       }
       if (keyType !== 'owner') {
-        throw new Error('Recovery owner changes require a request signed with owner authority.')
+        throw new Error(t('treasuryDesk.error.recoveryOwnerRequired'))
       }
     }
   }
@@ -401,7 +403,9 @@ function transactionDigestSync (transaction) {
       txId: String(txId || '').toLowerCase()
     }
   } catch (error) {
-    throw new Error('The treasury transaction could not be serialized: ' + (error?.message || 'invalid transaction'), { cause: error })
+    throw new Error(t('treasuryDesk.error.transactionSerializeFailed', {
+      error: error?.message || t('treasuryDesk.error.invalidTransaction')
+    }), { cause: error })
   }
 }
 
@@ -410,35 +414,35 @@ const TRANSACTION_FIELDS = new Set([
 ])
 
 function validateTransactionShape (transaction, operations) {
-  if (!isPlainObject(transaction)) throw new Error('A treasury transaction must be an object.')
+  if (!isPlainObject(transaction)) throw new Error(t('treasuryDesk.error.transactionObject'))
   for (const key of Object.keys(transaction)) {
     if (!TRANSACTION_FIELDS.has(key)) {
-      throw new Error('Unsupported treasury transaction field: ' + key + '.')
+      throw new Error(t('treasuryDesk.error.transactionFieldUnsupported', { key }))
     }
   }
   if (typeof transaction.expiration !== 'string' || !transaction.expiration.trim()) {
-    throw new Error('The treasury transaction needs an expiration.')
+    throw new Error(t('treasuryDesk.error.transactionExpirationRequired'))
   }
   if (!Number.isFinite(chainTimestampMs(transaction.expiration))) {
-    throw new Error('The treasury transaction expiration is not a valid time.')
+    throw new Error(t('treasuryDesk.error.transactionExpirationInvalid'))
   }
   if (!Number.isInteger(transaction.ref_block_num) || transaction.ref_block_num < 0 || transaction.ref_block_num > 65535) {
-    throw new Error('The treasury transaction ref_block_num is not valid.')
+    throw new Error(t('treasuryDesk.error.transactionRefBlockNumInvalid'))
   }
   if (!Number.isInteger(transaction.ref_block_prefix) || transaction.ref_block_prefix < 0 || transaction.ref_block_prefix > 4294967295) {
-    throw new Error('The treasury transaction ref_block_prefix is not valid.')
+    throw new Error(t('treasuryDesk.error.transactionRefBlockPrefixInvalid'))
   }
   if (!Array.isArray(transaction.extensions)) {
-    throw new Error('The treasury transaction extensions must be an array.')
+    throw new Error(t('treasuryDesk.error.transactionExtensionsArray'))
   }
   if (!Array.isArray(transaction.operations)) {
-    throw new Error('The treasury transaction operations must be an array.')
+    throw new Error(t('treasuryDesk.error.transactionOperationsArray'))
   }
   if (stableStringify(transaction.operations) !== stableStringify(operations)) {
-    throw new Error('The transaction operations do not match the treasury request operations.')
+    throw new Error(t('treasuryDesk.error.transactionOperationsMismatch'))
   }
   if (!Array.isArray(transaction.signatures) || transaction.signatures.length > 0) {
-    throw new Error('The treasury transaction must be unsigned; add signatures to the request instead.')
+    throw new Error(t('treasuryDesk.error.transactionUnsigned'))
   }
   return cloneJson({
     expiration: transaction.expiration,
@@ -447,7 +451,7 @@ function validateTransactionShape (transaction, operations) {
     ref_block_num: transaction.ref_block_num,
     ref_block_prefix: transaction.ref_block_prefix,
     signatures: []
-  }, 'Transaction')
+  }, t('treasuryDesk.label.transaction'))
 }
 
 /**
@@ -485,25 +489,25 @@ export function createTreasuryRequest ({
   const authoritySnapshot = normalizeAuthorityMirror(authorityInput, accountName)
   const satisfaction = authoritySatisfaction(authoritySnapshot)
   if (!satisfaction.satisfied) {
-    throw new Error('The authority snapshot cannot meet its own threshold.')
+    throw new Error(t('treasuryDesk.error.authoritySnapshotThresholdUnmet'))
   }
   if (threshold !== undefined && threshold !== null) {
     const numeric = Number(threshold)
     if (!Number.isInteger(numeric) || numeric !== authoritySnapshot.weight_threshold) {
-      throw new Error('threshold must match the authority snapshot weight_threshold.')
+      throw new Error(t('treasuryDesk.error.thresholdMismatch'))
     }
   }
 
-  if (typeof title !== 'string' || !title.trim()) throw new Error('A treasury request title is required.')
+  if (typeof title !== 'string' || !title.trim()) throw new Error(t('treasuryDesk.error.titleRequired'))
   if (title.trim().length > MAX_TREASURY_TITLE_LENGTH) {
-    throw new Error('A treasury request title can be at most ' + MAX_TREASURY_TITLE_LENGTH + ' characters.')
+    throw new Error(t('treasuryDesk.error.titleTooLong', { max: MAX_TREASURY_TITLE_LENGTH }))
   }
   if (description !== undefined && description !== null && typeof description !== 'string') {
-    throw new Error('Description must be text.')
+    throw new Error(t('treasuryDesk.error.descriptionMustBeText'))
   }
   const cleanDescription = String(description || '')
   if (cleanDescription.length > MAX_TREASURY_DESCRIPTION_LENGTH) {
-    throw new Error('A treasury request description can be at most ' + MAX_TREASURY_DESCRIPTION_LENGTH + ' characters.')
+    throw new Error(t('treasuryDesk.error.descriptionTooLong', { max: MAX_TREASURY_DESCRIPTION_LENGTH }))
   }
 
   const normalizedOperations = validateOperations(operations)
@@ -517,7 +521,7 @@ export function createTreasuryRequest ({
 
   const createdMs = optionalTimestamp(createdAt, Date.now(), 'createdAt')
   const expiresMs = optionalTimestamp(expiresAt, createdMs + DEFAULT_TTL_MS, 'expiresAt')
-  if (expiresMs <= createdMs) throw new Error('expiresAt must be after createdAt.')
+  if (expiresMs <= createdMs) throw new Error(t('treasuryDesk.error.expiresAfterCreated'))
 
   const request = {
     format: TREASURY_REQUEST_FORMAT,
@@ -543,7 +547,7 @@ export function createTreasuryRequest ({
 
   const size = utf8Bytes(stableStringify(request)).length
   if (size > MAX_TREASURY_PACKET_BYTES) {
-    throw new Error('This treasury request is too large for a portable packet.')
+    throw new Error(t('treasuryDesk.error.packetTooLarge'))
   }
   request.digest = computeTreasuryDigest(request)
   return request
@@ -572,10 +576,10 @@ export async function createTreasuryTransactionRequest ({
   now
 } = {}) {
   if (!isPlainObject(globalProps)) {
-    throw new Error('Global properties are required to build a TAPOS transaction.')
+    throw new Error(t('treasuryDesk.error.globalPropertiesRequired'))
   }
   if (normalizeChainId(chainId) !== DEFAULT_TREASURY_CHAIN_ID) {
-    throw new Error('Transaction treasury requests must use the configured Hive chain id.')
+    throw new Error(t('treasuryDesk.error.chainIdMismatch'))
   }
   const nowMs = optionalTimestamp(now, Date.now(), 'now')
   const skeleton = buildTransactionSkeleton({
@@ -587,7 +591,7 @@ export async function createTreasuryTransactionRequest ({
   })
   const txExpirationMs = chainTimestampMs(skeleton.expiration)
   if (!Number.isFinite(txExpirationMs)) {
-    throw new Error('Global properties did not produce a valid transaction expiration.')
+    throw new Error(t('treasuryDesk.error.transactionExpirationUnavailable'))
   }
   const createdMs = optionalTimestamp(createdAt, nowMs, 'createdAt')
   const requestedExpiresMs = expiresAt === undefined || expiresAt === null
@@ -612,8 +616,8 @@ export async function createTreasuryTransactionRequest ({
 
   const transaction = {
     expiration: skeleton.expiration,
-    extensions: skeleton.extensions.map(entry => cloneJson(entry, 'Transaction extension')),
-    operations: base.operations.map(operation => normalizeOperation([operation[0], cloneJson(operation[1], 'Operation')])),
+    extensions: skeleton.extensions.map(entry => cloneJson(entry, t('treasuryDesk.label.transactionExtension'))),
+    operations: base.operations.map(operation => normalizeOperation([operation[0], cloneJson(operation[1], t('treasuryDesk.label.operation'))])),
     ref_block_num: skeleton.ref_block_num,
     ref_block_prefix: skeleton.ref_block_prefix,
     signatures: []
@@ -622,7 +626,7 @@ export async function createTreasuryTransactionRequest ({
   const normalizedDigest = String(digest || '').trim().toLowerCase()
   const normalizedTxId = String(txId || '').trim().toLowerCase()
   if (!/^[0-9a-f]{64}$/.test(normalizedDigest) || !/^[0-9a-f]{40}$/.test(normalizedTxId)) {
-    throw new Error('The transaction digest could not be computed.')
+    throw new Error(t('treasuryDesk.error.transactionDigestUnavailable'))
   }
 
   const request = {
@@ -632,7 +636,7 @@ export async function createTreasuryTransactionRequest ({
     digest: normalizedDigest
   }
   if (utf8Bytes(stableStringify(request)).length > MAX_TREASURY_PACKET_BYTES) {
-    throw new Error('This treasury request is too large for a portable packet.')
+    throw new Error(t('treasuryDesk.error.packetTooLarge'))
   }
   return validateTreasuryRequestShape(request, { requireDigest: true })
 }
@@ -653,70 +657,70 @@ export function validateTreasuryRequestShape (request, {
   checkExpiry = false,
   requireDigest = true
 } = {}) {
-  if (!isPlainObject(request)) throw new Error('A treasury request must be an object.')
+  if (!isPlainObject(request)) throw new Error(t('treasuryDesk.error.requestObject'))
   for (const key of Object.keys(request)) {
-    if (!REQUEST_FIELDS.has(key)) throw new Error('Unsupported treasury request field: ' + key + '.')
+    if (!REQUEST_FIELDS.has(key)) throw new Error(t('treasuryDesk.error.requestFieldUnsupported', { key }))
   }
-  if (request.format !== TREASURY_REQUEST_FORMAT) throw new Error('This is not a Banksia treasury request.')
-  if (request.version !== TREASURY_REQUEST_VERSION) throw new Error('Unsupported treasury request version.')
+  if (request.format !== TREASURY_REQUEST_FORMAT) throw new Error(t('treasuryDesk.error.notBanksiaRequest'))
+  if (request.version !== TREASURY_REQUEST_VERSION) throw new Error(t('treasuryDesk.error.unsupportedVersion'))
   const id = normalizeRequestId(request.id)
-  if (request.id !== id) throw new Error('A treasury request id must be 8-64 base64url characters.')
+  if (request.id !== id) throw new Error(t('treasuryDesk.error.requestIdInvalid'))
   const chainId = normalizeChainId(request.chainId)
-  if (request.chainId !== chainId) throw new Error('Chain id must be a non-empty identifier without whitespace.')
-  const account = normalizeAccount(request.account, 'Request account')
-  if (request.account !== account) throw new Error('Request account must be a lowercase Hive account name.')
+  if (request.chainId !== chainId) throw new Error(t('treasuryDesk.error.chainIdInvalid'))
+  const account = normalizeAccount(request.account, t('treasuryDesk.label.requestAccount'))
+  if (request.account !== account) throw new Error(t('treasuryDesk.error.accountLowercase'))
   if (typeof request.title !== 'string' || !request.title.trim() || request.title.trim().length > MAX_TREASURY_TITLE_LENGTH) {
-    throw new Error('A treasury request title is required and can be at most ' + MAX_TREASURY_TITLE_LENGTH + ' characters.')
+    throw new Error(t('treasuryDesk.error.titleRequiredOrTooLong', { max: MAX_TREASURY_TITLE_LENGTH }))
   }
   if (typeof request.description !== 'string' || request.description.length > MAX_TREASURY_DESCRIPTION_LENGTH) {
-    throw new Error('A treasury request description can be at most ' + MAX_TREASURY_DESCRIPTION_LENGTH + ' characters.')
+    throw new Error(t('treasuryDesk.error.descriptionTooLong', { max: MAX_TREASURY_DESCRIPTION_LENGTH }))
   }
   const keyType = normalizeKeyType(request.keyType, '')
-  if (request.keyType !== keyType) throw new Error('Key type must be owner, active or posting.')
+  if (request.keyType !== keyType) throw new Error(t('treasuryDesk.error.keyType'))
   const operations = validateOperations(request.operations)
   if (typeof request.authoritySnapshot !== 'object' || request.authoritySnapshot === null) {
-    throw new Error('An authority snapshot is required.')
+    throw new Error(t('treasuryDesk.error.authorityRequired'))
   }
   const snapshotKeys = Object.keys(request.authoritySnapshot)
   if (snapshotKeys.some(key => !['weight_threshold', 'key_auths', 'account_auths'].includes(key))) {
-    throw new Error('The authority snapshot contains unsupported fields.')
+    throw new Error(t('treasuryDesk.error.authoritySnapshotUnsupported'))
   }
   const authoritySnapshot = normalizeAuthorityMirror(request.authoritySnapshot, account)
   if (canonicalAuthority(request.authoritySnapshot) !== canonicalAuthority(authoritySnapshot)) {
-    throw new Error('The authority snapshot is malformed.')
+    throw new Error(t('treasuryDesk.error.authoritySnapshotMalformed'))
   }
   const threshold = Number(request.threshold)
   if (!Number.isInteger(threshold) || threshold !== authoritySnapshot.weight_threshold) {
-    throw new Error('Request threshold must match the authority snapshot threshold.')
+    throw new Error(t('treasuryDesk.error.requestThresholdMismatch'))
   }
   const createdMs = normalizeTimestamp(request.createdAt, 'createdAt')
-  if (request.createdAt !== createdMs) throw new Error('createdAt must be a timestamp in milliseconds.')
+  if (request.createdAt !== createdMs) throw new Error(t('treasuryDesk.error.createdAtMillis'))
   const expiresMs = normalizeTimestamp(request.expiresAt, 'expiresAt')
-  if (request.expiresAt !== expiresMs) throw new Error('expiresAt must be a timestamp in milliseconds.')
-  if (expiresMs <= createdMs) throw new Error('expiresAt must be after createdAt.')
+  if (request.expiresAt !== expiresMs) throw new Error(t('treasuryDesk.error.expiresAtMillis'))
+  if (expiresMs <= createdMs) throw new Error(t('treasuryDesk.error.expiresAfterCreated'))
 
-  if (!Array.isArray(request.signatures)) throw new Error('Request signatures must be an array.')
+  if (!Array.isArray(request.signatures)) throw new Error(t('treasuryDesk.error.signaturesArray'))
   if (request.signatures.length > MAX_TREASURY_SIGNATURES) {
-    throw new Error('A treasury request can carry at most ' + MAX_TREASURY_SIGNATURES + ' signatures.')
+    throw new Error(t('treasuryDesk.error.tooManySignatures', { max: MAX_TREASURY_SIGNATURES }))
   }
   const seenKeys = new Set()
   const seenSignatures = new Set()
   const signatures = request.signatures.map((entry, index) => {
-    if (!isPlainObject(entry)) throw new Error('Signature ' + (index + 1) + ' must be an object.')
+    if (!isPlainObject(entry)) throw new Error(t('treasuryDesk.error.signatureObject', { index: index + 1 }))
     for (const key of Object.keys(entry)) {
-      if (!SIGNATURE_FIELDS.has(key)) throw new Error('Signature ' + (index + 1) + ' contains unsupported fields.')
+      if (!SIGNATURE_FIELDS.has(key)) throw new Error(t('treasuryDesk.error.signatureFieldsUnsupported', { index: index + 1 }))
     }
-    const signer = normalizeAccount(entry.signer, 'Signature ' + (index + 1) + ' signer')
-    if (entry.signer !== signer) throw new Error('Signature ' + (index + 1) + ' signer must be a lowercase account name.')
+    const signer = normalizeAccount(entry.signer, t('treasuryDesk.label.signatureSigner', { index: index + 1 }))
+    if (entry.signer !== signer) throw new Error(t('treasuryDesk.error.signatureSignerLowercase', { index: index + 1 }))
     const publicKey = String(entry.publicKey || '').trim()
-    if (!HIVE_PUBLIC_KEY_RE.test(publicKey)) throw new Error('Signature ' + (index + 1) + ' public key is not a valid Hive key.')
+    if (!HIVE_PUBLIC_KEY_RE.test(publicKey)) throw new Error(t('treasuryDesk.error.signaturePublicKeyInvalid', { index: index + 1 }))
     const signature = String(entry.signature || '').trim()
-    if (!HIVE_SIGNATURE_RE.test(signature)) throw new Error('Signature ' + (index + 1) + ' must be 130 hexadecimal characters.')
-    const signedAt = normalizeTimestamp(entry.signedAt, 'Signature ' + (index + 1) + ' signedAt')
-    if (entry.signedAt !== signedAt) throw new Error('Signature ' + (index + 1) + ' signedAt must be a timestamp in milliseconds.')
+    if (!HIVE_SIGNATURE_RE.test(signature)) throw new Error(t('treasuryDesk.error.signatureHexInvalid', { index: index + 1 }))
+    const signedAt = normalizeTimestamp(entry.signedAt, t('treasuryDesk.label.signatureSignedAt', { index: index + 1 }))
+    if (entry.signedAt !== signedAt) throw new Error(t('treasuryDesk.error.signatureSignedAtMillis', { index: index + 1 }))
     const signatureKey = signature.toLowerCase()
-    if (seenKeys.has(publicKey)) throw new Error('Signature ' + (index + 1) + ' duplicates a signer public key.')
-    if (seenSignatures.has(signatureKey)) throw new Error('Signature ' + (index + 1) + ' duplicates another signature.')
+    if (seenKeys.has(publicKey)) throw new Error(t('treasuryDesk.error.signatureDuplicateKey', { index: index + 1 }))
+    if (seenSignatures.has(signatureKey)) throw new Error(t('treasuryDesk.error.signatureDuplicate', { index: index + 1 }))
     seenKeys.add(publicKey)
     seenSignatures.add(signatureKey)
     return { signer, publicKey, signature: signature.toLowerCase(), signedAt }
@@ -725,23 +729,23 @@ export function validateTreasuryRequestShape (request, {
   const hasTransaction = Object.prototype.hasOwnProperty.call(request, 'transaction')
   const hasTxId = Object.prototype.hasOwnProperty.call(request, 'txId')
   if (hasTransaction !== hasTxId) {
-    throw new Error('A treasury transaction and txId must be provided together.')
+    throw new Error(t('treasuryDesk.error.transactionTxIdPair'))
   }
   let transaction = null
   let txId = null
   if (hasTransaction) {
     if (chainId !== DEFAULT_TREASURY_CHAIN_ID) {
-      throw new Error('Transaction treasury requests must use the configured Hive chain id.')
+      throw new Error(t('treasuryDesk.error.chainIdMismatch'))
     }
     transaction = validateTransactionShape(request.transaction, operations)
     if (typeof request.txId !== 'string' || !/^[0-9a-f]{40}$/.test(request.txId)) {
-      throw new Error('The treasury transaction id must be 40 lowercase hexadecimal characters.')
+      throw new Error(t('treasuryDesk.error.transactionIdInvalid'))
     }
     txId = request.txId
   }
 
   const digest = String(request.digest || '').trim().toLowerCase()
-  if (!/^[0-9a-f]{64}$/.test(digest)) throw new Error('The treasury request digest is not valid.')
+  if (!/^[0-9a-f]{64}$/.test(digest)) throw new Error(t('treasuryDesk.error.digestInvalid'))
 
   const validated = {
     format: TREASURY_REQUEST_FORMAT,
@@ -765,22 +769,22 @@ export function validateTreasuryRequestShape (request, {
     if (transaction) {
       const computed = transactionDigestSync(transaction)
       if (computed.txId !== txId) {
-        throw new Error('The transaction id does not match the unsigned transaction.')
+        throw new Error(t('treasuryDesk.error.transactionIdMismatch'))
       }
       if (computed.digest !== digest) {
-        throw new Error('The treasury request digest does not match the transaction digest.')
+        throw new Error(t('treasuryDesk.error.transactionDigestMismatch'))
       }
     } else {
       const expected = computeTreasuryDigest(validated)
       if (expected !== digest) {
-        throw new Error('The treasury request was changed after its digest was created.')
+        throw new Error(t('treasuryDesk.error.requestDigestMismatch'))
       }
     }
   }
   if (checkExpiry && now !== undefined && now !== null) {
     const nowMs = normalizeTimestamp(now, 'now')
     if (expiresMs <= nowMs) {
-      throw new Error('This treasury request expired at ' + new Date(expiresMs).toISOString() + '.')
+      throw new Error(t('treasuryDesk.error.requestExpiredAt', { expiresAt: new Date(expiresMs).toISOString() }))
     }
   }
   return validated
@@ -791,7 +795,7 @@ export function encodeTreasuryRequest (request) {
   const json = stableStringify(validated)
   const bytes = utf8Bytes(json)
   if (bytes.length > MAX_TREASURY_PACKET_BYTES) {
-    throw new Error('This treasury request is too large for a portable packet.')
+    throw new Error(t('treasuryDesk.error.packetTooLarge'))
   }
   return TREASURY_PACKET_PREFIX + bytesToBase64Url(bytes)
 }
@@ -801,26 +805,26 @@ export function decodeTreasuryRequest (code, {
   checkExpiry = true,
   allowExpired = false
 } = {}) {
-  if (typeof code !== 'string') throw new Error('A treasury packet must be text.')
+  if (typeof code !== 'string') throw new Error(t('treasuryDesk.error.packetMustBeText'))
   const text = code.trim()
   if (!text.startsWith(TREASURY_PACKET_PREFIX)) {
-    throw new Error('A treasury packet must start with ' + TREASURY_PACKET_PREFIX + '.')
+    throw new Error(t('treasuryDesk.error.packetPrefix', { prefix: TREASURY_PACKET_PREFIX }))
   }
   const payload = text.slice(TREASURY_PACKET_PREFIX.length)
   if (!payload || !/^[A-Za-z0-9_-]+$/.test(payload)) {
-    throw new Error('The treasury packet is not valid base64url.')
+    throw new Error(t('treasuryDesk.error.packetInvalidBase64'))
   }
   const maxEncoded = Math.ceil((MAX_TREASURY_PACKET_BYTES * 4) / 3) + 8
-  if (payload.length > maxEncoded) throw new Error('This treasury request is too large for a portable packet.')
+  if (payload.length > maxEncoded) throw new Error(t('treasuryDesk.error.packetTooLarge'))
   const bytes = base64UrlToBytes(payload)
   if (bytes.length > MAX_TREASURY_PACKET_BYTES) {
-    throw new Error('This treasury request is too large for a portable packet.')
+    throw new Error(t('treasuryDesk.error.packetTooLarge'))
   }
   let parsed
   try {
     parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
-    throw new Error('The treasury packet is not valid JSON.')
+    throw new Error(t('treasuryDesk.error.packetNotJson'))
   }
   const nowMs = now === undefined || now === null ? Date.now() : normalizeTimestamp(now, 'now')
   const enforceExpiry = checkExpiry !== false && allowExpired !== true
@@ -999,7 +1003,7 @@ export async function verifyTreasuryRequest (request, {
   try {
     validated = validateTreasuryRequestShape(request, { requireDigest: true })
   } catch (error) {
-    return emptyVerification([error?.message || 'The treasury request is not valid.'], Number(request?.threshold) || 0)
+    return emptyVerification([error?.message || t('treasuryDesk.error.requestInvalidFallback')], Number(request?.threshold) || 0)
   }
 
   const errors = []
@@ -1007,7 +1011,7 @@ export async function verifyTreasuryRequest (request, {
   const nowMs = now === undefined || now === null ? Date.now() : normalizeTimestamp(now, 'now')
   const expired = validated.expiresAt <= nowMs
   if (expired) {
-    errors.push('This treasury request expired at ' + new Date(validated.expiresAt).toISOString() + '.')
+    errors.push(t('treasuryDesk.error.requestExpiredAt', { expiresAt: new Date(validated.expiresAt).toISOString() }))
   }
 
   const threshold = validated.threshold
@@ -1020,7 +1024,7 @@ export async function verifyTreasuryRequest (request, {
     hiveTx = await getHiveTx()
   } catch {
     return {
-      ...emptyVerification(['The Hive signing library could not be loaded.'], threshold),
+      ...emptyVerification([t('treasuryDesk.error.hiveLibraryUnavailable')], threshold),
       expired
     }
   }
@@ -1042,7 +1046,7 @@ export async function verifyTreasuryRequest (request, {
     }
     if (!recoveredKey || recoveredKey !== entry.publicKey) {
       signatureIntegrity = false
-      errors.push('The signature from @' + entry.signer + ' does not match its public key.')
+      errors.push(t('treasuryDesk.error.signaturePublicKeyMismatch', { signer: entry.signer }))
       signerRows.push({
         signer: entry.signer,
         publicKey: entry.publicKey,
@@ -1054,7 +1058,7 @@ export async function verifyTreasuryRequest (request, {
     }
     if (verifiedKeys.has(recoveredKey)) {
       signatureIntegrity = false
-      errors.push('A duplicate signature from ' + recoveredKey + ' was ignored.')
+      errors.push(t('treasuryDesk.error.signatureDuplicateKeyIgnored', { publicKey: recoveredKey }))
       continue
     }
     verifiedKeys.add(recoveredKey)
@@ -1066,7 +1070,10 @@ export async function verifyTreasuryRequest (request, {
       matched = true
       matchedWeights.set(recoveredKey, keyWeight)
     } else {
-      warnings.push('Signature from @' + entry.signer + ' (' + recoveredKey + ') is not in the request authority.')
+      warnings.push(t('treasuryDesk.warning.signatureNotInAuthority', {
+        signer: entry.signer,
+        publicKey: recoveredKey
+      }))
     }
     signerRows.push({
       signer: entry.signer,
@@ -1103,15 +1110,17 @@ export async function verifyTreasuryRequest (request, {
 
   const unresolvedAccounts = [...unresolved]
   for (const account of unresolvedAccounts) {
-    warnings.push('Account authority for @' + account + ' could not be proven by the provided signatures; its weight was not counted.')
+    warnings.push(t('treasuryDesk.warning.accountUnproven', { account }))
   }
 
   const missingWeight = Math.max(0, threshold - weight)
   const met = weight >= threshold
   if (!met) {
-    errors.push('Signatures reach weight ' + weight + ' of ' + threshold + '; ' + missingWeight + ' more weight is needed.')
+    errors.push(t('treasuryDesk.error.signatureWeightShort', { weight, threshold, missingWeight }))
     if (unresolvedAccounts.length) {
-      errors.push('Account authority for ' + unresolvedAccounts.map(account => '@' + account).join(', ') + ' is unresolved.')
+      errors.push(t('treasuryDesk.error.accountAuthorityUnresolved', {
+        accounts: unresolvedAccounts.map(account => '@' + account).join(', ')
+      }))
     }
   }
 
@@ -1144,18 +1153,21 @@ export async function signTreasuryRequest ({
   signedAt
 } = {}) {
   if (typeof privateKey !== 'string' || !privateKey.trim()) {
-    throw new Error('A private key is required to sign this treasury request.')
+    throw new Error(t('treasuryDesk.error.privateKeyRequired'))
   }
   const validated = validateTreasuryRequestShape(request, { requireDigest: true })
-  const signer = normalizeAccount(account === undefined || account === null || account === '' ? validated.account : account, 'Signer account')
+  const signer = normalizeAccount(
+    account === undefined || account === null || account === '' ? validated.account : account,
+    t('treasuryDesk.label.signerAccount')
+  )
   if (keyType !== undefined && keyType !== null && keyType !== '') {
     const expected = normalizeKeyType(keyType)
     if (expected !== validated.keyType) {
-      throw new Error('Signing key type must match the request keyType.')
+      throw new Error(t('treasuryDesk.error.signingKeyTypeMismatch'))
     }
   }
   if (validated.signatures.length >= MAX_TREASURY_SIGNATURES) {
-    throw new Error('This treasury request already has the maximum number of signatures.')
+    throw new Error(t('treasuryDesk.error.maxSignaturesReached'))
   }
 
   const { PrivateKey, Signature } = await getHiveTx()
@@ -1163,14 +1175,14 @@ export async function signTreasuryRequest ({
   try {
     key = PrivateKey.from(privateKey.trim())
   } catch {
-    throw new Error('The private key is not a valid Hive WIF.')
+    throw new Error(t('treasuryDesk.error.privateKeyInvalid'))
   }
   const derivedPublicKey = key.createPublic().toString()
   if (publicKey !== undefined && publicKey !== null && String(publicKey).trim() !== derivedPublicKey) {
-    throw new Error('The supplied public key does not match the private key.')
+    throw new Error(t('treasuryDesk.error.publicKeyMismatch'))
   }
   if (validated.signatures.some(entry => entry.publicKey === derivedPublicKey)) {
-    throw new Error('This public key has already signed the treasury request.')
+    throw new Error(t('treasuryDesk.error.publicKeyAlreadySigned'))
   }
 
   const digestBytes = hexToBytes(validated.digest)
@@ -1178,10 +1190,10 @@ export async function signTreasuryRequest ({
   try {
     signature = key.sign(digestBytes).customToString().toLowerCase()
   } catch {
-    throw new Error('The treasury request could not be signed with that key.')
+    throw new Error(t('treasuryDesk.error.signingFailed'))
   }
   if (!HIVE_SIGNATURE_RE.test(signature)) {
-    throw new Error('The signing library returned an invalid signature.')
+    throw new Error(t('treasuryDesk.error.signatureInvalid'))
   }
   let recovered
   try {
@@ -1190,7 +1202,7 @@ export async function signTreasuryRequest ({
     recovered = ''
   }
   if (recovered !== derivedPublicKey) {
-    throw new Error('The signature did not verify against the signing key.')
+    throw new Error(t('treasuryDesk.error.signatureVerifyFailed'))
   }
 
   const timestamp = optionalTimestamp(signedAt, Date.now(), 'signedAt')
@@ -1222,7 +1234,7 @@ export function authorityStillMatches (request, freshAccount) {
   if (freshAccount.name !== undefined) {
     let freshName
     try {
-      freshName = normalizeAccount(freshAccount.name, 'Fresh account')
+      freshName = normalizeAccount(freshAccount.name, t('treasuryDesk.label.freshAccount'))
     } catch {
       return false
     }
@@ -1254,7 +1266,7 @@ export async function prepareTreasuryBroadcast ({
   const errors = [...result.errors]
   let validated = null
   try {
-    if (!request) throw new Error('A treasury request is required.')
+    if (!request) throw new Error(t('treasuryDesk.error.requestRequired'))
     validated = validateTreasuryRequestShape(request, { now: nowMs, checkExpiry: false, requireDigest: true })
   } catch (error) {
     if (!errors.some(message => message === error.message)) errors.push(error.message)
@@ -1262,27 +1274,38 @@ export async function prepareTreasuryBroadcast ({
 
   const transactionPresent = Boolean(validated?.transaction && validated?.txId)
   if (validated && !transactionPresent) {
-    errors.push('This legacy treasury request has no TAPOS transaction and cannot be broadcast. Create and sign a transaction request instead.')
+    errors.push(t('treasuryDesk.error.legacyNoTransaction'))
   }
   const authorityOk = Boolean(validated) && authorityStillMatches(validated, freshAccount)
   if (!freshAccount) {
-    errors.push('A fresh on-chain account is required before broadcast.')
+    errors.push(t('treasuryDesk.error.freshAccountRequired'))
   } else if (validated && !authorityOk) {
-    errors.push('The account authority changed since this treasury request was created. Create and sign a new request.')
+    errors.push(t('treasuryDesk.error.authorityChanged'))
   }
   if (validated && !result.met) {
-    const missing = 'Signatures do not meet the threshold (' + result.weight + '/' + result.threshold + ').'
-    if (!errors.some(message => /Signatures reach weight|threshold/i.test(message))) errors.push(missing)
+    const shortfall = t('treasuryDesk.error.signatureWeightShort', {
+      weight: result.weight,
+      threshold: result.threshold,
+      missingWeight: result.missingWeight
+    })
+    if (!errors.includes(shortfall)) {
+      errors.push(t('treasuryDesk.error.thresholdNotMet', {
+        weight: result.weight,
+        threshold: result.threshold
+      }))
+    }
   }
-  if (result.expired && !errors.some(message => /expired/i.test(message))) {
-    errors.push('This treasury request has expired.')
+  if (result.expired) {
+    const expiredAt = t('treasuryDesk.error.requestExpiredAt', {
+      expiresAt: new Date(validated.expiresAt).toISOString()
+    })
+    if (!errors.includes(expiredAt)) errors.push(t('treasuryDesk.error.requestExpired'))
   }
   if (validated?.transaction) {
     const transactionExpiresMs = chainTimestampMs(validated.transaction.expiration)
     if (!Number.isFinite(transactionExpiresMs) || transactionExpiresMs <= nowMs) {
-      if (!errors.some(message => /transaction .*expired|expired/i.test(message))) {
-        errors.push('The treasury transaction has expired.')
-      }
+      const expired = t('treasuryDesk.error.transactionExpired')
+      if (!errors.includes(expired)) errors.push(expired)
     }
   }
 
@@ -1295,7 +1318,7 @@ export async function prepareTreasuryBroadcast ({
     && errors.length === 0
   const signedTransaction = ok
     ? {
-        ...cloneJson(validated.transaction, 'Transaction'),
+        ...cloneJson(validated.transaction, t('treasuryDesk.label.transaction')),
         signatures: validated.signatures.map(entry => entry.signature)
       }
     : null
@@ -1304,7 +1327,7 @@ export async function prepareTreasuryBroadcast ({
     errors: [...new Set(errors.filter(Boolean))],
     weight: result.weight,
     threshold: result.threshold,
-    operations: ok ? cloneJson(validated.operations, 'Operations') : [],
+    operations: ok ? cloneJson(validated.operations, t('treasuryDesk.label.operations')) : [],
     txId: ok ? validated.txId : null,
     transaction: signedTransaction
   }

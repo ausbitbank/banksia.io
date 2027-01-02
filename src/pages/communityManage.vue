@@ -468,6 +468,7 @@ import {
   plainNotificationMessage
 } from 'src/services/notifications'
 import { moderationAnalyticsReport } from 'src/services/community/communityModerationAnalytics'
+import { formatNumber } from 'src/i18n'
 
 const ROLE_ORDER = ['owner', 'admin', 'mod', 'member', 'muted']
 
@@ -614,11 +615,11 @@ export default {
     },
     formatNumber (value) {
       const number = Number(value)
-      return Number.isFinite(number) && number > 0 ? number.toLocaleString('en-US', { maximumFractionDigits: 0 }) : '0'
+      return Number.isFinite(number) && number > 0 ? formatNumber(number, { maximumFractionDigits: 0 }) : '0'
     },
     formatHbd (value) {
       const number = Number(value)
-      return Number.isFinite(number) && number > 0 ? number.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' HBD' : '0 HBD'
+      return Number.isFinite(number) && number > 0 ? formatNumber(number, { maximumFractionDigits: 1 }) + ' HBD' : '0 HBD'
     },
     plain (value) {
       return plainNotificationMessage(value, 160)

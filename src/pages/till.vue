@@ -668,6 +668,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { formatDate } from 'src/i18n'
 import { fetchAccountHistory } from 'src/services/chain/chainData'
 import { isValidHiveAccount, normalizeAccount } from 'src/services/lightning'
 import {
@@ -908,7 +909,7 @@ export default {
       if (!value) return ''
       const date = new Date(value)
       if (Number.isNaN(date.getTime())) return ''
-      return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+      return formatDate(date, { dateStyle: 'medium', timeStyle: 'short' })
     },
     notifyError (message) {
       this.$q.notify({

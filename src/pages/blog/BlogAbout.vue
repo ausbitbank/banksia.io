@@ -2,7 +2,7 @@
   <div class="blog-page">
     <header class="blog-page__head">
       <p class="blog-page__kicker"><router-link to="/">← {{ blogTitle }}</router-link></p>
-      <h1 class="blog-page__title">About</h1>
+      <h1 class="blog-page__title">{{ $t('blogAbout.title') }}</h1>
     </header>
 
     <div class="blog-about">
@@ -12,20 +12,20 @@
           <a :href="apexAccountUrl">@{{ accountName }}</a>
           <template v-if="joinedLabel">
             <span aria-hidden="true"> · </span>
-            joined {{ joinedLabel }}
+            {{ $t('blogAbout.joined', { date: joinedLabel }) }}
           </template>
         </p>
         <p v-if="about" class="blog-about__text">{{ about }}</p>
         <p v-else class="blog-about__text blog-about__text--muted">
-          @{{ accountName }} has not written a profile description yet.
+          {{ $t('blogAbout.noDescription', { account: accountName }) }}
         </p>
         <dl v-if="location || website" class="blog-about__facts">
           <template v-if="location">
-            <dt>Location</dt>
+            <dt>{{ $t('blogAbout.location') }}</dt>
             <dd>{{ location }}</dd>
           </template>
           <template v-if="website">
-            <dt>Website</dt>
+            <dt>{{ $t('blogAbout.website') }}</dt>
             <dd><a :href="website" target="_blank" rel="noopener noreferrer">{{ website }}</a></dd>
           </template>
         </dl>
@@ -42,9 +42,9 @@
     />
 
     <section class="blog-page__section">
-      <h2>Find @{{ accountName }} on Hive</h2>
+      <h2>{{ $t('blogAbout.findOnHive', { account: accountName }) }}</h2>
       <ul class="blog-page__links">
-        <li><a :href="apexAccountUrl">Banksia account</a></li>
+        <li><a :href="apexAccountUrl">{{ $t('blogAbout.banksiaAccount') }}</a></li>
         <li><a :href="'https://peakd.com/@' + accountName" target="_blank" rel="noopener noreferrer">PeakD</a></li>
         <li><a :href="'https://ecency.com/@' + accountName" target="_blank" rel="noopener noreferrer">Ecency</a></li>
         <li><a :href="'https://hive.blog/@' + accountName" target="_blank" rel="noopener noreferrer">Hive.blog</a></li>
@@ -196,6 +196,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 import { useBlogStore } from 'src/stores/blog'
 import { formatBlogDate } from 'src/services/blog/blogPosts'
 import BlogMembershipCallout from 'src/components/blog/BlogMembershipCallout.vue'
@@ -245,8 +246,8 @@ export default {
       if (typeof window === 'undefined') return
       const origin = window.location.origin
       setPageMeta({
-        title: 'About — ' + this.blogTitle,
-        description: this.about || ('About @' + this.accountName + ' on Hive.'),
+        title: t('blogAbout.metaTitle', { title: this.blogTitle }),
+        description: this.about || t('blogAbout.metaDescription', { account: this.accountName }),
         image: this.blog.ogImage || this.avatar,
         url: '/about',
         type: 'website',
@@ -256,7 +257,7 @@ export default {
         jsonLd: {
           '@context': 'https://schema.org',
           '@type': 'AboutPage',
-          name: 'About ' + this.blogTitle,
+          name: t('blogAbout.jsonLdName', { title: this.blogTitle }),
           url: origin + '/about',
           mainEntity: {
             '@type': 'Person',

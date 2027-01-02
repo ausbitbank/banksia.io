@@ -2,12 +2,10 @@
   <q-page class="blogs-page">
     <div class="blogs-shell">
       <section class="blogs-hero">
-        <p class="blogs-eyebrow">Free Hive blogs</p>
-        <h1 class="blogs-title">A blog that is already yours.</h1>
+        <p class="blogs-eyebrow">{{ $t('blogsPage.eyebrow') }}</p>
+        <h1 class="blogs-title">{{ $t('blogsPage.title') }}</h1>
         <p class="blogs-lede">
-          Every Hive account has a clean reading page at
-          <code>username.banksia.io</code>: all your posts, none of the explorer
-          chrome. Claim it free and share one link.
+          {{ $t('blogsPage.lede', { host: 'username.banksia.io' }) }}
         </p>
 
         <div class="blogs-preview">
@@ -15,8 +13,8 @@
             v-model="usernameInput"
             outlined
             dense
-            label="Your Hive username"
-            placeholder="alice"
+            :label="$t('blogsPage.usernameLabel')"
+            :placeholder="$t('blogsPage.usernamePlaceholder')"
             prefix="@"
             maxlength="16"
             autocapitalize="none"
@@ -27,8 +25,8 @@
             :error-message="error"
             @keyup.enter="preview"
           />
-          <q-btn unelevated no-caps color="primary" label="Preview blog" @click="preview" />
-          <q-btn outline no-caps color="primary" label="Claim this blog" @click="claim" />
+          <q-btn unelevated no-caps color="primary" :label="$t('blogsPage.previewBlog')" @click="preview" />
+          <q-btn outline no-caps color="primary" :label="$t('blogsPage.claimThisBlog')" @click="claim" />
         </div>
 
         <p
@@ -41,36 +39,36 @@
         </p>
 
         <p class="blogs-example">
-          Not sure yet?
-          <a href="https://banksia-demo.banksia.io" target="_blank" rel="noopener noreferrer">See a live blog</a>,
-          <router-link to="/showcase">browse the showcase</router-link>
-          or
-          <router-link to="/claim">open the claim page</router-link>.
-          New to Hive? <router-link to="/join">Create a free account</router-link>.
+          {{ $t('blogsPage.exampleNotSure') }}
+          <a href="https://banksia-demo.banksia.io" target="_blank" rel="noopener noreferrer">{{ $t('blogsPage.exampleLiveBlog') }}</a>,
+          <router-link to="/showcase">{{ $t('blogsPage.exampleBrowseShowcase') }}</router-link>
+          {{ $t('blogsPage.or') }}
+          <router-link to="/claim">{{ $t('blogsPage.exampleOpenClaim') }}</router-link>.
+          {{ $t('blogsPage.exampleNewToHive') }} <router-link to="/join">{{ $t('blogsPage.exampleCreateAccount') }}</router-link>.
         </p>
         <p class="blogs-example blogs-example--read">
-          Here to read?
-          <router-link to="/created">Browse new Hive posts</router-link>
-          or
-          <router-link to="/communities">find a community</router-link>.
+          {{ $t('blogsPage.readPrompt') }}
+          <router-link to="/created">{{ $t('blogsPage.browseNewPosts') }}</router-link>
+          {{ $t('blogsPage.or') }}
+          <router-link to="/communities">{{ $t('blogsPage.findCommunity') }}</router-link>.
         </p>
       </section>
 
       <section class="blogs-section blogs-followed" aria-labelledby="blogs-followed-title">
         <div class="blogs-section__head">
-          <h2 id="blogs-followed-title">Blogs you follow</h2>
-          <p>Saved in this browser only. Following a blog never broadcasts anything to Hive.</p>
+          <h2 id="blogs-followed-title">{{ $t('blogsPage.followedTitle') }}</h2>
+          <p>{{ $t('blogsPage.followedIntro') }}</p>
         </div>
         <template v-if="followedBlogs.length">
           <label class="blogs-followed__filter" for="blogs-followed-filter">
-            <span>Filter followed blogs</span>
+            <span>{{ $t('blogsPage.filterFollowed') }}</span>
             <input
               id="blogs-followed-filter"
               v-model="followedFilter"
               class="blogs-followed__input"
               type="search"
               autocomplete="off"
-              placeholder="Account name"
+              :placeholder="$t('blogsPage.filterPlaceholder')"
             />
           </label>
           <ul v-if="filteredFollowedBlogs.length" class="blogs-followed__list">
@@ -82,25 +80,24 @@
               <button
                 type="button"
                 class="blogs-followed__unfollow"
-                :aria-label="'Unfollow @' + account + ' in this browser'"
+                :aria-label="$t('blogsPage.unfollowAria', { account })"
                 @click="unfollowBlog(account)"
               >
-                Unfollow
+                {{ $t('blogsPage.unfollow') }}
               </button>
             </li>
           </ul>
-          <p v-else class="blogs-note">No followed blogs match “{{ followedFilter }}”.</p>
+          <p v-else class="blogs-note">{{ $t('blogsPage.noMatch', { query: followedFilter }) }}</p>
         </template>
         <p v-else class="blogs-note">
-          No local blog follows yet. Open any @username blog and choose “Follow blog” — it will
-          appear here for quick access.
+          {{ $t('blogsPage.noFollowed') }}
         </p>
       </section>
 
       <section class="blogs-section">
         <div class="blogs-section__head">
-          <h2>{{ themes.length }} reading themes + your profile skin</h2>
-          <p>New blogs start with your published profile skin by default. You can also choose one of the five built-in reading themes, with a live preview of the blog before saving.</p>
+          <h2>{{ $t('blogsPage.themesTitle', { count: themes.length }) }}</h2>
+          <p>{{ $t('blogsPage.themesIntro') }}</p>
         </div>
         <div class="blogs-themes">
           <article
@@ -120,79 +117,75 @@
             <span class="blogs-theme__accent" aria-hidden="true"></span>
           </article>
         </div>
-        <p class="blogs-note">“Use my profile skin” matches the blog’s palette and type. Generate the full blog skin from Skin Studio when you want the complete visual language.</p>
+        <p class="blogs-note">{{ $t('blogsPage.themesNote') }}</p>
       </section>
 
       <section class="blogs-section">
         <div class="blogs-section__head">
-          <h2>What is inside</h2>
-          <p>Everything a reader needs. Nothing they do not.</p>
+          <h2>{{ $t('blogsPage.insideTitle') }}</h2>
+          <p>{{ $t('blogsPage.insideIntro') }}</p>
         </div>
         <ul class="blogs-features">
           <li>
-            <strong>All your posts.</strong>
-            Whatever app published them — Banksia, PeakD, Ecency, InLeo or a direct broadcast.
+            <strong>{{ $t('blogsPage.featurePostsTitle') }}</strong>
+            {{ $t('blogsPage.featurePostsBody') }}
           </li>
           <li>
-            <strong>Pinned “Start here” posts.</strong>
-            Put an introduction, a project page or a best-of list in front of the archive.
+            <strong>{{ $t('blogsPage.featurePinnedTitle') }}</strong>
+            {{ $t('blogsPage.featurePinnedBody') }}
           </li>
           <li>
-            <strong>Team and community blogs.</strong>
-            Add contributors or merge a Hive community feed into one reading surface.
+            <strong>{{ $t('blogsPage.featureTeamTitle') }}</strong>
+            {{ $t('blogsPage.featureTeamBody') }}
           </li>
           <li>
-            <strong>RSS, sitemap and link previews.</strong>
-            Readers can follow the blog, and shared links show the real title and cover.
+            <strong>{{ $t('blogsPage.featureRssTitle') }}</strong>
+            {{ $t('blogsPage.featureRssBody') }}
           </li>
           <li>
-            <strong>Your own domain, optional.</strong>
-            Keep your registrar and DNS and serve the same blog on a hostname you
-            own, with HTTPS managed for you.
+            <strong>{{ $t('blogsPage.featureDomainTitle') }}</strong>
+            {{ $t('blogsPage.featureDomainBody') }}
           </li>
           <li>
-            <strong>Hive comments, votes and Lightning tips.</strong>
-            Readers open the post on Banksia to interact; the blog stays clean and read-only.
+            <strong>{{ $t('blogsPage.featureHiveTitle') }}</strong>
+            {{ $t('blogsPage.featureHiveBody') }}
           </li>
           <li>
-            <strong>Paid memberships, optional.</strong>
-            Sell members-only sections or whole posts with Banksia Vault. Readers
-            pay you directly in HBD, the content is encrypted in the browser, and
-            Banksia takes 0%.
+            <strong>{{ $t('blogsPage.featurePaidTitle') }}</strong>
+            {{ $t('blogsPage.featurePaidBody') }}
           </li>
           <li>
-            <strong>No account needed to read.</strong>
-            No site-wide ranking and no lock-in. Public posts stay public; members
-            choose to support the writing they value.
+            <strong>{{ $t('blogsPage.featureNoAccountTitle') }}</strong>
+            {{ $t('blogsPage.featureNoAccountBody') }}
           </li>
         </ul>
       </section>
 
       <section class="blogs-section">
         <div class="blogs-section__head">
-          <h2>Claim it in three steps</h2>
-          <p>One wallet approval. No new account, no migration and no server-held keys.</p>
+          <h2>{{ $t('blogsPage.stepsTitle') }}</h2>
+          <p>{{ $t('blogsPage.stepsIntro') }}</p>
         </div>
         <ol class="blogs-steps">
           <li>
             <span class="blogs-steps__number">1</span>
             <div>
-              <strong>Enter your Hive username.</strong>
-              <p>No new account and no migration. Your public posts are already there.</p>
+              <strong>{{ $t('blogsPage.step1Title') }}</strong>
+              <p>{{ $t('blogsPage.step1Body') }}</p>
             </div>
           </li>
           <li>
             <span class="blogs-steps__number">2</span>
             <div>
-              <strong>Approve it in your wallet.</strong>
-              <p>Keychain, HiveAuth or SmartLock signs one small settings update with your posting key. Banksia never sees the key.</p>
+              <strong>{{ $t('blogsPage.step2Title') }}</strong>
+              <p>{{ $t('blogsPage.step2Body') }}</p>
             </div>
           </li>
           <li>
             <span class="blogs-steps__number">3</span>
             <div>
-              <strong>Share <code>username.banksia.io</code>.</strong>
-              <p>Pick a theme, pin a few posts and put the link on a card, a profile or a business page.</p>
+              <strong>{{ $t('blogsPage.step3Title', { host: 'username.banksia.io' }) }}</strong>
+              <p>{{ $t('blogsPage.step3Body') }}</p>
             </div>
           </li>
         </ol>
@@ -200,44 +193,35 @@
 
       <section class="blogs-free">
         <div>
-          <h2>Free forever. Memberships optional.</h2>
+          <h2>{{ $t('blogsPage.freeTitle') }}</h2>
           <p>
-            The free blog includes the reading surface, all your posts, five
-            themes, profile-skin matching, pinned posts, contributors, RSS,
-            sitemap and link previews. You can also sell members-only posts with
-            Banksia Vault: set a price in HBD, get paid directly, and keep the
-            content encrypted in the reader's browser. Banksia takes 0% and holds
-            no funds. Custom domains are available as a paid hosting add-on:
-            keep your registrar and DNS, and Banksia serves the same blog on your
-            own hostname with managed HTTPS.
-            <router-link to="/domains">Connect a domain</router-link>.
+            {{ $t('blogsPage.freeBody') }}
+            <router-link to="/domains">{{ $t('blogsPage.connectDomain') }}</router-link>.
           </p>
         </div>
-        <q-btn unelevated no-caps color="primary" label="Claim your blog" to="/claim" />
+        <q-btn unelevated no-caps color="primary" :label="$t('blogsPage.claimBlog')" to="/claim" />
       </section>
 
       <section class="blogs-section">
         <div class="blogs-section__head">
-          <h2>Questions</h2>
+          <h2>{{ $t('blogsPage.faqTitle') }}</h2>
         </div>
         <dl class="blogs-faq">
-          <dt>Do I need to move my posts?</dt>
-          <dd>No. The blog reads the posts that are already on Hive. Publish from any app and they appear.</dd>
-          <dt>Who holds my keys?</dt>
-          <dd>You do. Claiming and editing use the posting key through your wallet. No server stores a key.</dd>
-          <dt>How do paid memberships work?</dt>
-          <dd>Readers pay you directly in HBD. Your browser encrypts the members-only part of a post, and each member's browser decrypts it with a key the payment granted. There is no platform fee and no escrow.</dd>
-          <dt>Can I still publish free posts?</dt>
-          <dd>Yes. Free and members-only posts live side by side, and every premium post keeps a public teaser for search and sharing.</dd>
-          <dt>Can I use my own domain?</dt>
+          <dt>{{ $t('blogsPage.faqMoveQ') }}</dt>
+          <dd>{{ $t('blogsPage.faqMoveA') }}</dd>
+          <dt>{{ $t('blogsPage.faqKeysQ') }}</dt>
+          <dd>{{ $t('blogsPage.faqKeysA') }}</dd>
+          <dt>{{ $t('blogsPage.faqPaidQ') }}</dt>
+          <dd>{{ $t('blogsPage.faqPaidA') }}</dd>
+          <dt>{{ $t('blogsPage.faqFreeQ') }}</dt>
+          <dd>{{ $t('blogsPage.faqFreeA') }}</dd>
+          <dt>{{ $t('blogsPage.faqDomainQ') }}</dt>
           <dd>
-            Yes. Custom domains are a paid hosting add-on: point a hostname you
-            already own at Banksia and the same blog is served there with managed
-            HTTPS, alongside the free <code>username.banksia.io</code> address.
-            <router-link to="/domains">Set up a custom domain</router-link>.
+            {{ $t('blogsPage.faqDomainA', { host: 'username.banksia.io' }) }}
+            <router-link to="/domains">{{ $t('blogsPage.faqSetUpDomain') }}</router-link>.
           </dd>
-          <dt>What happens if I stop using Banksia?</dt>
-          <dd>Your posts stay on Hive and your profile metadata is portable. The blog is a reading surface, not a silo.</dd>
+          <dt>{{ $t('blogsPage.faqStopQ') }}</dt>
+          <dd>{{ $t('blogsPage.faqStopA') }}</dd>
         </dl>
       </section>
     </div>
@@ -666,6 +650,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { blogBaseUrl, encodeBlogLabel, isReservedBlogLabel, isValidHiveAccountName } from 'src/services/blog/blogHost'
@@ -701,22 +686,22 @@ export default {
     },
     usernameState () {
       if (!this.username) {
-        return { tone: 'muted', text: 'Use the Hive account you already publish with. Nothing is created or moved.' }
+        return { tone: 'muted', text: t('blogsPage.usernameHint') }
       }
       if (!isValidHiveAccountName(this.username)) {
         return {
           tone: 'error',
-          text: 'That does not look like a Hive username. Use 3–16 lowercase letters, digits, dots or single hyphens.'
+          text: t('blogsPage.usernameInvalid')
         }
       }
       if (isReservedBlogLabel(encodeBlogLabel(this.username))) {
         return {
           tone: 'error',
-          text: 'That account name is reserved for a Banksia page, so it cannot use the free subdomain.'
+          text: t('blogsPage.usernameReserved')
         }
       }
       const host = blogBaseUrl(this.username).replace(/^https?:\/\//, '')
-      return { tone: 'ok', text: 'Your blog address: ' + host }
+      return { tone: 'ok', text: t('blogsPage.usernameOk', { host }) }
     }
   },
   created () {
@@ -724,15 +709,15 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Free Hive blogs — banksia.io',
-      description: 'Every Hive account has a clean reading page at username.banksia.io. All your posts, five themes, RSS, link previews and optional custom domains. Claim it free.',
+      title: t('blogsPage.metaTitle'),
+      description: t('blogsPage.metaDescription'),
       url: '/blogs',
       type: 'website',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'WebPage',
-        name: 'Free Hive blogs on Banksia',
-        description: 'Every Hive account has a clean reading page at username.banksia.io. Claim it free.',
+        name: t('blogsPage.metaName'),
+        description: t('blogsPage.metaJsonLdDescription'),
         url: 'https://banksia.io/blogs'
       }
     })
@@ -755,7 +740,7 @@ export default {
     unfollowBlog (account) {
       this.localSubscriptions.removeBlog(account)
       this.$q.notify({
-        message: 'Unfollowed @' + account + ' in this browser.',
+        message: t('blogsPage.unfollowedToast', { account }),
         color: 'grey-8',
         timeout: 2200
       })
@@ -763,15 +748,15 @@ export default {
     validate () {
       this.error = ''
       if (!this.username) {
-        this.error = 'Enter a Hive username first.'
+        this.error = t('blogsPage.errorEnterUsername')
         return false
       }
       if (!isValidHiveAccountName(this.username)) {
-        this.error = 'That does not look like a Hive account name.'
+        this.error = t('blogsPage.errorInvalidUsername')
         return false
       }
       if (isReservedBlogLabel(encodeBlogLabel(this.username))) {
-        this.error = 'That account name is reserved for a Banksia page and cannot use the free subdomain.'
+        this.error = t('blogsPage.errorReservedUsername')
         return false
       }
       return true

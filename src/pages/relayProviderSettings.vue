@@ -1,58 +1,54 @@
 <template>
   <q-page class="relay-settings-page">
     <div class="relay-settings-shell">
-      <nav class="relay-settings-crumb" aria-label="Breadcrumb">
-        <router-link to="/relays">Vault relays</router-link>
+      <nav class="relay-settings-crumb" :aria-label="$t('relayProviderSettings.breadcrumb')">
+        <router-link to="/relays">{{ $t('palette.cmd.relays.label') }}</router-link>
         <span aria-hidden="true">/</span>
-        <span>Offer a relay service</span>
+        <span>{{ $t('palette.cmd.relayProvider.label') }}</span>
       </nav>
 
       <header class="relay-settings-head">
-        <p class="relay-settings-kicker">Relay operator</p>
-        <h1 class="relay-settings-title">Offer a managed Vault relay</h1>
+        <p class="relay-settings-kicker">{{ $t('relayProviderSettings.eyebrow') }}</p>
+        <h1 class="relay-settings-title">{{ $t('relayProviderSettings.title') }}</h1>
         <p class="relay-settings-lede">
-          Publish a standard Hive Open Market subscription that creators can find
-          on <router-link to="/relays">/relays</router-link>. The listing is a
-          normal product post signed with your posting key; running the relay is
-          separate.
+          {{ $t('relayProviderSettings.ledeBefore') }}
+          <router-link to="/relays">/relays</router-link>{{ $t('relayProviderSettings.ledeAfter') }}
         </p>
       </header>
 
       <div v-if="!loggedInUser" class="relay-settings-state">
         <q-icon name="login" size="26px" />
-        <h2>Sign in to publish a listing</h2>
-        <p>Use the account that will receive the relay subscription.</p>
-        <q-btn outline no-caps color="primary" label="Sign in" @click="signIn" />
+        <h2>{{ $t('relayProviderSettings.signInHeading') }}</h2>
+        <p>{{ $t('relayProviderSettings.signInBody') }}</p>
+        <q-btn outline no-caps color="primary" :label="$t('userLogin.signIn')" @click="signIn" />
       </div>
 
       <template v-else>
         <q-card flat bordered class="relay-settings-card">
           <q-card-section>
-            <h2 class="relay-settings-subtitle">Your offer</h2>
+            <h2 class="relay-settings-subtitle">{{ $t('relayProviderSettings.yourOffer') }}</h2>
             <div class="relay-settings-grid">
-              <q-input v-model="form.title" outlined dense label="Listing title (optional)" maxlength="80" counter />
-              <q-input v-model="form.price" outlined dense label="Price" suffix="HBD" hint="Example: 5.000 HBD" />
-              <q-select v-model="form.recurrence" :options="recurrenceOptions" outlined dense emit-value map-options label="Billing period" />
+              <q-input v-model="form.title" outlined dense :label="$t('relayProviderSettings.listingTitle')" maxlength="80" counter />
+              <q-input v-model="form.price" outlined dense :label="$t('relayProviderSettings.price')" suffix="HBD" :hint="$t('relayProviderSettings.priceHint')" />
+              <q-select v-model="form.recurrence" :options="recurrenceOptions" outlined dense emit-value map-options :label="$t('relayProviderSettings.billingPeriod')" />
             </div>
 
-            <h2 class="relay-settings-subtitle">Relay account</h2>
+            <h2 class="relay-settings-subtitle">{{ $t('relayProviderSettings.relayAccount') }}</h2>
             <div class="relay-settings-grid">
               <q-input
                 v-model="form.relayAccount"
                 outlined
                 dense
-                label="Relay Hive account"
+                :label="$t('relayProviderSettings.relayHiveAccount')"
                 prefix="@"
-                hint="The portal, capacity, version and health are read from this account's on-chain status."
+                :hint="$t('relayProviderSettings.relayAccountHint')"
               />
             </div>
 
             <q-banner rounded class="relay-settings-banner">
               <template #avatar><q-icon name="info" /></template>
-              Start the relay and let it publish its status before listing it.
-              Creators get the upload portal, live capacity and health from
-              <strong>@{{ form.relayAccount || 'your-relay-account' }}</strong>;
-              this listing only names the account and the price.
+              {{ $t('relayProviderSettings.bannerBefore') }}
+              <strong>@{{ form.relayAccount || $t('relayProviderSettings.relayAccountPlaceholder') }}</strong>{{ $t('relayProviderSettings.bannerAfter') }}
             </q-banner>
 
             <div class="relay-settings-actions">
@@ -60,16 +56,16 @@
                 unelevated
                 no-caps
                 color="primary"
-                label="Queue relay listing"
+                :label="$t('relayProviderSettings.queueListing')"
                 :disable="!canPublish || queued"
                 @click="publish"
               />
-              <q-btn flat no-caps label="View relay directory" to="/relays" />
+              <q-btn flat no-caps :label="$t('relayProviderSettings.viewDirectory')" to="/relays" />
               <q-btn
                 v-if="operatorPath"
                 flat
                 no-caps
-                label="Operator console"
+                :label="$t('relayProviderSettings.operatorConsole')"
                 :to="operatorPath"
               />
               <a
@@ -78,7 +74,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Self-host instead
+                {{ $t('relayProviderSettings.selfHostInstead') }}
               </a>
             </div>
             <p v-if="error" class="relay-settings-error" role="alert">{{ error }}</p>
@@ -87,17 +83,16 @@
 
         <q-card v-if="queued" flat bordered class="relay-settings-card relay-settings-status" aria-live="polite">
           <q-card-section>
-            <h2 class="relay-settings-subtitle">Listing queued</h2>
+            <h2 class="relay-settings-subtitle">{{ $t('relayProviderSettings.queuedTitle') }}</h2>
             <p class="relay-settings-muted">
-              Approve the posting-key comment in your signing queue. Once it is on
-              chain and indexed, it will appear under
-              <router-link to="/relays">Vault relays</router-link>.
+              {{ $t('relayProviderSettings.queuedBodyBefore') }}
+              <router-link to="/relays">{{ $t('palette.cmd.relays.label') }}</router-link>.
             </p>
             <p v-if="productPath" class="relay-settings-note">
-              Product preview path: <router-link :to="productPath">{{ productPath }}</router-link>
+              {{ $t('relayProviderSettings.productPreviewPath') }} <router-link :to="productPath">{{ productPath }}</router-link>
             </p>
             <div v-if="operatorPath" class="relay-settings-actions">
-              <q-btn outline no-caps color="primary" label="Open operator console" :to="operatorPath" />
+              <q-btn outline no-caps color="primary" :label="$t('relayProviderSettings.openOperatorConsole')" :to="operatorPath" />
             </div>
           </q-card-section>
         </q-card>
@@ -258,6 +253,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
+import { t } from 'src/i18n'
 import { useHiveStore } from 'src/stores/hive'
 import { buildRelayProviderProductOperation } from 'src/services/vault/vaultRelayProvider'
 import { VAULT_RELAY_REPO_URL } from 'src/config/relay'
@@ -267,7 +263,7 @@ export default {
   data () {
     return {
       form: {
-        title: 'Managed Vault relay',
+        title: t('relayProviderSettings.defaultTitle'),
         price: '5.000 HBD',
         recurrence: 730,
         relayAccount: ''
@@ -286,9 +282,9 @@ export default {
     },
     recurrenceOptions () {
       return [
-        { label: 'Every month', value: 730 },
-        { label: 'Every week', value: 168 },
-        { label: 'Every year', value: 8760 }
+        { label: t('relayProviderSettings.everyMonth'), value: 730 },
+        { label: t('relayProviderSettings.everyWeek'), value: 168 },
+        { label: t('relayProviderSettings.everyYear'), value: 8760 }
       ]
     },
     canPublish () {
@@ -309,8 +305,8 @@ export default {
   },
   created () {
     setPageMeta({
-      title: 'Offer a Vault relay — Banksia',
-      description: 'Publish a managed Banksia Vault relay listing on Hive Open Market.',
+      title: t('relayProviderSettings.metaTitle'),
+      description: t('relayProviderSettings.metaDescription'),
       url: '/settings/relay-provider',
       type: 'website',
       noindex: true
@@ -331,7 +327,7 @@ export default {
         relayAccount: this.form.relayAccount
       })
       if (!operation) {
-        this.error = 'Check the price and relay account before publishing.'
+        this.error = t('relayProviderSettings.errorInvalid')
         return
       }
       this.$hiveStore.addToQueue([this.loggedInUser, 'posting', operation])

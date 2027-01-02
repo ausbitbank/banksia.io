@@ -5,67 +5,67 @@
 
       <div class="block-op__summary">
         <template v-if="type === 'vote'">
-          <q-avatar size="20px"><q-img :src="avatarUrl(opData.voter)" :alt="'Avatar of @' + opData.voter" /></q-avatar>
+          <q-avatar size="20px"><q-img :src="avatarUrl(opData.voter)" :alt="$t('blockOperation.avatarAlt', { user: opData.voter })" /></q-avatar>
           <router-link :to="'/@' + opData.voter" class="text-bold">@{{ opData.voter }}</router-link>
-          voted <q-badge :color="opData.weight < 0 ? 'red' : 'green'" class="block-op__weight">{{ (opData.weight || 0) / 100 }}%</q-badge>
-          on <router-link :to="postLink(opData.author, opData.permlink)">@{{ opData.author }}/{{ opData.permlink }}</router-link>
+          {{ $t('blockOperation.voted') }} <q-badge :color="opData.weight < 0 ? 'red' : 'green'" class="block-op__weight">{{ (opData.weight || 0) / 100 }}%</q-badge>
+          {{ $t('blockOperation.on') }} <router-link :to="postLink(opData.author, opData.permlink)">@{{ opData.author }}/{{ opData.permlink }}</router-link>
         </template>
 
         <template v-else-if="type === 'comment'">
-          <q-avatar size="20px"><q-img :src="avatarUrl(opData.author)" :alt="'Avatar of @' + opData.author" /></q-avatar>
+          <q-avatar size="20px"><q-img :src="avatarUrl(opData.author)" :alt="$t('blockOperation.avatarAlt', { user: opData.author })" /></q-avatar>
           <router-link :to="'/@' + opData.author" class="text-bold">@{{ opData.author }}</router-link>
           <template v-if="!opData.parent_author">
-            published <router-link :to="postLink(opData.author, opData.permlink)">{{ opData.title || opData.permlink }}</router-link>
+            {{ $t('blockOperation.published') }} <router-link :to="postLink(opData.author, opData.permlink)">{{ opData.title || opData.permlink }}</router-link>
           </template>
           <template v-else>
-            replied to <router-link :to="postLink(opData.parent_author, opData.parent_permlink)">@{{ opData.parent_author }}/{{ opData.parent_permlink }}</router-link>
+            {{ $t('blockOperation.repliedTo') }} <router-link :to="postLink(opData.parent_author, opData.parent_permlink)">@{{ opData.parent_author }}/{{ opData.parent_permlink }}</router-link>
           </template>
         </template>
 
         <template v-else-if="type === 'transfer'">
           <router-link :to="'/@' + opData.from" class="text-bold">@{{ opData.from }}</router-link>
-          sent <q-badge color="teal" class="block-op__amount">{{ opData.amount }}</q-badge>
-          to <router-link :to="'/@' + opData.to" class="text-bold">@{{ opData.to }}</router-link>
+          {{ $t('blockOperation.sent') }} <q-badge color="teal" class="block-op__amount">{{ opData.amount }}</q-badge>
+          {{ $t('blockOperation.to') }} <router-link :to="'/@' + opData.to" class="text-bold">@{{ opData.to }}</router-link>
           <span v-if="opData.memo" class="block-op__muted">
             <template v-if="transferLightning">
               · <q-badge color="amber-9" text-color="black">⚡ Lightning</q-badge>
               {{ transferLightningLabel }}
             </template>
-            <template v-else>· memo: {{ truncate(opData.memo, 90) }}</template>
+            <template v-else>· {{ $t('blockOperation.memo', { memo: truncate(opData.memo, 90) }) }}</template>
           </span>
         </template>
 
         <template v-else-if="type === 'transfer_to_vesting'">
           <router-link :to="'/@' + opData.from" class="text-bold">@{{ opData.from }}</router-link>
-          powered up <q-badge color="teal" class="block-op__amount">{{ opData.amount }}</q-badge>
-          <span v-if="opData.to && opData.to !== opData.from">to <router-link :to="'/@' + opData.to">@{{ opData.to }}</router-link></span>
+          {{ $t('blockOperation.poweredUp') }} <q-badge color="teal" class="block-op__amount">{{ opData.amount }}</q-badge>
+          <span v-if="opData.to && opData.to !== opData.from">{{ $t('blockOperation.to') }} <router-link :to="'/@' + opData.to">@{{ opData.to }}</router-link></span>
         </template>
 
         <template v-else-if="type === 'withdraw_vesting'">
           <router-link :to="'/@' + opData.account" class="text-bold">@{{ opData.account }}</router-link>
-          started powering down <q-badge color="orange" class="block-op__amount">{{ opData.vesting_shares }}</q-badge>
+          {{ $t('blockOperation.startedPoweringDown') }} <q-badge color="orange" class="block-op__amount">{{ opData.vesting_shares }}</q-badge>
         </template>
 
         <template v-else-if="type === 'custom_json'">
           <template v-if="rcDelegation">
             <router-link :to="'/@' + rcDelegation.from" class="text-bold">@{{ rcDelegation.from }}</router-link>
-            delegated <q-badge color="teal">{{ formatRc(rcDelegation.maxRc) }}</q-badge>
-            to
+            {{ $t('blockOperation.delegated') }} <q-badge color="teal">{{ formatRc(rcDelegation.maxRc) }}</q-badge>
+            {{ $t('blockOperation.to') }}
             <template v-for="(delegatee, index) in rcDelegation.delegatees" :key="delegatee">
               <span v-if="index > 0">, </span><router-link :to="'/@' + delegatee">@{{ delegatee }}</router-link>
             </template>
           </template>
           <template v-else-if="keepsats">
-            <q-badge color="amber-9" text-color="black">⚡ {{ keepsats.notification ? 'v4vapp notice' : 'Keepsats' }}</q-badge>
+            <q-badge color="amber-9" text-color="black">⚡ {{ keepsats.notification ? $t('blockOperation.v4vappNotice') : 'Keepsats' }}</q-badge>
             <span class="block-op__muted">{{ keepsatsLabel }}</span>
             <q-badge v-if="keepsats.sats" color="amber-9" text-color="black" class="block-op__amount">{{ formatSats(keepsats.sats) }}</q-badge>
-            <span v-if="keepsats.from" class="block-op__muted">· from</span>
+            <span v-if="keepsats.from" class="block-op__muted">· {{ $t('blockOperation.from') }}</span>
             <router-link v-if="keepsats.from" :to="'/@' + keepsats.from">@{{ keepsats.from }}</router-link>
             <template v-if="keepsats.to && !keepsats.notification">
-              <span class="block-op__muted">to</span>
+              <span class="block-op__muted">{{ $t('blockOperation.to') }}</span>
               <router-link :to="'/@' + keepsats.to">@{{ keepsats.to }}</router-link>
             </template>
-            <span v-if="keepsats.parentId" class="block-op__muted">· ref {{ keepsats.parentId }}</span>
+            <span v-if="keepsats.parentId" class="block-op__muted">· {{ $t('blockOperation.ref', { id: keepsats.parentId }) }}</span>
             <span v-if="keepsats.notification && keepsats.memo" class="block-op__muted">· {{ truncate(keepsats.memo, 100) }}</span>
           </template>
           <template v-else-if="nftDecoded">
@@ -73,23 +73,23 @@
               <div class="block-op__nft-head">
                 <q-badge color="blue-grey-9" class="block-op__amount">NFT</q-badge>
                 <span v-if="nftSigner" class="block-op__muted">
-                  by <router-link :to="'/@' + nftSigner">@{{ nftSigner }}</router-link>
+                  {{ $t('blockOperation.by') }} <router-link :to="'/@' + nftSigner">@{{ nftSigner }}</router-link>
                 </span>
                 <q-badge
                   v-if="nftAuth"
                   :color="nftAuth.color"
-                  :title="nftAuth.label === 'active authority' ? 'The Hive NFT protocol requires active authority' : 'Posting authority does not match the Hive NFT protocol requirement'"
+                  :title="nftAuth.kind === 'active' ? $t('blockOperation.nftAuthActiveTitle') : $t('blockOperation.nftAuthPostingTitle')"
                 >
-                  {{ nftAuth.label }}
+                  {{ nftAuth.kind === 'active' ? $t('blockOperation.nftAuthActive') : $t('blockOperation.nftAuthPosting') }}
                 </q-badge>
               </div>
 
               <div v-if="!nftDecoded.ok" class="block-op__nft-error">
                 <q-icon name="warning_amber" size="16px" aria-hidden="true" />
-                <span>{{ nftDecoded.error || 'Invalid NFT JSON' }}</span>
+                <span>{{ nftDecoded.error || $t('blockOperation.invalidNftJson') }}</span>
               </div>
               <div v-else-if="!nftDecoded.actions.length" class="block-op__nft-error block-op__muted">
-                No NFT actions found in the JSON payload
+                {{ $t('blockOperation.noNftActions') }}
               </div>
               <ul v-else class="block-op__nft-actions">
                 <li
@@ -113,20 +113,20 @@
                       :title="id"
                     >{{ truncate(id, 20) }}</code>
                     <span v-if="extraNftIdCount(action)" class="block-op__muted">
-                      +{{ extraNftIdCount(action) }} more
+                      +{{ $t('blockOperation.moreCount', { count: extraNftIdCount(action) }) }}
                     </span>
                   </span>
                   <q-badge
                     v-if="action.soulbound"
                     color="deep-purple"
                     outline
-                    title="Soulbound is irreversible"
-                  >soulbound</q-badge>
+                    :title="$t('blockOperation.soulboundTitle')"
+                  >{{ $t('blockOperation.soulbound') }}</q-badge>
                   <q-badge
                     v-if="action.action === 'transfer' && action.to === 'null'"
                     color="red-9"
-                    title="Transfer to the account &quot;null&quot; burns the token"
-                  >burn</q-badge>
+                    :title="$t('blockOperation.burnTitle')"
+                  >{{ $t('blockOperation.burn') }}</q-badge>
                   <span v-if="action.tags.length" class="block-op__nft-tags">
                     <q-badge
                       v-for="tag in action.tags"
@@ -140,16 +140,16 @@
             </div>
           </template>
           <template v-else>
-            <span class="block-op__muted">custom JSON</span>
-            <q-badge color="blue-grey-9" class="block-op__amount">{{ opData.id || 'unknown id' }}</q-badge>
-            <span v-if="firstAuth">by <router-link :to="'/@' + firstAuth">@{{ firstAuth }}</router-link></span>
-            <span class="block-op__muted">· open JSON for payload</span>
+            <span class="block-op__muted">{{ $t('blockOperation.customJson') }}</span>
+            <q-badge color="blue-grey-9" class="block-op__amount">{{ opData.id || $t('blockOperation.unknownId') }}</q-badge>
+            <span v-if="firstAuth">{{ $t('blockOperation.by') }} <router-link :to="'/@' + firstAuth">@{{ firstAuth }}</router-link></span>
+            <span class="block-op__muted">· {{ $t('blockOperation.openJsonForPayload') }}</span>
           </template>
         </template>
 
         <template v-else-if="type === 'claim_reward_balance'">
           <router-link :to="'/@' + opData.account" class="text-bold">@{{ opData.account }}</router-link>
-          claimed rewards
+          {{ $t('blockOperation.claimedRewards') }}
           <q-badge v-if="opData.reward_hive && opData.reward_hive !== '0.000 HIVE'" color="green">{{ opData.reward_hive }}</q-badge>
           <q-badge v-if="opData.reward_hbd && opData.reward_hbd !== '0.000 HBD'" color="green">{{ opData.reward_hbd }}</q-badge>
           <q-badge v-if="opData.reward_vests && opData.reward_vests !== '0.000 VESTS'" color="teal">{{ opData.reward_vests }}</q-badge>
@@ -157,61 +157,61 @@
 
         <template v-else-if="type === 'account_update' || type === 'account_update2'">
           <router-link :to="'/@' + (opData.account || opData.owner)" class="text-bold">@{{ opData.account || opData.owner }}</router-link>
-          updated account metadata
+          {{ $t('blockOperation.updatedAccountMetadata') }}
         </template>
 
         <template v-else-if="type === 'account_create' || type === 'create_claimed_account'">
           <router-link :to="'/@' + opData.creator" class="text-bold">@{{ opData.creator }}</router-link>
-          created <router-link :to="'/@' + opData.new_account_name">@{{ opData.new_account_name }}</router-link>
+          {{ $t('blockOperation.created') }} <router-link :to="'/@' + opData.new_account_name">@{{ opData.new_account_name }}</router-link>
         </template>
 
         <template v-else-if="type === 'limit_order_create'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          created an order selling <q-badge color="orange">{{ opData.amount_to_sell }}</q-badge>
-          for <q-badge color="orange">{{ opData.min_to_receive }}</q-badge>
+          {{ $t('blockOperation.createdOrderSelling') }} <q-badge color="orange">{{ opData.amount_to_sell }}</q-badge>
+          {{ $t('blockOperation.for') }} <q-badge color="orange">{{ opData.min_to_receive }}</q-badge>
         </template>
 
         <template v-else-if="type === 'limit_order_cancel'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          cancelled order <q-badge color="orange">#{{ opData.orderid }}</q-badge>
+          {{ $t('blockOperation.cancelledOrder') }} <q-badge color="orange">#{{ opData.orderid }}</q-badge>
         </template>
 
         <template v-else-if="type === 'fill_order'">
           <router-link :to="'/@' + opData.current_owner" class="text-bold">@{{ opData.current_owner }}</router-link>
-          filled an order from <router-link :to="'/@' + opData.open_owner">@{{ opData.open_owner }}</router-link>
-          · paid <q-badge color="orange">{{ opData.current_pays }}</q-badge> for <q-badge color="orange">{{ opData.open_pays }}</q-badge>
+          {{ $t('blockOperation.filledOrderFrom') }} <router-link :to="'/@' + opData.open_owner">@{{ opData.open_owner }}</router-link>
+          · {{ $t('blockOperation.paid') }} <q-badge color="orange">{{ opData.current_pays }}</q-badge> {{ $t('blockOperation.for') }} <q-badge color="orange">{{ opData.open_pays }}</q-badge>
         </template>
 
         <template v-else-if="type === 'convert'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          started a conversion of <q-badge color="orange">{{ opData.amount }}</q-badge>
+          {{ $t('blockOperation.startedConversion') }} <q-badge color="orange">{{ opData.amount }}</q-badge>
         </template>
 
         <template v-else-if="type === 'collateralized_convert'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          started a collateralized conversion of <q-badge color="orange">{{ opData.amount }}</q-badge>
+          {{ $t('blockOperation.startedCollateralizedConversion') }} <q-badge color="orange">{{ opData.amount }}</q-badge>
         </template>
 
         <template v-else-if="type === 'feed_publish'">
           <router-link :to="'/@' + opData.publisher" class="text-bold">@{{ opData.publisher }}</router-link>
-          published a price feed: <q-badge color="purple">{{ opData.exchange_rate?.base }} / {{ opData.exchange_rate?.quote }}</q-badge>
+          {{ $t('blockOperation.publishedPriceFeed') }} <q-badge color="purple">{{ opData.exchange_rate?.base }} / {{ opData.exchange_rate?.quote }}</q-badge>
         </template>
 
         <template v-else-if="type === 'comment_options'">
           <router-link :to="'/@' + opData.author" class="text-bold">@{{ opData.author }}</router-link>
-          set options for <router-link :to="postLink(opData.author, opData.permlink)">{{ opData.permlink }}</router-link>
+          {{ $t('blockOperation.setOptionsFor') }} <router-link :to="postLink(opData.author, opData.permlink)">{{ opData.permlink }}</router-link>
         </template>
 
         <template v-else-if="type === 'delegate_vesting_shares'">
           <router-link :to="'/@' + opData.delegator" class="text-bold">@{{ opData.delegator }}</router-link>
-          delegated <q-badge color="teal">{{ opData.vesting_shares }}</q-badge>
-          to <router-link :to="'/@' + opData.delegatee">@{{ opData.delegatee }}</router-link>
+          {{ $t('blockOperation.delegated') }} <q-badge color="teal">{{ opData.vesting_shares }}</q-badge>
+          {{ $t('blockOperation.to') }} <router-link :to="'/@' + opData.delegatee">@{{ opData.delegatee }}</router-link>
         </template>
 
         <template v-else-if="type === 'delegate_rc'">
           <router-link :to="'/@' + rcDelegation.from" class="text-bold">@{{ rcDelegation.from }}</router-link>
-          delegated <q-badge color="teal">{{ formatRc(rcDelegation.maxRc) }}</q-badge>
-          to
+          {{ $t('blockOperation.delegated') }} <q-badge color="teal">{{ formatRc(rcDelegation.maxRc) }}</q-badge>
+          {{ $t('blockOperation.to') }}
           <template v-for="(delegatee, index) in rcDelegation.delegatees" :key="delegatee">
             <span v-if="index > 0">, </span><router-link :to="'/@' + delegatee">@{{ delegatee }}</router-link>
           </template>
@@ -219,77 +219,77 @@
 
         <template v-else-if="type === 'account_witness_vote'">
           <router-link :to="'/@' + opData.account" class="text-bold">@{{ opData.account }}</router-link>
-          {{ opData.approve ? 'voted for' : 'removed vote for' }}
-          witness <router-link :to="'/@' + opData.witness">@{{ opData.witness }}</router-link>
+          {{ opData.approve ? $t('blockOperation.votedFor') : $t('blockOperation.removedVoteFor') }}
+          {{ $t('blockOperation.witness') }} <router-link :to="'/@' + opData.witness">@{{ opData.witness }}</router-link>
         </template>
 
         <template v-else-if="type === 'account_witness_proxy'">
           <router-link :to="'/@' + opData.account" class="text-bold">@{{ opData.account }}</router-link>
-          set witness proxy to <router-link :to="'/@' + opData.proxy">@{{ opData.proxy }}</router-link>
+          {{ $t('blockOperation.setWitnessProxyTo') }} <router-link :to="'/@' + opData.proxy">@{{ opData.proxy }}</router-link>
         </template>
 
         <template v-else-if="type === 'transfer_to_savings' || type === 'transfer_from_savings'">
           <router-link :to="'/@' + opData.from" class="text-bold">@{{ opData.from }}</router-link>
-          moved <q-badge color="teal">{{ opData.amount }}</q-badge>
-          {{ type === 'transfer_to_savings' ? 'into' : 'out of' }} savings
+          {{ $t('blockOperation.moved') }} <q-badge color="teal">{{ opData.amount }}</q-badge>
+          {{ type === 'transfer_to_savings' ? $t('blockOperation.intoSavings') : $t('blockOperation.outOfSavings') }}
         </template>
 
         <template v-else-if="type === 'interest'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          earned <q-badge color="green">{{ opData.interest }}</q-badge> savings interest
+          {{ $t('blockOperation.earned') }} <q-badge color="green">{{ opData.interest }}</q-badge> {{ $t('blockOperation.savingsInterest') }}
         </template>
 
         <template v-else-if="type === 'author_reward' || type === 'curation_reward' || type === 'comment_reward'">
           <router-link :to="'/@' + (opData.author || opData.curator || opData.account || opData.owner)" class="text-bold">@{{ opData.author || opData.curator || opData.account || opData.owner }}</router-link>
-          received a {{ type.replace('_', ' ') }}
+          {{ $t('blockOperation.receivedA', { operation: type.replace('_', ' ') }) }}
         </template>
 
         <template v-else-if="type === 'create_proposal'">
           <router-link :to="'/@' + opData.creator" class="text-bold">@{{ opData.creator }}</router-link>
-          created proposal <router-link :to="'/proposals/' + opData.proposal_id">#{{ opData.proposal_id }}</router-link>
-          for <q-badge color="purple">{{ opData.daily_pay }}</q-badge>
+          {{ $t('blockOperation.createdProposal') }} <router-link :to="'/proposals/' + opData.proposal_id">#{{ opData.proposal_id }}</router-link>
+          {{ $t('blockOperation.for') }} <q-badge color="purple">{{ opData.daily_pay }}</q-badge>
         </template>
 
         <template v-else-if="type === 'update_proposal_votes'">
           <router-link :to="'/@' + opData.voter" class="text-bold">@{{ opData.voter }}</router-link>
-          {{ opData.approve ? 'supported' : 'removed support for' }}
-          proposal<span v-if="(opData.proposal_ids || []).length !== 1">s</span>
+          {{ opData.approve ? $t('blockOperation.supported') : $t('blockOperation.removedSupportFor') }}
+          {{ (opData.proposal_ids || []).length !== 1 ? $t('blockOperation.proposals') : $t('blockOperation.proposal') }}
           <q-badge v-for="id in opData.proposal_ids" :key="id" color="purple">#{{ id }}</q-badge>
         </template>
 
         <template v-else-if="type === 'proposal_pay'">
-          proposal <router-link :to="'/proposals/' + opData.proposal_id">#{{ opData.proposal_id }}</router-link>
-          paid <q-badge color="green">{{ opData.payment }}</q-badge>
-          to <router-link :to="'/@' + opData.receiver">@{{ opData.receiver }}</router-link>
+          {{ $t('blockOperation.proposal') }} <router-link :to="'/proposals/' + opData.proposal_id">#{{ opData.proposal_id }}</router-link>
+          {{ $t('blockOperation.paid') }} <q-badge color="green">{{ opData.payment }}</q-badge>
+          {{ $t('blockOperation.to') }} <router-link :to="'/@' + opData.receiver">@{{ opData.receiver }}</router-link>
         </template>
 
         <template v-else-if="type === 'witness_set_properties'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          updated witness properties
+          {{ $t('blockOperation.updatedWitnessProperties') }}
         </template>
 
         <template v-else-if="type === 'effective_comment_vote'">
-          <q-avatar size="20px"><q-img :src="avatarUrl(opData.voter)" :alt="'Avatar of @' + opData.voter" /></q-avatar>
+          <q-avatar size="20px"><q-img :src="avatarUrl(opData.voter)" :alt="$t('blockOperation.avatarAlt', { user: opData.voter })" /></q-avatar>
           <router-link :to="'/@' + opData.voter" class="text-bold">@{{ opData.voter }}</router-link>
-          vote counted on <router-link :to="postLink(opData.author, opData.permlink)">@{{ opData.author }}/{{ opData.permlink }}</router-link>
+          {{ $t('blockOperation.voteCountedOn') }} <router-link :to="postLink(opData.author, opData.permlink)">@{{ opData.author }}/{{ opData.permlink }}</router-link>
           <q-badge v-if="opData.pending_payout" color="green" class="block-op__amount">{{ opData.pending_payout }}</q-badge>
         </template>
 
         <template v-else-if="type === 'limit_order_cancelled'">
           <router-link :to="'/@' + opData.seller" class="text-bold">@{{ opData.seller }}</router-link>
-          order <q-badge color="orange">#{{ opData.orderid }}</q-badge> was cancelled
-          <span class="block-op__muted">· returned {{ opData.amount_back }}</span>
+          {{ $t('blockOperation.order') }} <q-badge color="orange">#{{ opData.orderid }}</q-badge> {{ $t('blockOperation.wasCancelled') }}
+          <span class="block-op__muted">· {{ $t('blockOperation.returned', { amount: opData.amount_back }) }}</span>
         </template>
 
         <template v-else-if="type === 'comment_payout_update'">
           <router-link :to="'/@' + opData.author" class="text-bold">@{{ opData.author }}</router-link>
-          post paid out:
+          {{ $t('blockOperation.postPaidOut') }}
           <router-link :to="postLink(opData.author, opData.permlink)">{{ opData.permlink }}</router-link>
         </template>
 
         <template v-else-if="type === 'comment_benefactor_reward'">
           <router-link :to="'/@' + opData.benefactor" class="text-bold">@{{ opData.benefactor }}</router-link>
-          earned a benefactor reward on
+          {{ $t('blockOperation.earnedBenefactorReward') }}
           <router-link :to="postLink(opData.author, opData.permlink)">@{{ opData.author }}/{{ opData.permlink }}</router-link>
           <q-badge v-if="opData.hive_payout && opData.hive_payout !== '0.000 HIVE'" color="green">{{ opData.hive_payout }}</q-badge>
           <q-badge v-if="opData.hbd_payout && opData.hbd_payout !== '0.000 HBD'" color="green">{{ opData.hbd_payout }}</q-badge>
@@ -298,52 +298,52 @@
 
         <template v-else-if="type === 'return_vesting_delegation'">
           <router-link :to="'/@' + opData.account" class="text-bold">@{{ opData.account }}</router-link>
-          received back a delegation of <q-badge color="teal">{{ opData.vesting_shares }}</q-badge>
+          {{ $t('blockOperation.receivedDelegation') }} <q-badge color="teal">{{ opData.vesting_shares }}</q-badge>
         </template>
 
         <template v-else-if="type === 'producer_reward'">
-          witness <router-link :to="'/@' + opData.producer" class="text-bold">@{{ opData.producer }}</router-link>
-          earned <q-badge color="indigo">{{ opData.vesting_shares }}</q-badge>
+          {{ $t('blockOperation.witness') }} <router-link :to="'/@' + opData.producer" class="text-bold">@{{ opData.producer }}</router-link>
+          {{ $t('blockOperation.earned') }} <q-badge color="indigo">{{ opData.vesting_shares }}</q-badge>
         </template>
 
         <template v-else-if="type === 'fill_convert_request'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          converted <q-badge color="orange">{{ opData.amount_in }}</q-badge>
-          into <q-badge color="orange">{{ opData.amount_out }}</q-badge>
+          {{ $t('blockOperation.converted') }} <q-badge color="orange">{{ opData.amount_in }}</q-badge>
+          {{ $t('blockOperation.into') }} <q-badge color="orange">{{ opData.amount_out }}</q-badge>
         </template>
 
         <template v-else-if="type === 'fill_vesting_withdraw'">
           <router-link :to="'/@' + opData.from_account" class="text-bold">@{{ opData.from_account }}</router-link>
-          powered down <q-badge color="orange">{{ opData.withdrawn }}</q-badge>
-          <span v-if="opData.to_account && opData.to_account !== opData.from_account">to <router-link :to="'/@' + opData.to_account">@{{ opData.to_account }}</router-link></span>
-          <span class="block-op__muted">· received {{ opData.deposited }}</span>
+          {{ $t('blockOperation.poweredDown') }} <q-badge color="orange">{{ opData.withdrawn }}</q-badge>
+          <span v-if="opData.to_account && opData.to_account !== opData.from_account">{{ $t('blockOperation.to') }} <router-link :to="'/@' + opData.to_account">@{{ opData.to_account }}</router-link></span>
+          <span class="block-op__muted">· {{ $t('blockOperation.received', { amount: opData.deposited }) }}</span>
         </template>
 
         <template v-else-if="type === 'fill_transfer_from_savings'">
           <router-link :to="'/@' + opData.from" class="text-bold">@{{ opData.from }}</router-link>
-          sent <q-badge color="teal">{{ opData.amount }}</q-badge>
-          from savings to <router-link :to="'/@' + opData.to">@{{ opData.to }}</router-link>
+          {{ $t('blockOperation.sent') }} <q-badge color="teal">{{ opData.amount }}</q-badge>
+          {{ $t('blockOperation.fromSavingsTo') }} <router-link :to="'/@' + opData.to">@{{ opData.to }}</router-link>
         </template>
 
         <template v-else-if="type === 'fill_collateralized_convert_request'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          converted <q-badge color="orange">{{ opData.amount_in }}</q-badge>
-          into <q-badge color="orange">{{ opData.amount_out }}</q-badge>
+          {{ $t('blockOperation.converted') }} <q-badge color="orange">{{ opData.amount_in }}</q-badge>
+          {{ $t('blockOperation.into') }} <q-badge color="orange">{{ opData.amount_out }}</q-badge>
         </template>
 
         <template v-else-if="type === 'liquidity_reward'">
           <router-link :to="'/@' + opData.owner" class="text-bold">@{{ opData.owner }}</router-link>
-          earned a liquidity reward of <q-badge color="green">{{ opData.payout }}</q-badge>
+          {{ $t('blockOperation.earnedLiquidityReward') }} <q-badge color="green">{{ opData.payout }}</q-badge>
         </template>
 
         <template v-else-if="type === 'dhf_funding'">
-          the DHF received <q-badge color="purple">{{ opData.additional_funds }}</q-badge>
-          into <router-link :to="'/@' + opData.treasury">@{{ opData.treasury }}</router-link>
+          {{ $t('blockOperation.dhfReceived') }} <q-badge color="purple">{{ opData.additional_funds }}</q-badge>
+          {{ $t('blockOperation.into') }} <router-link :to="'/@' + opData.treasury">@{{ opData.treasury }}</router-link>
         </template>
 
         <template v-else>
-          <span class="block-op__muted">{{ humanType }} operation</span>
-          <span class="block-op__muted">· open JSON for details</span>
+          <span class="block-op__muted">{{ $t('blockOperation.unknownOperation', { type: humanType }) }}</span>
+          <span class="block-op__muted">· {{ $t('blockOperation.openJsonForDetails') }}</span>
         </template>
       </div>
 
@@ -353,8 +353,8 @@
         round
         size="sm"
         :icon="showJson ? 'code_off' : 'data_object'"
-        :aria-label="'Toggle raw JSON for ' + type"
-        title="Toggle raw JSON"
+        :aria-label="$t('blockOperation.toggleJsonFor', { type })"
+        :title="$t('blockOperation.toggleJson')"
         class="block-op__json-toggle"
         @click="showJson = !showJson"
       />
@@ -368,6 +368,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
+import { formatNumber, t } from 'src/i18n'
 import { cleanV4vappMemo, formatSats, parseV4vappMemo } from 'src/services/lightning'
 import { describeKeepsatsCustomJson, parseKeepsatsCustomJson } from 'src/services/keepsats'
 import { hiveAvatarUrl } from 'src/utils/avatar'
@@ -470,7 +471,7 @@ export default {
     transferLightningLabel () {
       const parsed = this.transferLightning
       if (!parsed) return ''
-      if (parsed.invoice) return 'Lightning invoice payment'
+      if (parsed.invoice) return t('blockOperation.lightningInvoicePayment')
       return cleanV4vappMemo(parsed.raw || this.opData.memo)
     },
     humanType () {
@@ -499,11 +500,11 @@ export default {
       const active = Array.isArray(this.opData?.required_auths)
         ? this.opData.required_auths.filter(Boolean)
         : []
-      if (active.length) return { label: 'active authority', color: 'deep-orange' }
+      if (active.length) return { kind: 'active', color: 'deep-orange' }
       const posting = Array.isArray(this.opData?.required_posting_auths)
         ? this.opData.required_posting_auths.filter(Boolean)
         : []
-      if (posting.length) return { label: 'posting authority', color: 'blue-grey-9' }
+      if (posting.length) return { kind: 'posting', color: 'blue-grey-9' }
       return null
     }
   },
@@ -532,7 +533,7 @@ export default {
     formatRc (value) {
       const amount = Number(value)
       if (!Number.isFinite(amount) || amount <= 0) return 'RC'
-      return amount.toLocaleString('en-US') + ' RC'
+      return formatNumber(amount) + ' RC'
     },
     truncate (value, max = 100) {
       const text = String(value || '')

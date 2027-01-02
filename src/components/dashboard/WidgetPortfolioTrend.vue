@@ -2,10 +2,10 @@
   <div class="dw-trend">
     <q-card-section class="home-panel__head dw-trend__head">
       <div>
-        <div class="home-eyebrow">Portfolio</div>
+        <div class="home-eyebrow">{{ $t('widgetPortfolioTrend.eyebrow') }}</div>
         <h2 class="home-panel__title">
-          <template v-if="accountName">@{{ accountName }} trend</template>
-          <template v-else>Portfolio trend</template>
+          <template v-if="accountName">{{ $t('widgetPortfolioTrend.accountTrend', { account: accountName }) }}</template>
+          <template v-else>{{ $t('widgetPortfolioTrend.title') }}</template>
         </h2>
       </div>
       <q-btn
@@ -13,8 +13,8 @@
         dense
         round
         icon="refresh"
-        aria-label="Refresh portfolio trend"
-        title="Refresh portfolio trend"
+        :aria-label="$t('widgetPortfolioTrend.refreshAria')"
+        :title="$t('widgetPortfolioTrend.refreshAria')"
         :loading="loading || chartLoading"
         @click="refresh"
       />
@@ -23,8 +23,8 @@
     <dashboard-widget-state
       :state="displayState"
       :error="stateError"
-      guest-title="Log in to track your portfolio"
-      guest-text="Portfolio value, a local balance baseline and public HIVE price history."
+      :guest-title="$t('widgetPortfolioTrend.guestTitle')"
+      :guest-text="$t('widgetPortfolioTrend.guestText')"
       @retry="reload"
     />
 
@@ -40,15 +40,15 @@
       </p>
 
       <q-card-section class="dw-trend__value-block">
-        <span class="dw-trend__label">Current value</span>
+        <span class="dw-trend__label">{{ $t('widgetPortfolioTrend.currentValue') }}</span>
         <strong class="dw-trend__value">{{ summary.hasPrices ? summary.currentLabel : '—' }}</strong>
-        <span class="dw-trend__sub">{{ summary.hasPrices ? 'est. portfolio · value shown in USD' : 'Portfolio value unavailable — price data missing.' }}</span>
+        <span class="dw-trend__sub">{{ summary.hasPrices ? $t('widgetPortfolioTrend.estimatedPortfolio') : $t('widgetPortfolioTrend.valueUnavailable') }}</span>
       </q-card-section>
 
       <q-card-section class="dw-trend__series">
         <section v-if="showPrice" class="dw-trend__card">
           <div class="dw-trend__card-head">
-            <span class="dw-trend__card-label">HIVE price</span>
+            <span class="dw-trend__card-label">{{ $t('widgetPortfolioTrend.hivePrice') }}</span>
             <span
               v-if="summary.hasPriceHistory"
               class="dw-trend__change"
@@ -64,14 +64,14 @@
             fill="none"
           />
           <p v-else class="dw-trend__empty">
-            {{ chartLoading ? 'Loading price history…' : 'Price history unavailable right now.' }}
+            {{ chartLoading ? $t('widgetPortfolioTrend.loadingPriceHistory') : $t('widgetPortfolioTrend.priceHistoryUnavailable') }}
           </p>
           <p class="dw-trend__meta">{{ summary.windowLabel }} · {{ summary.lastPriceLabel }} · CoinGecko</p>
         </section>
 
         <section class="dw-trend__card">
           <div class="dw-trend__card-head">
-            <span class="dw-trend__card-label">Your portfolio</span>
+            <span class="dw-trend__card-label">{{ $t('widgetPortfolioTrend.yourPortfolio') }}</span>
             <span
               v-if="summary.hasPortfolioHistory"
               class="dw-trend__change"
@@ -87,20 +87,20 @@
             fill="none"
           />
           <p v-else class="dw-trend__empty">
-            Tracking starts now. This browser saves one point every few hours; a trend appears after the next point.
+            {{ $t('widgetPortfolioTrend.trackingStartsNow') }}
           </p>
           <p class="dw-trend__meta">{{ summary.trackedLabel }}</p>
         </section>
       </q-card-section>
 
       <p class="dw-trend__note">
-        The portfolio line is local to this browser. The price line is public history. Neither is a P&amp;L calculation.
+        {{ $t('widgetPortfolioTrend.note') }}
       </p>
 
       <q-card-section class="home-panel__footer dw-trend__footer">
-        <router-link :to="walletPath">Wallet</router-link>
-        <router-link to="/markets">Markets</router-link>
-        <span>{{ chartLoading ? 'Refreshing price history…' : 'Read-only' }}</span>
+        <router-link :to="walletPath">{{ $t('nav.links.wallet.title') }}</router-link>
+        <router-link to="/markets">{{ $t('home.links.markets') }}</router-link>
+        <span>{{ chartLoading ? $t('widgetPortfolioTrend.refreshing') : $t('widgetPortfolioTrend.readOnly') }}</span>
       </q-card-section>
     </template>
   </div>
@@ -268,6 +268,7 @@ import {
   portfolioTrendSummary
 } from 'src/services/portfolioTrend'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
+import { t } from 'src/i18n'
 
 const SNAPSHOT_PREFIX = 'portfolio:trend:'
 const SNAPSHOT_TTL_MS = 365 * 24 * 60 * 60 * 1000
@@ -391,7 +392,7 @@ export default {
       } catch (error) {
         if (request !== this.chartRequest) return
         console.error('Failed to load HIVE price history', error)
-        this.chartError = 'Price history could not refresh — the local portfolio baseline is still shown.'
+        this.chartError = t('widgetPortfolioTrend.chartError')
       } finally {
         if (request === this.chartRequest) this.chartLoading = false
       }

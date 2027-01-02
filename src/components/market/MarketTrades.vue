@@ -2,10 +2,10 @@
   <q-card flat bordered class="home-card home-panel market-trades">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Tape</div>
-        <h2 :id="headingId" class="home-panel__title">Recent trades</h2>
+        <div class="home-eyebrow">{{ $t('marketTrades.eyebrow') }}</div>
+        <h2 :id="headingId" class="home-panel__title">{{ $t('marketTrades.title') }}</h2>
       </div>
-      <span class="market-trades__unit">Newest first</span>
+      <span class="market-trades__unit">{{ $t('marketTrades.newestFirst') }}</span>
     </q-card-section>
 
     <div v-if="loading && trades.length === 0" class="market-trades__skeleton">
@@ -14,24 +14,24 @@
 
     <div v-else-if="trades.length === 0" class="home-panel__state">
       <q-icon name="receipt_long" size="24px" color="grey" aria-hidden="true" />
-      <span>No trades have been recorded yet.</span>
+      <span>{{ $t('marketTrades.empty') }}</span>
     </div>
 
     <div v-else class="market-trades__body">
       <table class="market-trades__table">
-        <caption class="sr-only">Most recent internal market trades, newest first</caption>
+        <caption class="sr-only">{{ $t('marketTrades.caption') }}</caption>
         <thead>
           <tr>
-            <th scope="col">Price</th>
+            <th scope="col">{{ $t('marketTrades.colPrice') }}</th>
             <th scope="col">HIVE</th>
             <th scope="col">HBD</th>
-            <th scope="col">Time</th>
+            <th scope="col">{{ $t('marketTrades.colTime') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(trade, index) in visibleTrades" :key="tradeKey(trade) + '-' + index" :class="{ 'is-new': newKeys[tradeKey(trade)] }">
             <td>
-              <span class="sr-only">{{ trade.side === 'buy' ? 'Buy' : 'Sell' }} </span>
+              <span class="sr-only">{{ trade.side === 'buy' ? $t('marketTrades.buy') : $t('marketTrades.sell') }} </span>
               <q-icon
                 :name="trade.side === 'buy' ? 'arrow_upward' : 'arrow_downward'"
                 :color="trade.side === 'buy' ? 'green' : 'red'"
@@ -54,8 +54,8 @@
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>Showing {{ visibleTrades.length }} of {{ trades.length }} loaded trades</span>
-      <span>HBD per HIVE</span>
+      <span>{{ $t('marketTrades.showing', { visible: visibleTrades.length, total: trades.length }) }}</span>
+      <span>{{ $t('marketTrades.unit') }}</span>
     </q-card-section>
   </q-card>
 </template>

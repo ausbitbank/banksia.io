@@ -8,23 +8,23 @@
     <q-card class="tip-dialog" aria-labelledby="tip-dialog-title">
       <q-card-section class="tip-dialog__head">
         <q-avatar size="46px" class="tip-dialog__avatar">
-          <q-img :src="avatar" :alt="'Avatar of @' + account" />
+          <q-img :src="avatar" :alt="$t('tipDialog.avatarAlt', { account })" />
         </q-avatar>
         <div class="tip-dialog__ident">
-          <p class="tip-dialog__eyebrow">Send a tip</p>
-          <h2 id="tip-dialog-title" class="tip-dialog__title">Tip @{{ account }}</h2>
+          <p class="tip-dialog__eyebrow">{{ $t('tipDialog.eyebrow') }}</p>
+          <h2 id="tip-dialog-title" class="tip-dialog__title">{{ $t('tipDialog.title', { account }) }}</h2>
           <p class="tip-dialog__meta">
             <template v-if="displayName">{{ displayName }}</template>
             <template v-if="displayName && reputation"> · </template>
-            <template v-if="reputation">Reputation {{ reputation }}</template>
-            <template v-if="!displayName && !reputation">Tips go straight to their Hive wallet.</template>
+            <template v-if="reputation">{{ $t('tipDialog.reputation', { reputation }) }}</template>
+            <template v-if="!displayName && !reputation">{{ $t('tipDialog.directWalletNote') }}</template>
           </p>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close tip dialog" title="Close" @click="close" />
+        <q-btn flat dense round icon="close" :aria-label="$t('tipDialog.closeAria')" :title="$t('common.close')" @click="close" />
       </q-card-section>
 
       <template v-if="!queued">
-        <div class="tip-dialog__rails" role="tablist" aria-label="Choose a tip method">
+        <div class="tip-dialog__rails" role="tablist" :aria-label="$t('tipDialog.chooseMethod')">
           <button
             v-for="rail in rails"
             :key="rail.value"
@@ -59,20 +59,20 @@
           :aria-labelledby="'tip-tab-' + method"
         >
           <p class="tip-dialog__lede">
-            Direct transfer to @{{ account }}'s Hive wallet. You sign it with your own key and there is no platform cut.
+            {{ $t('tipDialog.lede', { account }) }}
           </p>
 
           <div class="tip-dialog__amount-head">
-            <span class="tip-dialog__label">Amount</span>
+            <span class="tip-dialog__label">{{ $t('tipDialog.amount') }}</span>
             <span v-if="loggedInUser && walletReady" class="tip-dialog__balance">
-              Available <strong>{{ availableLabel }}</strong> {{ method }}
+              {{ $t('tipDialog.available') }} <strong>{{ availableLabel }}</strong> {{ method }}
             </span>
             <span v-else-if="loggedInUser" class="tip-dialog__balance" role="status">
-              Loading balance…
+              {{ $t('tipDialog.loadingBalance') }}
             </span>
           </div>
 
-          <div class="tip-dialog__presets" role="group" aria-label="Common tip amounts">
+          <div class="tip-dialog__presets" role="group" :aria-label="$t('tipDialog.commonAmounts')">
             <button
               v-for="preset in presets"
               :key="preset"
@@ -92,8 +92,8 @@
             inputmode="decimal"
             outlined
             dense
-            label="Tip amount"
-            aria-label="Tip amount"
+            :label="$t('tipDialog.tipAmount')"
+            :aria-label="$t('tipDialog.tipAmount')"
             class="tip-dialog__amount-input"
             :error="Boolean(amountError)"
             :error-message="amountError"
@@ -105,8 +105,8 @@
                 dense
                 no-caps
                 color="primary"
-                label="Max"
-                aria-label="Use max available balance"
+                :label="$t('tipDialog.max')"
+                :aria-label="$t('tipDialog.useMax')"
                 @click="useMax"
               />
               <span class="tip-dialog__suffix">{{ method }}</span>
@@ -115,7 +115,7 @@
 
           <div v-if="usdLabel" class="tip-dialog__approx">
             <q-icon name="payments" size="14px" aria-hidden="true" />
-            <span>≈ {{ usdLabel }} USD at the current market rate.</span>
+            <span>{{ $t('tipDialog.usdApprox', { amount: usdLabel }) }}</span>
           </div>
 
           <q-input
@@ -126,10 +126,10 @@
             counter
             outlined
             dense
-            label="Note (public on Hive)"
-            aria-label="Note (public on Hive)"
+            :label="$t('tipDialog.noteLabel')"
+            :aria-label="$t('tipDialog.noteLabel')"
             class="tip-dialog__note"
-            hint="Stored in the transfer memo. Keep it short and free of personal details."
+            :hint="$t('tipDialog.noteHint')"
           />
 
           <div class="tip-dialog__note-tools">
@@ -138,7 +138,7 @@
               v-model="encrypted"
               dense
               color="primary"
-              label="Encrypt note"
+              :label="$t('tipDialog.encryptNote')"
               :disable="!note.trim()"
             />
             <span class="tip-dialog__note-hint">
@@ -149,18 +149,18 @@
 
           <div v-if="!loggedInUser" class="tip-dialog__notice">
             <q-icon name="info" size="16px" aria-hidden="true" />
-            <span>Sign in to send HIVE or HBD from your wallet. Lightning tips work without signing in.</span>
+            <span>{{ $t('tipDialog.signInNotice') }}</span>
           </div>
 
           <div class="tip-dialog__actions">
-            <q-btn flat no-caps color="grey" label="Cancel" @click="close" />
+            <q-btn flat no-caps color="grey" :label="$t('common.cancel')" @click="close" />
             <q-btn
               v-if="!loggedInUser"
               unelevated
               no-caps
               color="primary"
               icon="login"
-              label="Sign in to send"
+              :label="$t('tipDialog.signInToSend')"
               @click="signIn"
             />
             <q-btn
@@ -201,7 +201,7 @@
           <details>
             <summary>
               <q-icon name="account_balance_wallet" size="15px" aria-hidden="true" />
-              <span>Other addresses on @{{ account }}'s profile</span>
+              <span>{{ $t('tipDialog.otherAddresses', { account }) }}</span>
               <q-icon name="expand_more" size="16px" class="tip-dialog__more-chevron" aria-hidden="true" />
             </summary>
             <ul class="tip-dialog__coin-list">
@@ -218,8 +218,8 @@
                   size="sm"
                   icon="content_copy"
                   color="blue-grey"
-                  :aria-label="'Copy ' + coin.label + ' address'"
-                  title="Copy address"
+                  :aria-label="$t('tipDialog.copyAddressAria', { coin: coin.label })"
+                  :title="$t('tipDialog.copyAddressTitle')"
                   @click="copyAddress(coin)"
                 />
                 <q-btn
@@ -229,8 +229,8 @@
                   size="sm"
                   icon="open_in_new"
                   color="blue-grey"
-                  :aria-label="'Open ' + coin.label + ' wallet'"
-                  title="Open wallet"
+                  :aria-label="$t('tipDialog.openWalletAria', { coin: coin.label })"
+                  :title="$t('tipDialog.openWalletTitle')"
                   type="a"
                   :href="coin.link"
                   target="_blank"
@@ -246,26 +246,25 @@
         <div class="tip-dialog__queued" role="status" aria-live="polite">
           <q-icon :name="queuedOffline ? 'cloud_off' : 'check_circle'" size="28px" aria-hidden="true" />
           <div>
-            <strong>{{ queuedOffline ? 'Tip queued offline.' : 'Tip queued for signing.' }}</strong>
+            <strong>{{ queuedOffline ? $t('tipDialog.queuedOffline') : $t('tipDialog.queuedForSigning') }}</strong>
             <p>{{ queuedSummary }}</p>
             <p v-if="queuedOffline">
-              Reconnect, then open the signing queue in the header and send it with your active key.
+              {{ $t('tipDialog.queuedOfflineHelp') }}
             </p>
             <p v-else>
-              Open the signing queue in the header and send it with your active key. Keychain and
-              HiveAuth ask you to approve it; SmartLock holds it for review.
+              {{ $t('tipDialog.queuedHelp') }}
             </p>
           </div>
         </div>
 
         <div class="tip-dialog__queue-details">
-          <span>{{ queuedAmount }} {{ method }} to @{{ account }}</span>
-          <span v-if="queuedMemo" class="tip-dialog__queue-memo">Memo: {{ queuedMemo }}</span>
+          <span>{{ $t('tipDialog.queuedTransfer', { amount: queuedAmount, method, account }) }}</span>
+          <span v-if="queuedMemo" class="tip-dialog__queue-memo">{{ $t('tipDialog.memo', { memo: queuedMemo }) }}</span>
         </div>
 
         <div class="tip-dialog__actions">
-          <q-btn flat no-caps color="grey" icon="add" label="Send another" @click="resetTip" />
-          <q-btn unelevated no-caps color="primary" label="Done" @click="close" />
+          <q-btn flat no-caps color="grey" icon="add" :label="$t('tipDialog.sendAnother')" @click="resetTip" />
+          <q-btn unelevated no-caps color="primary" :label="$t('tipDialog.done')" @click="close" />
         </div>
       </q-card-section>
     </q-card>
@@ -275,6 +274,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import { copyToClipboard } from 'quasar'
+import { formatNumber, t } from 'src/i18n'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { safeJsonParse } from 'src/utils/safeHtml'
 import { formatReputation } from 'src/services/comments'
@@ -289,9 +289,9 @@ import {
 } from 'src/services/memoEncryption'
 
 const RAILS = [
-  { value: 'HBD', label: 'HBD', hint: 'Dollar peg', tone: 'hbd', image: '/statics/hbd.svg' },
-  { value: 'HIVE', label: 'HIVE', hint: 'Hive token', tone: 'hive', image: '/statics/hive.svg' },
-  { value: 'lightning', label: 'Lightning', hint: 'Instant sats', tone: 'lightning', image: '/statics/lightning.webp' }
+  { value: 'HBD', label: 'HBD', hintKey: 'tipDialog.railHbdHint', tone: 'hbd', image: '/statics/hbd.svg' },
+  { value: 'HIVE', label: 'HIVE', hintKey: 'tipDialog.railHiveHint', tone: 'hive', image: '/statics/hive.svg' },
+  { value: 'lightning', label: 'Lightning', hintKey: 'tipDialog.railLightningHint', tone: 'lightning', image: '/statics/lightning.webp' }
 ]
 
 const COIN_LABELS = {
@@ -310,7 +310,9 @@ const COIN_ICONS = {
 
 function tipMemo (permlink) {
   const reference = String(permlink || '').slice(0, 48)
-  return reference ? 'Tip · ' + reference + ' · banksia.io' : 'Tip from banksia.io'
+  return reference
+    ? t('tipDialog.memoReference', { reference })
+    : t('tipDialog.memoDefault')
 }
 
 export default {
@@ -327,7 +329,6 @@ export default {
   emits: ['update:modelValue', 'sent'],
   data () {
     return {
-      rails: RAILS,
       method: String(this.defaultMethod || '').toUpperCase() === 'HIVE' ? 'HIVE' : 'HBD',
       amount: '5',
       note: tipMemo(this.permlink),
@@ -340,6 +341,9 @@ export default {
     }
   },
   computed: {
+    rails () {
+      return RAILS.map(rail => ({ ...rail, hint: t(rail.hintKey) }))
+    },
     accountData () {
       return this.$hiveStore.accounts[this.account] || null
     },
@@ -401,26 +405,26 @@ export default {
     },
     amountError () {
       if (!String(this.amount || '').trim()) return ''
-      if (!this.parsedAmount) return 'Enter a positive amount without commas.'
-      if (this.insufficient) return 'That is more than your available ' + this.method + '.'
+      if (!this.parsedAmount) return t('tipDialog.amountError')
+      if (this.insufficient) return t('tipDialog.insufficient', { method: this.method })
       return ''
     },
     canSend () {
       return Boolean(this.parsedAmount) && !this.insufficient && this.walletReady
     },
     sendLabel () {
-      if (!this.parsedAmount) return 'Send tip'
-      return 'Send ' + this.formatAmount(this.amountValue) + ' ' + this.method
+      if (!this.parsedAmount) return t('tipDialog.sendTip')
+      return t('tipDialog.sendAmount', { amount: this.formatAmount(this.amountValue), method: this.method })
     },
     canEncryptNote () {
       return memoEncryptionAvailable({ network: 'hive', loginType: this.loginType })
     },
     noteHint () {
       if (this.canEncryptNote) {
-        if (this.encrypted) return 'Only you and @' + this.account + ' can read this note.'
-        return 'Turn on encryption to keep this note private.'
+        if (this.encrypted) return t('tipDialog.noteEncrypted', { account: this.account })
+        return t('tipDialog.noteEncryptionHint')
       }
-      if (!this.loggedInUser) return 'This note will be public on chain.'
+      if (!this.loggedInUser) return t('tipDialog.notePublic')
       return memoEncryptionUnavailableReason({ network: 'hive', loginType: this.loginType })
     },
     defaultNote () {
@@ -448,7 +452,11 @@ export default {
         }))
     },
     queuedSummary () {
-      return 'Queued ' + this.formatAmount(this.amountValue) + ' ' + this.method + ' to @' + this.account + ' for signing.'
+      return t('tipDialog.queuedSummary', {
+        amount: this.formatAmount(this.amountValue),
+        method: this.method,
+        account: this.account
+      })
     }
   },
   watch: {
@@ -532,7 +540,7 @@ export default {
         }]
       ])
       this.queuedAmount = this.parsedAmount
-      this.queuedMemo = encrypt ? 'Encrypted note' : memo
+      this.queuedMemo = encrypt ? t('tipDialog.encryptedNote') : memo
       this.queuedOffline = offline
       this.queued = true
       this.$emit('sent', {
@@ -567,19 +575,19 @@ export default {
     formatAmount (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 3, minimumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 3, minimumFractionDigits: 0 })
     },
     formatCurrency (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return ''
       const digits = number > 0 && number < 0.01 ? 4 : 2
-      return number.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: digits })
+      return formatNumber(number, { style: 'currency', currency: 'USD', maximumFractionDigits: digits })
     },
     copyAddress (coin) {
       Promise.resolve(copyToClipboard(coin.address)).then(() => {
-        this.$q.notify({ message: 'Copied ' + coin.label + ' address', color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
+        this.$q.notify({ message: t('tipDialog.copiedAddress', { coin: coin.label }), color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
       }).catch(() => {
-        this.$q.notify({ message: 'Could not copy the address.', color: 'negative', timeout: 3000, position: 'top' })
+        this.$q.notify({ message: t('tipDialog.copyFailed'), color: 'negative', timeout: 3000, position: 'top' })
       })
     }
   }

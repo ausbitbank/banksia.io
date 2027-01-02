@@ -1,13 +1,13 @@
 <template>
   <q-page class="wallet-page">
-    <h1 class="sr-only">@{{ username }} wallet — balances, history and transfers</h1>
+    <h1 class="sr-only">{{ $t('walletPage.srTitle', { username }) }}</h1>
     <q-card v-if="loadError" flat bordered class="wallet-error">
       <q-icon name="cloud_off" size="2.2em" color="orange" aria-hidden="true" />
-      <h2 class="wallet-error__title">Wallet unavailable</h2>
+      <h2 class="wallet-error__title">{{ $t('walletPage.unavailableTitle') }}</h2>
       <p>{{ loadError }}</p>
       <div class="wallet-error__actions">
-        <q-btn unelevated no-caps color="primary" icon="refresh" label="Try again" @click="retryLoad" />
-        <q-btn outline no-caps color="primary" icon="person" label="Account" :to="'/@' + username" />
+        <q-btn unelevated no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="retryLoad" />
+        <q-btn outline no-caps color="primary" icon="person" :label="$t('walletPage.accountButton')" :to="'/@' + username" />
       </div>
     </q-card>
     <template v-else-if="account && globalProps">
@@ -34,78 +34,78 @@
         <section id="overview" class="wallet-section" aria-labelledby="wallet-assets-title">
           <div class="wallet-section__head">
             <div>
-              <div class="wallet-eyebrow">Overview</div>
-              <h2 id="wallet-assets-title" class="wallet-section__title">Assets</h2>
+              <div class="wallet-eyebrow">{{ $t('walletPage.overviewEyebrow') }}</div>
+              <h2 id="wallet-assets-title" class="wallet-section__title">{{ $t('walletPage.assetsTitle') }}</h2>
             </div>
-            <span class="wallet-section__hint">Liquid, staked and saved balances</span>
+            <span class="wallet-section__hint">{{ $t('walletPage.assetsHint') }}</span>
           </div>
 
           <div class="wallet-asset-grid">
             <wallet-asset-card
-              label="Liquid HIVE"
+              :label="$t('walletPage.liquidHiveLabel')"
               symbol="HIVE"
               :balance="portfolio.liquidHive"
               :usd="portfolio.liquidHiveUsd"
               :prices-ready="portfolio.pricesReady"
-              badge="Spendable"
+              :badge="$t('walletPage.spendableBadge')"
               badge-color="blue-grey-8"
-              hint="Available for transfers, power-ups, savings deposits and conversions."
+              :hint="$t('walletPage.liquidHiveHint')"
               logoSrc="/statics/hive.svg"
               :logged-in="isOwner"
               :actions="assetActions.hive"
               @action="onAssetAction('hive', $event)"
             />
             <wallet-asset-card
-              label="Hive Power"
+              :label="$t('walletPage.hivePowerLabel')"
               symbol="HP"
               :balance="portfolio.stakedHive"
               :usd="portfolio.stakedHiveUsd"
               :prices-ready="portfolio.pricesReady"
-              :badge="portfolio.hiveApr !== null ? portfolio.hiveApr.toFixed(2) + '% a year' : 'Hive Power'"
+              :badge="portfolio.hiveApr !== null ? $t('walletPage.hiveAprBadge', { apr: portfolio.hiveApr.toFixed(2) }) : $t('walletPage.hivePowerLabel')"
               badge-color="green-9"
-              :hint="'Voting strength and yearly rewards on staked HIVE. Effective total ' + tidyNumber(portfolio.effectiveHp) + ' HP.'"
+              :hint="$t('walletPage.hivePowerHint', { total: tidyNumber(portfolio.effectiveHp) })"
               icon="bolt"
               :logged-in="isOwner"
               :actions="assetActions.hp"
               @action="onAssetAction('hp', $event)"
             />
             <wallet-asset-card
-              label="Liquid HBD"
+              :label="$t('walletPage.liquidHbdLabel')"
               symbol="HBD"
               :balance="portfolio.liquidHbd"
               :usd="portfolio.liquidHbdUsd"
               :prices-ready="portfolio.pricesReady"
-              badge="Spendable"
+              :badge="$t('walletPage.spendableBadge')"
               badge-color="blue-grey-8"
-              hint="Dollar-pegged HBD available for transfers, savings and conversions."
+              :hint="$t('walletPage.liquidHbdHint')"
               logoSrc="/statics/hbd.svg"
               :logged-in="isOwner"
               :actions="assetActions.hbd"
               @action="onAssetAction('hbd', $event)"
             />
             <wallet-asset-card
-              label="HIVE savings"
+              :label="$t('walletPage.savingsHiveLabel')"
               symbol="HIVE"
               :balance="portfolio.savingsHive"
               :usd="portfolio.savingsHiveUsd"
               :prices-ready="portfolio.pricesReady"
-              badge="3-day withdrawal"
+              :badge="$t('walletPage.threeDayWithdrawalBadge')"
               badge-color="blue-grey-8"
-              hint="Held in savings. Withdrawals complete after three days."
+              :hint="$t('walletPage.savingsHiveHint')"
               logoSrc="/statics/hive.svg"
               :logged-in="isOwner"
               :actions="assetActions.hiveSavings"
               @action="onAssetAction('hiveSavings', $event)"
             />
             <wallet-asset-card
-              label="HBD savings"
+              :label="$t('walletPage.savingsHbdLabel')"
               symbol="HBD"
               :balance="portfolio.savingsHbd"
               :usd="portfolio.savingsHbdUsd"
               :prices-ready="portfolio.pricesReady"
-              :badge="portfolio.hbdApr ? portfolio.hbdApr.toFixed(2) + '% APR' : 'Savings'"
+              :badge="portfolio.hbdApr ? $t('walletPage.hbdAprBadge', { apr: portfolio.hbdApr.toFixed(2) }) : $t('walletPage.savingsBadge')"
               badge-color="green-9"
-              hint="Earns interest paid monthly. Withdrawals complete after three days."
+              :hint="$t('walletPage.savingsHbdHint')"
               logoSrc="/statics/hbd.svg"
               :logged-in="isOwner"
               :actions="assetActions.hbdSavings"
@@ -138,8 +138,8 @@
         <section id="recent" class="wallet-section" aria-labelledby="wallet-recent-title">
           <wallet-activity
             heading-id="wallet-recent-title"
-            title="Recent activity"
-            eyebrow="Latest"
+            :title="$t('walletPage.recentActivityTitle')"
+            :eyebrow="$t('walletPage.latestEyebrow')"
             :entries="hiveTransactions"
             :username="username"
             :logged-in="isOwner"
@@ -157,8 +157,8 @@
         <section id="activity" class="wallet-section" aria-labelledby="wallet-activity-title">
           <wallet-activity
             heading-id="wallet-activity-title"
-            title="Activity"
-            eyebrow="History"
+            :title="$t('walletPage.activityTitle')"
+            :eyebrow="$t('walletPage.historyEyebrow')"
             :entries="hiveTransactions"
             :username="username"
             :logged-in="isOwner"
@@ -177,22 +177,19 @@
         <section id="tax-pack" class="wallet-section" aria-labelledby="wallet-tax-pack-title">
           <div class="wallet-section__head">
             <div>
-              <div class="wallet-eyebrow">Records</div>
-              <h2 id="wallet-tax-pack-title" class="wallet-section__title">Year-end tax pack</h2>
+              <div class="wallet-eyebrow">{{ $t('walletPage.recordsEyebrow') }}</div>
+              <h2 id="wallet-tax-pack-title" class="wallet-section__title">{{ $t('walletPage.taxPackTitle') }}</h2>
             </div>
-            <span class="wallet-section__hint">Full public history · client-side CSV</span>
+            <span class="wallet-section__hint">{{ $t('walletPage.taxPackHint') }}</span>
           </div>
           <q-card flat bordered class="tax-pack-card">
             <div class="tax-pack-card__body">
-              <p class="tax-pack-card__intro">
-                Fetches this account's full public Hive history for the selected year, categorises transfers, Lightning,
-                keepsats, rewards and conversions, and builds a CSV in your browser. No keys are used and nothing is uploaded.
-              </p>
+              <p class="tax-pack-card__intro">{{ $t('walletPage.taxPackIntro') }}</p>
               <div class="tax-pack-card__controls">
                 <q-select
                   v-model="taxPackYear"
                   :options="taxPackYears"
-                  label="Tax year"
+                  :label="$t('walletPage.taxYearLabel')"
                   dense
                   outlined
                   class="tax-pack-card__year"
@@ -203,16 +200,13 @@
                   unelevated
                   color="primary"
                   icon="download"
-                  :label="taxPackLoading ? 'Building tax pack…' : 'Download tax pack CSV'"
+                  :label="taxPackLoading ? $t('walletPage.buildingTaxPack') : $t('walletPage.downloadTaxPack')"
                   :loading="taxPackLoading"
                   :disable="taxPackLoading"
                   @click="downloadTaxPack"
                 />
               </div>
-              <p class="tax-pack-card__hint">
-                Fiat columns use the current public HIVE/HBD price at export when available and are left blank when
-                unavailable. They are not historical spot prices. Unsupported operations are labelled instead of dropped.
-              </p>
+              <p class="tax-pack-card__hint">{{ $t('walletPage.taxPackColumnsHint') }}</p>
               <p v-if="taxPackError" class="tax-pack-card__error" role="alert">{{ taxPackError }}</p>
               <p v-if="taxPackStatus" class="tax-pack-card__status" role="status">{{ taxPackStatus }}</p>
             </div>
@@ -294,10 +288,10 @@
         <section id="nfts" class="wallet-section" aria-labelledby="wallet-nfts-title">
           <div class="wallet-section__head">
             <div>
-              <div class="wallet-eyebrow">Hive NFT tracker</div>
-              <h2 id="wallet-nfts-title" class="wallet-section__title">Collectibles</h2>
+              <div class="wallet-eyebrow">{{ $t('walletPage.nftEyebrow') }}</div>
+              <h2 id="wallet-nfts-title" class="wallet-section__title">{{ $t('walletPage.collectiblesTitle') }}</h2>
             </div>
-            <span class="wallet-section__hint">Indexed tokens only · read on demand</span>
+            <span class="wallet-section__hint">{{ $t('walletPage.collectiblesHint') }}</span>
           </div>
           <account-nfts-card
             :username="username"
@@ -725,44 +719,44 @@ export default {
       }
       const portfolio = this.portfolio
       const hive = [
-        { id: 'transfer', label: 'Transfer HIVE', icon: 'send', authority: 'active' },
-        { id: 'power-up', label: 'Power up', icon: 'arrow_upward', authority: 'active' }
+        { id: 'transfer', label: this.$t('walletPage.actionTransferHive'), icon: 'send', authority: 'active' },
+        { id: 'power-up', label: this.$t('walletPage.actionPowerUp'), icon: 'arrow_upward', authority: 'active' }
       ]
       if (portfolio.liquidHive > 0) {
         hive.push(
-          { id: 'deposit-savings', label: 'Deposit to savings', icon: 'savings', authority: 'active' },
-          { id: 'convert-hive', label: 'Convert to HBD', icon: 'cached', authority: 'active' }
+          { id: 'deposit-savings', label: this.$t('walletPage.actionDepositSavings'), icon: 'savings', authority: 'active' },
+          { id: 'convert-hive', label: this.$t('walletPage.actionConvertToHbd'), icon: 'cached', authority: 'active' }
         )
       }
       hive.push(
-        { id: 'market', label: 'Open market', icon: 'store', authority: 'active' },
-        { id: 'create-account', label: 'Create account', icon: 'person_add', authority: 'active' }
+        { id: 'market', label: this.$t('walletPage.actionOpenMarket'), icon: 'store', authority: 'active' },
+        { id: 'create-account', label: this.$t('walletPage.actionCreateAccount'), icon: 'person_add', authority: 'active' }
       )
 
       const hbd = [
-        { id: 'transfer', label: 'Transfer HBD', icon: 'send', authority: 'active' }
+        { id: 'transfer', label: this.$t('walletPage.actionTransferHbd'), icon: 'send', authority: 'active' }
       ]
       if (portfolio.liquidHbd > 0) {
         hbd.push(
-          { id: 'deposit-savings', label: 'Deposit to savings', icon: 'savings', authority: 'active' },
-          { id: 'convert-hbd', label: 'Convert to HIVE', icon: 'cached', authority: 'active' }
+          { id: 'deposit-savings', label: this.$t('walletPage.actionDepositSavings'), icon: 'savings', authority: 'active' },
+          { id: 'convert-hbd', label: this.$t('walletPage.actionConvertToHive'), icon: 'cached', authority: 'active' }
         )
       }
-      hbd.push({ id: 'market', label: 'Open market', icon: 'store', authority: 'active' })
+      hbd.push({ id: 'market', label: this.$t('walletPage.actionOpenMarket'), icon: 'store', authority: 'active' })
 
       const hp = [
-        { id: 'power-down', label: 'Power down', icon: 'arrow_downward', authority: 'active' },
-        { id: 'delegate', label: 'Delegate HP', icon: 'redeem', authority: 'active' }
+        { id: 'power-down', label: this.$t('walletPage.actionPowerDown'), icon: 'arrow_downward', authority: 'active' },
+        { id: 'delegate', label: this.$t('walletPage.actionDelegateHp'), icon: 'redeem', authority: 'active' }
       ]
 
       const hiveSavings = []
-      if (portfolio.savingsHive > 0) hiveSavings.push({ id: 'withdraw-savings', label: 'Withdraw HIVE', icon: 'savings', authority: 'active' })
-      if (portfolio.liquidHive > 0) hiveSavings.push({ id: 'deposit-savings', label: 'Deposit HIVE', icon: 'savings', authority: 'active' })
+      if (portfolio.savingsHive > 0) hiveSavings.push({ id: 'withdraw-savings', label: this.$t('walletPage.actionWithdrawHive'), icon: 'savings', authority: 'active' })
+      if (portfolio.liquidHive > 0) hiveSavings.push({ id: 'deposit-savings', label: this.$t('walletPage.actionDepositHive'), icon: 'savings', authority: 'active' })
 
       const hbdSavings = []
-      if (portfolio.savingsHbd > 0) hbdSavings.push({ id: 'withdraw-savings', label: 'Withdraw HBD', icon: 'savings', authority: 'active' })
-      if (portfolio.liquidHbd > 0) hbdSavings.push({ id: 'deposit-savings', label: 'Deposit HBD', icon: 'savings', authority: 'active' })
-      if (this.pendingHbdInterest > 0.01) hbdSavings.push({ id: 'claim-interest', label: 'Claim HBD interest', icon: 'redeem', authority: 'active' })
+      if (portfolio.savingsHbd > 0) hbdSavings.push({ id: 'withdraw-savings', label: this.$t('walletPage.actionWithdrawHbd'), icon: 'savings', authority: 'active' })
+      if (portfolio.liquidHbd > 0) hbdSavings.push({ id: 'deposit-savings', label: this.$t('walletPage.actionDepositHbd'), icon: 'savings', authority: 'active' })
+      if (this.pendingHbdInterest > 0.01) hbdSavings.push({ id: 'claim-interest', label: this.$t('walletPage.actionClaimHbdInterest'), icon: 'redeem', authority: 'active' })
 
       return { hive, hp, hbd, hiveSavings, hbdSavings }
     }
@@ -784,8 +778,8 @@ export default {
       this.username = this.$route.params.username
       this.loadError = ''
       setPageMeta({
-        title: this.username + "'s Hive wallet",
-        description: 'Hive wallet for @' + this.username + ' — HIVE, HBD, Hive Power, savings, delegations and Hive-Engine token balances.',
+        title: this.$t('walletPage.pageTitle', { username: this.username }),
+        description: this.$t('walletPage.pageDescription', { username: this.username }),
         url: '/@' + this.username + '/wallet'
       })
       if (this.globalProps.empty) this.$hiveStore.getGlobalProps()
@@ -818,14 +812,14 @@ export default {
         ])
         if (this.username !== requestedUser) return
         if (!account || !account.name) {
-          this.loadError = 'Account @' + requestedUser + ' was not found.'
+          this.loadError = this.$t('walletPage.accountNotFound', { account: requestedUser })
           return
         }
         this.$hiveStore.updateAccountData(account)
         if (globalProps) this.$hiveStore.updateGlobalProps(globalProps)
       } catch {
         if (this.username !== requestedUser) return
-        this.loadError = 'Could not load @' + requestedUser + '\'s wallet. Check your connection and try again.'
+        this.loadError = this.$t('walletPage.loadFailed', { account: requestedUser })
       }
     },
     retryLoad () {
@@ -924,7 +918,7 @@ export default {
       } catch {
         if (this.username === requestedUser) {
           this.recurringEntries = []
-          this.recurringError = 'Recurring payment history could not be loaded. Try again.'
+          this.recurringError = this.$t('walletPage.recurringHistoryFailed')
         }
       } finally {
         if (this.username === requestedUser) this.recurringHistoryLoading = false
@@ -982,22 +976,26 @@ export default {
         })
         this.downloadCsv(pack.csv, taxPackCsvName(requestedUser, year))
         const summary = pack.summary
-        this.taxPackStatus = 'Downloaded ' + year + ' tax pack: ' + summary.rowCount + ' activity rows' +
-          (summary.unsupportedCount ? ' (' + summary.unsupportedCount + ' unsupported)' : '') +
-          ' across ' + historyResult.pages + ' public history page' +
-          (historyResult.pages === 1 ? '' : 's') + '.' +
-          (historyResult.truncated
-            ? ' The history scan reached its page limit; the CSV is marked incomplete.'
-            : ' The full year was scanned.')
+        this.taxPackStatus = this.$t('walletPage.taxPackStatus', {
+          year,
+          rows: summary.rowCount,
+          unsupported: summary.unsupportedCount
+            ? this.$t('walletPage.taxPackUnsupported', { count: summary.unsupportedCount })
+            : '',
+          pages: this.$t('walletPage.taxPackPages', { count: historyResult.pages }),
+          scanned: historyResult.truncated
+            ? this.$t('walletPage.taxPackIncomplete')
+            : this.$t('walletPage.taxPackComplete')
+        })
         this.$q.notify({
-          message: 'Tax pack CSV downloaded',
+          message: this.$t('walletPage.taxPackDownloadedToast'),
           color: 'green',
           icon: 'download',
           position: 'top'
         })
       } catch (error) {
         if (this.username !== requestedUser) return
-        this.taxPackError = error?.message || 'Tax pack could not be built. Check your connection and try again.'
+        this.taxPackError = error?.message || this.$t('walletPage.taxPackError')
         this.$q.notify({
           message: this.taxPackError,
           color: 'negative',
@@ -1072,7 +1070,7 @@ export default {
       } catch (error) {
         if (this.username === requestedUser && requestId === this.curationRequest) {
           this.curation = null
-          this.curationError = error?.message || 'Curation rewards could not be loaded.'
+          this.curationError = error?.message || this.$t('walletPage.curationError')
         }
       } finally {
         if (this.username === requestedUser && requestId === this.curationRequest) {
@@ -1083,20 +1081,21 @@ export default {
     cancelRecurring (item) {
       if (!this.isOwner || !item) return
       this.$q.dialog({
-        title: 'Cancel recurring payment?',
-        message: 'This queues a zero-amount recurring transfer that stops ' +
-          item.amount + ' ' + (item.recurrenceLabel || '') + ' to @' + item.counterparty +
-          '. Payments already made are not reversed.',
+        title: this.$t('walletPage.cancelRecurringTitle'),
+        message: this.$t('walletPage.cancelRecurringMessage', {
+          amount: (item.amount + ' ' + (item.recurrenceLabel || '')).trim(),
+          counterparty: item.counterparty
+        }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Queue cancel', color: 'warning', unelevated: true, noCaps: true }
+        ok: { label: this.$t('walletPage.queueCancelLabel'), color: 'warning', unelevated: true, noCaps: true }
       }).onOk(() => this.queueRecurringCancel(item))
     },
     queueRecurringCancel (item) {
       const operation = recurringCancelOperation(item, this.username)
       if (!operation) {
         this.$q.notify({
-          message: 'That recurring payment could not be cancelled from this wallet.',
+          message: this.$t('walletPage.cancelRecurringUnavailable'),
           color: 'warning',
           icon: 'error_outline',
           position: 'top'
@@ -1105,7 +1104,7 @@ export default {
       }
       this.$hiveStore.addToQueue([this.username, 'active', operation])
       this.$q.notify({
-        message: 'Recurring payment cancellation queued',
+        message: this.$t('walletPage.cancelRecurringQueued'),
         color: 'green',
         icon: 'autorenew',
         position: 'top'
@@ -1234,15 +1233,15 @@ export default {
       const requestId = nextRequestId()
       this.$hiveStore.addToQueue([this.username, 'active', ['transfer_from_savings', { from: this.username, to: this.username, request_id: requestId, amount: '0.001 HBD', memo: 'Claiming HBD interest' }]])
       this.$hiveStore.addToQueue([this.username, 'active', ['cancel_transfer_from_savings', { from: this.username, request_id: requestId }]])
-      this.$q.notify({ message: 'HBD interest claim queued', color: 'green', icon: 'redeem', position: 'top' })
+      this.$q.notify({ message: this.$t('walletPage.claimInterestQueued'), color: 'green', icon: 'redeem', position: 'top' })
     },
     cancelOrder (order) {
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', ['limit_order_cancel', { owner: this.loggedInUser, orderid: order.orderid }]])
-      this.$q.notify({ message: 'Order cancellation queued', color: 'green', icon: 'cancel', position: 'top' })
+      this.$q.notify({ message: this.$t('walletPage.orderCancelQueued'), color: 'green', icon: 'cancel', position: 'top' })
     },
     cancelSavingsWithdrawal (requestId) {
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', ['cancel_transfer_from_savings', { from: this.loggedInUser, request_id: requestId }]])
-      this.$q.notify({ message: 'Savings withdrawal cancellation queued', color: 'green', icon: 'cancel', position: 'top' })
+      this.$q.notify({ message: this.$t('walletPage.savingsCancelQueued'), color: 'green', icon: 'cancel', position: 'top' })
     },
     applyHashScroll () {
       const hash = this.$route.hash

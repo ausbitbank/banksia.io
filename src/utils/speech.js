@@ -4,6 +4,8 @@
 // Chunking at sentence or word boundaries keeps playback continuous without
 // sending one enormous utterance.
 
+import { t } from '../i18n'
+
 export function normalizeSpeechText (text) {
   return String(text || '').replace(/\s+/g, ' ').trim()
 }
@@ -68,9 +70,9 @@ export function selectSpeechVoice (voices, lang = 'en') {
 
 /** Human-readable reason why speech cannot start, or '' when it can. */
 export function speechUnavailableReason (speechSupported, voices) {
-  if (!speechSupported) return 'This browser does not expose speech synthesis.'
+  if (!speechSupported) return t('speech.browserUnsupported')
   if (!Array.isArray(voices) || voices.length === 0) {
-    return 'No system speech voice is available. On Linux, install speech-dispatcher and a voice such as espeak-ng, then check again.'
+    return t('speech.noVoice')
   }
   return ''
 }

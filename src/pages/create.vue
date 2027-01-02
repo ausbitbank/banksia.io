@@ -2,23 +2,20 @@
   <q-page class="flex q-pa-md flex-center create-page">
     <q-card flat bordered class="create-card">
       <q-card-section>
-        <div class="create-eyebrow">Existing Hive account</div>
-        <h1 class="create-title">Create an account for someone</h1>
+        <div class="create-eyebrow">{{ $t('create.eyebrow') }}</div>
+        <h1 class="create-title">{{ $t('create.title') }}</h1>
         <p class="create-copy">
-          Use one account token or {{ accountCreationFee }} to create a new Hive account. You will
-          see its password and private keys once; the new owner must save them. Hive has no password
-          reset.
+          {{ $t('create.intro', { fee: accountCreationFee }) }}
         </p>
         <div class="create-actions">
-          <q-btn no-caps outline color="primary" icon="key" label="New user? Generate keys first" to="/join/keys" />
-          <q-btn no-caps flat color="primary" icon="link" label="Open a claim link" to="/create/claim" />
-          <q-btn no-caps flat color="primary" icon="fact_check" label="Batch claim links" to="/create/batch" />
+          <q-btn no-caps outline color="primary" icon="key" :label="$t('create.newUserKeys')" to="/join/keys" />
+          <q-btn no-caps flat color="primary" icon="link" :label="$t('create.openClaimLink')" to="/create/claim" />
+          <q-btn no-caps flat color="primary" icon="fact_check" :label="$t('create.batchClaimLinks')" to="/create/batch" />
         </div>
         <q-banner class="create-warning" rounded>
           <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-          <strong>Safer handoff:</strong> ask the new owner to create their own keys on the
-          <router-link to="/join/keys">Join Hive page</router-link> and send you the claim link.
-          You then create the account without ever seeing their private keys.
+          <strong>{{ $t('create.saferHandoffLead') }}</strong> {{ $t('create.saferHandoffBefore') }}
+          <router-link to="/join/keys">{{ $t('create.joinHivePage') }}</router-link> {{ $t('create.saferHandoffAfter') }}
         </q-banner>
       </q-card-section>
 
@@ -29,7 +26,7 @@
           <q-card-section>
             <q-form @submit="keys=null;checkUsernameAvailable(newUsername)">
               <q-input
-                label="New account username"
+                :label="$t('create.newUsernameLabel')"
                 v-model="newUsername"
                 bottom-slots
                 :error-message="newUsername ? validateUsername(newUsername) : ''"
@@ -40,18 +37,18 @@
             </q-form>
             <div v-if="availableUsername === false" class="create-available create-available--bad">
               <q-icon name="error" size="md" aria-hidden="true" />
-              Account <router-link :to="linkAccount(newUsername)">@{{ newUsername }}</router-link> is already registered
+              {{ $t('create.accountTakenBefore') }} <router-link :to="linkAccount(newUsername)">@{{ newUsername }}</router-link> {{ $t('create.accountTakenAfter') }}
             </div>
             <div v-if="availableUsername === true" class="create-available create-available--ok">
-              <b>@{{ newUsername }}</b> is available.
-              <q-btn dense flat round icon="refresh" color="primary" aria-label="Check availability again" v-if="keys" @click="checkUsernameAvailable(newUsername) && init()" />
+              <b>@{{ newUsername }}</b> {{ $t('create.isAvailable') }}
+              <q-btn dense flat round icon="refresh" color="primary" :aria-label="$t('create.checkAgainAria')" v-if="keys" @click="checkUsernameAvailable(newUsername) && init()" />
             </div>
           </q-card-section>
           <q-separator />
           <q-card-actions class="create-form-actions">
-            <q-btn flat label="Choose another username" icon="arrow_back" color="primary" @click="newUsername='';keys=null;confirmedSaved=false" v-if="availableUsername === true" />
-            <q-btn flat label="Check username availability" icon="search" color="primary" @click="keys=null;checkUsernameAvailable(newUsername)" v-if="!availableUsername && !keys" :disable="validateUsername(newUsername) !== null" />
-            <q-btn flat label="Generate keys" icon="enhanced_encryption" color="orange" v-if="availableUsername && !keys" @click="genKeys()" />
+            <q-btn flat :label="$t('create.chooseAnother')" icon="arrow_back" color="primary" @click="newUsername='';keys=null;confirmedSaved=false" v-if="availableUsername === true" />
+            <q-btn flat :label="$t('create.checkAvailability')" icon="search" color="primary" @click="keys=null;checkUsernameAvailable(newUsername)" v-if="!availableUsername && !keys" :disable="validateUsername(newUsername) !== null" />
+            <q-btn flat :label="$t('create.generateKeys')" icon="enhanced_encryption" color="orange" v-if="availableUsername && !keys" @click="genKeys()" />
           </q-card-actions>
         </q-card>
 
@@ -59,24 +56,24 @@
           <q-card-section class="create-keys-head">
             <q-icon name="warning" color="warning" size="22px" aria-hidden="true" />
             <div>
-              <div class="create-keys-title">Save a copy of these keys</div>
-              <div class="create-keys-copy">The new owner needs the password and owner/active/posting/memo keys. Do not email them; hand them over securely.</div>
+              <div class="create-keys-title">{{ $t('create.saveCopyTitle') }}</div>
+              <div class="create-keys-copy">{{ $t('create.saveCopyBody') }}</div>
             </div>
           </q-card-section>
           <q-card-section>
             <json-viewer :data="keys" />
-            <q-checkbox label="I have saved these keys in a secure location" v-model="confirmedSaved" />
+            <q-checkbox :label="$t('create.confirmedSaved')" v-model="confirmedSaved" />
           </q-card-section>
           <q-card-actions class="create-key-actions">
-            <q-btn dense color="primary" icon="content_copy" label="Copy" @click="copy(JSON.stringify(keys))" />
-            <q-btn dense color="primary" icon="save" label="Download" @click="saveKeys()" />
+            <q-btn dense color="primary" icon="content_copy" :label="$t('create.copy')" @click="copy(JSON.stringify(keys))" />
+            <q-btn dense color="primary" icon="save" :label="$t('create.download')" @click="saveKeys()" />
             <q-btn
               dense
               color="red"
               icon="person_add"
-              label="Create with token"
+              :label="$t('create.createWithToken')"
               @click="claimAccountWithToken()"
-              :title="!loggedInUser ? 'Sign in first' : 'Broadcast account creation to the blockchain'"
+              :title="!loggedInUser ? $t('create.signInFirst') : $t('create.broadcastTitle')"
               :disable="!loggedInUser || !account?.pending_claimed_accounts || !confirmedSaved"
               v-if="account?.pending_claimed_accounts > 0"
             />
@@ -84,14 +81,14 @@
               dense
               color="red"
               icon="person_add"
-              :label="'Create for ' + accountCreationFeeAmount + ' HIVE'"
+              :label="$t('create.createForFee', { fee: accountCreationFeeAmount })"
               @click="claimAccountWithHive()"
-              :title="!loggedInUser ? 'Sign in first' : 'Broadcast account creation to the blockchain'"
+              :title="!loggedInUser ? $t('create.signInFirst') : $t('create.broadcastTitle')"
               :disable="!loggedInUser || !confirmedSaved"
               v-if="liquidHiveBalance >= accountCreationFeeAmount"
             />
-            <q-btn dense label="Import keys to Hive Keychain" color="primary" icon="img:/statics/hive-keychain.svg" :loading="keychainImporting" @click="importToKeychain()" />
-            <q-btn dense label="Import to SmartLock" color="primary" icon="lock" :loading="smartlockImporting" @click="importToSmartlock()" />
+            <q-btn dense :label="$t('create.importKeychain')" color="primary" icon="img:/statics/hive-keychain.svg" :loading="keychainImporting" @click="importToKeychain()" />
+            <q-btn dense :label="$t('create.importSmartLock')" color="primary" icon="lock" :loading="smartlockImporting" @click="importToSmartlock()" />
           </q-card-actions>
           <q-separator />
           <q-card-section>
@@ -102,19 +99,19 @@
 
       <q-card-section v-if="!loggedInUser" class="create-signin">
         <div>
-          <strong>Sign in to create the account.</strong>
-          <p>Use Hive Keychain, SmartLock or HiveAuth. The account token/HIVE balance is shown after sign-in.</p>
+          <strong>{{ $t('create.signInTitle') }}</strong>
+          <p>{{ $t('create.signInBody') }}</p>
         </div>
-        <q-btn no-caps unelevated color="primary" icon="login" label="Sign in" @click="openLogin()" />
+        <q-btn no-caps unelevated color="primary" icon="login" :label="$t('create.signIn')" @click="openLogin()" />
       </q-card-section>
 
       <q-card-section v-else-if="account" class="create-balance">
         <div>
-          <span class="create-balance__label">Account tokens</span>
+          <span class="create-balance__label">{{ $t('create.accountTokens') }}</span>
           <strong>{{ account.pending_claimed_accounts }}</strong>
         </div>
         <div>
-          <span class="create-balance__label">Liquid HIVE</span>
+          <span class="create-balance__label">{{ $t('create.liquidHive') }}</span>
           <strong>{{ account.balance }}</strong>
         </div>
         <div class="create-balance__actions">
@@ -125,10 +122,10 @@
             no-caps
             color="primary"
             icon="generating_tokens"
-            label="Claim an account token"
+            :label="$t('create.claimToken')"
             @click="claimAccountToken()"
           />
-          <span class="create-balance__hint">Account creation fee: {{ accountCreationFee }}</span>
+          <span class="create-balance__hint">{{ $t('create.feeHint', { fee: accountCreationFee }) }}</span>
         </div>
         <rc :username="loggedInUser" :showAccountClaimsOnly="true" />
       </q-card-section>
@@ -243,9 +240,9 @@ export default {
     async copy (i) {
       try {
         await copyToClipboard(String(i || ''))
-        this.$q.notify('Copied to clipboard')
+        this.$q.notify(this.$t('create.copied'))
       } catch {
-        this.$q.notify({ type: 'negative', message: 'Could not copy. Select the text and copy it manually.' })
+        this.$q.notify({ type: 'negative', message: this.$t('create.copyError') })
       }
     },
     openLogin () {
@@ -256,7 +253,7 @@ export default {
       const tx = ['claim_account', { creator: this.loggedInUser, fee: '0.000 HIVE', extensions: [] }]
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', tx])
       this.$q.notify({
-        message: 'Account token claim queued. Approve it, then create the account.',
+        message: this.$t('create.claimQueued'),
         color: 'primary',
         icon: 'generating_tokens',
         position: 'top',
@@ -281,7 +278,7 @@ export default {
         const account = await this.waitForAccount(this.keys.username)
         if (!account) {
           this.$q.notify({
-            message: 'The account is not on-chain yet. Wait for the creation transaction, then try again.',
+            message: this.$t('create.notOnChain'),
             color: 'orange',
             icon: 'schedule',
             position: 'top',
@@ -298,7 +295,7 @@ export default {
           this.keys.memo
         )
         this.$q.notify({
-          message: 'Imported @' + this.keys.username + ' into SmartLock. Keep the owner key offline.',
+          message: this.$t('create.importedSmartLock', { username: this.keys.username }),
           color: 'green',
           icon: 'lock',
           position: 'top',
@@ -306,7 +303,7 @@ export default {
         })
       } catch (error) {
         this.$q.notify({
-          message: error?.message || 'Could not import into SmartLock.',
+          message: error?.message || this.$t('create.importError'),
           color: 'negative',
           icon: 'error',
           position: 'top'
@@ -340,7 +337,7 @@ export default {
       const { owner, active, posting, memo_key: memoKey } = this.generatedAuthorities
       const username = String(this.keys?.username || '').trim().toLowerCase()
       if (!username || username !== String(this.newUsername || '').trim().toLowerCase()) {
-        this.$q.notify({ type: 'negative', message: 'The username changed after key generation. Generate keys again.' })
+        this.$q.notify({ type: 'negative', message: this.$t('create.usernameChanged') })
         return
       }
       const delegationOps = await this.delegationOperations(username)
@@ -363,7 +360,7 @@ export default {
       const { owner, active, posting, memo_key: memoKey } = this.generatedAuthorities
       const username = String(this.keys?.username || '').trim().toLowerCase()
       if (!username || username !== String(this.newUsername || '').trim().toLowerCase()) {
-        this.$q.notify({ type: 'negative', message: 'The username changed after key generation. Generate keys again.' })
+        this.$q.notify({ type: 'negative', message: this.$t('create.usernameChanged') })
         return
       }
       const delegationOps = await this.delegationOperations(username)
@@ -403,8 +400,8 @@ export default {
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'The delegation options are invalid.',
-          caption: 'Nothing was queued.',
+          message: error?.message || this.$t('create.invalidDelegation'),
+          caption: this.$t('create.nothingQueued'),
           timeout: 6000
         })
         return null
@@ -416,9 +413,9 @@ export default {
         this.$hiveStore.addToQueue(buildQueueItem(this.loggedInUser, operation))
       }
       this.$q.notify({
-        message: 'Account creation queued.',
+        message: this.$t('create.queued'),
         caption: delegationOps.length
-          ? delegationOps.length + ' delegation action' + (delegationOps.length === 1 ? '' : 's') + ' will follow it in the queue.'
+          ? this.$t('create.delegationFollow', { count: delegationOps.length })
           : '',
         color: 'primary',
         icon: 'person_add',
@@ -445,12 +442,12 @@ export default {
       if (this.keys) {
         var status = exportFile(this.keys.username + '-HiveKeys.txt', JSON.stringify(this.keys))
         if (status === true) {
-          this.$q.notify('Downloaded ' + this.keys.username + '-HiveKeys.txt')
+          this.$q.notify(this.$t('create.downloaded', { file: this.keys.username + '-HiveKeys.txt' }))
         } else {
           this.$q.notify({
             type: 'negative',
-            message: 'Could not save the key file.',
-            caption: 'Your browser blocked the download. Allow downloads for banksia.io and try again.'
+            message: this.$t('create.saveError'),
+            caption: this.$t('create.saveErrorCaption')
           })
         }
       }
@@ -461,8 +458,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Create a Hive account for someone — Banksia',
-      description: 'Create a new Hive account with an account token or HIVE, or ask the new owner to generate a public-key-only claim link and create it without seeing their private keys.',
+      title: this.$t('create.metaTitle'),
+      description: this.$t('create.metaDescription'),
       url: '/create'
     })
     this.getChainProperties()

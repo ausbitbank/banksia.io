@@ -1,28 +1,28 @@
 <template>
   <q-page class="flex q-pa-md flex-center">
-    <h1 class="sr-only">Latest Hive blocks</h1>
+    <h1 class="sr-only">{{ $t('blocks.heading') }}</h1>
     <q-card flat bordered class="blocks-card">
       <q-card-section class="row items-center q-gutter-sm">
-        <div class="text-h5"><q-icon name="view_list" color="primary" /> Latest Hive Blocks</div>
+        <div class="text-h5"><q-icon name="view_list" color="primary" /> {{ $t('blocks.heading') }}</div>
         <q-space />
         <q-btn
           dense
           flat
           :icon="autoRefresh ? 'pause_circle' : 'play_circle'"
           :color="autoRefresh ? 'orange' : 'green'"
-          :label="autoRefresh ? 'Pause' : 'Resume'"
-          :title="autoRefresh ? 'Pause auto-refresh' : 'Resume auto-refresh every 8 seconds'"
+          :label="autoRefresh ? $t('blocks.pause') : $t('blocks.resume')"
+          :title="autoRefresh ? $t('blocks.pauseAutoRefresh') : $t('blocks.resumeAutoRefresh')"
           @click="toggleAutoRefresh"
         />
-        <q-btn dense flat icon="refresh" label="Refresh" :loading="refreshing" @click="loadBlocks()" />
+        <q-btn dense flat icon="refresh" :label="$t('blocks.refresh')" :loading="refreshing" @click="loadBlocks()" />
       </q-card-section>
       <q-separator />
 
       <q-banner v-if="error" dense class="state-banner state-banner--error">
         <q-icon name="error" class="q-mr-sm" />
-        Could not load blocks: {{ error }}
+        {{ $t('blocks.loadError', { error }) }}
         <template v-slot:action>
-          <q-btn flat dense color="red" label="Retry" @click="loadBlocks({ initial: true })" />
+          <q-btn flat dense color="red" :label="$t('blocks.retry')" @click="loadBlocks({ initial: true })" />
         </template>
       </q-banner>
 
@@ -31,9 +31,9 @@
       <div v-if="staleAt" class="q-px-md q-pb-sm">
         <data-notice
           variant="stale"
-          :message="offline ? 'Offline — showing saved blocks.' : 'Block refresh failed — showing saved blocks.'"
+          :message="offline ? $t('blocks.offlineNotice') : $t('blocks.refreshFailedNotice')"
           :updated-at="staleAt"
-          action-label="Retry"
+          :action-label="$t('blocks.retry')"
           @action="loadBlocks({ initial: true })"
         />
       </div>
@@ -45,16 +45,16 @@
           </q-item-section>
           <q-item-section>
             <q-item-label>
-              <router-link :to="blockLink(block.number)" class="text-primary text-bold">Block #{{ tidyNumber(block.number) }}</router-link>
+              <router-link :to="blockLink(block.number)" class="text-primary text-bold">{{ $t('blocks.blockNumber', { number: tidyNumber(block.number) }) }}</router-link>
               <span class="text-faint text-caption q-ml-sm">{{ blockAge(block.timestamp) }}</span>
             </q-item-label>
             <q-item-label caption>
               <span :title="block.timestamp">{{ blockTime(block.timestamp) }}</span>
-              <template v-if="block.witness"> · witness <router-link :to="accountLink(block.witness)">{{ block.witness }}</router-link></template>
+              <template v-if="block.witness"> · {{ $t('blocks.witness') }} <router-link :to="accountLink(block.witness)">{{ block.witness }}</router-link></template>
             </q-item-label>
           </q-item-section>
           <q-item-section side>
-            <div class="text-caption">{{ block.transactionCount }} tx</div>
+            <div class="text-caption">{{ $t('blocks.txCount', { count: block.transactionCount }) }}</div>
           </q-item-section>
         </q-item>
       </q-list>
@@ -75,17 +75,18 @@
       </div>
 
       <q-card-section v-else-if="!error" class="text-center text-faint">
-        No blocks to show.
+        {{ $t('blocks.empty') }}
       </q-card-section>
 
       <q-card-actions v-if="blocks.length > 0" class="text-caption text-faint">
-        {{ rangeLabel }} · {{ autoRefresh ? 'auto-refresh every 8s' : 'auto-refresh paused' }}
+        {{ rangeLabel }} · {{ autoRefresh ? $t('blocks.autoRefreshOn') : $t('blocks.autoRefreshPaused') }}
       </q-card-actions>
     </q-card>
   </q-page>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { pollWhileVisible } from 'src/services/polling'
@@ -119,7 +120,10 @@ export default {
       if (this.blocks.length === 0) return ''
       const newest = this.blocks[0].number
       const oldest = this.blocks[this.blocks.length - 1].number
-      return 'Showing blocks ' + this.tidyNumber(oldest) + '–' + this.tidyNumber(newest)
+      return t('blocks.rangeLabel', {
+        oldest: this.tidyNumber(oldest),
+        newest: this.tidyNumber(newest)
+      })
     }
   },
   methods: {
@@ -133,7 +137,7 @@ export default {
       return dayjs.utc(timestamp).fromNow()
     },
     blockTime (timestamp) {
-      if (!timestamp) return 'Unknown time'
+      if (!timestamp) return t('blocks.unknownTime')
       return dayjs(timestamp).format('YYYY-MM-DD HH:mm:ss')
     },
     async loadBlocks ({ initial = false } = {}) {
@@ -144,7 +148,7 @@ export default {
       try {
         const props = await fetchGlobalProps({ force: true })
         const head = parseInt(props?.head_block_number, 10)
-        if (!Number.isFinite(head) || head <= 0) throw new Error('Invalid chain head')
+        if (!Number.isFinite(head) || head <= 0) throw new Error(t('blocks.invalidChainHead'))
 
         const numbers = []
         for (let i = 0; i < BLOCK_COUNT && head - i > 0; i++) {
@@ -175,7 +179,7 @@ export default {
           if (block) byNumber.set(block.number, block)
         }
         const blocks = numbers.map(number => byNumber.get(number)).filter(Boolean)
-        if (blocks.length === 0) throw new Error('No blocks returned by the node')
+        if (blocks.length === 0) throw new Error(t('blocks.noBlocksReturned'))
 
         this.blocks = blocks
         this.error = null
@@ -183,12 +187,12 @@ export default {
         if (loaded.some(Boolean)) saveSnapshot(SNAPSHOT_KEY, { blocks })
       } catch (error) {
         if (this.blocks.length) {
-          this.error = error?.message || 'Unknown error'
+          this.error = error?.message || t('blocks.unknownError')
           this.staleAt = this.staleAt || Date.now()
         } else if (this.restoreSnapshot()) {
           this.error = null
         } else {
-          this.error = error?.message || 'Unknown error'
+          this.error = error?.message || t('blocks.unknownError')
         }
       } finally {
         this.loading = false
@@ -225,8 +229,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Latest Hive blocks',
-      description: 'Live list of the newest Hive blocks with witness, timestamp and transaction counts, refreshed automatically.',
+      title: t('blocks.heading'),
+      description: t('blocks.metaDescription'),
       url: '/blocks'
     })
     this.loadBlocks({ initial: true })

@@ -7,6 +7,7 @@
 
 import { csvCell } from '../../utils/csv'
 import { normalizeAccount, isValidHiveAccount } from '../lightning'
+import { t } from '../../i18n'
 
 export const TILL_STORAGE_KEY = 'banksia.till.v1'
 export const TILL_VERSION = 1
@@ -20,12 +21,12 @@ export const TILL_SALE_STATUSES = ['open', 'invoice', 'paid', 'unmatched', 'void
 export const TILL_METHODS = ['bridge', 'manual']
 
 export const TILL_STATUS_LABELS = {
-  open: 'Open',
-  invoice: 'Invoiced',
-  paid: 'Paid',
-  unmatched: 'Unmatched',
-  void: 'Void',
-  refunded: 'Refunded'
+  get open () { return t('shortFormCard.open') },
+  get invoice () { return t('till.status.invoiced') },
+  get paid () { return t('lightningInvoiceCard.paid') },
+  get unmatched () { return t('basisPage.unmatched') },
+  get void () { return t('till.status.void') },
+  get refunded () { return t('till.status.refunded') }
 }
 
 const SALE_REF_RE = /^TILL-\d{8}-\d{4,}$/
@@ -1072,7 +1073,7 @@ function settleSale (ledger, input, { requireTx, method, now }) {
     }
     const rounded = roundTillAmount(amount, paymentAsset)
     if (amountUnits(rounded, paymentAsset) < amountUnits(sale.total.amount, paymentAsset)) {
-      return { error: `Paid amount is less than the sale total (${tillAmountLabel(sale.total.amount, sale.total.asset)}).` }
+      return { error: t('till.receipt.paidLessThanTotal', { total: tillAmountLabel(sale.total.amount, sale.total.asset) }) }
     }
     const payment = { method, amount: rounded, asset: paymentAsset, matchedAt: safeNow(now) }
     if (txId) payment.txId = txId
@@ -1652,7 +1653,7 @@ export function receiptData (sale) {
   }
   if (payment.matchedAt) payment.matchedAtLabel = new Date(payment.matchedAt).toISOString()
   return {
-    title: normalized.refundOf ? 'Till refund' : 'Till receipt',
+    title: normalized.refundOf ? t('till.receipt.refundTitle') : t('till.receipt.title'),
     account: normalized.account || '',
     merchantLabel: normalized.account ? `@${normalized.account}` : '',
     saleRef: normalized.saleRef,
@@ -1678,33 +1679,33 @@ export function receiptText (sale) {
   if (!data) return ''
   const lines = []
   lines.push(data.title)
-  if (data.account) lines.push(`Merchant: @${data.account}`)
-  lines.push(`Sale: ${data.saleRef}`)
-  lines.push(`Date: ${data.dateLabel}`)
-  lines.push(`Status: ${data.statusLabel}`)
-  if (data.refundOf) lines.push(`Refund of: ${data.refundOf}`)
-  if (data.refundedAtLabel) lines.push(`Refunded: ${data.refundedAtLabel}`)
+  if (data.account) lines.push(t('till.receipt.merchant', { account: data.account }))
+  lines.push(t('till.receipt.sale', { ref: data.saleRef }))
+  lines.push(t('till.receipt.date', { date: data.dateLabel }))
+  lines.push(t('till.receipt.status', { status: data.statusLabel }))
+  if (data.refundOf) lines.push(t('till.receipt.refundOf', { ref: data.refundOf }))
+  if (data.refundedAtLabel) lines.push(t('till.receipt.refunded', { date: data.refundedAtLabel }))
   lines.push('')
   for (const item of data.items) {
     lines.push(`${item.name} x ${item.quantity} @ ${item.unitPriceLabel} = ${item.subtotalLabel}`)
   }
   lines.push('')
-  lines.push(`Total: ${data.total.label}`)
-  if (data.memo) lines.push(`Note: ${data.memo}`)
+  lines.push(t('till.receipt.total', { total: data.total.label }))
+  if (data.memo) lines.push(t('till.receipt.note', { note: data.memo }))
   const payment = data.payment || {}
   if (payment.method || payment.txId || payment.from) {
     const parts = []
-    if (payment.method === 'manual') parts.push('Manual payment')
-    else if (payment.method === 'bridge') parts.push('Bridge payment')
+    if (payment.method === 'manual') parts.push(t('till.receipt.manualPayment'))
+    else if (payment.method === 'bridge') parts.push(t('till.receipt.bridgePayment'))
     if (payment.amountLabel) parts.push(payment.amountLabel)
-    if (payment.from) parts.push(`from @${payment.from}`)
-    if (payment.txId) parts.push(`ref ${payment.txId}`)
-    lines.push(`Payment: ${parts.join(' · ')}`)
+    if (payment.from) parts.push(t('till.receipt.from', { account: payment.from }))
+    if (payment.txId) parts.push(t('till.receipt.ref', { txid: payment.txId }))
+    lines.push(t('till.receipt.payment', { details: parts.join(' · ') }))
   }
-  if (data.invoice?.rHash) lines.push(`Invoice: ${data.invoice.rHash}`)
-  if (data.refundReason) lines.push(`Refund reason: ${data.refundReason}`)
+  if (data.invoice?.rHash) lines.push(t('till.receipt.invoice', { hash: data.invoice.rHash }))
+  if (data.refundReason) lines.push(t('till.receipt.refundReason', { reason: data.refundReason }))
   lines.push('')
-  lines.push('Local device ledger receipt. Not a server-issued receipt.')
+  lines.push(t('till.receipt.footer'))
   return lines.join('\n')
 }
 

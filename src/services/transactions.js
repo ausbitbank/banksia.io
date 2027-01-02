@@ -1,5 +1,7 @@
 // Pure helpers for the transaction detail page.
 
+import { t } from '../i18n'
+
 /** Shorten a transaction id for titles and navigation labels. */
 export function shortTxId (id, head = 10, tail = 6) {
   const value = typeof id === 'string' ? id : ''
@@ -11,14 +13,14 @@ export function shortTxId (id, head = 10, tail = 6) {
 export function describeTransactionStatus (status) {
   switch (status?.status) {
     case 'within_reversible_block':
-      return { label: 'Reversible', color: 'orange', detail: 'Within a reversible block' }
+      return { label: t('transactions.status.reversible'), color: 'orange', detail: t('transactions.status.reversibleDetail') }
     case 'within_irreversible_block':
-      return { label: 'Irreversible', color: 'blue-grey-9', detail: 'Within an irreversible block' }
+      return { label: t('blockPage.irreversibleBadge'), color: 'blue-grey-9', detail: t('transactions.status.irreversibleDetail') }
     default:
       return {
-        label: 'Confirmed',
+        label: t('guard.decisionConfirmed'),
         color: 'blue-grey-9',
-        detail: status?.status ? String(status.status).replace(/_/g, ' ') : 'Included in block'
+        detail: status?.status ? String(status.status).replace(/_/g, ' ') : t('transactions.status.included')
       }
   }
 }

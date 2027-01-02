@@ -6,6 +6,7 @@
 // lives in the URL fragment so it never reaches a server or access log.
 
 import { sha256 } from '@noble/hashes/sha2.js'
+import { t } from '../../i18n'
 import { validateAccountName } from '../hive/hiveNames'
 
 export const ACTION_PACKET_PREFIX = 'HIVE-ACTION-1.'
@@ -81,30 +82,30 @@ function checkUnknownKeys (value, allowed, basePath, errors) {
   for (const key of Object.keys(value)) {
     if (allowed.includes(key)) continue
     const path = basePath ? `${basePath}.${key}` : key
-    pushError(errors, path, 'unknown-field', `Unknown field "${key}" is not allowed.`)
+    pushError(errors, path, 'unknown-field', t('actionLinks.error.unknownField', { field: key }))
   }
 }
 
 function readString (value, path, errors, { required = false, max = null, trim = true } = {}) {
   if (value === undefined || value === null) {
-    if (required) pushError(errors, path, 'missing-field', 'This field is required.')
+    if (required) pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   if (typeof value !== 'string') {
-    pushError(errors, path, 'invalid-type', 'Expected a string.')
+    pushError(errors, path, 'invalid-type', t('actionLinks.error.expectedString'))
     return undefined
   }
   const text = trim ? value.trim() : value
   if (!text) {
-    if (required) pushError(errors, path, 'missing-field', 'This field is required.')
+    if (required) pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   if (max !== null && text.length > max) {
-    pushError(errors, path, 'too-long', `Must be ${max} characters or fewer.`)
+    pushError(errors, path, 'too-long', t('actionLinks.error.tooLong', { max }))
     return undefined
   }
   if (hasControlChars(text)) {
-    pushError(errors, path, 'invalid-text', 'Control characters are not allowed.')
+    pushError(errors, path, 'invalid-text', t('actionLinks.error.controlChars'))
     return undefined
   }
   return text
@@ -118,16 +119,16 @@ function readOptionalText (value, path, errors, max) {
 
 function readAccount (value, path, errors, { required = false } = {}) {
   if (value === undefined || value === null) {
-    if (required) pushError(errors, path, 'missing-field', 'This field is required.')
+    if (required) pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   if (typeof value !== 'string') {
-    pushError(errors, path, 'invalid-account', 'Expected a Hive account name.')
+    pushError(errors, path, 'invalid-account', t('actionLinks.error.expectedAccount'))
     return undefined
   }
   const account = value.trim()
   if (!account) {
-    if (required) pushError(errors, path, 'missing-field', 'This field is required.')
+    if (required) pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   const problem = validateAccountName(account)
@@ -140,16 +141,16 @@ function readAccount (value, path, errors, { required = false } = {}) {
 
 function readAsset (value, path, errors) {
   if (value === undefined || value === null) {
-    pushError(errors, path, 'missing-field', 'This field is required.')
+    pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   if (typeof value !== 'string') {
-    pushError(errors, path, 'invalid-asset', 'Asset must be HIVE or HBD.')
+    pushError(errors, path, 'invalid-asset', t('actionLinks.error.assetMustBe'))
     return undefined
   }
   const asset = value.trim().toUpperCase()
   if (asset !== 'HIVE' && asset !== 'HBD') {
-    pushError(errors, path, 'invalid-asset', 'Asset must be HIVE or HBD.')
+    pushError(errors, path, 'invalid-asset', t('actionLinks.error.assetMustBe'))
     return undefined
   }
   return asset
@@ -157,11 +158,11 @@ function readAsset (value, path, errors) {
 
 function readBoolean (value, path, errors, { required = false, defaultValue = undefined } = {}) {
   if (value === undefined || value === null) {
-    if (required) pushError(errors, path, 'missing-field', 'This field is required.')
+    if (required) pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return defaultValue
   }
   if (typeof value !== 'boolean') {
-    pushError(errors, path, 'invalid-type', 'Expected true or false.')
+    pushError(errors, path, 'invalid-type', t('actionLinks.error.expectedBoolean'))
     return undefined
   }
   return value
@@ -169,15 +170,15 @@ function readBoolean (value, path, errors, { required = false, defaultValue = un
 
 function readInteger (value, path, errors, { required = false, min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
   if (value === undefined || value === null) {
-    if (required) pushError(errors, path, 'missing-field', 'This field is required.')
+    if (required) pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
-    pushError(errors, path, 'invalid-integer', 'Expected a whole number.')
+    pushError(errors, path, 'invalid-integer', t('actionLinks.error.expectedInteger'))
     return undefined
   }
   if (value < min || value > max) {
-    pushError(errors, path, 'out-of-range', `Must be between ${min} and ${max}.`)
+    pushError(errors, path, 'out-of-range', t('actionLinks.error.outOfRange', { min, max }))
     return undefined
   }
   return value
@@ -185,11 +186,11 @@ function readInteger (value, path, errors, { required = false, min = 0, max = Nu
 
 function readTimestamp (value, path, errors, { required = false } = {}) {
   if (value === undefined || value === null) {
-    if (required) pushError(errors, path, 'missing-field', 'This field is required.')
+    if (required) pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   if (typeof value !== 'number' || !Number.isFinite(value) || !Number.isSafeInteger(value) || value < 0) {
-    pushError(errors, path, 'invalid-timestamp', 'Expected a positive epoch timestamp in milliseconds.')
+    pushError(errors, path, 'invalid-timestamp', t('actionLinks.error.invalidTimestamp'))
     return undefined
   }
   return value
@@ -197,54 +198,54 @@ function readTimestamp (value, path, errors, { required = false } = {}) {
 
 function normalizeAmount (value, path, errors) {
   if (value === undefined || value === null) {
-    pushError(errors, path, 'missing-field', 'This field is required.')
+    pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) {
-      pushError(errors, path, 'invalid-amount', 'Amount must be a finite number.')
+      pushError(errors, path, 'invalid-amount', t('actionLinks.error.amountFinite'))
       return undefined
     }
     if (value <= 0) {
-      pushError(errors, path, 'invalid-amount', 'Amount must be greater than zero.')
+      pushError(errors, path, 'invalid-amount', t('actionLinks.error.amountPositive'))
       return undefined
     }
     if (value > MAX_AMOUNT) {
-      pushError(errors, path, 'invalid-amount', 'Amount is too large.')
+      pushError(errors, path, 'invalid-amount', t('actionLinks.error.amountTooLarge'))
       return undefined
     }
     const fixed = value.toFixed(3)
     if (Number(fixed) !== value) {
-      pushError(errors, path, 'invalid-precision', 'Amount must have at most 3 decimal places.')
+      pushError(errors, path, 'invalid-precision', t('actionLinks.error.amountPrecision'))
       return undefined
     }
     return fixed
   }
   if (typeof value !== 'string') {
-    pushError(errors, path, 'invalid-amount', 'Amount must be a decimal string or number.')
+    pushError(errors, path, 'invalid-amount', t('actionLinks.error.amountFormat'))
     return undefined
   }
   const text = value.trim()
   if (!text) {
-    pushError(errors, path, 'missing-field', 'This field is required.')
+    pushError(errors, path, 'missing-field', t('actionLinks.error.required'))
     return undefined
   }
   if (!AMOUNT_RE.test(text)) {
-    pushError(errors, path, 'invalid-amount', 'Amount must be a positive decimal such as "1.000".')
+    pushError(errors, path, 'invalid-amount', t('actionLinks.error.amountPositiveDecimal'))
     return undefined
   }
   const fraction = text.includes('.') ? text.split('.')[1] : ''
   if (fraction.length > 3) {
-    pushError(errors, path, 'invalid-precision', 'Amount must have at most 3 decimal places.')
+    pushError(errors, path, 'invalid-precision', t('actionLinks.error.amountPrecision'))
     return undefined
   }
   const numeric = Number(text)
   if (!Number.isFinite(numeric) || numeric <= 0) {
-    pushError(errors, path, 'invalid-amount', 'Amount must be greater than zero.')
+    pushError(errors, path, 'invalid-amount', t('actionLinks.error.amountPositive'))
     return undefined
   }
   if (numeric > MAX_AMOUNT) {
-    pushError(errors, path, 'invalid-amount', 'Amount is too large.')
+    pushError(errors, path, 'invalid-amount', t('actionLinks.error.amountTooLarge'))
     return undefined
   }
   return numeric.toFixed(3)
@@ -253,13 +254,13 @@ function normalizeAmount (value, path, errors) {
 function normalizeExpiration (value, path, errors) {
   if (value === undefined || value === null) return undefined
   if (typeof value !== 'string') {
-    pushError(errors, path, 'invalid-expiration', 'Expiration must be an ISO date-time string.')
+    pushError(errors, path, 'invalid-expiration', t('actionLinks.error.expirationString'))
     return undefined
   }
   const text = value.trim()
   const match = text.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})?$/)
   if (!match) {
-    pushError(errors, path, 'invalid-expiration', 'Expiration must be an ISO date-time such as 2026-01-02T03:04:05Z.')
+    pushError(errors, path, 'invalid-expiration', t('actionLinks.error.expirationIso'))
     return undefined
   }
   const [, yearText, monthText, dayText, hourText, minuteText, secondText] = match
@@ -271,13 +272,13 @@ function normalizeExpiration (value, path, errors) {
   const second = Number(secondText)
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
   if (month < 1 || month > 12 || day < 1 || day > daysInMonth || hour > 23 || minute > 59 || second > 59) {
-    pushError(errors, path, 'invalid-expiration', 'Expiration is not a real calendar date-time.')
+    pushError(errors, path, 'invalid-expiration', t('actionLinks.error.expirationCalendar'))
     return undefined
   }
   const hasZone = /(?:Z|[+-]\d{2}:\d{2})$/.test(text)
   const ms = Date.parse(hasZone ? text : text + 'Z')
   if (!Number.isFinite(ms)) {
-    pushError(errors, path, 'invalid-expiration', 'Expiration could not be parsed.')
+    pushError(errors, path, 'invalid-expiration', t('actionLinks.error.expirationParse'))
     return undefined
   }
   return new Date(ms).toISOString().slice(0, 19)
@@ -292,7 +293,7 @@ function normalizeTransfer (action, path, errors) {
   const asset = readAsset(action.asset, `${path}.asset`, errors)
   let memo = readOptionalText(action.memo, `${path}.memo`, errors, MAX_MEMO_CHARS)
   if (memo !== undefined && memo.startsWith('#')) {
-    pushError(errors, `${path}.memo`, 'encrypted-memo', 'Encrypted (#) memos are not allowed in unsigned action links.')
+    pushError(errors, `${path}.memo`, 'encrypted-memo', t('actionLinks.error.encryptedMemo'))
     memo = undefined
   }
   if (errors.length !== start) return null
@@ -314,7 +315,7 @@ function normalizeLimitOrderCreate (action, path, errors) {
   const assetToSell = readAsset(action.assetToSell, `${path}.assetToSell`, errors)
   const assetToReceive = readAsset(action.assetToReceive, `${path}.assetToReceive`, errors)
   if (assetToSell && assetToReceive && assetToSell === assetToReceive) {
-    pushError(errors, `${path}.assetToReceive`, 'invalid-asset-pair', 'A limit order must sell one asset for the other.')
+    pushError(errors, `${path}.assetToReceive`, 'invalid-asset-pair', t('actionLinks.error.assetPair'))
   }
   const expiration = normalizeExpiration(action.expiration, `${path}.expiration`, errors)
   if (errors.length !== start) return null
@@ -347,7 +348,7 @@ function normalizeVote (action, path, errors) {
   const author = readAccount(action.author, `${path}.author`, errors, { required: true })
   const permlink = readString(action.permlink, `${path}.permlink`, errors, { required: true, max: 255 })
   if (permlink !== undefined && !PERMLINK_RE.test(permlink)) {
-    pushError(errors, `${path}.permlink`, 'invalid-permlink', 'Permlink must be lowercase letters, digits and dashes.')
+    pushError(errors, `${path}.permlink`, 'invalid-permlink', t('actionLinks.error.permlink'))
   }
   const weight = readInteger(action.weight, `${path}.weight`, errors, { required: true, min: 0, max: 10000 })
   if (errors.length !== start) return null
@@ -362,11 +363,11 @@ function normalizeVote (action, path, errors) {
 function normalizeCustomJson (action, path, errors) {
   const start = errors.length
   if (action.id === undefined || action.id === null) {
-    pushError(errors, `${path}.id`, 'missing-field', 'Custom JSON id is required.')
+    pushError(errors, `${path}.id`, 'missing-field', t('actionLinks.error.customIdRequired'))
     return null
   }
   if (typeof action.id !== 'string') {
-    pushError(errors, `${path}.id`, 'invalid-type', 'Custom JSON id must be a string.')
+    pushError(errors, `${path}.id`, 'invalid-type', t('actionLinks.error.customIdString'))
     return null
   }
   const id = action.id.trim()
@@ -387,11 +388,11 @@ function normalizeCustomJson (action, path, errors) {
     const account = readAccount(action.account, `${path}.account`, errors)
     const community = readString(action.community, `${path}.community`, errors, { required: true, max: 32 })
     if (community !== undefined && !COMMUNITY_RE.test(community)) {
-      pushError(errors, `${path}.community`, 'invalid-community', 'Only standard hive-XXXXXX community names are allowed.')
+      pushError(errors, `${path}.community`, 'invalid-community', t('actionLinks.error.communityInvalid'))
     }
     const mode = readString(action.action, `${path}.action`, errors, { required: true })
     if (mode !== undefined && mode !== 'subscribe' && mode !== 'unsubscribe') {
-      pushError(errors, `${path}.action`, 'invalid-action', 'Community action must be subscribe or unsubscribe.')
+      pushError(errors, `${path}.action`, 'invalid-action', t('actionLinks.error.communityAction'))
     }
     if (errors.length !== start) return null
     const out = { type: 'custom_json', id: 'community' }
@@ -400,7 +401,7 @@ function normalizeCustomJson (action, path, errors) {
     out.action = mode
     return out
   }
-  pushError(errors, `${path}.id`, 'custom-json-not-allowed', 'Only the allowlisted follow and community custom_json ids are supported.')
+  pushError(errors, `${path}.id`, 'custom-json-not-allowed', t('actionLinks.error.customNotAllowed'))
   return null
 }
 
@@ -410,13 +411,13 @@ function normalizeProposalVotes (action, path, errors) {
   const voter = readAccount(action.voter, `${path}.voter`, errors)
   let proposalIds
   if (action.proposal_ids === undefined || action.proposal_ids === null) {
-    pushError(errors, `${path}.proposal_ids`, 'missing-field', 'Proposal ids are required.')
+    pushError(errors, `${path}.proposal_ids`, 'missing-field', t('actionLinks.error.proposalIdsRequired'))
   } else if (!Array.isArray(action.proposal_ids)) {
-    pushError(errors, `${path}.proposal_ids`, 'invalid-type', 'Proposal ids must be an array.')
+    pushError(errors, `${path}.proposal_ids`, 'invalid-type', t('actionLinks.error.proposalIdsArray'))
   } else if (action.proposal_ids.length === 0) {
-    pushError(errors, `${path}.proposal_ids`, 'missing-field', 'Select at least one proposal id.')
+    pushError(errors, `${path}.proposal_ids`, 'missing-field', t('actionLinks.error.proposalIdsEmpty'))
   } else if (action.proposal_ids.length > MAX_PROPOSAL_IDS) {
-    pushError(errors, `${path}.proposal_ids`, 'too-many-items', `At most ${MAX_PROPOSAL_IDS} proposal ids are allowed.`)
+    pushError(errors, `${path}.proposal_ids`, 'too-many-items', t('actionLinks.error.proposalIdsMax', { max: MAX_PROPOSAL_IDS }))
   } else {
     const seen = new Set()
     const ids = []
@@ -424,7 +425,7 @@ function normalizeProposalVotes (action, path, errors) {
       const id = readInteger(action.proposal_ids[i], `${path}.proposal_ids[${i}]`, errors, { required: true, min: 1, max: MAX_ORDER_ID })
       if (id !== undefined) {
         if (seen.has(id)) {
-          pushError(errors, `${path}.proposal_ids[${i}]`, 'duplicate-proposal', 'Proposal ids must be unique.')
+          pushError(errors, `${path}.proposal_ids[${i}]`, 'duplicate-proposal', t('actionLinks.error.proposalIdsUnique'))
         } else {
           seen.add(id)
           ids.push(id)
@@ -458,11 +459,11 @@ function normalizeWitnessVote (action, path, errors) {
 
 function normalizeAction (action, path, errors) {
   if (!isPlainObject(action)) {
-    pushError(errors, path, 'invalid-action', 'Each action must be an object.')
+    pushError(errors, path, 'invalid-action', t('actionLinks.error.actionObject'))
     return null
   }
   if (typeof action.type !== 'string' || !action.type.trim()) {
-    pushError(errors, `${path}.type`, 'missing-field', 'Action type is required.')
+    pushError(errors, `${path}.type`, 'missing-field', t('actionLinks.error.actionTypeRequired'))
     return null
   }
   switch (action.type) {
@@ -481,7 +482,7 @@ function normalizeAction (action, path, errors) {
     case 'account_witness_vote':
       return normalizeWitnessVote(action, path, errors)
     default:
-      pushError(errors, `${path}.type`, 'invalid-action', `Action type "${action.type}" is not allowed.`)
+      pushError(errors, `${path}.type`, 'invalid-action', t('actionLinks.error.actionTypeNotAllowed', { type: action.type }))
       return null
   }
 }
@@ -498,7 +499,7 @@ export function validateActionPacket (input, { now = Date.now(), checkExpiry = f
   if (!isPlainObject(input)) {
     return {
       valid: false,
-      errors: [{ path: '', code: 'invalid-packet', message: 'Action packet must be a JSON object.' }],
+      errors: [{ path: '', code: 'invalid-packet', message: t('actionLinks.error.invalidPacket') }],
       packet: null
     }
   }
@@ -507,31 +508,31 @@ export function validateActionPacket (input, { now = Date.now(), checkExpiry = f
 
   let version
   if (input.v === undefined || input.v === null) {
-    pushError(errors, 'v', 'missing-field', 'Packet version is required.')
+    pushError(errors, 'v', 'missing-field', t('actionLinks.error.packetVersionRequired'))
   } else if (input.v !== ACTION_PACKET_VERSION) {
-    pushError(errors, 'v', 'unsupported-version', 'Only action packet version 1 is supported.')
+    pushError(errors, 'v', 'unsupported-version', t('actionLinks.error.packetVersionUnsupported'))
   } else {
     version = ACTION_PACKET_VERSION
   }
 
   const id = readString(input.id, 'id', errors, { required: true, max: 64, trim: false })
   if (id !== undefined && !ID_RE.test(id)) {
-    pushError(errors, 'id', 'invalid-id', 'Packet id must be 1-64 letters, digits, dots, dashes, underscores or colons.')
+    pushError(errors, 'id', 'invalid-id', t('actionLinks.error.packetIdInvalid'))
   }
 
   const createdAt = readTimestamp(input.createdAt, 'createdAt', errors, { required: true })
   const expiresAt = readTimestamp(input.expiresAt, 'expiresAt', errors, { required: true })
 
   if (checkClock && createdAt !== undefined && createdAt > now + MAX_CLOCK_SKEW_MS) {
-    pushError(errors, 'createdAt', 'created-in-future', 'Packet creation time is in the future.')
+    pushError(errors, 'createdAt', 'created-in-future', t('actionLinks.error.packetCreatedFuture'))
   }
   if (createdAt !== undefined && expiresAt !== undefined) {
     if (expiresAt <= createdAt) {
-      pushError(errors, 'expiresAt', 'invalid-expiry', 'Expiry must be after the creation time.')
+      pushError(errors, 'expiresAt', 'invalid-expiry', t('actionLinks.error.expiryAfter'))
     } else if (expiresAt - createdAt > MAX_EXPIRY_MS) {
-      pushError(errors, 'expiresAt', 'expiry-too-long', `Expiry cannot be more than ${MAX_EXPIRY_DAYS} days after creation.`)
+      pushError(errors, 'expiresAt', 'expiry-too-long', t('actionLinks.error.expiryMax', { days: MAX_EXPIRY_DAYS }))
     } else if (checkExpiry && expiresAt <= now) {
-      pushError(errors, 'expiresAt', 'expired', 'This action link has expired.')
+      pushError(errors, 'expiresAt', 'expired', t('actionLinks.error.expired'))
     }
   }
 
@@ -541,11 +542,11 @@ export function validateActionPacket (input, { now = Date.now(), checkExpiry = f
 
   let actions = null
   if (!Array.isArray(input.actions)) {
-    pushError(errors, 'actions', input.actions === undefined ? 'missing-field' : 'invalid-type', 'Actions must be an array.')
+    pushError(errors, 'actions', input.actions === undefined ? 'missing-field' : 'invalid-type', t('actionLinks.error.actionsArray'))
   } else if (input.actions.length === 0) {
-    pushError(errors, 'actions', 'missing-field', 'At least one action is required.')
+    pushError(errors, 'actions', 'missing-field', t('actionLinks.error.actionsRequired'))
   } else if (input.actions.length > MAX_ACTIONS) {
-    pushError(errors, 'actions', 'too-many-actions', `At most ${MAX_ACTIONS} actions are allowed per link.`)
+    pushError(errors, 'actions', 'too-many-actions', t('actionLinks.error.actionsMax', { max: MAX_ACTIONS }))
   } else {
     actions = []
     for (let i = 0; i < input.actions.length; i++) {
@@ -589,7 +590,7 @@ function base64UrlEncodeBytes (bytes) {
 
 function base64UrlDecodeBytes (value) {
   if (!value || !/^[A-Za-z0-9_-]+$/.test(value) || value.length % 4 === 1) {
-    throw new ActionPacketError('invalid-encoding', 'The action packet is not valid base64url data.')
+    throw new ActionPacketError('invalid-encoding', t('actionLinks.error.invalidBase64'))
   }
   const padding = (4 - (value.length % 4)) % 4
   const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(padding)
@@ -597,12 +598,12 @@ function base64UrlDecodeBytes (value) {
   try {
     binary = atob(padded)
   } catch {
-    throw new ActionPacketError('invalid-encoding', 'The action packet is not valid base64url data.')
+    throw new ActionPacketError('invalid-encoding', t('actionLinks.error.invalidBase64'))
   }
   return binaryToBytes(binary)
 }
 
-function errorFromValidation (errors, fallbackCode = 'invalid-packet', fallbackMessage = 'This action link is not valid.') {
+function errorFromValidation (errors, fallbackCode = 'invalid-packet', fallbackMessage = t('actionLinks.error.invalidLinkFallback')) {
   const first = errors && errors[0]
     ? errors[0]
     : { path: '', code: fallbackCode, message: fallbackMessage }
@@ -623,11 +624,17 @@ export function encodeActionPacket (packet, { now = Date.now() } = {}) {
   const json = JSON.stringify(result.packet)
   const bytes = new TextEncoder().encode(json)
   if (bytes.length > MAX_PACKET_JSON_BYTES) {
-    throw new ActionPacketError('packet-too-large', `Action packet JSON is ${bytes.length} bytes; the maximum is ${MAX_PACKET_JSON_BYTES} bytes.`)
+    throw new ActionPacketError('packet-too-large', t('actionLinks.error.packetJsonSize', {
+      bytes: bytes.length,
+      max: MAX_PACKET_JSON_BYTES
+    }))
   }
   const encoded = ACTION_PACKET_PREFIX + base64UrlEncodeBytes(bytes)
   if (encoded.length > MAX_PACKET_CHARS) {
-    throw new ActionPacketError('packet-too-large', `Action packet is ${encoded.length} characters; the maximum is ${MAX_PACKET_CHARS}.`)
+    throw new ActionPacketError('packet-too-large', t('actionLinks.error.packetCharSize', {
+      chars: encoded.length,
+      max: MAX_PACKET_CHARS
+    }))
   }
   return encoded
 }
@@ -639,11 +646,11 @@ export function encodeActionPacket (packet, { now = Date.now() } = {}) {
  */
 export function decodeActionLink (input, { now = Date.now(), checkExpiry = true } = {}) {
   if (typeof input !== 'string' || !input.trim()) {
-    throw new ActionPacketError('empty', 'Paste an action link to review.')
+    throw new ActionPacketError('empty', t('actionLinks.error.pasteLink'))
   }
   const text = input.trim()
   if (text.length > MAX_INPUT_CHARS) {
-    throw new ActionPacketError('too-large', 'This action link is too large.')
+    throw new ActionPacketError('too-large', t('actionLinks.error.linkTooLarge'))
   }
 
   let candidate
@@ -652,17 +659,17 @@ export function decodeActionLink (input, { now = Date.now(), checkExpiry = true 
   } else if (text.startsWith('#' + ACTION_PACKET_PREFIX)) {
     candidate = text.slice(1)
   } else if (SUPPORTED_VERSION_PREFIX_RE.test(text)) {
-    throw new ActionPacketError('unsupported-version', 'This action link was made by an unsupported packet version.')
+    throw new ActionPacketError('unsupported-version', t('actionLinks.error.unsupportedVersion'))
   } else {
     let hash
     try {
       const url = new URL(text, 'https://banksia.io')
       hash = url.hash || ''
     } catch {
-      throw new ActionPacketError('invalid-link', 'This is not a valid action link.')
+      throw new ActionPacketError('invalid-link', t('actionLinks.error.invalidLink'))
     }
     if (!hash || hash === '#') {
-      throw new ActionPacketError('missing-fragment', 'This link has no action packet in its URL fragment (the part after #). Query parameters are never read.')
+      throw new ActionPacketError('missing-fragment', t('actionLinks.error.missingFragment'))
     }
     let fragment = hash.slice(1)
     try {
@@ -671,37 +678,43 @@ export function decodeActionLink (input, { now = Date.now(), checkExpiry = true 
       // Keep the raw fragment so the prefix/base64 checks fail closed below.
     }
     if (SUPPORTED_VERSION_PREFIX_RE.test(fragment) && !fragment.startsWith(ACTION_PACKET_PREFIX)) {
-      throw new ActionPacketError('unsupported-version', 'This action link was made by an unsupported packet version.')
+      throw new ActionPacketError('unsupported-version', t('actionLinks.error.unsupportedVersion'))
     }
     if (!fragment.startsWith(ACTION_PACKET_PREFIX)) {
-      throw new ActionPacketError('invalid-prefix', 'The URL fragment does not start with HIVE-ACTION-1.')
+      throw new ActionPacketError('invalid-prefix', t('actionLinks.error.invalidPrefix'))
     }
     candidate = fragment
   }
 
   if (candidate.length > MAX_PACKET_CHARS) {
-    throw new ActionPacketError('packet-too-large', `Action packet is ${candidate.length} characters; the maximum is ${MAX_PACKET_CHARS}.`)
+    throw new ActionPacketError('packet-too-large', t('actionLinks.error.packetCharSize', {
+      chars: candidate.length,
+      max: MAX_PACKET_CHARS
+    }))
   }
   const encoded = candidate.slice(ACTION_PACKET_PREFIX.length)
   if (!encoded) {
-    throw new ActionPacketError('invalid-encoding', 'The action packet is missing its payload.')
+    throw new ActionPacketError('invalid-encoding', t('actionLinks.error.missingPayload'))
   }
 
   const bytes = base64UrlDecodeBytes(encoded)
   if (bytes.length > MAX_PACKET_JSON_BYTES) {
-    throw new ActionPacketError('packet-too-large', `Action packet JSON is ${bytes.length} bytes; the maximum is ${MAX_PACKET_JSON_BYTES} bytes.`)
+    throw new ActionPacketError('packet-too-large', t('actionLinks.error.packetJsonSize', {
+      bytes: bytes.length,
+      max: MAX_PACKET_JSON_BYTES
+    }))
   }
   let json
   try {
     json = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
-    throw new ActionPacketError('invalid-encoding', 'The action packet is not valid UTF-8 JSON.')
+    throw new ActionPacketError('invalid-encoding', t('actionLinks.error.invalidUtf8'))
   }
   let parsed
   try {
     parsed = JSON.parse(json)
   } catch {
-    throw new ActionPacketError('invalid-json', 'The action packet is not valid JSON.')
+    throw new ActionPacketError('invalid-json', t('actionLinks.error.invalidJson'))
   }
 
   const result = validateActionPacket(parsed, { now, checkExpiry })
@@ -712,7 +725,7 @@ export function decodeActionLink (input, { now = Date.now(), checkExpiry = true 
 /** Build a fragment-only review link for a packet. */
 export function createActionLink (packet, baseUrl = DEFAULT_REVIEW_PATH) {
   if (typeof baseUrl !== 'string' || !baseUrl.trim()) {
-    throw new ActionPacketError('invalid-base-url', 'A base URL is required to create an action link.')
+    throw new ActionPacketError('invalid-base-url', t('actionLinks.error.baseUrlRequired'))
   }
   const base = baseUrl.trim().split('#')[0]
   const encoded = encodeActionPacket(packet)
@@ -827,7 +840,7 @@ function boundAccountField (action) {
 function normalizeSignedInAccount (account, errors) {
   if (account === undefined || account === null) return ''
   if (typeof account !== 'string') {
-    pushError(errors, 'account', 'invalid-account', 'Expected a Hive account name.')
+    pushError(errors, 'account', 'invalid-account', t('actionLinks.error.expectedAccount'))
     return ''
   }
   const raw = account.trim()
@@ -857,11 +870,14 @@ export function checkPacketForAccount (packet, { account = '', now = Date.now() 
     if (!binding || !binding.value) continue
     const path = `actions[${i}].${binding.field}`
     if (!hasAccount) {
-      pushError(errors, path, 'account-required', `Sign in as @${binding.value} to use this action.`)
+      pushError(errors, path, 'account-required', t('actionLinks.error.accountRequired', { account: binding.value }))
       continue
     }
     if (binding.value !== signedIn) {
-      pushError(errors, path, 'account-mismatch', `This action is bound to @${binding.value}, but you are signed in as @${signedIn}.`)
+      pushError(errors, path, 'account-mismatch', t('actionLinks.error.accountMismatch', {
+        account: binding.value,
+        signedIn
+      }))
     }
   }
   return errors
@@ -895,7 +911,7 @@ function queueActionFor (action, owner, now) {
       if (expiration) {
         expirationMs = Date.parse(expiration + 'Z')
         if (Number.isFinite(expirationMs) && expirationMs <= now) {
-          throw new ActionPacketError('order-expired', `Limit order expiration ${expiration} UTC is already in the past.`, { path: 'expiration' })
+          throw new ActionPacketError('order-expired', t('actionLinks.error.orderExpired', { expiration }), { path: 'expiration' })
         }
       } else {
         expiration = formatChainTime(now + DEFAULT_ORDER_LIFETIME_MS)
@@ -957,85 +973,123 @@ function queueActionFor (action, owner, now) {
         approve: action.approve
       }]]
     default:
-      throw new ActionPacketError('invalid-action', 'This action cannot be added to the queue.')
+      throw new ActionPacketError('invalid-action', t('actionLinks.error.invalidQueueAction'))
   }
 }
 
 function getActionDetails (action, account) {
-  const accountLabel = account ? `@${account}` : 'the signed-in account'
+  const accountLabel = account ? `@${account}` : t('actionLinks.details.signedInAccount')
   switch (action.type) {
     case 'transfer': {
       const from = action.from ? `@${action.from}` : accountLabel
-      const memo = action.memo ? ` · public memo: ${action.memo}` : ''
+      const memo = action.memo ? t('actionLinks.details.memo', { memo: action.memo }) : ''
       return {
-        label: `Transfer ${action.asset}`,
-        detail: `${action.amount} ${action.asset} to @${action.to} from ${from}${memo}`,
+        label: t('actionLinks.details.transferLabel', { asset: action.asset }),
+        detail: t('actionLinks.details.transferDetail', {
+          amount: action.amount,
+          asset: action.asset,
+          to: action.to,
+          from,
+          memo
+        }),
         keyType: 'active',
         risk: 'high'
       }
     }
     case 'limit_order_create': {
-      const owner = action.owner ? ` · for @${action.owner}` : ''
-      const expiration = action.expiration ? ` · expires ${action.expiration.replace('T', ' ')} UTC` : ''
+      const owner = action.owner ? t('actionLinks.details.orderOwner', { owner: action.owner }) : ''
+      const expiration = action.expiration
+        ? t('actionLinks.details.orderExpiration', { expiration: action.expiration.replace('T', ' ') })
+        : ''
       return {
-        label: 'Create limit order',
-        detail: `Sell ${action.amountToSell} ${action.assetToSell} for at least ${action.minToReceive} ${action.assetToReceive}${owner}${expiration}`,
+        label: t('actionLinks.details.orderCreateLabel'),
+        detail: t('actionLinks.details.orderCreateDetail', {
+          amountToSell: action.amountToSell,
+          assetToSell: action.assetToSell,
+          minToReceive: action.minToReceive,
+          assetToReceive: action.assetToReceive,
+          owner,
+          expiration
+        }),
         keyType: 'active',
         risk: 'high'
       }
     }
     case 'limit_order_cancel': {
-      const owner = action.owner ? ` · owner @${action.owner}` : ''
+      const owner = action.owner ? t('actionLinks.details.orderCancelOwner', { owner: action.owner }) : ''
       return {
-        label: 'Cancel limit order',
-        detail: `Cancel order #${action.orderId}${owner}`,
+        label: t('actionLinks.details.orderCancelLabel'),
+        detail: t('actionLinks.details.orderCancelDetail', { orderId: action.orderId, owner }),
         keyType: 'active',
         risk: 'high'
       }
     }
     case 'vote': {
-      const voter = action.voter ? ` as @${action.voter}` : ''
-      const weight = action.weight === 0 ? 'Remove vote' : `${action.weight / 100}% vote`
+      const voter = action.voter ? t('actionLinks.details.voterAs', { voter: action.voter }) : ''
+      const weight = action.weight === 0
+        ? t('actionLinks.details.voteWeightRemove')
+        : t('actionLinks.details.voteWeightPercent', { percent: action.weight / 100 })
       return {
-        label: 'Vote on post',
-        detail: `${weight} on @${action.author}/${action.permlink}${voter}`,
+        label: t('actionLinks.details.voteLabel'),
+        detail: t('actionLinks.details.voteDetail', {
+          weight,
+          author: action.author,
+          permlink: action.permlink,
+          voter
+        }),
         keyType: 'posting',
         risk: 'low'
       }
     }
     case 'custom_json': {
       if (action.id === 'follow') {
-        const actor = action.account ? ` as @${action.account}` : ''
+        const actor = action.account ? t('actionLinks.details.actorAs', { account: action.account }) : ''
         return {
-          label: action.unfollow ? 'Unfollow account' : 'Follow account',
-          detail: `${action.unfollow ? 'Unfollow' : 'Follow'} @${action.target}${actor}`,
+          label: action.unfollow ? t('actionLinks.details.unfollowLabel') : t('actionLinks.details.followLabel'),
+          detail: action.unfollow
+            ? t('actionLinks.details.unfollowDetail', { target: action.target, actor })
+            : t('actionLinks.details.followDetail', { target: action.target, actor }),
           keyType: 'posting',
           risk: 'low'
         }
       }
       const actor = action.account ? `@${action.account}` : accountLabel
+      const subscribe = action.action === 'subscribe'
       return {
-        label: action.action === 'subscribe' ? 'Subscribe to community' : 'Unsubscribe from community',
-        detail: `${action.action === 'subscribe' ? 'Subscribe' : 'Unsubscribe'} ${actor} ${action.action === 'subscribe' ? 'to' : 'from'} ${action.community}`,
+        label: subscribe
+          ? t('actionLinks.details.communitySubscribeLabel')
+          : t('actionLinks.details.communityUnsubscribeLabel'),
+        detail: subscribe
+          ? t('actionLinks.details.communitySubscribeDetail', { actor, community: action.community })
+          : t('actionLinks.details.communityUnsubscribeDetail', { actor, community: action.community }),
         keyType: 'posting',
         risk: 'low'
       }
     }
     case 'update_proposal_votes': {
-      const voter = action.voter ? ` · voter @${action.voter}` : ''
+      const voter = action.voter ? t('actionLinks.details.proposalVoter', { voter: action.voter }) : ''
       const ids = action.proposal_ids.map(id => `#${id}`).join(', ')
+      const count = action.proposal_ids.length
       return {
-        label: action.approve ? 'Approve DHF proposals' : 'Remove DHF proposal votes',
-        detail: `${action.approve ? 'Approve' : 'Remove vote on'} proposal${action.proposal_ids.length === 1 ? '' : 's'} ${ids}${voter}`,
+        label: action.approve
+          ? t('actionLinks.details.proposalApproveLabel')
+          : t('actionLinks.details.proposalRemoveLabel'),
+        detail: action.approve
+          ? t('actionLinks.details.proposalApproveDetail', { count, ids, voter })
+          : t('actionLinks.details.proposalRemoveDetail', { count, ids, voter }),
         keyType: 'active',
         risk: 'medium'
       }
     }
     case 'account_witness_vote': {
-      const actor = action.account ? ` as @${action.account}` : ''
+      const actor = action.account ? t('actionLinks.details.actorAs', { account: action.account }) : ''
       return {
-        label: action.approve ? 'Vote for witness' : 'Unvote witness',
-        detail: `${action.approve ? 'Approve' : 'Unapprove'} witness @${action.witness}${actor}`,
+        label: action.approve
+          ? t('actionLinks.details.witnessVoteLabel')
+          : t('actionLinks.details.witnessUnvoteLabel'),
+        detail: action.approve
+          ? t('actionLinks.details.witnessApproveDetail', { witness: action.witness, actor })
+          : t('actionLinks.details.witnessUnapproveDetail', { witness: action.witness, actor }),
         keyType: 'active',
         risk: 'medium'
       }
@@ -1066,9 +1120,9 @@ export function summarizePacket (packet, { account = '' } = {}) {
 export function packetToQueueActions (packet, { account = '', now = Date.now(), storage } = {}) {
   const errors = []
   const owner = normalizeSignedInAccount(account, errors)
-  if (errors.length > 0) throw errorFromValidation(errors, 'invalid-account', 'Sign in to a valid Hive account.')
+  if (errors.length > 0) throw errorFromValidation(errors, 'invalid-account', t('actionLinks.error.signInValid'))
   if (!owner) {
-    throw new ActionPacketError('account-required', 'Sign in to a Hive account before adding actions to the queue.')
+    throw new ActionPacketError('account-required', t('actionLinks.error.signInRequired'))
   }
 
   const result = validateActionPacket(packet, { now, checkExpiry: true })
@@ -1079,7 +1133,7 @@ export function packetToQueueActions (packet, { account = '', now = Date.now(), 
 
   const digest = computePacketDigest(result.packet)
   if (isPacketUsed(result.packet.id, digest, { storage })) {
-    throw new ActionPacketError('already-used', 'This action link has already been added to the queue on this device.', { path: 'id' })
+    throw new ActionPacketError('already-used', t('actionLinks.error.alreadyUsed'), { path: 'id' })
   }
 
   return result.packet.actions.map(action => queueActionFor(action, owner, now))

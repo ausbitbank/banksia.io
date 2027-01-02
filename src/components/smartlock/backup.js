@@ -13,6 +13,7 @@ import {
   encryptKey,
   isEncryptedRecord
 } from './utils'
+import { t } from '../../i18n'
 
 export const BACKUP_FORMAT = 'banksia.smartlock.backup'
 export const BACKUP_VERSION = 1
@@ -25,7 +26,7 @@ const MAX_BACKUP_BYTES = 2 * 1024 * 1024
 function normalizePassphrase (passphrase) {
   const value = typeof passphrase === 'string' ? passphrase : ''
   if (value.length < BACKUP_MIN_PASSPHRASE) {
-    throw new Error('Use a backup passphrase of at least ' + BACKUP_MIN_PASSPHRASE + ' characters.')
+    throw new Error(t('smartlock.backup.passphraseTooShort', { min: BACKUP_MIN_PASSPHRASE }))
   }
   return value
 }
@@ -36,41 +37,41 @@ function unsafeKey (name) {
 
 function sanitizeAccounts (accounts) {
   if (!accounts || typeof accounts !== 'object' || Array.isArray(accounts)) {
-    throw new Error('The SmartLock backup file is not valid.')
+    throw new Error(t('smartlock.backup.invalid'))
   }
   const cleaned = {}
   for (const [rawName, rawRecord] of Object.entries(accounts)) {
     const username = String(rawName || '').trim().replace(/^@/, '').toLowerCase()
     if (unsafeKey(username) || validateAccountName(username)) {
-      throw new Error('The SmartLock backup file contains an invalid account name.')
+      throw new Error(t('smartlock.backup.invalidAccountName'))
     }
     if (!rawRecord || typeof rawRecord !== 'object' || Array.isArray(rawRecord)) {
-      throw new Error('The SmartLock backup file contains an invalid account record.')
+      throw new Error(t('smartlock.backup.invalidAccountRecord'))
     }
     const record = {}
     for (const field of Object.keys(rawRecord)) {
       if (field !== 'passkey' && !ROLES.includes(field)) {
-        throw new Error('The SmartLock backup file contains an unexpected account field.')
+        throw new Error(t('smartlock.backup.unexpectedField'))
       }
     }
     for (const role of ROLES) {
       if (rawRecord[role] === undefined) continue
       if (typeof rawRecord[role] !== 'string' || !isEncryptedRecord(rawRecord[role])) {
-        throw new Error('The SmartLock backup file contains a record that is not encrypted.')
+        throw new Error(t('smartlock.backup.recordNotEncrypted'))
       }
       record[role] = rawRecord[role]
     }
     if (!record.posting) {
-      throw new Error('The SmartLock backup file is missing a posting-key record.')
+      throw new Error(t('smartlock.backup.missingPostingKey'))
     }
     if (rawRecord.passkey !== undefined && rawRecord.passkey !== null) {
       const passkey = normalizePasskeyRecord(rawRecord.passkey)
-      if (!passkey) throw new Error('The SmartLock backup file contains an invalid passkey section.')
+      if (!passkey) throw new Error(t('smartlock.backup.invalidPasskey'))
       record.passkey = passkey
     }
     cleaned[username] = record
   }
-  if (!Object.keys(cleaned).length) throw new Error('The SmartLock backup file contains no accounts.')
+  if (!Object.keys(cleaned).length) throw new Error(t('smartlock.backup.noAccounts'))
   return cleaned
 }
 
@@ -95,12 +96,12 @@ export async function createEncryptedBackup (records, passphrase, { createdAt = 
 function parseBackupJson (input) {
   if (input && typeof input === 'object' && !Array.isArray(input)) return input
   const text = typeof input === 'string' ? input.trim() : ''
-  if (!text) throw new Error('Choose a SmartLock backup file first.')
-  if (text.length > MAX_BACKUP_BYTES) throw new Error('That file is too large to be a SmartLock backup.')
+  if (!text) throw new Error(t('smartlock.backup.chooseFile'))
+  if (text.length > MAX_BACKUP_BYTES) throw new Error(t('smartlock.backup.fileTooLarge'))
   try {
     return JSON.parse(text)
   } catch {
-    throw new Error('The SmartLock backup file is not valid.')
+    throw new Error(t('smartlock.backup.invalid'))
   }
 }
 
@@ -110,32 +111,32 @@ function parseBackupJson (input) {
  */
 export async function readEncryptedBackup (input, passphrase) {
   if (typeof passphrase !== 'string' || !passphrase) {
-    throw new Error('Enter the backup passphrase.')
+    throw new Error(t('smartlock.backup.enterPassphrase'))
   }
   const file = parseBackupJson(input)
   if (!file || typeof file !== 'object' || Array.isArray(file)) {
-    throw new Error('The SmartLock backup file is not valid.')
+    throw new Error(t('smartlock.backup.invalid'))
   }
   if (file.format !== BACKUP_FORMAT || Number(file.version) !== BACKUP_VERSION) {
-    throw new Error('The SmartLock backup file is not a supported Banksia backup.')
+    throw new Error(t('smartlock.backup.unsupported'))
   }
   if (typeof file.payload !== 'string' || !file.payload || file.alg !== ENVELOPE_ALG) {
-    throw new Error('The SmartLock backup file is not valid.')
+    throw new Error(t('smartlock.backup.invalid'))
   }
   let plaintext
   try {
     plaintext = await decryptKey(file.payload, passphrase, { role: BACKUP_ROLE })
   } catch {
-    throw new Error('The backup passphrase is incorrect or the file is damaged.')
+    throw new Error(t('smartlock.backup.wrongPassphrase'))
   }
   let parsed
   try {
     parsed = JSON.parse(plaintext)
   } catch {
-    throw new Error('The SmartLock backup file is not valid.')
+    throw new Error(t('smartlock.backup.invalid'))
   }
   if (!parsed || typeof parsed !== 'object' || Number(parsed.version) !== BACKUP_VERSION) {
-    throw new Error('The SmartLock backup file is not valid.')
+    throw new Error(t('smartlock.backup.invalid'))
   }
   const accounts = sanitizeAccounts(parsed.accounts)
   return {

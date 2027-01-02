@@ -2,6 +2,7 @@
 //
 // Builds on the depth quotes in marketDepth; pure helpers only.
 
+import { t } from '../../i18n'
 import { ceilAmount, floorAmount, formatAmount, numberOrNull, parseAssetAmount, roundAmount } from './marketFormat'
 import { DEFAULT_SLIPPAGE_BPS, MAX_LADDER_LEVELS, MIN_ORDER_HIVE, depthQuote, depthQuoteForReceive, depthQuoteForSpend } from './marketDepth'
 
@@ -86,7 +87,7 @@ export function queueAhead (book, side, price) {
 export function fillOutlook ({ side, price, stats = {}, book, range = null } = {}) {
   const value = numberOrNull(price)
   if (!(value > 0)) {
-    return { key: 'none', label: 'Set a price', detail: 'Enter a price or pick a level.', tone: 'neutral' }
+    return { key: 'none', label: t('productFields.setPrice'), detail: t('marketAnalysis.fillSetDetail'), tone: 'neutral' }
   }
   const bestAsk = numberOrNull(stats.bestAsk)
   const bestBid = numberOrNull(stats.bestBid)
@@ -96,8 +97,8 @@ export function fillOutlook ({ side, price, stats = {}, book, range = null } = {
   if (marketable) {
     return {
       key: 'now',
-      label: 'Fills immediately',
-      detail: 'Crosses the spread against resting orders.',
+      label: t('marketAnalysis.fillNowLabel'),
+      detail: t('marketAnalysis.fillNowDetail'),
       tone: 'positive'
     }
   }
@@ -105,8 +106,8 @@ export function fillOutlook ({ side, price, stats = {}, book, range = null } = {
   if (outsideRange) {
     return {
       key: 'outside',
-      label: 'Outside the recent range',
-      detail: 'May sit unfilled until the market moves to you.',
+      label: t('marketAnalysis.fillOutsideLabel'),
+      detail: t('marketAnalysis.fillOutsideDetail'),
       tone: 'negative'
     }
   }
@@ -114,8 +115,8 @@ export function fillOutlook ({ side, price, stats = {}, book, range = null } = {
   if (insideSpread) {
     return {
       key: 'inside',
-      label: 'Inside the spread',
-      detail: 'Best chance of filling soon without crossing.',
+      label: t('marketAnalysis.fillInsideLabel'),
+      detail: t('marketAnalysis.fillInsideDetail'),
       tone: 'positive'
     }
   }
@@ -123,15 +124,15 @@ export function fillOutlook ({ side, price, stats = {}, book, range = null } = {
   if (ahead > 0) {
     return {
       key: 'queued',
-      label: 'Queued on the book',
-      detail: formatAmount(ahead) + ' HIVE is ahead of you at this price.',
+      label: t('marketAnalysis.fillQueuedLabel'),
+      detail: t('marketAnalysis.fillQueuedDetail', { amount: formatAmount(ahead) }),
       tone: 'warning'
     }
   }
   return {
     key: 'best',
-    label: 'Best price on your side',
-    detail: 'You would lead the queue at this price.',
+    label: t('marketAnalysis.fillBestLabel'),
+    detail: t('marketAnalysis.fillBestDetail'),
     tone: 'positive'
   }
 }
@@ -243,32 +244,32 @@ export function validateTicket ({
   const spend = numberOrNull(amountToSell)
   const receive = numberOrNull(minToReceive)
 
-  if (!loggedIn) errors.push('Log in to trade.')
-  if (!(limit > 0)) errors.push('Enter a price above zero.')
-  if (!(spend > 0)) errors.push('Enter an amount above zero.')
-  if (!(receive > 0)) errors.push('The order must receive something above zero.')
+  if (!loggedIn) errors.push(t('marketAnalysis.errorLogin'))
+  if (!(limit > 0)) errors.push(t('marketAnalysis.errorPrice'))
+  if (!(spend > 0)) errors.push(t('marketAnalysis.errorAmount'))
+  if (!(receive > 0)) errors.push(t('marketAnalysis.errorReceive'))
 
   const available = side === 'buy' ? Number(balanceHbd) : Number(balanceHive)
   if (spend > available + 1e-9) {
-    errors.push(side === 'buy' ? 'Not enough HBD for this buy order.' : 'Not enough HIVE for this sell order.')
+    errors.push(side === 'buy' ? t('marketAnalysis.errorBalanceHbd') : t('marketAnalysis.errorBalanceHive'))
     if (side === 'buy' && Number(balanceSavingsHbd) >= spend - available) {
-      warnings.push('HBD savings could cover the difference. Withdraw from savings first.')
+      warnings.push(t('marketAnalysis.warnSavings'))
     }
   }
   if (spend > 0 && spend < MIN_ORDER_HIVE) {
-    errors.push('The amount is below the chain minimum of 0.001.')
+    errors.push(t('marketAnalysis.errorMinAmount'))
   }
   if (referencePrice && limit > 0) {
     const drift = Math.abs((limit / referencePrice - 1) * 100)
     if (drift > fatFingerPercent) {
-      warnings.push('This price is ' + drift.toFixed(1) + '% away from the current mid price.')
+      warnings.push(t('marketAnalysis.warnDrift', { drift: drift.toFixed(1) }))
     }
   }
   const duplicate = (openOrders || []).find(order =>
     order?.side === side && Math.abs(Number(order.price) - limit) < 1e-9
   )
   if (duplicate) {
-    warnings.push('You already have a ' + side + ' order at this price.')
+    warnings.push(t('marketAnalysis.warnDuplicate', { side }))
   }
 
   return { valid: errors.length === 0, errors, warnings }

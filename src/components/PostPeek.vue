@@ -15,7 +15,7 @@
     <q-card class="post-peek" :class="{ 'post-peek--sheet': !isMobile }" flat>
       <header class="post-peek__head">
         <div class="post-peek__heading">
-          <div class="post-peek__eyebrow">Quick look</div>
+          <div class="post-peek__eyebrow">{{ $t('postPeek.eyebrow') }}</div>
           <h2 id="post-peek-title" class="post-peek__title">{{ displayTitle }}</h2>
           <div class="post-peek__meta">
             <router-link v-if="author" :to="'/@' + author" class="post-peek__author">@{{ author }}</router-link>
@@ -30,7 +30,7 @@
             <template v-if="membersOnly">
               <span class="post-peek__dot" aria-hidden="true">·</span>
               <span class="post-peek__members">
-                <q-icon name="lock" size="12px" aria-hidden="true" />Members
+                <q-icon name="lock" size="12px" aria-hidden="true" />{{ $t('postPeek.members') }}
               </span>
             </template>
           </div>
@@ -41,13 +41,13 @@
           dense
           round
           icon="close"
-          aria-label="Close quick look"
-          title="Close"
+          :aria-label="$t('postPeek.closeQuickLook')"
+          :title="$t('common.close')"
           @click="requestClose"
         />
       </header>
 
-      <div class="post-peek__body" role="article" tabindex="0" aria-label="Post content">
+      <div class="post-peek__body" role="article" tabindex="0" :aria-label="$t('postPeek.contentAria')">
         <moderation-notice
           v-if="moderation.primary"
           :decision="moderation"
@@ -60,7 +60,7 @@
           @ignore-voter="moderationToggleIgnoredVoter"
         />
 
-        <div v-if="vaultLoading" role="status" class="post-peek__state" aria-label="Preparing post preview">
+        <div v-if="vaultLoading" role="status" class="post-peek__state" :aria-label="$t('postPeek.preparingAria')">
           <q-skeleton type="text" />
           <q-skeleton type="text" width="88%" />
           <q-skeleton type="rect" height="180px" class="q-mt-md" />
@@ -70,12 +70,12 @@
           <q-icon name="error_outline" size="28px" aria-hidden="true" />
           <p>{{ error }}</p>
           <div class="post-peek__state-actions">
-            <q-btn outline no-caps color="primary" icon="refresh" label="Retry" @click="loadPost" />
-            <q-btn flat no-caps color="primary" icon="open_in_new" label="Open full post" :to="postLink" />
+            <q-btn outline no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="loadPost" />
+            <q-btn flat no-caps color="primary" icon="open_in_new" :label="$t('postPeek.openFull')" :to="postLink" />
           </div>
         </div>
 
-        <div role="status" v-else-if="loading && !body && !vaultLocked" class="post-peek__state" aria-label="Loading post">
+        <div role="status" v-else-if="loading && !body && !vaultLocked" class="post-peek__state" :aria-label="$t('postPeek.loadingAria')">
           <q-skeleton type="rect" height="28px" width="64%" />
           <q-skeleton type="text" />
           <q-skeleton type="text" width="88%" />
@@ -94,25 +94,25 @@
           <div v-if="vaultLocked" class="post-peek__vault">
             <q-icon name="lock" size="18px" aria-hidden="true" />
             <div class="post-peek__vault-copy">
-              <strong>Members-only section</strong>
-              <p>This post has a members-only section. Open the full post to unlock it.</p>
+              <strong>{{ $t('postPeek.membersTitle') }}</strong>
+              <p>{{ $t('postPeek.membersBody') }}</p>
             </div>
-            <q-btn outline no-caps color="primary" icon="open_in_new" label="Open full post" :to="postLink" />
+            <q-btn outline no-caps color="primary" icon="open_in_new" :label="$t('postPeek.openFull')" :to="postLink" />
           </div>
           <div v-if="loading" class="post-peek__refreshing" role="status">
-            <q-spinner-dots size="16px" aria-hidden="true" /> Refreshing post…
+            <q-spinner-dots size="16px" aria-hidden="true" /> {{ $t('postPeek.refreshing') }}
           </div>
           <div v-else-if="error" class="post-peek__inline-error" role="status">
             <q-icon name="warning" size="15px" aria-hidden="true" />
-            <span>Showing the preview. {{ error }}</span>
-            <q-btn flat dense no-caps color="primary" label="Retry" @click="loadPost" />
+            <span>{{ $t('postPeek.previewWithError', { error }) }}</span>
+            <q-btn flat dense no-caps color="primary" :label="$t('common.retry')" @click="loadPost" />
           </div>
         </div>
 
         <div v-else class="post-peek__state">
           <q-icon name="article" size="28px" aria-hidden="true" />
-          <p>This post has no body text.</p>
-          <q-btn outline no-caps color="primary" icon="open_in_new" label="Open full post" :to="postLink" />
+          <p>{{ $t('postPeek.noBody') }}</p>
+          <q-btn outline no-caps color="primary" icon="open_in_new" :label="$t('postPeek.openFull')" :to="postLink" />
         </div>
       </div>
 
@@ -131,15 +131,15 @@
           dense
           no-caps
           icon="format_list_bulleted"
-          :label="voteCount + (voteCount === 1 ? ' vote' : ' votes')"
-          :aria-label="'View ' + voteCount + (voteCount === 1 ? ' vote' : ' votes')"
+          :label="$t('postPeek.votes', { count: voteCount })"
+          :aria-label="$t('postPeek.viewVotes', { count: voteCount })"
         >
           <q-popup-proxy anchor="top right" self="bottom right" :offset="[0, 8]">
             <votes-dialog :votes="activeVotes" :author="author" :permlink="permlink" :post="post" />
           </q-popup-proxy>
         </q-btn>
-        <span v-if="!loggedInUser" class="post-peek__hint" title="Log in to vote">
-          <q-icon name="thumb_up_off_alt" size="16px" aria-hidden="true" /> Log in to vote
+        <span v-if="!loggedInUser" class="post-peek__hint" :title="$t('postPeek.loginToVote')">
+          <q-icon name="thumb_up_off_alt" size="16px" aria-hidden="true" /> {{ $t('postPeek.loginToVote') }}
         </span>
         <router-link :to="commentsLink" class="post-peek__stat post-peek__stat--link">
           <q-icon name="comment" size="16px" aria-hidden="true" />{{ commentCount }}
@@ -150,7 +150,7 @@
         <bookmark-button :post="post" />
         <follow-button :username="author" compact />
         <router-link :to="postLink" class="post-peek__open">
-          Open full post <q-icon name="arrow_forward" size="16px" aria-hidden="true" />
+          {{ $t('postPeek.openFull') }} <q-icon name="arrow_forward" size="16px" aria-hidden="true" />
         </router-link>
       </footer>
     </q-card>
@@ -451,6 +451,7 @@
 
 <script>
 import { VAULT_MARKER } from 'src/utils/vaultMarker'
+import { t } from 'src/i18n'
 import { vaultSummary } from 'src/utils/vaultSummary'
 import { defineAsyncComponent } from 'vue'
 import dayjs from 'src/utils/dayjs'
@@ -675,7 +676,7 @@ export default {
       try {
         const fresh = await fetchPostContent(author, permlink, { force: true })
         if (requestId !== this.requestId) return
-        if (!fresh || !fresh.author) throw new Error('Post not found.')
+        if (!fresh || !fresh.author) throw new Error(t('postPeek.notFound'))
         const target = this.peek.seed || fresh
         Object.assign(target, fresh)
         applyLocalPeekVote(target, this.loggedInUser)
@@ -683,7 +684,7 @@ export default {
         await this.prepareVaultPreview(target, requestId)
       } catch (error) {
         if (requestId !== this.requestId) return
-        this.error = error?.message || 'Could not load this post.'
+        this.error = error?.message || t('postPeek.loadFailed')
       } finally {
         if (requestId === this.requestId) this.loading = false
       }

@@ -9,17 +9,17 @@
           <q-skeleton type="text" width="72%" />
         </div>
       </q-card>
-      <span class="sr-only">Loading @{{ username || 'account' }}…</span>
+      <span class="sr-only">{{ $t('tipPage.loading', { account: username || $t('tipPage.accountFallback') }) }}</span>
     </div>
 
     <div v-else-if="loadError" class="tip-shell">
       <q-card flat bordered class="tip-state">
         <q-icon name="error_outline" size="2.4em" color="orange" aria-hidden="true" />
-        <h1 class="tip-state__title">Account could not be loaded</h1>
+        <h1 class="tip-state__title">{{ $t('tipPage.loadFailedTitle') }}</h1>
         <p class="tip-state__copy">{{ loadError }}</p>
         <div class="tip-state__actions">
-          <q-btn unelevated no-caps color="primary" icon="refresh" label="Try again" @click="loadAccount" />
-          <q-btn flat no-caps color="primary" label="Back home" to="/" />
+          <q-btn unelevated no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="loadAccount" />
+          <q-btn flat no-caps color="primary" :label="$t('tipPage.backHome')" to="/" />
         </div>
       </q-card>
     </div>
@@ -27,14 +27,13 @@
     <div v-else-if="notFound" class="tip-shell">
       <q-card flat bordered class="tip-state">
         <q-icon name="person_search" size="2.4em" class="tip-state__icon" aria-hidden="true" />
-        <h1 class="tip-state__title">Account not found</h1>
+        <h1 class="tip-state__title">{{ $t('tipPage.notFoundTitle') }}</h1>
         <p class="tip-state__copy">
-          @{{ username || 'that account' }} could not be read from Hive. Check the spelling, or
-          head back and find the account another way.
+          {{ $t('tipPage.notFoundBody', { account: username || $t('tipPage.thatAccount') }) }}
         </p>
         <div class="tip-state__actions">
-          <q-btn unelevated no-caps color="primary" icon="home" label="Back home" to="/" />
-          <q-btn flat no-caps color="primary" label="Browse accounts" to="/browse" />
+          <q-btn unelevated no-caps color="primary" icon="home" :label="$t('tipPage.backHome')" to="/" />
+          <q-btn flat no-caps color="primary" :label="$t('tipPage.browseAccounts')" to="/browse" />
         </div>
       </q-card>
     </div>
@@ -45,13 +44,12 @@
       <div class="tip-shell">
         <header class="tip-hero">
           <div class="tip-hero__copy">
-            <p class="tip-eyebrow">Tips</p>
-            <h1 class="tip-hero__title">Send @{{ username }} a tip</h1>
+            <p class="tip-eyebrow">{{ $t('tipPage.eyebrow') }}</p>
+            <h1 class="tip-hero__title">{{ $t('tipPage.title', { account: username }) }}</h1>
             <p class="tip-hero__lede">
-              Tips go straight to @{{ username }}'s Hive wallet. Send HIVE or HBD directly, or pay
-              over Lightning in sats — no platform cut and no custodial wallet.
+              {{ $t('tipPage.lede', { account: username }) }}
             </p>
-            <ul class="tip-hero__rails" aria-label="Accepted tip methods">
+            <ul class="tip-hero__rails" :aria-label="$t('tipPage.methodsAria')">
               <li><img src="/statics/hive.svg" alt="" aria-hidden="true" /> HIVE</li>
               <li><img src="/statics/hbd.svg" alt="" aria-hidden="true" /> HBD</li>
               <li><img src="/statics/lightning.webp" alt="" aria-hidden="true" /> Lightning</li>
@@ -62,16 +60,16 @@
                 no-caps
                 color="primary"
                 icon="volunteer_activism"
-                label="Send a tip"
+                :label="$t('tipPage.sendTip')"
                 class="tip-cta"
                 @click="tipOpen = true"
               />
-              <a class="tip-hero__secondary" href="#lightning-tip">or tip with Lightning</a>
+              <a class="tip-hero__secondary" href="#lightning-tip">{{ $t('tipPage.lightningSecondary') }}</a>
             </div>
             <div v-if="!loggedInUser" class="tip-hero__hint">
               <q-icon name="info" size="1rem" aria-hidden="true" />
-              <span>No login is needed to pay over Lightning — scan the QR with any wallet. Sign in to send HIVE or HBD from Banksia.</span>
-              <q-btn flat dense no-caps color="primary" label="Sign in" @click="signIn" />
+              <span>{{ $t('tipPage.lightningHint') }}</span>
+              <q-btn flat dense no-caps color="primary" :label="$t('userLogin.signIn')" @click="signIn" />
             </div>
           </div>
           <span class="tip-hero__mark" aria-hidden="true" />
@@ -79,24 +77,23 @@
 
         <section id="lightning-tip" class="tip-lightning" aria-labelledby="tip-lightning-title">
           <div class="tip-lightning__copy">
-            <p class="tip-eyebrow tip-eyebrow--lightning">Bitcoin Lightning</p>
-            <h2 id="tip-lightning-title" class="tip-lightning__title">Tip @{{ username }} with sats</h2>
+            <p class="tip-eyebrow tip-eyebrow--lightning">{{ $t('tipPage.lightningEyebrow') }}</p>
+            <h2 id="tip-lightning-title" class="tip-lightning__title">{{ $t('tipPage.lightningTitle', { account: username }) }}</h2>
             <p class="tip-lightning__lede">
-              Any Lightning wallet can pay @{{ username }}. Scan the QR or copy the address; the
-              v4v.app bridge settles the payment as HIVE or HBD in their Hive wallet.
+              {{ $t('tipPage.lightningLede', { account: username }) }}
             </p>
             <ul class="tip-lightning__facts">
               <li>
                 <q-icon name="bolt" aria-hidden="true" />
-                <span><strong>Instant.</strong> Lightning settles in seconds, not blocks.</span>
+                <span><strong>{{ $t('tipPage.factInstantLead') }}</strong> {{ $t('tipPage.factInstantBody') }}</span>
               </li>
               <li>
                 <q-icon name="payments" aria-hidden="true" />
-                <span><strong>Small-invoice fee.</strong> Tiny invoices lose a fixed ~50 sat bridge fee.</span>
+                <span><strong>{{ $t('tipPage.factFeeLead') }}</strong> {{ $t('tipPage.factFeeBody') }}</span>
               </li>
               <li>
                 <q-icon name="shield" aria-hidden="true" />
-                <span><strong>Non-custodial.</strong> Banksia never holds your sats or keys.</span>
+                <span><strong>{{ $t('tipPage.factNonCustodialLead') }}</strong> {{ $t('tipPage.factNonCustodialBody') }}</span>
               </li>
             </ul>
           </div>
@@ -119,7 +116,7 @@
         :account="account.name"
         default-currency="hbd"
         :default-amount="5"
-        default-note="Lightning tip from banksia.io"
+        :default-note="$t('tipPage.lightningDefaultNote')"
       />
     </template>
   </q-page>
@@ -133,6 +130,7 @@ import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { fetchAccount } from 'src/services/chain/chainData'
+import { t } from 'src/i18n'
 const LightningReceiveDialog = defineAsyncComponent(() => import('components/lightning/LightningReceiveDialog.vue'))
 
 export default {
@@ -216,7 +214,7 @@ export default {
         }
         this.notFound = !account
       } catch {
-        this.loadError = 'This account could not be read right now. Check your connection and try again.'
+        this.loadError = t('tipPage.loadFailedBody')
       } finally {
         this.loading = false
       }
@@ -224,8 +222,8 @@ export default {
     updateMeta () {
       if (!this.username) return
       setPageMeta({
-        title: 'Tip @' + this.username + ' — Hive and Lightning — banksia.io',
-        description: 'Send @' + this.username + ' a tip with HIVE, HBD or Bitcoin Lightning. Direct transfers, instant sats and no custodial wallet.',
+        title: t('tipPage.metaTitle', { account: this.username }),
+        description: t('tipPage.metaDescription', { account: this.username }),
         url: '/@' + this.username + '/tip'
       })
     }

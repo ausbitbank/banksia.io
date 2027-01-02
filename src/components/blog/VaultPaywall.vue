@@ -7,26 +7,26 @@
   >
     <p class="banksia-locked__eyebrow">
       <q-icon name="lock" size="14px" aria-hidden="true" />
-      Members-only
+      {{ $t('vaultPaywall.membersOnly') }}
     </p>
 
     <div v-if="authorName" class="banksia-locked__author">
       <img :src="authorAvatar" alt="" class="banksia-locked__avatar" width="32" height="32" />
-      <span>By <strong>@{{ authorName }}</strong></span>
+      <span>{{ $t('vaultPaywall.by') }} <strong>@{{ authorName }}</strong></span>
     </div>
 
     <h2 id="banksia-locked-title" class="banksia-locked__title">{{ heading }}</h2>
     <p class="banksia-locked__lede">{{ lede }}</p>
 
     <div v-if="endedNote" class="banksia-locked__ended" role="status">
-      <p class="banksia-locked__ended-title">Membership ended</p>
+      <p class="banksia-locked__ended-title">{{ $t('subscriptionsPage.membershipEnded') }}</p>
       <p class="banksia-locked__ended-body">{{ endedNote }}</p>
     </div>
 
     <div v-if="status === 'checking'" class="banksia-locked__checking" role="status" aria-live="polite">
-      <p class="banksia-locked__checking-title">Checking your membership…</p>
+      <p class="banksia-locked__checking-title">{{ $t('subscribePage.checkingMembershipTitle') }}</p>
       <p class="banksia-locked__checking-body">
-        If you already subscribed, your access will appear here. No payment is needed.
+        {{ $t('vaultPaywall.checkingBody') }}
       </p>
     </div>
 
@@ -35,11 +35,11 @@
     <div class="banksia-locked__offer">
       <p v-if="priceLabel" class="banksia-locked__price">
         <strong>{{ priceLabel }}</strong>
-        <span v-if="usdEstimate" class="banksia-locked__usd">≈ {{ usdEstimate }} USD</span>
+        <span v-if="usdEstimate" class="banksia-locked__usd">{{ $t('vaultPaywall.usdApprox', { amount: usdEstimate }) }}</span>
         <span class="banksia-locked__cadence">{{ cadenceLabel }}</span>
       </p>
 
-      <p class="banksia-locked__benefits-title">Membership includes</p>
+      <p class="banksia-locked__benefits-title">{{ $t('vaultPaywall.membershipIncludes') }}</p>
       <ul v-if="benefits.length" class="banksia-locked__benefits">
         <li v-for="benefit in benefits" :key="benefit">
           <span class="banksia-locked__tick" aria-hidden="true">✓</span>
@@ -48,7 +48,7 @@
       </ul>
     </div>
 
-    <div v-if="planOptions.length > 1" class="banksia-locked__plans" role="group" aria-label="Membership levels">
+    <div v-if="planOptions.length > 1" class="banksia-locked__plans" role="group" :aria-label="$t('blogVault.membershipLevels')">
       <a
         v-for="option in planOptions"
         :key="option.id || option.product"
@@ -79,7 +79,7 @@
           :disabled="busy"
           @click="$emit('unlock-reader')"
         >
-          {{ readerUnlocking ? 'Unlocking…' : 'Unlock with passkey' }}
+          {{ readerUnlocking ? $t('vaultPaywall.unlocking') : $t('subscriptionsPage.unlockWithPasskey') }}
         </button>
         <button
           v-else
@@ -91,14 +91,14 @@
           {{ primaryLabel }}
         </button>
         <div class="banksia-locked__helper">
-          <span>Already a member?</span>
+          <span>{{ $t('vaultPaywall.alreadyMember') }}</span>
           <button
             type="button"
             class="banksia-locked__button banksia-locked__button--link"
             :disabled="busy"
             @click="$emit('restore')"
           >
-            {{ readerAccount ? 'Restore access' : 'Sign in to restore' }}
+            {{ readerAccount ? $t('blogVault.restoreAccess') : $t('vaultPaywall.signInToRestore') }}
           </button>
           <template v-if="readerAccount">
             <span aria-hidden="true">·</span>
@@ -108,7 +108,7 @@
               :disabled="busy || !plan"
               @click="$emit('use-device')"
             >
-              Use this device
+              {{ $t('subscriptionsPage.useThisDevice') }}
             </button>
           </template>
           <template v-if="canUnlockReader">
@@ -119,7 +119,7 @@
               :disabled="busy || !plan"
               @click="$emit('subscribe', plan)"
             >
-              Subscribe instead
+              {{ $t('vaultPaywall.subscribeInstead') }}
             </button>
           </template>
         </div>
@@ -130,13 +130,13 @@
           :disabled="busy"
           @click="$emit('retry')"
         >
-          Check again
+          {{ $t('subscribePage.checkAgainButton') }}
         </button>
       </template>
     </div>
 
     <p v-if="!plan && status === 'error' && !apexUrl" class="banksia-locked__notice">
-      The membership plan could not be loaded. Refresh to try again.
+      {{ $t('vaultPaywall.planLoadError') }}
     </p>
 
     <p v-if="apexUrl" class="banksia-locked__notice">
@@ -144,11 +144,11 @@
     </p>
 
     <p class="banksia-locked__micro">
-      <span v-if="priceLabel && !canUnlockReader">Cancel anytime</span>
+      <span v-if="priceLabel && !canUnlockReader">{{ $t('vaultPaywall.cancelAnytime') }}</span>
       <span v-if="priceLabel && !canUnlockReader" aria-hidden="true">·</span>
-      <span>Secure keys stay on your device</span>
+      <span>{{ $t('vaultPaywall.secureKeysOnDevice') }}</span>
       <span aria-hidden="true">·</span>
-      <span>Powered by Hive</span>
+      <span>{{ $t('nav.poweredByHive') }}</span>
     </p>
     </template>
   </section>
@@ -156,9 +156,9 @@
 
 <script>
 import { BLOG_APEX_URL } from 'src/config/blog'
+import { formatDate, t } from 'src/i18n'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 function grantTimestampMs (value) {
   const text = String(value || '').trim()
@@ -171,8 +171,12 @@ function grantTimestampMs (value) {
 export function formatVaultDate (value) {
   const time = grantTimestampMs(value)
   if (!time) return ''
-  const date = new Date(time)
-  return date.getUTCDate() + ' ' + MONTHS[date.getUTCMonth()] + ' ' + date.getUTCFullYear()
+  return formatDate(new Date(time), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  })
 }
 
 /**
@@ -189,28 +193,28 @@ export function grantAccessLabel (expires, now = Date.now()) {
   const nowMs = Number(now) > 0 ? Number(now) : Date.now()
   const date = formatVaultDate(expires)
   const diff = time - nowMs
-  if (diff <= 0) return { tone: 'ended', text: 'Access ended ' + date }
+  if (diff <= 0) return { tone: 'ended', text: t('vaultPaywall.accessEndedDate', { date }) }
   const days = Math.ceil(diff / DAY_MS)
-  if (days === 1) return { tone: 'soon', text: 'Access ends tomorrow — ' + date }
-  if (days <= 7) return { tone: 'soon', text: 'Access ends in ' + days + ' days — ' + date }
-  return { tone: 'active', text: 'Access ends ' + date }
+  if (days === 1) return { tone: 'soon', text: t('vaultPaywall.accessEndsTomorrow', { date }) }
+  if (days <= 7) return { tone: 'soon', text: t('vaultPaywall.accessEndsInDays', { count: days, date }) }
+  return { tone: 'active', text: t('subscriptionsPage.accessEndsOn', { date }) }
 }
 
-const DEFAULT_BENEFITS = [
-  'Every members-only post on this blog',
-  'The full members-only archive'
+const DEFAULT_BENEFIT_KEYS = [
+  'vaultPaywall.benefitPosts',
+  'vaultPaywall.benefitArchive'
 ]
 
 function recurrencePhrase (hours) {
   const value = Number(hours)
-  if (!Number.isFinite(value) || value <= 0) return 'per month'
-  if (value === 24) return 'per day'
-  if (value === 48) return 'every 2 days'
-  if (value === 168) return 'per week'
-  if (value === 720 || value === 730 || value === 744) return 'per month'
-  if (value === 8760) return 'per year'
-  if (value % 24 === 0) return 'every ' + (value / 24) + ' days'
-  return 'every ' + value + ' hours'
+  if (!Number.isFinite(value) || value <= 0) return t('vaultPaywall.cadencePerMonth')
+  if (value === 24) return t('vaultPaywall.cadencePerDay')
+  if (value === 48) return t('vaultPaywall.cadenceEvery2Days')
+  if (value === 168) return t('vaultPaywall.cadencePerWeek')
+  if (value === 720 || value === 730 || value === 744) return t('vaultPaywall.cadencePerMonth')
+  if (value === 8760) return t('vaultPaywall.cadencePerYear')
+  if (value % 24 === 0) return t('vaultPaywall.cadenceEveryDays', { count: value / 24 })
+  return t('vaultPaywall.cadenceEveryHours', { count: value })
 }
 
 export default {
@@ -244,18 +248,18 @@ export default {
       const title = this.paywall && this.paywall.title
       if (title) return title
       if (this.plan && this.plan.title) return this.plan.title
-      return 'Read the rest of this post'
+      return t('vaultPaywall.heading')
     },
     lede () {
       if (this.canUnlockReader) {
-        return 'Your membership key is stored on this device, but it is locked. Tap your passkey to read the full post.'
+        return t('vaultPaywall.ledeReaderLocked')
       }
       const body = this.paywall && this.paywall.body
       if (body) return body
       if (this.authorName) {
-        return 'Support @' + this.authorName + ' and read every members-only post, including the full archive.'
+        return t('vaultPaywall.ledeSupport', { author: this.authorName })
       }
-      return 'Read the rest of this post and the full members-only archive.'
+      return t('vaultPaywall.ledeArchive')
     },
     benefits () {
       const listed = this.paywall && Array.isArray(this.paywall.benefits) ? this.paywall.benefits : []
@@ -266,8 +270,10 @@ export default {
         // cadence (for example an old "per month") with the live plan period so
         // an edited product cannot leave the checklist contradicting the button.
         .filter(item => !/^\d+\.\d{3} HBD\b.*\bcancel anytime\b/i.test(item))
-      const base = cleaned.length ? cleaned : DEFAULT_BENEFITS
-      const cadence = this.priceLabel ? this.priceLabel + ' ' + this.cadenceLabel + ', cancel anytime' : ''
+      const base = cleaned.length ? cleaned : DEFAULT_BENEFIT_KEYS.map(key => t(key))
+      const cadence = this.priceLabel
+        ? t('vaultPaywall.cadenceWithCancel', { price: this.priceLabel, cadence: this.cadenceLabel })
+        : ''
       const withCadence = cadence ? [cadence, ...base] : base
       return withCadence.slice(0, 6)
     },
@@ -285,7 +291,7 @@ export default {
       return '$' + value.toFixed(2)
     },
     cadenceLabel () {
-      if (!this.plan) return 'per period'
+      if (!this.plan) return t('vaultPaywall.cadencePerPeriod')
       return recurrencePhrase(this.plan.recurrence)
     },
     readerLocked () {
@@ -304,31 +310,31 @@ export default {
       if (this.status !== 'expired') return ''
       const date = formatVaultDate(this.expires)
       return date
-        ? 'Your access ended on ' + date + '. Renew to keep reading.'
-        : 'Your membership has ended. Renew to keep reading.'
+        ? t('vaultPaywall.accessEndedOn', { date })
+        : t('vaultPaywall.membershipEndedRenew')
     },
     showRetry () {
       return this.status === 'payment-pending' || this.status === 'error' || this.status === 'expired'
     },
     apexLabel () {
-      if (this.status === 'expired') return 'Renew on Banksia'
-      if (this.readerLocked) return 'Unlock on Banksia'
-      return 'Read on Banksia'
+      if (this.status === 'expired') return t('vaultPaywall.renewOnBanksia')
+      if (this.readerLocked) return t('vaultPaywall.unlockOnBanksia')
+      return t('blogPost.readOnBanksia')
     },
     apexNotice () {
       if (this.readerLocked) {
-        return 'This blog is read-only. Unlock your device key on Banksia to read this post.'
+        return t('vaultPaywall.apexNoticeReader')
       }
-      return 'This blog is read-only. Your membership unlocks this post on Banksia.'
+      return t('vaultPaywall.apexNoticeMember')
     },
     primaryLabel () {
-      if (this.status === 'expired') return 'Renew membership'
-      if (this.status === 'device-pending') return 'Subscribe instead'
-      if (this.busy) return 'Unlocking…'
+      if (this.status === 'expired') return t('subscriptionsPage.renewMembership')
+      if (this.status === 'device-pending') return t('vaultPaywall.subscribeInstead')
+      if (this.busy) return t('vaultPaywall.unlocking')
       if (this.plan && this.priceLabel) {
-        return 'Join for ' + this.priceLabel + ' ' + this.cadenceLabel
+        return t('vaultPaywall.joinFor', { price: this.priceLabel, cadence: this.cadenceLabel })
       }
-      return 'Join membership'
+      return t('vaultPaywall.joinMembership')
     },
     planOptions () {
       const source = Array.isArray(this.plans) && this.plans.length
@@ -338,7 +344,7 @@ export default {
         .filter(option => option && option.enabled !== false && (option.product || option.priceLabel || option.price))
         .map(option => ({
           ...option,
-          title: option.title || option.id || 'Membership',
+          title: option.title || option.id || t('subscribePage.membership'),
           priceLabel: option.priceLabel || option.price || '',
           recurrence: Number(option.recurrence) || 730
         }))

@@ -3,64 +3,63 @@
     <q-card flat bordered class="magi-panel__card">
       <q-card-section class="magi-panel__head">
         <div>
-          <div class="magi-panel__eyebrow">Magi network</div>
-          <h3 class="magi-panel__title">Consensus and registered witnesses</h3>
+          <div class="magi-panel__eyebrow">{{ $t('magiNetworkPanel.eyebrow') }}</div>
+          <h3 class="magi-panel__title">{{ $t('magiNetworkPanel.title') }}</h3>
           <p class="magi-panel__hint">
-            Read from the active Magi GraphQL node. Witness registrations are sampled at the
-            node's last processed Hive block.
+            {{ $t('magiNetworkPanel.hint') }}
           </p>
         </div>
         <div class="magi-panel__actions">
-          <q-btn flat dense round icon="refresh" aria-label="Refresh Magi witnesses" title="Refresh Magi witnesses" :loading="loading" @click="load(true)" />
-          <q-btn flat dense no-caps icon="code" label="Magi contracts" to="/magi" />
+          <q-btn flat dense round icon="refresh" :aria-label="$t('magiNetworkPanel.refreshAria')" :title="$t('magiNetworkPanel.refreshAria')" :loading="loading" @click="load(true)" />
+          <q-btn flat dense no-caps icon="code" :label="$t('magiNetworkPanel.contracts')" to="/magi" />
         </div>
       </q-card-section>
 
       <div v-if="node" class="magi-panel__stats">
         <div>
-          <span>Epoch</span>
+          <span>{{ $t('magiNetworkPanel.epoch') }}</span>
           <strong>{{ node.epoch ? formatCount(node.epoch) : '—' }}</strong>
         </div>
         <div>
-          <span>Consensus</span>
+          <span>{{ $t('magiNetworkPanel.consensus') }}</span>
           <strong>{{ node.consensusVersion || '—' }}</strong>
-          <small>{{ node.consensusLine || 'line unavailable' }}</small>
+          <small>{{ node.consensusLine || $t('magiNetworkPanel.lineUnavailable') }}</small>
         </div>
         <div>
-          <span>Last processed</span>
+          <span>{{ $t('magiNetworkPanel.lastProcessed') }}</span>
           <strong>{{ formatCount(node.head) }}</strong>
-          <small>Hive block height</small>
+          <small>{{ $t('magiNetworkPanel.hiveBlockHeight') }}</small>
         </div>
         <div>
-          <span>Processing</span>
+          <span>{{ $t('magiNetworkPanel.processing') }}</span>
           <strong :class="node.processingSuspended ? 'is-warn' : 'is-ok'">
-            {{ node.processingSuspended ? 'Suspended' : 'Running' }}
+            {{ node.processingSuspended ? $t('magiNetworkPanel.suspended') : $t('magiNetworkPanel.running') }}
           </strong>
-          <small>{{ node.version ? 'node ' + node.version : 'version unavailable' }}</small>
+          <small>{{ node.version ? $t('magiNetworkPanel.nodeVersion', { version: node.version }) : $t('magiNetworkPanel.versionUnavailable') }}</small>
         </div>
       </div>
 
       <q-banner v-if="error" rounded class="magi-panel__banner">
         <template #avatar><q-icon name="cloud_off" aria-hidden="true" /></template>
         {{ error }}
-        <template #action><q-btn flat no-caps color="primary" label="Retry" @click="load(true)" /></template>
+        <template #action><q-btn flat no-caps color="primary" :label="$t('common.retry')" @click="load(true)" /></template>
       </q-banner>
 
       <data-table
         :columns="columns"
         :rows="witnessRows"
         row-key="account"
-        caption="Registered Magi witnesses"
+        :caption="$t('magiNetworkPanel.tableCaption')"
         :loading="loading || (!nodeReady && checking)"
         empty-icon="how_to_vote"
         :empty-message="nodeReady
-          ? 'No Magi witnesses were returned for this block height.'
-          : (checking ? 'Probing Magi nodes for witnesses…' : 'No Magi node is available to read witnesses from.')"
+          ? $t('magiNetworkPanel.emptyNoWitnesses')
+          : (checking ? $t('magiNetworkPanel.emptyProbing') : $t('magiNetworkPanel.emptyNoNode'))"
       >
         <template #cell-account="{ value }">{{ value }}</template>
         <template #cell-enabled="{ row }">
           <q-badge :color="row.enabled ? 'green-9' : 'grey-8'" text-color="white">
-            {{ row.enabled ? 'enabled' : 'disabled' }}
+            {{ row.enabled ? $t('magiNetworkPanel.enabled') : $t('magiNetworkPanel.disabled') }}
           </q-badge>
         </template>
         <template #cell-delegation="{ row }">
@@ -76,8 +75,8 @@
         </template>
         <template #footer>
           <div class="magi-panel__footer">
-            <span>{{ witnessRows.length }} registered witness{{ witnessRows.length === 1 ? '' : 'es' }}<span v-if="node?.url"> · {{ prettyUrl(node.url) }}</span></span>
-            <router-link to="/witnesses" class="magi-panel__link">Hive witnesses</router-link>
+            <span>{{ $t('magiNetworkPanel.registeredWitnesses', { count: witnessRows.length }) }}<span v-if="node?.url"> · {{ prettyUrl(node.url) }}</span></span>
+            <router-link to="/witnesses" class="magi-panel__link">{{ $t('magiNetworkPanel.hiveWitnesses') }}</router-link>
           </div>
         </template>
       </data-table>
@@ -255,12 +254,12 @@ export default {
     },
     columns () {
       return [
-        { key: 'account', label: 'Witness' },
-        { key: 'enabled', label: 'State' },
-        { key: 'delegation', label: 'Delegation' },
-        { key: 'version', label: 'Version' },
-        { key: 'height', label: 'Height', align: 'right' },
-        { key: 'peer', label: 'Peer' }
+        { key: 'account', label: this.$t('magiNetworkPanel.column.witness') },
+        { key: 'enabled', label: this.$t('magiNetworkPanel.column.state') },
+        { key: 'delegation', label: this.$t('magiNetworkPanel.column.delegation') },
+        { key: 'version', label: this.$t('magiNetworkPanel.column.version') },
+        { key: 'height', label: this.$t('magiNetworkPanel.column.height'), align: 'right' },
+        { key: 'peer', label: this.$t('magiNetworkPanel.column.peer') }
       ]
     }
   },
@@ -300,7 +299,7 @@ export default {
         })
       } catch {
         this.witnesses = []
-        this.error = 'Magi witness data is unavailable from this node.'
+        this.error = this.$t('magiNetworkPanel.errorUnavailable')
       } finally {
         this.loading = false
       }

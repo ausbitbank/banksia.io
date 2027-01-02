@@ -14,12 +14,12 @@
       <div class="blog-card__meta">
         <time v-if="dateLabel" :datetime="post.created">{{ dateLabel }}</time>
         <span v-if="readingMinutes && showReadingTime" class="blog-card__dot" aria-hidden="true">·</span>
-        <span v-if="readingMinutes && showReadingTime">{{ readingMinutes }} min read</span>
+        <span v-if="readingMinutes && showReadingTime">{{ $t('blogPostCard.minRead', { count: readingMinutes }) }}</span>
         <span v-if="membersOnly" class="blog-card__members">
           <q-icon name="lock" size="12px" aria-hidden="true" />
-          Members
+          {{ $t('blogPostCard.members') }}
         </span>
-        <span v-if="pinned" class="blog-card__pin">Pinned</span>
+        <span v-if="pinned" class="blog-card__pin">{{ $t('blogPostCard.pinned') }}</span>
       </div>
 
       <h2 class="blog-card__title">
@@ -28,7 +28,7 @@
 
       <p v-if="excerpt" class="blog-card__excerpt">{{ excerpt }}</p>
 
-      <ul v-if="showTags && tags.length" class="blog-card__tags" aria-label="Tags">
+      <ul v-if="showTags && tags.length" class="blog-card__tags" :aria-label="$t('blogPostCard.tagsAria')">
         <li v-for="tag in tags" :key="tag">#{{ tag }}</li>
       </ul>
     </div>

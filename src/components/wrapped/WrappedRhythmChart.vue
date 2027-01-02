@@ -34,29 +34,29 @@
     <p class="wrapped-rhythm__readout" role="status" aria-live="polite">
       <template v-if="selectedRow">
         <strong>{{ selectedRow.label }}</strong>
-        · {{ selectedRow.posts }} posts
-        · {{ selectedRow.comments }} comments
-        · {{ selectedRow.votes }} votes
+        · {{ $t('wrappedRhythmChart.postsCount', { count: selectedRow.posts }) }}
+        · {{ $t('wrappedRhythmChart.commentsCount', { count: selectedRow.comments }) }}
+        · {{ $t('wrappedRhythmChart.votesCount', { count: selectedRow.votes }) }}
       </template>
       <template v-else>
-        Select a month or use the arrow keys to inspect monthly activity.
+        {{ $t('wrappedRhythmChart.hint') }}
       </template>
     </p>
     <div class="wrapped-rhythm__legend">
-      <span><i class="wrapped-rhythm__swatch wrapped-rhythm__swatch--writing" aria-hidden="true"></i>Posts &amp; comments</span>
-      <span><i class="wrapped-rhythm__swatch wrapped-rhythm__swatch--votes" aria-hidden="true"></i>Votes cast</span>
+      <span><i class="wrapped-rhythm__swatch wrapped-rhythm__swatch--writing" aria-hidden="true"></i>{{ $t('wrappedRhythmChart.legendWriting') }}</span>
+      <span><i class="wrapped-rhythm__swatch wrapped-rhythm__swatch--votes" aria-hidden="true"></i>{{ $t('wrappedRhythmChart.legendVotes') }}</span>
     </div>
     <details v-if="rows.length" class="wrapped-rhythm__details">
-      <summary>View monthly data table</summary>
-      <div class="wrapped-rhythm__table-scroll" role="region" aria-label="Monthly activity values" tabindex="0">
+      <summary>{{ $t('wrappedRhythmChart.dataTable') }}</summary>
+      <div class="wrapped-rhythm__table-scroll" role="region" :aria-label="$t('wrappedRhythmChart.activityValuesAria')" tabindex="0">
         <table class="wrapped-rhythm__table">
-          <caption>Monthly activity{{ year ? ' for ' + year : '' }}</caption>
+          <caption>{{ year ? $t('wrappedRhythmChart.monthlyActivityYear', { year }) : $t('wrappedRhythmChart.monthlyActivity') }}</caption>
           <thead>
             <tr>
-              <th scope="col">Month</th>
-              <th scope="col">Posts</th>
-              <th scope="col">Comments</th>
-              <th scope="col">Votes cast</th>
+              <th scope="col">{{ $t('wrappedRhythmChart.monthColumn') }}</th>
+              <th scope="col">{{ $t('wrappedRhythmChart.postsColumn') }}</th>
+              <th scope="col">{{ $t('wrappedRhythmChart.commentsColumn') }}</th>
+              <th scope="col">{{ $t('wrappedRhythmChart.votesColumn') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -78,6 +78,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { isChartNavigationKey, stepPointIndex } from 'src/utils/chartA11y'
 
 export default {
@@ -101,14 +102,15 @@ export default {
         const comments = Number(row.comments) || 0
         const voteCount = votes[index]
         const label = row.label || String(row.month || index + 1)
+        const values = t('wrappedRhythmChart.rowValues', { posts, comments, votes: voteCount })
         return {
           month: row.month || index + 1,
           label,
           posts,
           comments,
           votes: voteCount,
-          title: `${row.label || index + 1}: ${posts} posts, ${comments} comments, ${voteCount} votes`,
-          ariaLabel: `${label}: ${posts} posts, ${comments} comments, ${voteCount} votes cast`,
+          title: t('wrappedRhythmChart.rowTitle', { month: row.label || index + 1, values }),
+          ariaLabel: t('wrappedRhythmChart.rowAriaLabel', { label, posts, comments, votes: voteCount }),
           writingHeight: Math.round((writing[index] / maxWriting) * 100),
           votesHeight: Math.round((voteCount / maxVotes) * 100)
         }
@@ -120,10 +122,11 @@ export default {
     },
     chartLabel () {
       const active = this.rows.filter(row => row.writingHeight > 0 || row.votesHeight > 0)
-      if (!active.length) return 'Monthly activity chart with no monthly activity recorded.'
-      return `Monthly activity for ${this.year}: ` +
-        active.map(row => `${row.label} ${row.title.split(': ')[1]}`).join('; ') +
-        '. Use the arrow keys to move between months; the data table lists every value.'
+      if (!active.length) return t('wrappedRhythmChart.noActivity')
+      const series = active
+        .map(row => `${row.label} ` + t('wrappedRhythmChart.rowValues', { posts: row.posts, comments: row.comments, votes: row.votes }))
+        .join('; ')
+      return t('wrappedRhythmChart.chartSummary', { year: this.year, series })
     }
   },
   watch: {

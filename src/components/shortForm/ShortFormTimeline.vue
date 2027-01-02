@@ -1,10 +1,10 @@
 <template>
-  <section class="sf" :aria-label="format.label + ' timeline'">
+  <section class="sf" :aria-label="$t('shortFormTimeline.timelineAria', { format: format.label })">
     <header class="sf-head">
       <div class="sf-head__text">
         <div class="home-eyebrow">
           <q-icon :name="format.icon" size="14px" aria-hidden="true" />
-          {{ format.app }} · {{ format.mode === 'container' ? 'container comments' : 'top-level posts' }}
+          {{ format.app }} · {{ format.mode === 'container' ? $t('shortFormTimeline.containerComments') : $t('shortFormTimeline.topLevelPosts') }}
         </div>
         <h1 class="page-title">{{ format.label }}</h1>
         <p class="sf-head__subtitle">{{ format.description }}</p>
@@ -17,7 +17,7 @@
           dense
           toggle-color="primary"
           :options="sortOptions"
-          aria-label="Sort the timeline"
+          :aria-label="$t('shortFormTimeline.sortAria')"
           @update:model-value="reload()"
         />
         <feed-filters
@@ -29,11 +29,11 @@
           @remove-tag="removeIgnoredTag"
           @reset="resetFilters"
         />
-        <q-btn flat dense no-caps icon="refresh" label="Refresh" :loading="loading" @click="reload()" />
+        <q-btn flat dense no-caps icon="refresh" :label="$t('moderationPage.refresh')" :loading="loading" @click="reload()" />
       </div>
     </header>
 
-    <nav class="sf-tabs" aria-label="Microblog formats">
+    <nav class="sf-tabs" :aria-label="$t('shortForm.formatsAria')">
       <router-link
         v-for="profile in formats"
         :key="profile.id"
@@ -50,27 +50,27 @@
     <div class="sf-grid">
       <div class="sf-main">
         <div class="sf-toolbar">
-          <span v-if="loading && !items.length">Loading posts…</span>
+          <span v-if="loading && !items.length">{{ $t('shortFormTimeline.loadingPosts') }}</span>
           <span v-else>
-            Showing <strong>{{ filteredItems.length }}</strong> {{ filteredItems.length === 1 ? 'post' : 'posts' }}
+            {{ $t('shortFormTimeline.showing', { count: filteredItems.length }) }}
           </span>
           <span v-if="filteredItems.length !== items.length" class="sf-toolbar__filtered">
-            · {{ items.length - filteredItems.length }} hidden by filters
+            · {{ $t('shortFormTimeline.hiddenByFilters', { count: items.length - filteredItems.length }) }}
           </span>
         </div>
 
         <data-notice
           v-if="error"
           variant="error"
-          :message="'Could not load ' + format.label + ': ' + error"
-          action-label="Retry"
+          :message="$t('shortFormTimeline.loadError', { format: format.label, error })"
+          :action-label="$t('healthPage.retry')"
           @action="reload()"
         />
 
         <template v-if="!loggedInUser">
           <div class="sf-composer sf-composer--locked">
             <q-icon name="lock" size="18px" aria-hidden="true" />
-            <span>Log in with Keychain, SmartLock or HiveAuth from the header to post a {{ format.label }}.</span>
+            <span>{{ $t('shortFormTimeline.loginToPost', { format: format.label }) }}</span>
           </div>
         </template>
         <template v-else>
@@ -78,7 +78,7 @@
             <div class="sf-composer__head">
               <span class="sf-composer__label">
                 <q-icon :name="format.icon" size="15px" aria-hidden="true" />
-                New {{ format.label }} as @{{ loggedInUser }}
+                {{ $t('shortFormTimeline.newPostAs', { format: format.label, user: loggedInUser }) }}
               </span>
               <span v-if="draftLabel" class="sf-composer__draft" role="status">{{ draftLabel }}</span>
               <span class="sf-composer__count" :class="{ 'sf-composer__count--over': remaining < 0 }">{{ remaining }}</span>
@@ -90,7 +90,7 @@
               rows="3"
               maxlength="1000"
               :placeholder="placeholder"
-              :aria-label="'Write a ' + format.label"
+              :aria-label="$t('shortFormTimeline.writeAria', { format: format.label })"
               @paste="onImagePaste"
               @dragover.prevent
               @drop="onImageDrop"
@@ -98,10 +98,10 @@
             <div class="sf-composer__foot">
               <span class="sf-composer__hint">
                 <template v-if="format.mode === 'container'">
-                  Replies to the newest container from @{{ format.containerAuthor }}. Paste or drop images.
+                  {{ $t('shortFormTimeline.containerHint', { author: format.containerAuthor }) }}
                 </template>
                 <template v-else>
-                  Posted to #{{ format.tag }}. Uses your posting key only. Paste or drop images.
+                  {{ $t('shortFormTimeline.feedHint', { tag: format.tag }) }}
                 </template>
               </span>
               <span class="sf-composer__actions">
@@ -112,18 +112,18 @@
                   no-caps
                   size="sm"
                   icon="delete_outline"
-                  label="Discard draft"
-                  aria-label="Discard local draft"
+                  :label="$t('shortFormPost.discardDraft')"
+                  :aria-label="$t('shortFormTimeline.discardDraftAria')"
                   @click="discardQuickDraft"
                 />
                 <image-upload-button ref="imageUpload" @before-pick="captureSelection" @insert="insertUploadedImages" />
-                <q-btn unelevated no-caps color="primary" type="submit" :disable="!canPost" :loading="posting" label="Queue post" icon="send" />
+                <q-btn unelevated no-caps color="primary" type="submit" :disable="!canPost" :loading="posting" :label="$t('shortFormTimeline.queuePost')" icon="send" />
               </span>
             </div>
           </form>
           <div v-else class="sf-composer sf-composer--notice">
             <q-icon name="cloud_queue" size="18px" aria-hidden="true" />
-            <span>No {{ format.label }} container is available to post into yet. Refresh to try again.</span>
+            <span>{{ $t('shortFormTimeline.noContainer', { format: format.label }) }}</span>
           </div>
         </template>
 
@@ -155,19 +155,19 @@
               </li>
             </ol>
             <template #done>
-              <p class="sf-end">You're all caught up.</p>
+              <p class="sf-end">{{ $t('shortFormTimeline.caughtUp') }}</p>
             </template>
           </infinite-scroll>
           <div v-else-if="!error" class="sf-empty">
             <q-icon :name="hasActiveFilters ? 'filter_alt_off' : 'forum'" size="28px" aria-hidden="true" />
             <p>
               {{ items.length && hasActiveFilters
-                ? 'No ' + format.label + ' posts match the current filters.'
-                : 'No ' + format.label + ' posts found right now.' }}
+                ? $t('shortFormTimeline.noMatches', { format: format.label })
+                : $t('shortFormTimeline.noneFound', { format: format.label }) }}
             </p>
             <div v-if="hasActiveFilters" class="sf-empty__actions">
-              <q-btn v-if="!done" outline no-caps color="primary" icon="expand_more" label="Load more posts" :loading="loadingMore" @click="loadMore()" />
-              <q-btn flat no-caps color="primary" icon="filter_alt_off" label="Reset filters" @click="resetFilters" />
+              <q-btn v-if="!done" outline no-caps color="primary" icon="expand_more" :label="$t('shortFormTimeline.loadMore')" :loading="loadingMore" @click="loadMore()" />
+              <q-btn flat no-caps color="primary" icon="filter_alt_off" :label="$t('shortFormTimeline.resetFilters')" @click="resetFilters" />
             </div>
           </div>
         </template>
@@ -177,25 +177,25 @@
         <section class="home-card sf-about">
           <div class="home-panel__head sf-about__head">
             <div>
-              <div class="home-eyebrow">How it works</div>
-              <h2 class="home-panel__title">{{ format.label }} on Hive</h2>
+              <div class="home-eyebrow">{{ $t('subscribePage.howItWorks') }}</div>
+              <h2 class="home-panel__title">{{ $t('shortFormTimeline.formatOnHive', { format: format.label }) }}</h2>
             </div>
           </div>
           <dl class="sf-about__list">
-            <dt>Front end</dt>
+            <dt>{{ $t('shortFormTimeline.frontEnd') }}</dt>
             <dd>{{ format.app }}</dd>
-            <dt>Storage</dt>
+            <dt>{{ $t('shortFormTimeline.storage') }}</dt>
             <dd>
               {{ format.mode === 'container'
-                ? 'Comments on @' + format.containerAuthor + ' container posts'
-                : 'Top-level posts in ' + format.community }}
+                ? $t('shortFormTimeline.storageContainer', { author: format.containerAuthor })
+                : $t('shortFormTimeline.storageFeed', { community: format.community }) }}
             </dd>
-            <dt>Community</dt>
+            <dt>{{ $t('moderationPage.surface.community') }}</dt>
             <dd>
               <router-link :to="{ name: 'community', params: { username: format.community } }">#{{ format.community }}</router-link>
             </dd>
-            <dt>Posting key</dt>
-            <dd>posting · no active-key operation</dd>
+            <dt>{{ $t('queue.postingKey') }}</dt>
+            <dd>{{ $t('shortFormTimeline.postingKeyNote') }}</dd>
           </dl>
         </section>
       </aside>
@@ -234,6 +234,7 @@ import ImageUploadButton from 'components/ImageUploadButton.vue'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
 import { clearQuickDraft, quickDraftScope, readQuickDraft, writeQuickDraft } from 'src/services/quickDrafts'
 import moderation from 'src/mixins/moderation'
+import { t } from 'src/i18n'
 
 const ShortFormCard = defineAsyncComponent(() => import('components/shortForm/ShortFormCard.vue'))
 const MAX_CHARS = 1000
@@ -288,8 +289,8 @@ export default {
     },
     sortOptions () {
       return [
-        { label: 'Newest', value: 'new' },
-        { label: 'Top', value: 'top' }
+        { label: t('shortFormTimeline.newest'), value: 'new' },
+        { label: t('frontPage.top'), value: 'top' }
       ]
     },
     loggedInUser () {
@@ -302,7 +303,8 @@ export default {
       return Boolean(this.loggedInUser) && this.body.trim().length > 0 && this.remaining >= 0 && !this.posting
     },
     placeholder () {
-      return 'Share a quick ' + (this.format ? this.format.label.replace(/s$/, '') : 'post') + ' update…'
+      if (!this.format) return t('shortFormTimeline.placeholderDefault')
+      return t('shortFormTimeline.placeholder', { format: this.format.label.replace(/s$/, '') })
     },
     draftScope () {
       return this.loggedInUser
@@ -311,8 +313,8 @@ export default {
     },
     draftLabel () {
       if (!this.body.trim()) return ''
-      if (this.draftRestored) return 'Draft restored from this device'
-      if (this.draftSaved) return 'Saved locally on this device'
+      if (this.draftRestored) return t('shortFormPost.draftRestored')
+      if (this.draftSaved) return t('shortFormPost.draftSaved')
       return ''
     },
     showDraftControls () {
@@ -419,8 +421,12 @@ export default {
       const format = this.format
       if (!format) return
       setPageMeta({
-        title: format.label + ' — Hive microblog',
-        description: format.description + ' Read the latest ' + format.label + ' from ' + format.app + ' on the Hive blockchain and post with your posting key.',
+        title: t('shortFormTimeline.metaTitle', { format: format.label }),
+        description: t('shortFormTimeline.metaDescription', {
+          description: format.description,
+          format: format.label,
+          app: format.app
+        }),
         url: '/shorts/' + format.id
       })
     },
@@ -440,7 +446,7 @@ export default {
         this.done = page.done
         this.container = page.items.find(item => item._container)?._container || null
       } catch (error) {
-        this.error = error?.message || 'Unexpected error'
+        this.error = error?.message || t('shortFormPost.unexpectedError')
       } finally {
         this.loading = false
       }
@@ -456,7 +462,7 @@ export default {
         this.cursor = page.cursor
         this.done = page.done || fresh.length === 0
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not load more' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('shortFormTimeline.loadMoreError') })
       } finally {
         this.loadingMore = false
       }
@@ -484,14 +490,14 @@ export default {
       this.$q.notify({
         type: 'positive',
         message,
-        actions: [{ label: 'Undo', color: 'white', handler: undo }]
+        actions: [{ label: t('shortFormTimeline.undo'), color: 'white', handler: undo }]
       })
     },
     onMuteAuthor (author) {
       this.prefs = muteAuthor(this.prefs, author)
       this.savePrefs()
       this.items = this.items.filter(item => String(item.author).toLowerCase() !== String(author).toLowerCase())
-      this.notifyUndo('Muted @' + author, () => {
+      this.notifyUndo(t('shortFormTimeline.mutedAuthor', { author }), () => {
         this.prefs = unmuteAuthor(this.prefs, author)
         this.savePrefs()
         this.reload()
@@ -501,7 +507,7 @@ export default {
       this.prefs = muteApp(this.prefs, appId)
       this.savePrefs()
       this.items = this.items.filter(item => appInfo(item).id !== appId)
-      this.notifyUndo('Muted ' + appId, () => {
+      this.notifyUndo(t('shortFormTimeline.mutedApp', { app: appId }), () => {
         this.prefs = unmuteApp(this.prefs, appId)
         this.savePrefs()
         this.reload()
@@ -512,7 +518,7 @@ export default {
       this.prefs = hidePost(this.prefs, post)
       this.savePrefs()
       this.items = this.items.filter(item => shortFormPostKey(item) !== key)
-      this.notifyUndo('Post hidden', () => {
+      this.notifyUndo(t('shortFormTimeline.postHidden'), () => {
         this.prefs = unhidePost(this.prefs, post)
         this.savePrefs()
         this.reload()
@@ -623,12 +629,12 @@ export default {
         this.$hiveStore.addToQueue(item)
         this.$q.notify({
           type: 'positive',
-          message: 'Queued: ' + shortFormQueueSummary(item),
-          caption: 'Sign it from the queue to publish on chain.'
+          message: t('shortFormPost.replyQueued', { summary: shortFormQueueSummary(item) }),
+          caption: t('shortFormPost.replyQueuedCaption')
         })
         this.clearDraftAfterQueue()
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the post' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('shortFormTimeline.queueError') })
       } finally {
         this.posting = false
       }

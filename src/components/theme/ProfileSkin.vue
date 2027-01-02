@@ -20,44 +20,44 @@
   >
     <atmosphere :theme="theme" :account="account" :calm="calm" />
 
-    <div role="group" class="skin-badge" aria-label="Profile skin">
+    <div role="group" class="skin-badge" :aria-label="$t('profileSkin.ariaLabel')">
       <span v-if="preview" class="skin-badge__label">
         <q-icon name="visibility" size="14px" aria-hidden="true" />
-        Previewing your skin
+        {{ $t('profileSkin.previewing') }}
       </span>
       <span v-else class="skin-badge__label">
         <q-icon name="palette" size="14px" aria-hidden="true" />
-        Skin by
+        {{ $t('profileSkin.skinBy') }}
         <router-link v-if="authorLabel" :to="'/@' + authorLabel">@{{ authorLabel }}</router-link>
-        <span v-else>an unknown account</span>
+        <span v-else>{{ $t('profileSkin.unknownAccount') }}</span>
       </span>
       <span v-if="theme.remixedFrom" class="skin-badge__note">
-        remixed from <router-link :to="'/@' + theme.remixedFrom">@{{ theme.remixedFrom }}</router-link>
+        {{ $t('profileSkin.remixedFrom') }} <router-link :to="'/@' + theme.remixedFrom">@{{ theme.remixedFrom }}</router-link>
       </span>
       <span v-if="theme.designer && theme.designer !== authorKey" class="skin-badge__note">
-        designed by <router-link :to="'/@' + theme.designer">@{{ theme.designer }}</router-link>
+        {{ $t('profileSkin.designedBy') }} <router-link :to="'/@' + theme.designer">@{{ theme.designer }}</router-link>
       </span>
       <span v-if="theme.version" class="skin-badge__note">v{{ theme.version }}</span>
       <span v-if="authorMismatch" class="skin-badge__note skin-badge__note--warning">
-        Theme credits @{{ themeAuthor }}, but the metadata belongs to @{{ authorKey }}.
+        {{ $t('profileSkin.authorMismatch', { author: themeAuthor, owner: authorKey }) }}
       </span>
       <span v-if="skinDecision.conflict" class="skin-badge__note">
-        On @{{ skinDecision.conflict.owners.join(', @') }}'s mute list; shown because you follow @{{ authorKey }}.
+        {{ $t('profileSkin.conflictNote', { owners: skinDecision.conflict.owners.join(', @'), author: authorKey }) }}
       </span>
       <span v-if="skinDecision.code === 'viewer-show'" class="skin-badge__note">
-        Shown by your local override.
+        {{ $t('profileSkin.shownByOverride') }}
       </span>
       <template v-if="!preview">
-        <button type="button" class="skin-badge__action" @click="remixSkin">Remix this skin</button>
-        <button type="button" class="skin-badge__action" @click="ignoreSkin">Ignore this skin</button>
-        <button type="button" class="skin-badge__action" @click="hideSkins">Hide all skins</button>
+        <button type="button" class="skin-badge__action" @click="remixSkin">{{ $t('profileSkin.remix') }}</button>
+        <button type="button" class="skin-badge__action" @click="ignoreSkin">{{ $t('profileSkin.ignore') }}</button>
+        <button type="button" class="skin-badge__action" @click="hideSkins">{{ $t('profileSkin.hideAll') }}</button>
         <button
           v-if="skinDecision.code === 'viewer-show'"
           type="button"
           class="skin-badge__action"
           @click="clearOverride"
         >
-          Use default safety
+          {{ $t('profileSkin.useDefaultSafety') }}
         </button>
       </template>
     </div>
@@ -117,6 +117,7 @@ import Atmosphere from 'components/theme/Atmosphere.vue'
 import { readAccountTheme } from 'src/themes/account'
 import { loadModerationStore } from 'src/composables/moderationStoreLoader'
 import { quasarVarsFor, shapeVarsFor, tokensFor } from 'src/themes/tokens'
+import { t } from 'src/i18n'
 
 function normalizeAuthor (value) {
   return String(value ?? '')
@@ -144,13 +145,15 @@ const LOADING_DECISION = {
   overrides: []
 }
 
-const UNAVAILABLE_DECISION = {
-  allowed: false,
-  code: 'context-unavailable',
-  label: 'Skin hidden: the safety check could not load',
-  detail: 'The built-in theme stays in place. Reload the page to try again.',
-  owners: [],
-  overrides: []
+function unavailableDecision () {
+  return {
+    allowed: false,
+    code: 'context-unavailable',
+    label: t('profileSkin.unavailableLabel'),
+    detail: t('profileSkin.unavailableDetail'),
+    owners: [],
+    overrides: []
+  }
 }
 
 // A lazy chunk can fail to load when the device is offline or a tab is still
@@ -162,11 +165,11 @@ const SkinSafetyNoticeFallback = {
     return h('section', {
       class: 'skin-blocked',
       role: 'status',
-      'aria-label': 'Profile skin hidden',
+      'aria-label': t('profileSkin.hiddenAria'),
       style: 'margin:1rem 0;padding:1rem;border:1px solid var(--c-border);border-radius:var(--radius-card);background:var(--c-surface-2);color:var(--c-text)'
     }, [
-      h('p', { style: 'margin:0;font-weight:600' }, 'Profile skin hidden'),
-      h('p', { style: 'margin:.25rem 0 0;color:var(--c-text-muted)' }, 'The safety notice could not load. The skin stays hidden; reload when you are back online.')
+      h('p', { style: 'margin:0;font-weight:600' }, t('profileSkin.hiddenTitle')),
+      h('p', { style: 'margin:.25rem 0 0;color:var(--c-text-muted)' }, t('profileSkin.fallbackBody'))
     ])
   }
 }
@@ -225,7 +228,7 @@ export default {
     },
     skinDecision () {
       if (!this.theme) return EMPTY_DECISION
-      if (!this.moderation) return this.moderationError ? UNAVAILABLE_DECISION : LOADING_DECISION
+      if (!this.moderation) return this.moderationError ? unavailableDecision() : LOADING_DECISION
       const owner = this.preview
         ? (this.author || (this.account && this.account.name) || this.theme?.author)
         : (this.author || (this.account && this.account.name))
@@ -353,7 +356,7 @@ export default {
       if (!this.authorKey || !this.moderation) return
       this.moderation.showSkinAuthor(this.authorKey)
       this.$q.notify({
-        message: 'Skin shown. You can change this in Appearance.',
+        message: t('profileSkin.shownNotice'),
         color: 'primary',
         timeout: 3000
       })
@@ -362,7 +365,7 @@ export default {
       if (!this.moderation) return
       this.moderation.setFollowedOverrides(true)
       this.$q.notify({
-        message: 'Skins from accounts you follow will now be shown.',
+        message: t('profileSkin.followNotice'),
         color: 'primary',
         timeout: 3000
       })
@@ -371,7 +374,7 @@ export default {
       if (!this.authorKey || !this.moderation) return
       this.moderation.clearSkinOverride(this.authorKey)
       this.$q.notify({
-        message: 'Default skin safety restored for @' + this.authorKey + '.',
+        message: t('profileSkin.defaultSafetyRestored', { author: this.authorKey }),
         color: 'primary',
         timeout: 3000
       })
@@ -390,7 +393,7 @@ export default {
       if (!this.authorKey) return
       this.$appearance.ignoreSkinAuthor(this.authorKey)
       this.$q.notify({
-        message: 'Skin hidden. You can restore it from Appearance.',
+        message: t('profileSkin.hiddenNotice'),
         color: 'primary',
         timeout: 3000
       })
@@ -398,7 +401,7 @@ export default {
     hideSkins () {
       this.$appearance.setProfileSkins('off')
       this.$q.notify({
-        message: 'Profile skins are off. You can turn them back on in Appearance.',
+        message: t('profileSkin.skinsOffNotice'),
         color: 'primary',
         timeout: 3000
       })

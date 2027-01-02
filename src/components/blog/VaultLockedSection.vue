@@ -1,7 +1,7 @@
 <template>
   <section v-if="isUnlocked" class="banksia-unlocked" aria-live="polite">
     <p class="banksia-unlocked__announce" role="status">
-      {{ isOwnerPreview ? 'Owner preview — members-only content.' : 'Members-only content unlocked.' }}
+      {{ isOwnerPreview ? $t('vaultLockedSection.ownerPreviewAnnounce') : $t('vaultLockedSection.unlockedAnnounce') }}
     </p>
 
     <div class="banksia-unlocked__meta">
@@ -14,10 +14,10 @@
       >
         {{ accessNote.text }}
       </span>
-      <router-link v-if="!isOwnerPreview && !apexBase" to="/subscriptions" class="banksia-unlocked__manage">Manage membership</router-link>
-      <a v-else-if="!isOwnerPreview" :href="apexBase + '/subscriptions'" class="banksia-unlocked__manage">Manage membership</a>
-      <router-link v-else-if="!apexBase" :to="dashboardUrl" class="banksia-unlocked__manage">Vault dashboard</router-link>
-      <a v-else :href="dashboardUrl" class="banksia-unlocked__manage">Vault dashboard</a>
+      <router-link v-if="!isOwnerPreview && !apexBase" to="/subscriptions" class="banksia-unlocked__manage">{{ $t('vaultLockedSection.manageMembership') }}</router-link>
+      <a v-else-if="!isOwnerPreview" :href="apexBase + '/subscriptions'" class="banksia-unlocked__manage">{{ $t('vaultLockedSection.manageMembership') }}</a>
+      <router-link v-else-if="!apexBase" :to="dashboardUrl" class="banksia-unlocked__manage">{{ $t('vaultLockedSection.vaultDashboard') }}</router-link>
+      <a v-else :href="dashboardUrl" class="banksia-unlocked__manage">{{ $t('vaultLockedSection.vaultDashboard') }}</a>
     </div>
 
     <render :input="plaintext" class="postbody banksia-unlocked__body" />
@@ -28,12 +28,12 @@
   </section>
 
   <section v-else-if="owner" class="banksia-locked banksia-owner" aria-labelledby="banksia-owner-title">
-    <p class="banksia-locked__eyebrow">Owner preview</p>
-    <h2 id="banksia-owner-title" class="banksia-locked__title">Members-only content</h2>
+    <p class="banksia-locked__eyebrow">{{ $t('vaultLockedSection.ownerPreview') }}</p>
+    <h2 id="banksia-owner-title" class="banksia-locked__title">{{ $t('vaultLockedSection.membersOnlyTitle') }}</h2>
     <p class="banksia-locked__lede">{{ ownerMessage }}</p>
     <div class="banksia-locked__actions">
-      <a :href="dashboardUrl" class="banksia-locked__button banksia-locked__button--primary">Open vault dashboard</a>
-      <a v-if="editUrl" :href="editUrl" class="banksia-locked__button banksia-locked__button--link">Edit this post</a>
+      <a :href="dashboardUrl" class="banksia-locked__button banksia-locked__button--primary">{{ $t('vaultLockedSection.openVaultDashboard') }}</a>
+      <a v-if="editUrl" :href="editUrl" class="banksia-locked__button banksia-locked__button--link">{{ $t('vaultLockedSection.editPost') }}</a>
     </div>
   </section>
 
@@ -57,6 +57,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import Render from 'components/Render.vue'
 import VaultPaywall, { grantAccessLabel } from './VaultPaywall.vue'
 import { watermarkLabel } from 'src/services/vault/vaultUnlock'
@@ -90,7 +91,7 @@ export default {
       return Boolean(this.isUnlocked && this.state.reader && this.state.reader.label === 'Owner preview')
     },
     badgeLabel () {
-      return this.isOwnerPreview ? 'Owner preview' : 'Member'
+      return this.isOwnerPreview ? t('vaultLockedSection.ownerPreview') : t('vaultLockedSection.member')
     },
     dashboardUrl () {
       return this.apexBase + '/settings/blog/vault?account=' + encodeURIComponent(this.blog)
@@ -106,7 +107,7 @@ export default {
     },
     ownerMessage () {
       const message = this.state && this.state.message
-      return message || 'Unlock your vault in the dashboard to preview the members-only section of your own post.'
+      return message || t('vaultLockedSection.ownerMessage')
     },
     watermark () {
       if (!this.isUnlocked || this.isOwnerPreview) return ''

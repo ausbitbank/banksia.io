@@ -8,6 +8,8 @@
 //
 // This module intentionally has no Vue imports and no timers.
 
+import { t } from '../i18n'
+
 function numberOrNull (value) {
   if (value === null || value === undefined || value === '') return null
   if (typeof value === 'string' && !value.trim()) return null
@@ -35,8 +37,8 @@ function normalizeNode (node) {
   const head = numberOrNull(node.head)
   const latency = numberOrNull(node.latency)
 
-  let label = 'Offline'
-  if (ok) label = suspended ? 'Suspended' : 'Online'
+  let label = t('common.offline')
+  if (ok) label = suspended ? t('nodesPage.suspended') : t('widgetNodeHealth.online')
   else if (node.error) label = String(node.error)
 
   return {
@@ -101,13 +103,13 @@ function tokenRows (tokens, limit) {
 function statusLabelFor (status, node) {
   switch (status) {
     case 'healthy':
-      return 'Healthy'
+      return t('widgetAccountVitals.statusHealthy')
     case 'warning':
-      return 'Degraded'
+      return t('nodesPage.degraded')
     case 'critical':
-      return node && !node.ok ? 'Unreachable' : 'Needs attention'
+      return node && !node.ok ? t('nodesPage.unreachable') : t('widgetNeedsAttention.title')
     default:
-      return 'Unknown'
+      return t('queue.key.unknownShort')
   }
 }
 

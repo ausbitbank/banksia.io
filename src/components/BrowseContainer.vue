@@ -3,32 +3,32 @@
     <div v-if="cachedAt && error && !loading" class="browse-notice">
       <data-notice
         variant="stale"
-        :message="'Showing saved posts — live refresh failed. ' + error"
+        :message="$t('browseContainer.savedPostsFailed', { error })"
         :updated-at="cachedAt"
-        action-label="Retry"
+        :action-label="$t('browseContainer.retry')"
         @action="refresh"
       />
     </div>
 
     <div class="browse-toolbar">
       <div class="browse-toolbar__summary">
-        <span v-if="loading && posts.length === 0">Loading posts…</span>
+        <span v-if="loading && posts.length === 0">{{ $t('browseContainer.loadingPosts') }}</span>
         <span v-else>
-          Showing <strong>{{ filteredPosts.length }}</strong> {{ filteredPosts.length === 1 ? 'post' : 'posts' }}
+          {{ $t('browseContainer.showingPrefix') }} <strong>{{ filteredPosts.length }}</strong> {{ $t('browseContainer.postCount', { count: filteredPosts.length }) }}
         </span>
         <span v-if="filteredPosts.length !== posts.length" class="browse-toolbar__filtered">
-          · {{ posts.length - filteredPosts.length }} hidden by filters
+          · {{ $t('browseContainer.hiddenByFilters', { count: posts.length - filteredPosts.length }) }}
         </span>
         <span
           v-if="seenLoadedCount"
           class="browse-toolbar__seen"
-          :title="seenLoadedCount === posts.length ? 'Every loaded post has been opened' : seenLoadedCount + ' loaded posts have been opened'"
-        >· {{ seenLoadedCount === posts.length ? 'all seen' : seenLoadedCount + ' seen' }}</span>
-        <span v-if="loadedRange" class="browse-toolbar__range" title="Date range of the posts loaded on this page">· {{ loadedRange }}</span>
+          :title="seenLoadedCount === posts.length ? $t('browseContainer.seenAllTitle') : $t('browseContainer.seenSomeTitle', { count: seenLoadedCount })"
+        >· {{ seenLoadedCount === posts.length ? $t('browseContainer.allSeen') : $t('browseContainer.seenCount', { count: seenLoadedCount }) }}</span>
+        <span v-if="loadedRange" class="browse-toolbar__range" :title="$t('browseContainer.rangeTitle')">· {{ loadedRange }}</span>
       </div>
 
       <div class="browse-toolbar__actions">
-        <q-btn flat dense round icon="refresh" aria-label="Refresh posts" title="Refresh posts" :loading="loading" @click="refresh" />
+        <q-btn flat dense round icon="refresh" :aria-label="$t('browseContainer.refreshPosts')" :title="$t('browseContainer.refreshPosts')" :loading="loading" @click="refresh" />
 
         <feed-views
           :state="viewState"
@@ -55,7 +55,7 @@
           options-dense
           emit-value
           map-options
-          aria-label="Post layout"
+          :aria-label="$t('browseContainer.postLayout')"
           class="browse-layout-select"
         />
         <q-btn-toggle
@@ -66,13 +66,13 @@
           no-caps
           outline
           toggle-color="primary"
-          aria-label="Post layout"
+          :aria-label="$t('browseContainer.postLayout')"
           class="browse-layout-toggle"
         />
       </div>
     </div>
 
-    <div role="status" v-if="loading && posts.length === 0" class="browse-grid browse-grid--cards" aria-label="Loading posts">
+    <div role="status" v-if="loading && posts.length === 0" class="browse-grid browse-grid--cards" :aria-label="$t('browseContainer.loadingPostsAria')">
       <q-card v-for="i in 6" :key="i" flat bordered class="browse-skeleton">
         <q-skeleton height="170px" square />
         <q-card-section>
@@ -87,17 +87,17 @@
     <div v-else-if="error && posts.length === 0" class="browse-state">
       <q-icon name="error_outline" size="2.4em" color="orange" aria-hidden="true" />
       <p>{{ error }}</p>
-      <q-btn outline no-caps color="primary" icon="refresh" label="Try again" @click="refresh" />
+      <q-btn outline no-caps color="primary" icon="refresh" :label="$t('browseContainer.tryAgain')" @click="refresh" />
     </div>
 
     <div v-else-if="filteredPosts.length === 0" class="browse-state">
       <q-icon name="search_off" size="2.4em" aria-hidden="true" />
-      <p>{{ posts.length === 0 ? 'No posts found.' : (filter.hideSeen ? 'No unseen posts match the current filters.' : 'No posts match the current filters.') }}</p>
+      <p>{{ posts.length === 0 ? $t('browseContainer.noPosts') : (filter.hideSeen ? $t('browseContainer.noUnseenMatches') : $t('browseContainer.noMatches')) }}</p>
       <div class="row q-gutter-sm justify-center">
-        <q-btn v-if="filter.hideSeen" outline no-caps color="primary" icon="visibility" label="Show seen posts" @click="setHideSeen(false)" />
-        <q-btn v-if="hasActiveFilters" outline no-caps color="primary" icon="filter_alt_off" label="Reset filters" @click="resetFilters" />
-        <q-btn v-if="hasMore" outline no-caps color="primary" icon="expand_more" label="Load more posts" :loading="loadingMore" @click="loadMore" />
-        <q-btn flat no-caps color="primary" icon="refresh" label="Refresh" @click="refresh" />
+        <q-btn v-if="filter.hideSeen" outline no-caps color="primary" icon="visibility" :label="$t('browseContainer.showSeen')" @click="setHideSeen(false)" />
+        <q-btn v-if="hasActiveFilters" outline no-caps color="primary" icon="filter_alt_off" :label="$t('browseContainer.resetFilters')" @click="resetFilters" />
+        <q-btn v-if="hasMore" outline no-caps color="primary" icon="expand_more" :label="$t('browseContainer.loadMorePosts')" :loading="loadingMore" @click="loadMore" />
+        <q-btn flat no-caps color="primary" icon="refresh" :label="$t('browseContainer.refresh')" @click="refresh" />
       </div>
     </div>
 
@@ -119,7 +119,7 @@
       <div v-if="error" class="browse-inline-error">
         <q-icon name="error_outline" color="orange" aria-hidden="true" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadMore" />
+        <q-btn flat dense no-caps color="primary" :label="$t('browseContainer.retry')" @click="loadMore" />
       </div>
 
       <infinite-scroll
@@ -130,7 +130,7 @@
       >
         <template #done>
           <div class="browse-end">
-            <q-icon name="check_circle" size="16px" aria-hidden="true" /> You’re all caught up.
+            <q-icon name="check_circle" size="16px" aria-hidden="true" /> {{ $t('browseContainer.allCaughtUp') }}
           </div>
         </template>
       </infinite-scroll>
@@ -302,6 +302,7 @@ import {
   queryWithFeedView,
   queryWithoutFeedView
 } from 'src/services/localFeedViews'
+import { t } from 'src/i18n'
 import moderation from 'src/mixins/moderation'
 import DataNotice from 'components/ui/DataNotice.vue'
 import FeedFilters from 'components/feed/FeedFilters.vue'
@@ -369,9 +370,9 @@ export default {
       limit: clampFeedLimit(this.$route.query.limit, this.responseLimit || 20),
       styleType: normalizeStyle(this.$route.query.style || this.defaultStyle),
       styleOptions: [
-        { label: 'Cards', value: 'cards', icon: 'grid_view' },
-        { label: 'List', value: 'list', icon: 'view_list' },
-        { label: 'Table', value: 'table', icon: 'table_rows' }
+        { label: t('browseContainer.styleCards'), value: 'cards', icon: 'grid_view' },
+        { label: t('browseContainer.styleList'), value: 'list', icon: 'view_list' },
+        { label: t('browseContainer.styleTable'), value: 'table', icon: 'table_rows' }
       ],
       method: this.callMethod || 'bridge.get_ranked_posts',
       sort: this.sortMethod || 'created',
@@ -613,7 +614,7 @@ export default {
         this.hasMore = false
         this.loading = false
         this.loadingMore = false
-        this.error = '#' + this.tag + ' is not a valid Hive tag. Hive tags use lowercase letters, numbers, hyphens and underscores, so there is no tag feed to show.'
+        this.error = t('browseContainer.invalidTagError', { tag: this.tag })
         return
       }
 
@@ -644,7 +645,7 @@ export default {
         }
         this.hasMore = list.length >= this.limit
       } catch (error) {
-        this.error = error?.cause?.data || error?.message || 'Failed to load posts'
+        this.error = error?.cause?.data || error?.message || t('browseContainer.loadFailed')
         if (!append && !this.posts.length) this.posts = []
       } finally {
         this.loading = false
@@ -684,7 +685,7 @@ export default {
       this.moderationUnignoreTag(tag)
     },
     applyViewState (view, { syncQuery = false, reload = true } = {}) {
-      const clean = normalizeFeedView(view, { defaultName: 'Saved view' })
+      const clean = normalizeFeedView(view, { defaultName: t('browseContainer.defaultViewName') })
       if (!clean) return
       const previousKey = this.feedKey
       const sortChanged = Boolean(clean.sort && clean.sort !== this.sort)

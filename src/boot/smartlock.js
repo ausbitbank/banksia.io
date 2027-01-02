@@ -4,6 +4,7 @@ import { defineBoot } from '#q-app'
 import { useHiveStore } from 'src/stores/hive'
 import { DEFAULT_SETTINGS } from 'src/stores/hive/state'
 import { ignoreError } from 'src/utils/bestEffort'
+import { t } from 'src/i18n'
 
 let smartlockPromise = null
 function loadSmartlock () {
@@ -16,8 +17,8 @@ function warnLoadFailure () {
   warnedLoadFailure = true
   Notify.create({
     type: 'warning',
-    message: 'SmartLock auto-lock could not start.',
-    caption: 'Unlocked posting sessions may not lock automatically. Reload the page to try again.',
+    message: t('smartlock.boot.startFailed'),
+    caption: t('smartlock.boot.startFailedCaption'),
     color: 'orange',
     icon: 'lock',
     position: 'top',
@@ -59,8 +60,8 @@ export default defineBoot(({ app }) => {
       if (locked.length > 0) {
         const names = locked.map(name => '@' + name).join(', ')
         Notify.create({
-          message: 'SmartLock locked ' + names + ' after ' + minutes() + ' minutes of inactivity.',
-          caption: 'Unlock again to sign posting actions.',
+          message: t('smartlock.boot.lockedNotice', { names, minutes: minutes() }),
+          caption: t('smartlock.boot.lockedCaption'),
           color: 'orange',
           icon: 'lock',
           position: 'top',

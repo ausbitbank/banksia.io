@@ -830,6 +830,7 @@ import {
   productRefLabel,
   subscriptionFromRecurrent
 } from 'src/services/shop/shopOrders'
+import { formatNumber } from 'src/i18n'
 
 const HISTORY_LIMIT = 1000
 const HISTORY_PAGES = 3
@@ -878,7 +879,7 @@ export default {
     },
     historyWindowLabel () {
       const rows = HISTORY_LIMIT * HISTORY_PAGES
-      return rows.toLocaleString('en-US')
+      return formatNumber(rows)
     },
     summary () {
       return summarizeOrders({

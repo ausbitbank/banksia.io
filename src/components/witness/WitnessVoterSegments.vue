@@ -159,6 +159,7 @@ import {
   voterSegments
 } from 'src/services/witness/witnessVoters'
 import { formatHp, formatPercent } from 'src/services/witness/witnesses'
+import { formatNumber } from 'src/i18n'
 
 const SAMPLE_OPTIONS = [
   { label: '250 accounts', value: 250 },
@@ -229,7 +230,7 @@ export default {
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     },
     ageLabel (days) {
       if (days < 365) return Math.max(1, Math.round(days / 30)) + ' mo old'

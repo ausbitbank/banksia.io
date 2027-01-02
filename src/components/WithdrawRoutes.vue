@@ -2,20 +2,20 @@
   <div class="withdraw-routes">
     <div v-if="loading" class="withdraw-status" role="status" aria-live="polite">
       <q-spinner size="14px" color="primary" aria-hidden="true" />
-      <span>Loading withdraw routes…</span>
+      <span>{{ $t('withdrawRoutes.loading') }}</span>
     </div>
     <div v-else-if="error" class="withdraw-error" role="alert">
       <q-icon name="error_outline" size="15px" aria-hidden="true" />
       <span>{{ error }}</span>
-      <q-btn flat dense no-caps label="Retry" color="primary" class="withdraw-error__retry" @click="getWithdrawRoutes()" />
+      <q-btn flat dense no-caps :label="$t('withdrawRoutes.retry')" color="primary" class="withdraw-error__retry" @click="getWithdrawRoutes()" />
     </div>
     <template v-else>
-      <ul v-if="routes && routes.length" class="withdraw-list" aria-label="Withdraw routes">
+      <ul v-if="routes && routes.length" class="withdraw-list" :aria-label="$t('withdrawRoutes.listAria')">
         <li v-for="route in routes" :key="route.to_account + route.percent" class="withdraw-row">
           <router-link :to="'/@' + route.to_account" class="withdraw-row__account">@{{ route.to_account }}</router-link>
           <span class="withdraw-row__percent">{{ route.percent / 100 }}%</span>
           <span class="withdraw-row__mode" :class="route.auto_vest ? 'is-staked' : 'is-liquid'">
-            {{ route.auto_vest ? 'Staked' : 'Liquid' }}
+            {{ route.auto_vest ? $t('withdrawRoutes.staked') : $t('withdrawRoutes.liquid') }}
           </span>
           <q-btn
             v-if="loggedInUser === username"
@@ -26,50 +26,52 @@
             icon="close"
             color="red-4"
             class="withdraw-row__remove"
-            :aria-label="'Remove withdraw route to ' + route.to_account"
-            :title="'Remove route to @' + route.to_account"
+            :aria-label="$t('withdrawRoutes.removeAria', { account: route.to_account })"
+            :title="$t('withdrawRoutes.removeTitle', { account: route.to_account })"
             @click="setWithdrawRoute(username, route.to_account, 0, false)"
           />
         </li>
       </ul>
       <p v-else class="withdraw-empty">
         <q-icon name="alt_route" size="15px" aria-hidden="true" />
-        <span>No withdraw routes set. Rewards stay in this account.</span>
+        <span>{{ $t('withdrawRoutes.empty') }}</span>
       </p>
     </template>
 
     <div v-if="loggedInUser === username" class="withdraw-actions">
-      <q-btn flat dense no-caps icon="add" color="primary" class="withdraw-actions__btn" title="Add withdraw route">
+      <q-btn flat dense no-caps icon="add" color="primary" class="withdraw-actions__btn" :title="$t('withdrawRoutes.addTitle')">
         <q-popup-proxy>
           <q-card flat class="withdraw-editor">
             <div class="withdraw-editor__head">
-              <div class="withdraw-editor__eyebrow">Rewards</div>
-              <h3 class="withdraw-editor__title">Add a withdraw route</h3>
+              <div class="withdraw-editor__eyebrow">{{ $t('withdrawRoutes.rewardsEyebrow') }}</div>
+              <h3 class="withdraw-editor__title">{{ $t('withdrawRoutes.addDialogTitle') }}</h3>
             </div>
             <div class="withdraw-editor__body">
-              <q-input disable dense outlined label="From account" v-model="newRoute.from_account" />
-              <q-input dense outlined label="To account" v-model="newRoute.to_account" :rules="[val => !!val || 'Field is required']" />
+              <q-input disable dense outlined :label="$t('withdrawRoutes.fromAccount')" v-model="newRoute.from_account" />
+              <q-input dense outlined :label="$t('withdrawRoutes.toAccount')" v-model="newRoute.to_account" :rules="[val => !!val || $t('withdrawRoutes.required')]" />
               <div class="withdraw-editor__slider">
                 <div class="withdraw-editor__slider-row">
-                  <span>Percentage</span>
+                  <span>{{ $t('withdrawRoutes.percentage') }}</span>
                   <span class="withdraw-editor__slider-value">{{ newRoute.percent }}%</span>
                 </div>
-                <q-slider dense v-model="newRoute.percent" :min="0" :max="100" color="primary" :aria-label="'Percentage for new route'" />
+                <q-slider dense v-model="newRoute.percent" :min="0" :max="100" color="primary" :aria-label="$t('withdrawRoutes.percentageAria')" />
               </div>
-              <q-checkbox left-label label="Automatic vesting (stake rewards)" v-model="newRoute.auto_vest" class="withdraw-editor__check" />
+              <q-checkbox left-label :label="$t('withdrawRoutes.autoVest')" v-model="newRoute.auto_vest" class="withdraw-editor__check" />
             </div>
             <div class="withdraw-editor__actions">
-              <q-btn flat dense no-caps label="Cancel" color="grey" v-close-popup />
-              <q-btn unelevated dense no-caps label="Add route" color="primary" @click="setWithdrawRoute(username, newRoute.to_account, newRoute.percent * 100, newRoute.auto_vest)" v-close-popup />
+              <q-btn flat dense no-caps :label="$t('common.cancel')" color="grey" v-close-popup />
+              <q-btn unelevated dense no-caps :label="$t('withdrawRoutes.addRoute')" color="primary" @click="setWithdrawRoute(username, newRoute.to_account, newRoute.percent * 100, newRoute.auto_vest)" v-close-popup />
             </div>
           </q-card>
         </q-popup-proxy>
       </q-btn>
-      <q-btn flat dense round size="sm" icon="refresh" color="grey" class="withdraw-actions__refresh" title="Refresh withdraw routes" aria-label="Refresh withdraw routes" @click="getWithdrawRoutes()" />
+      <q-btn flat dense round size="sm" icon="refresh" color="grey" class="withdraw-actions__refresh" :title="$t('withdrawRoutes.refresh')" :aria-label="$t('withdrawRoutes.refresh')" @click="getWithdrawRoutes()" />
     </div>
   </div>
 </template>
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'withdrawRoutes',
   data () {
@@ -96,7 +98,7 @@ export default {
         // would hide a failed read behind the empty-state message.
         this.routes = Array.isArray(res) ? res : []
       } catch (error) {
-        this.error = (error && error.message) || 'Withdraw routes could not be loaded.'
+        this.error = (error && error.message) || t('withdrawRoutes.loadFailed')
       } finally {
         this.loading = false
       }

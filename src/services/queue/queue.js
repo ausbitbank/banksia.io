@@ -1,11 +1,16 @@
 // Pure helpers for the signing queue UI.
 //
+// User-facing labels and summaries are localized through src/i18n. Keep the
+// English catalog wording stable because operation summaries are also shown in
+// signing guard prompts and unit tests.
 // Queue actions stay in the existing `[owner, keyType, operation]` shape so
 // every caller can keep using addToQueue. A batch action carries an array of
 // operations instead of one operation: `[owner, keyType, [operation, ...]]`.
 // One queue entry is always one atomic transaction. The store keeps each action
 // and its metadata together in `queueEntries`; these helpers still accept a
 // meta array for callers that only have the derived view.
+
+import { formatNumber, t } from '../../i18n'
 
 export const QUEUE_STATUS = {
   PENDING: 'pending',
@@ -17,71 +22,71 @@ export const QUEUE_STATUS = {
 export const QUEUE_STATUSES = Object.values(QUEUE_STATUS)
 
 const STATUS_META = {
-  [QUEUE_STATUS.PENDING]: { label: 'Queued', color: 'grey', icon: 'schedule' },
-  [QUEUE_STATUS.BROADCASTING]: { label: 'Sending', color: 'blue', icon: 'sync' },
-  [QUEUE_STATUS.SENT]: { label: 'Sent', color: 'green', icon: 'check_circle' },
-  [QUEUE_STATUS.FAILED]: { label: 'Failed', color: 'red', icon: 'error' }
+  [QUEUE_STATUS.PENDING]: { labelKey: 'queue.status.queued', color: 'grey', icon: 'schedule' },
+  [QUEUE_STATUS.BROADCASTING]: { labelKey: 'queue.status.sending', color: 'blue', icon: 'sync' },
+  [QUEUE_STATUS.SENT]: { labelKey: 'queue.status.sent', color: 'green', icon: 'check_circle' },
+  [QUEUE_STATUS.FAILED]: { labelKey: 'queue.status.failed', color: 'red', icon: 'error' }
 }
 
-export const KEY_REQUIREMENTS = {
+const KEY_REQUIREMENTS = {
   posting: {
     key: 'posting',
-    label: 'Posting key',
-    shortLabel: 'Posting',
+    labelKey: 'queue.key.posting.label',
+    shortLabelKey: 'queue.key.posting.short',
     color: 'green',
     icon: 'lock',
-    summary: 'Votes, comments, follows and notification read markers.',
-    detail: 'The posting key cannot move funds or change account authorities.'
+    summaryKey: 'queue.key.posting.summary',
+    detailKey: 'queue.key.posting.detail'
   },
   active: {
     key: 'active',
-    label: 'Active key',
-    shortLabel: 'Active',
+    labelKey: 'queue.key.active.label',
+    shortLabelKey: 'queue.key.active.short',
     color: 'orange',
     icon: 'lock',
-    summary: 'Transfers, market orders, savings, power and authority changes.',
-    detail: 'Keychain, SmartLock or HiveAuth asks for approval and does not keep the active key in this page.'
+    summaryKey: 'queue.key.active.summary',
+    detailKey: 'queue.key.active.detail'
   }
 }
 
 // Known `custom_json` namespaces get a plain-language label; anything else
 // keeps the id so the queue never reports an anonymous "App action".
 const CUSTOM_JSON_LABELS = {
-  follow: 'Follow',
-  community: 'Community',
-  notify: 'Notifications',
-  rc: 'Delegate RC',
-  polls: 'Poll vote',
-  'ssc-mainnet-hive': 'Hive Engine',
-  'banksia.vault.reader_key': 'Vault reader key',
-  v4vapp_transfer: 'Keepsats',
-  v4vapp_notification: 'Keepsats'
+  follow: 'queue.customJson.follow',
+  community: 'queue.customJson.community',
+  notify: 'queue.customJson.notify',
+  rc: 'queue.customJson.rc',
+  polls: 'queue.customJson.polls',
+  'ssc-mainnet-hive': 'queue.customJson.hiveEngine',
+  'banksia.vault.reader_key': 'queue.customJson.vaultReaderKey',
+  v4vapp_transfer: 'queue.customJson.keepsats',
+  v4vapp_notification: 'queue.customJson.keepsats'
 }
 
 const OPERATION_LABELS = {
-  vote: 'Vote',
-  comment: 'Post or comment',
-  delete_comment: 'Delete post',
-  transfer: 'Transfer',
-  transfer_to_vesting: 'Power up',
-  withdraw_vesting: 'Power down',
-  transfer_to_savings: 'Deposit to savings',
-  transfer_from_savings: 'Withdraw from savings',
-  cancel_transfer_from_savings: 'Cancel savings withdrawal',
-  convert: 'Convert HBD to HIVE',
-  collateralized_convert: 'Convert HIVE to HBD',
-  limit_order_create: 'Create limit order',
-  limit_order_cancel: 'Cancel limit order',
-  claim_reward_balance: 'Claim rewards',
-  account_witness_vote: 'Witness vote',
-  account_witness_proxy: 'Voting proxy',
-  witness_update: 'Witness update',
-  account_update: 'Account update',
-  account_update2: 'Account update',
-  delegate_vesting_shares: 'Delegate HP',
-  custom_json: 'App action',
-  update_proposal_votes: 'Proposal vote',
-  recurrent_transfer: 'Recurring transfer'
+  vote: 'queue.op.vote',
+  comment: 'queue.op.comment',
+  delete_comment: 'queue.op.deleteComment',
+  transfer: 'queue.op.transfer',
+  transfer_to_vesting: 'queue.op.powerUp',
+  withdraw_vesting: 'queue.op.powerDown',
+  transfer_to_savings: 'queue.op.depositSavings',
+  transfer_from_savings: 'queue.op.withdrawSavings',
+  cancel_transfer_from_savings: 'queue.op.cancelSavingsWithdrawal',
+  convert: 'queue.op.convertHbdHive',
+  collateralized_convert: 'queue.op.convertHiveHbd',
+  limit_order_create: 'queue.op.createLimitOrder',
+  limit_order_cancel: 'queue.op.cancelLimitOrder',
+  claim_reward_balance: 'queue.op.claimRewards',
+  account_witness_vote: 'queue.op.witnessVote',
+  account_witness_proxy: 'queue.op.votingProxy',
+  witness_update: 'queue.op.witnessUpdate',
+  account_update: 'queue.op.accountUpdate',
+  account_update2: 'queue.op.accountUpdate',
+  delegate_vesting_shares: 'queue.op.delegateHp',
+  custom_json: 'queue.op.appAction',
+  update_proposal_votes: 'queue.op.proposalVote',
+  recurrent_transfer: 'queue.op.recurringTransfer'
 }
 
 /**
@@ -156,15 +161,15 @@ export function operationCount (action) {
 /** Validate the structural and encrypted-memo rules for a batch payload. */
 export function batchOperationError (operations) {
   if (!Array.isArray(operations) || operations.length === 0) {
-    return 'A batch must contain at least one operation.'
+    return t('queue.error.batchEmpty')
   }
   if (operations.length > MAX_QUEUE_BATCH_OPERATIONS) {
-    return 'A batch cannot contain more than ' + MAX_QUEUE_BATCH_OPERATIONS + ' operations.'
+    return t('queue.error.batchTooLarge', { max: MAX_QUEUE_BATCH_OPERATIONS })
   }
   for (const operation of operations) {
-    if (!isValidOperation(operation)) return 'Malformed operation in batch.'
+    if (!isValidOperation(operation)) return t('queue.error.malformedBatchOperation')
     if (operation[0] === 'transfer' && String(operation[1]?.memo || '').startsWith('#')) {
-      return 'Encrypted # memos are not supported in batch actions.'
+      return t('queue.error.encryptedMemoBatch')
     }
   }
   return ''
@@ -202,8 +207,8 @@ export function reblogOperation ({ account, author, permlink, remove = false } =
   const owner = String(account || '').trim().toLowerCase()
   const targetAuthor = String(author || '').trim().toLowerCase()
   const targetPermlink = String(permlink || '').trim()
-  if (!REBLOG_ACCOUNT_RE.test(owner)) throw new Error('A valid Hive account is required to reblog.')
-  if (!targetAuthor || !targetPermlink) throw new Error('A post is required to reblog.')
+  if (!REBLOG_ACCOUNT_RE.test(owner)) throw new Error(t('queue.error.reblogAccountRequired'))
+  if (!targetAuthor || !targetPermlink) throw new Error(t('queue.error.reblogPostRequired'))
   const payload = ['reblog', {
     account: owner,
     author: targetAuthor,
@@ -228,7 +233,7 @@ export function reblogOperation ({ account, author, permlink, remove = false } =
  */
 export function expandQueueOperation (operation, owner = '') {
   if (!Array.isArray(operation) || typeof operation[0] !== 'string' || !operation[1] || typeof operation[1] !== 'object') {
-    throw new Error('Invalid operation for broadcast.')
+    throw new Error(t('queue.error.invalidOperation'))
   }
   const normalized = JSON.parse(JSON.stringify(operation))
   const operations = [normalized]
@@ -251,7 +256,7 @@ export function expandQueueOperation (operation, owner = '') {
     const account = String(owner || body.author || '').trim().toLowerCase()
     const author = String(body.author || '').trim().toLowerCase()
     if (account !== author) {
-      throw new Error('A self-reblog must use the post author as the queue owner.')
+      throw new Error(t('queue.error.selfReblogOwner'))
     }
     operations.push(reblogOperation({
       account,
@@ -268,7 +273,7 @@ export function expandQueueOperation (operation, owner = '') {
  */
 export function expandQueueOperations (operations, owner = '') {
   if (!Array.isArray(operations) || operations.length === 0) {
-    throw new Error('Invalid operation for broadcast.')
+    throw new Error(t('queue.error.invalidOperation'))
   }
   const expanded = []
   for (const operation of operations) {
@@ -280,7 +285,7 @@ export function expandQueueOperations (operations, owner = '') {
 /** Expand a single-operation or batch queue action into chain operations. */
 export function expandQueueAction (action, owner = '') {
   const operations = queueOperations(action)
-  if (!operations.length) throw new Error('Invalid operation for broadcast.')
+  if (!operations.length) throw new Error(t('queue.error.invalidOperation'))
   if (isBatchAction(action)) {
     const error = batchOperationError(operations)
     if (error) throw new Error(error)
@@ -323,15 +328,15 @@ export function operationData (action) {
 export function operationLabel (action) {
   if (isBatchAction(action)) {
     const count = queueOperations(action).length
-    return 'Batch · ' + count + ' operation' + (count === 1 ? '' : 's')
+    return t('queue.batchLabel', { count })
   }
   const type = operationType(action)
   if (type === 'custom_json') {
     const id = String(operationData(action)?.id || '')
-    if (CUSTOM_JSON_LABELS[id]) return CUSTOM_JSON_LABELS[id]
-    if (id) return id + ' app action'
+    if (CUSTOM_JSON_LABELS[id]) return t(CUSTOM_JSON_LABELS[id])
+    if (id) return t('queue.summary.customJsonFallback', { id })
   }
-  return OPERATION_LABELS[type] || type.replace(/_/g, ' ') || 'Action'
+  return OPERATION_LABELS[type] ? t(OPERATION_LABELS[type]) : (type.replace(/_/g, ' ') || t('queue.op.action'))
 }
 
 /**
@@ -361,17 +366,19 @@ function keepsatsSummary (data = {}) {
       json = null
     }
   }
-  if (!json || typeof json !== 'object') return 'Keepsats action'
+  if (!json || typeof json !== 'object') return t('queue.summary.keepsatsAction')
   if (data.id === 'v4vapp_notification') {
-    return 'v4vapp notification' + (json.parent_id ? ' · ' + json.parent_id : '')
+    return json.parent_id
+      ? t('queue.summary.keepsatsNotificationWithId', { id: json.parent_id })
+      : t('queue.summary.keepsatsNotification')
   }
   const memo = String(json.memo || '')
-  if (/^lnbc[0-9a-z]+$/i.test(memo)) return 'Pay Lightning invoice with keepsats'
-  if (/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(memo)) return 'Send keepsats to ' + memo
-  if (/^#HBD\b/i.test(memo)) return 'Convert keepsats to HBD'
-  if (/^#HIVE\b/i.test(memo)) return 'Convert keepsats to HIVE'
-  if (json.to_account && json.to_account !== 'v4vapp') return 'Send keepsats to @' + json.to_account
-  return 'Keepsats action'
+  if (/^lnbc[0-9a-z]+$/i.test(memo)) return t('queue.summary.keepsatsPayInvoice')
+  if (/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(memo)) return t('queue.summary.keepsatsSendTo', { target: memo })
+  if (/^#HBD\b/i.test(memo)) return t('queue.summary.keepsatsConvertHbd')
+  if (/^#HIVE\b/i.test(memo)) return t('queue.summary.keepsatsConvertHive')
+  if (json.to_account && json.to_account !== 'v4vapp') return t('queue.summary.keepsatsSendTo', { target: '@' + json.to_account })
+  return t('queue.summary.keepsatsAction')
 }
 
 function shorten (value, max = 70) {
@@ -392,8 +399,10 @@ function rcDelegationSummary (data = {}) {
     const body = parsed[1] || {}
     const targets = Array.isArray(body.delegatees) ? body.delegatees : []
     if (!targets.length) return ''
-    return 'Delegate ' + Number(body.max_rc || 0).toLocaleString('en-US') +
-      ' RC to ' + targets.map(name => '@' + name).join(', ')
+    return t('queue.summary.rcDelegate', {
+      amount: formatNumber(Number(body.max_rc || 0)),
+      targets: targets.map(name => '@' + name).join(', ')
+    })
   } catch {
     return ''
   }
@@ -419,18 +428,18 @@ function followSummary (data) {
   if (action === 'reblog') {
     const target = mention(body.author, body.permlink)
     if (!target) return ''
-    return (body.delete ? 'Remove reblog of ' : 'Reblog ') + target
+    return t(body.delete ? 'queue.summary.removeReblog' : 'queue.summary.reblog', { target })
   }
   if (action !== 'follow') return ''
 
   const target = body.following || body.account
   if (!target) return ''
   const what = Array.isArray(body.what) ? body.what : []
-  if (what.includes('blacklist') || what.includes('follow_blacklist')) return 'Blacklist @' + target
-  if (what.includes('follow_muted')) return 'Mute @' + target
-  if (what.includes('ignore')) return 'Ignore @' + target
-  if (what.includes('blog')) return 'Follow @' + target
-  return 'Unfollow @' + target
+  if (what.includes('blacklist') || what.includes('follow_blacklist')) return t('queue.summary.blacklist', { target: '@' + target })
+  if (what.includes('follow_muted')) return t('queue.summary.mute', { target: '@' + target })
+  if (what.includes('ignore')) return t('queue.summary.ignore', { target: '@' + target })
+  if (what.includes('blog')) return t('queue.summary.follow', { target: '@' + target })
+  return t('queue.summary.unfollow', { target: '@' + target })
 }
 
 function communitySummary (data) {
@@ -439,38 +448,41 @@ function communitySummary (data) {
   const [action, body = {}] = parsed
   const community = body.community
   if (!community) return ''
-  const target = body.account ? '@' + body.account : ''
+  const member = t('queue.summary.member')
+  const target = body.account ? '@' + body.account : member
   const post = body.permlink ? shorten(body.permlink, 28) : ''
+  const postTarget = [target, post].filter(Boolean).join('/')
+  const params = { community: '@' + community, target, post: postTarget, role: body.role || member }
   switch (action) {
     case 'subscribe':
-      return 'Subscribe to @' + community
+      return t('queue.summary.communitySubscribe', params)
     case 'unsubscribe':
-      return 'Unsubscribe from @' + community
+      return t('queue.summary.communityUnsubscribe', params)
     case 'updateProps':
-      return 'Update @' + community + ' settings'
+      return t('queue.summary.communityUpdateProps', params)
     case 'setRole':
-      return 'Set ' + (target || 'member') + ' as ' + (body.role || 'member') + ' in @' + community
+      return t('queue.summary.communitySetRole', params)
     case 'setUserTitle':
-      return 'Set ' + (target || 'member') + ' title in @' + community
+      return t('queue.summary.communitySetTitle', params)
     case 'mutePost':
-      return 'Mute ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+      return t('queue.summary.communityMutePost', params)
     case 'unmutePost':
-      return 'Unmute ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+      return t('queue.summary.communityUnmutePost', params)
     case 'pinPost':
-      return 'Pin ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+      return t('queue.summary.communityPinPost', params)
     case 'unpinPost':
-      return 'Unpin ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+      return t('queue.summary.communityUnpinPost', params)
     case 'flagPost':
-      return 'Flag ' + [target, post].filter(Boolean).join('/') + ' in @' + community
+      return t('queue.summary.communityFlagPost', params)
     default:
-      return 'Update @' + community
+      return t('queue.summary.communityUpdate', params)
   }
 }
 
 function notifySummary (data) {
   const parsed = parseCustomJson(data)
   if (!Array.isArray(parsed) || parsed[0] !== 'setLastRead') return ''
-  return 'Mark notifications read'
+  return t('queue.summary.markNotificationsRead')
 }
 
 function hiveEngineSummary (data) {
@@ -481,25 +493,29 @@ function hiveEngineSummary (data) {
     : {}
   const symbol = String(body.symbol || '')
   const quantity = String(body.quantity || '')
+  const tokens = t('queue.summary.tokens')
   const amount = quantity ? quantity + (symbol ? ' ' + symbol : '') : symbol
+  const displayAmount = amount || tokens
 
   switch (parsed.contractAction) {
     case 'buy':
-      return 'Buy ' + (amount || 'tokens') + ' on Hive Engine'
+      return t('queue.summary.engineBuy', { amount: displayAmount })
     case 'sell':
-      return 'Sell ' + (amount || 'tokens') + ' on Hive Engine'
+      return t('queue.summary.engineSell', { amount: displayAmount })
     case 'cancel':
-      return 'Cancel Hive Engine order' + (body.id ? ' #' + body.id : '')
+      return body.id
+        ? t('queue.summary.engineCancelWithId', { id: body.id })
+        : t('queue.summary.engineCancel')
     case 'transfer':
-      if (body.to) return 'Send ' + (amount || 'tokens') + ' to @' + body.to
-      return 'Send ' + (amount || 'tokens')
+      if (body.to) return t('queue.summary.engineTransferTo', { amount: displayAmount, account: '@' + body.to })
+      return t('queue.summary.engineTransfer', { amount: displayAmount })
     case 'stake':
-      if (body.to) return 'Stake ' + (amount || 'tokens') + ' for @' + body.to
-      return 'Stake ' + (amount || 'tokens')
+      if (body.to) return t('queue.summary.engineStakeFor', { amount: displayAmount, account: '@' + body.to })
+      return t('queue.summary.engineStake', { amount: displayAmount })
     case 'unstake':
-      return 'Unstake ' + (amount || 'tokens')
+      return t('queue.summary.engineUnstake', { amount: displayAmount })
     default:
-      return 'Hive Engine ' + parsed.contractAction
+      return t('queue.summary.engineOther', { action: parsed.contractAction })
   }
 }
 
@@ -519,7 +535,7 @@ function customJsonSummary (data = {}) {
     case 'ssc-mainnet-hive':
       return hiveEngineSummary(data)
     case 'banksia.vault.reader_key':
-      return 'Update Vault reader key'
+      return t('queue.summary.updateVaultReaderKey')
     default:
       return ''
   }
@@ -531,64 +547,79 @@ function baseOperationSummary (action) {
 
   switch (type) {
     case 'vote':
-      return 'Vote on ' + mention(data.author, data.permlink)
+      return t('queue.summary.vote', { target: mention(data.author, data.permlink) })
     case 'comment':
       // An edit is a `comment` operation targeted at the same permlink. It has
       // no comment_options and either matches an existing parent or carries an
       // explicit edit marker from the composer.
       if (data._edit) {
         return data.parent_author
-          ? 'Edit reply on ' + mention(data.parent_author, data.parent_permlink)
-          : 'Edit ' + shorten(data.title || data.permlink || 'a post', 58)
+          ? t('queue.summary.editReply', { target: mention(data.parent_author, data.parent_permlink) })
+          : t('queue.summary.edit', { post: shorten(data.title || data.permlink || t('queue.summary.aPost'), 58) })
       }
-      if (data.parent_author) return 'Reply to ' + mention(data.parent_author, data.parent_permlink)
-      return 'Publish ' + shorten(data.title || data.permlink || 'a post', 58)
+      if (data.parent_author) return t('queue.summary.reply', { target: mention(data.parent_author, data.parent_permlink) })
+      return t('queue.summary.publish', { post: shorten(data.title || data.permlink || t('queue.summary.aPost'), 58) })
     case 'delete_comment':
-      return 'Delete ' + mention(data.author, data.permlink)
+      return t('queue.summary.delete', { target: mention(data.author, data.permlink) })
     case 'transfer':
       if (data.to === 'v4vapp' && /#sats\b/i.test(String(data.memo || ''))) {
-        return 'Deposit ' + (data.amount || '') + ' to keepsats'
+        return t('queue.summary.keepsatsDeposit', { amount: data.amount || '' })
       }
       if (data.to === 'v4vapp' && /lnbc[0-9a-z]+/i.test(String(data.memo || ''))) {
-        return 'Pay Lightning invoice with ' + String(data.amount || '').split(/\s+/)[1]
+        return t('queue.summary.payLightningInvoice', { currency: String(data.amount || '').split(/\s+/)[1] || '' })
       }
-      return (data.amount || 'Transfer') + ' to @' + (data.to || 'unknown')
+      return t('queue.summary.transfer', {
+        amount: data.amount || t('queue.summary.transferFallback'),
+        to: data.to || t('queue.summary.unknownAccount')
+      })
     case 'transfer_to_vesting':
-      return 'Power up ' + (data.amount || 'HIVE') + (data.to ? ' to @' + data.to : '')
+      return data.to
+        ? t('queue.summary.powerUpTo', { amount: data.amount || 'HIVE', to: '@' + data.to })
+        : t('queue.summary.powerUp', { amount: data.amount || 'HIVE' })
     case 'withdraw_vesting':
-      return 'Power down ' + (data.vesting_shares || 'HP')
+      return t('queue.summary.powerDown', { shares: data.vesting_shares || 'HP' })
     case 'transfer_to_savings':
-      return 'Deposit ' + (data.amount || '') + ' to savings'
+      return t('queue.summary.depositSavings', { amount: data.amount || '' })
     case 'transfer_from_savings':
-      return 'Withdraw ' + (data.amount || '') + ' from savings'
+      return t('queue.summary.withdrawSavings', { amount: data.amount || '' })
     case 'cancel_transfer_from_savings':
-      return 'Cancel savings withdrawal #' + (data.request_id ?? '')
+      return t('queue.summary.cancelSavingsWithdrawal', { id: data.request_id ?? '' })
     case 'limit_order_create':
-      return (data.amount_to_sell || 'Order') + ' → min ' + (data.min_to_receive || '')
+      return t('queue.summary.limitOrder', {
+        sell: data.amount_to_sell || t('queue.summary.order'),
+        min: data.min_to_receive || ''
+      })
     case 'limit_order_cancel':
-      return 'Cancel order #' + (data.orderid ?? '')
+      return t('queue.summary.cancelOrder', { id: data.orderid ?? '' })
     case 'convert':
-      return 'Convert ' + (data.amount || 'HBD') + ' to HIVE'
+      return t('queue.summary.convertToHive', { amount: data.amount || 'HBD' })
     case 'collateralized_convert':
-      return 'Convert ' + (data.amount || 'HIVE') + ' to HBD'
+      return t('queue.summary.convertToHbd', { amount: data.amount || 'HIVE' })
     case 'claim_reward_balance':
-      return 'Claim pending rewards'
+      return t('queue.summary.claimRewards')
     case 'account_witness_vote':
-      return (data.approve ? 'Vote for @' : 'Unvote @') + (data.witness || 'witness')
+      return t(data.approve ? 'queue.summary.voteWitness' : 'queue.summary.unvoteWitness', {
+        witness: data.witness || t('queue.summary.witnessFallback')
+      })
     case 'account_witness_proxy':
-      return data.proxy ? 'Set voting proxy to @' + data.proxy : 'Clear voting proxy'
+      return data.proxy
+        ? t('queue.summary.setProxy', { proxy: '@' + data.proxy })
+        : t('queue.summary.clearProxy')
     case 'witness_update':
-      return 'Update witness settings'
+      return t('queue.summary.witnessUpdate')
     case 'account_update':
     case 'account_update2':
-      return 'Update account settings'
+      return t('queue.summary.accountUpdate')
     case 'delegate_vesting_shares':
-      return 'Delegate ' + (data.vesting_shares || 'HP') + ' to @' + (data.delegatee || '')
+      return t('queue.summary.delegate', {
+        shares: data.vesting_shares || 'HP',
+        delegatee: data.delegatee || ''
+      })
     case 'custom_json': {
-      return customJsonSummary(data) || ((data.id || 'custom') + ' app action')
+      return customJsonSummary(data) || t('queue.summary.customJsonFallback', { id: data.id || 'custom' })
     }
     case 'update_proposal_votes':
-      return 'Update proposal votes'
+      return t('queue.summary.updateProposalVotes')
     default:
       return operationLabel(action)
   }
@@ -597,7 +628,7 @@ function baseOperationSummary (action) {
 function singleOperationSummary (action) {
   const summary = baseOperationSummary(action)
   if (operationType(action) === 'comment' && operationData(action)._reblog === true) {
-    return summary + ' + reblog to blog'
+    return t('queue.summary.withReblog', { summary })
   }
   return summary
 }
@@ -613,20 +644,33 @@ export function operationSummary (action) {
 }
 
 export function keyRequirement (action) {
-  const type = Array.isArray(action) ? action[1] : ''
-  return KEY_REQUIREMENTS[type] || {
+  const type = typeof action === 'string' ? action : (Array.isArray(action) ? action[1] : '')
+  const requirement = KEY_REQUIREMENTS[type]
+  if (requirement) {
+    return {
+      key: requirement.key,
+      color: requirement.color,
+      icon: requirement.icon,
+      label: t(requirement.labelKey),
+      shortLabel: t(requirement.shortLabelKey),
+      summary: t(requirement.summaryKey),
+      detail: t(requirement.detailKey)
+    }
+  }
+  return {
     key: type || 'unknown',
-    label: type ? type + ' key' : 'Unknown key',
-    shortLabel: type || 'Unknown',
+    label: type ? t('queue.key.unknownLabel', { type }) : t('queue.key.unknown'),
+    shortLabel: type || t('queue.key.unknownShort'),
     color: 'grey',
     icon: 'help_outline',
-    summary: 'The required key could not be determined.',
+    summary: t('queue.key.unknownSummary'),
     detail: ''
   }
 }
 
 export function statusMeta (status) {
-  return STATUS_META[status] || STATUS_META[QUEUE_STATUS.PENDING]
+  const meta = STATUS_META[status] || STATUS_META[QUEUE_STATUS.PENDING]
+  return { label: t(meta.labelKey), color: meta.color, icon: meta.icon }
 }
 
 export function createQueueMeta (now = Date.now(), { manualOnly = false } = {}) {

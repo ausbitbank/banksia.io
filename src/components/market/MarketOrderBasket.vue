@@ -3,33 +3,32 @@
     <div class="basket__head">
       <span class="basket__hint">
         <q-icon name="add_circle" size="14px" aria-hidden="true" />
-        Click prices in the order book, or add a row below.
+        {{ $t('marketOrderBasket.hint') }}
       </span>
-      <button type="button" class="basket__add" @click="addManual">Add row</button>
+      <button type="button" class="basket__add" @click="addManual">{{ $t('marketOrderBasket.addRow') }}</button>
     </div>
 
     <div v-if="rows.length" class="basket__rows">
       <div v-for="row in rows" :key="row.id" class="basket__row">
-        <span class="basket__side" :class="'is-' + row.side">{{ row.side === 'buy' ? 'Buy' : 'Sell' }}</span>
+        <span class="basket__side" :class="'is-' + row.side">{{ row.side === 'buy' ? $t('marketOrderBasket.buy') : $t('marketOrderBasket.sell') }}</span>
         <label class="basket__field">
-          <span>Price</span>
+          <span>{{ $t('marketOrderBasket.price') }}</span>
           <input :value="row.price" type="text" inputmode="decimal" @input="update(row, 'price', $event)">
         </label>
         <label class="basket__field">
           <span>HIVE</span>
           <input :value="row.hive" type="text" inputmode="decimal" @input="update(row, 'hive', $event)">
         </label>
-        <button type="button" class="basket__remove" :aria-label="'Remove ' + row.side + ' level at ' + row.price" @click="remove(row.id)">×</button>
+        <button type="button" class="basket__remove" :aria-label="$t('marketOrderBasket.removeAria', { side: row.side === 'buy' ? $t('marketOrderBasket.buy') : $t('marketOrderBasket.sell'), price: row.price })" @click="remove(row.id)">×</button>
       </div>
     </div>
 
     <p v-else class="basket__empty">
-      The basket is empty. Click an ask to add a buy level or a bid to add a sell level.
+      {{ $t('marketOrderBasket.empty') }}
     </p>
 
     <p v-if="rows.length" class="basket__total">
-      {{ orders.length }} orders · {{ formatAmount(totalHive) }} HIVE ·
-      {{ formatAmount(totalHbd) }} HBD
+      {{ $t('marketOrderBasket.totals', { count: orders.length, hive: formatAmount(totalHive), hbd: formatAmount(totalHbd) }) }}
     </p>
 
     <market-expiry-picker v-model="expirySeconds" />
@@ -43,13 +42,14 @@
       color="primary"
       text-color="black"
       :disable="!canSubmit"
-      :label="orders.length ? 'Review ' + orders.length + (orders.length === 1 ? ' order' : ' orders') : 'Add a level to continue'"
+      :label="orders.length ? $t('marketOrderBasket.reviewCount', { count: orders.length }) : $t('marketOrderBasket.addLevelHint')"
       @click="submit"
     />
   </div>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   formatAmount,
   orderPlan,
@@ -113,15 +113,15 @@ export default {
       return this.orders.reduce((sum, order) => sum + (order.side === 'buy' ? order.amountToSell : order.minToReceive), 0)
     },
     balanceError () {
-      if (!this.loggedIn) return 'Log in to place these orders.'
+      if (!this.loggedIn) return t('marketOrderBasket.loginToOrder')
       if (!this.orders.length) return ''
       const buyHbd = this.orders.filter(order => order.side === 'buy').reduce((sum, order) => sum + order.amountToSell, 0)
       const sellHive = this.orders.filter(order => order.side === 'sell').reduce((sum, order) => sum + order.amountToSell, 0)
       if (buyHbd > this.balanceHbd + 1e-9) {
-        return 'The buy levels need ' + formatAmount(buyHbd) + ' HBD.'
+        return t('marketOrderBasket.buyNeeds', { amount: formatAmount(buyHbd) })
       }
       if (sellHive > this.balanceHive + 1e-9) {
-        return 'The sell levels need ' + formatAmount(sellHive) + ' HIVE.'
+        return t('marketOrderBasket.sellNeeds', { amount: formatAmount(sellHive) })
       }
       return ''
     },
@@ -169,7 +169,7 @@ export default {
       if (!this.canSubmit) return
       this.$emit('submit', {
         kind: 'batch',
-        label: 'order basket',
+        label: t('marketOrderBasket.basketLabel'),
         orders: this.orders
       })
     }

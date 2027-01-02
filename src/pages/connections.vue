@@ -8,8 +8,8 @@
     <div class="connections-shell">
       <header class="connections-head">
         <div class="connections-head__text">
-          <div class="home-eyebrow">Connections</div>
-          <h1 class="page-title">{{ tab === 'followers' ? 'Followers' : 'Following' }}</h1>
+          <div class="home-eyebrow">{{ $t('connections.eyebrow') }}</div>
+          <h1 class="page-title">{{ tab === 'followers' ? $t('connections.followers') : $t('connections.following') }}</h1>
           <p class="page-intro">{{ intro }}</p>
         </div>
       </header>
@@ -23,14 +23,14 @@
         active-color="white"
         indicator-color="secondary"
         class="connections-tabs"
-        aria-label="Connection lists"
+        :aria-label="$t('connections.listsAria')"
       >
         <q-route-tab :to="linkFollowing" name="following">
-          Following
+          {{ $t('connections.following') }}
           <q-badge v-if="followCount" color="primary" class="connections-tab__count">{{ formattedCount(followCount.following_count) }}</q-badge>
         </q-route-tab>
         <q-route-tab :to="linkFollowers" name="followers">
-          Followers
+          {{ $t('connections.followers') }}
           <q-badge v-if="followCount" color="primary" class="connections-tab__count">{{ formattedCount(followCount.follower_count) }}</q-badge>
         </q-route-tab>
       </q-tabs>
@@ -42,6 +42,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 
 export default {
@@ -70,11 +71,12 @@ export default {
       const count = this.tab === 'followers'
         ? this.followCount?.follower_count
         : this.followCount?.following_count
-      const noun = count === 1 ? 'account' : 'accounts'
+      const followers = this.tab === 'followers'
       if (count === undefined || count === null) {
-        return (this.tab === 'followers' ? 'Accounts following' : 'Accounts followed by') + ' @' + this.username + '.'
+        return t(followers ? 'connections.introFollowersNoCount' : 'connections.introFollowingNoCount', { account: this.username })
       }
-      return (this.tab === 'followers' ? 'Accounts following' : 'Accounts followed by') + ' @' + this.username + ' — ' + this.formattedCount(count) + ' ' + noun + '.'
+      const key = followers ? 'connections.introFollowers' : 'connections.introFollowing'
+      return t(key, { count, formatted: this.formattedCount(count), account: this.username })
     }
   },
   watch: {
@@ -94,8 +96,8 @@ export default {
     applyPageMeta () {
       const kind = this.tab === 'followers' ? 'followers' : 'following'
       setPageMeta({
-        title: '@' + this.username + "'s " + kind + ' — banksia.io',
-        description: 'Accounts ' + (kind === 'followers' ? 'following' : 'followed by') + ' @' + this.username + ' on the Hive blockchain.',
+        title: t(kind === 'followers' ? 'connections.metaTitleFollowers' : 'connections.metaTitleFollowing', { account: this.username }),
+        description: t(kind === 'followers' ? 'connections.metaDescriptionFollowers' : 'connections.metaDescriptionFollowing', { account: this.username }),
         url: '/@' + this.username + '/' + kind,
         noindex: true
       })

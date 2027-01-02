@@ -6,23 +6,50 @@
 
 import { normalizeAuthority } from '../authority'
 import { validateAccountName } from '../hive/hiveNames'
+import { t } from '../../i18n'
 
 export const HIVE_PUBLIC_KEY_RE = /^STM[1-9A-HJ-NP-Za-km-z]{45,52}$/
 export const MAX_AUTHORITY_MEMBERS = 40
 export const MAX_AUTHORITY_WEIGHT = 65535
 export const DISABLED_WITNESS_SIGNING_KEY = 'STM1111111111111111111111111111111114T1Anm'
 
+const LABEL_KEYS = {
+  Account: 'recoveryOperations.label.account',
+  'New recovery account': 'recoveryOperations.label.newRecoveryAccount',
+  'Recovery account': 'recoveryOperations.label.recoveryAccount',
+  'Account to recover': 'recoveryOperations.label.accountToRecover',
+  'Destination account': 'recoveryOperations.label.destinationAccount',
+  Witness: 'recoveryOperations.label.witness',
+  Authority: 'recoveryOperations.label.authority',
+  'Owner authority': 'recoveryOperations.label.ownerAuthority',
+  'Active authority': 'recoveryOperations.label.activeAuthority',
+  'Posting authority': 'recoveryOperations.label.postingAuthority',
+  'New owner authority': 'recoveryOperations.label.newOwnerAuthority',
+  'Recent owner authority': 'recoveryOperations.label.recentOwnerAuthority',
+  Key: 'recoveryOperations.label.key',
+  'Key weight': 'recoveryOperations.label.keyWeight',
+  'Account weight': 'recoveryOperations.label.accountWeight'
+}
+
+function labelText (label) {
+  const key = LABEL_KEYS[label]
+  return key ? t(key) : label
+}
+
 function accountName (value, label = 'Account') {
   const name = String(value || '').trim().replace(/^@/, '').toLowerCase()
   const error = validateAccountName(name)
-  if (error) throw new Error(label + ': ' + error)
+  if (error) throw new Error(t('recoveryOperations.invalidAccountName', { label: labelText(label), error }))
   return name
 }
 
 function integerWeight (value, label) {
   const number = Number(value)
   if (!Number.isInteger(number) || number < 1 || number > MAX_AUTHORITY_WEIGHT) {
-    throw new Error(label + ' must be a whole number between 1 and ' + MAX_AUTHORITY_WEIGHT + '.')
+    throw new Error(t('recoveryOperations.integerWeight', {
+      label: labelText(label),
+      max: MAX_AUTHORITY_WEIGHT
+    }))
   }
   return number
 }
@@ -35,7 +62,9 @@ function normalizePairs (pairs = [], validateKey, label) {
     const value = String(Array.isArray(row) ? row[0] : row?.value || '').trim()
     const weight = integerWeight(Array.isArray(row) ? row[1] : row?.weight ?? 1, label + ' weight')
     validateKey(value, label)
-    if (seen.has(value)) throw new Error(label + ' contains a duplicate entry.')
+    if (seen.has(value)) {
+      throw new Error(t('recoveryOperations.duplicateEntry', { label: labelText(label) }))
+    }
     seen.add(value)
     result.push([value, weight])
   }
@@ -55,20 +84,25 @@ export function validateAuthority (authority, {
   allowEmpty = false
 } = {}) {
   if (!authority || typeof authority !== 'object' || Array.isArray(authority)) {
-    throw new Error(label + ' must be an authority object.')
+    throw new Error(t('recoveryOperations.authorityObject', { label: labelText(label) }))
   }
   const threshold = Number(authority.weight_threshold)
   if (!Number.isInteger(threshold) || threshold < 0 || threshold > MAX_AUTHORITY_WEIGHT) {
-    throw new Error(label + ' threshold must be a whole number between 0 and ' + MAX_AUTHORITY_WEIGHT + '.')
+    throw new Error(t('recoveryOperations.thresholdRange', {
+      label: labelText(label),
+      max: MAX_AUTHORITY_WEIGHT
+    }))
   }
   if (!allowEmpty && threshold < 1) {
-    throw new Error(label + ' threshold must be at least 1.')
+    throw new Error(t('recoveryOperations.thresholdMin', { label: labelText(label) }))
   }
 
   const keyAuths = normalizePairs(
     authority.key_auths,
     value => {
-      if (!HIVE_PUBLIC_KEY_RE.test(value)) throw new Error(label + ' contains an invalid Hive public key.')
+      if (!HIVE_PUBLIC_KEY_RE.test(value)) {
+        throw new Error(t('recoveryOperations.invalidAuthorityKey', { label: labelText(label) }))
+      }
     },
     'Key'
   )
@@ -76,22 +110,36 @@ export function validateAuthority (authority, {
     authority.account_auths,
     (value, fieldLabel) => {
       const error = validateAccountName(value)
-      if (error) throw new Error(fieldLabel + ': ' + error)
-      if (ownerName && value === ownerName) throw new Error(label + ' cannot delegate to the account itself.')
+      if (error) {
+        throw new Error(t('recoveryOperations.invalidAccountName', {
+          label: labelText(fieldLabel),
+          error
+        }))
+      }
+      if (ownerName && value === ownerName) {
+        throw new Error(t('recoveryOperations.selfDelegation', { label: labelText(label) }))
+      }
     },
     'Account'
   )
 
   if (keyAuths.length + accountAuths.length > MAX_AUTHORITY_MEMBERS) {
-    throw new Error(label + ' can contain at most ' + MAX_AUTHORITY_MEMBERS + ' members.')
+    throw new Error(t('recoveryOperations.maxMembers', {
+      label: labelText(label),
+      max: MAX_AUTHORITY_MEMBERS
+    }))
   }
   if (!allowEmpty && keyAuths.length + accountAuths.length === 0) {
-    throw new Error(label + ' needs at least one key or account.')
+    throw new Error(t('recoveryOperations.needsMember', { label: labelText(label) }))
   }
 
   const total = [...keyAuths, ...accountAuths].reduce((sum, row) => sum + row[1], 0)
   if (threshold > total) {
-    throw new Error(label + ' threshold ' + threshold + ' cannot be met by a total weight of ' + total + '.')
+    throw new Error(t('recoveryOperations.thresholdUnmet', {
+      label: labelText(label),
+      threshold,
+      total
+    }))
   }
 
   return {
@@ -144,15 +192,15 @@ export function buildAccountUpdate ({ account = null, owner, active, posting, me
   if (posting !== undefined) body.posting = validateAuthority(posting, { label: 'Posting authority', accountName: name })
 
   const memo = memoKey !== undefined ? String(memoKey || '').trim() : String(account?.memo_key || '').trim()
-  if (!memo) throw new Error('A memo public key is required.')
-  if (!HIVE_PUBLIC_KEY_RE.test(memo)) throw new Error('Enter a valid Hive memo public key (STM…).')
+  if (!memo) throw new Error(t('recoveryOperations.memoRequired'))
+  if (!HIVE_PUBLIC_KEY_RE.test(memo)) throw new Error(t('recoveryOperations.invalidMemoKey'))
   body.memo_key = memo
   body.json_metadata = jsonMetadata !== undefined
     ? String(jsonMetadata || '')
     : String(account?.json_metadata || '')
 
   if (owner === undefined && active === undefined && posting === undefined && memoKey === undefined) {
-    throw new Error('Choose at least one authority or the memo key to change.')
+    throw new Error(t('recoveryOperations.noChanges'))
   }
   return ['account_update', body]
 }
@@ -160,7 +208,7 @@ export function buildAccountUpdate ({ account = null, owner, active, posting, me
 export function buildChangeRecoveryAccount ({ account, newRecoveryAccount } = {}) {
   const name = accountName(account?.name || account, 'Account')
   const recovery = accountName(newRecoveryAccount, 'New recovery account')
-  if (name === recovery) throw new Error('An account cannot be its own recovery account.')
+  if (name === recovery) throw new Error(t('recoveryOperations.selfRecovery'))
   return ['change_recovery_account', {
     account_to_recover: name,
     new_recovery_account: recovery,
@@ -171,7 +219,7 @@ export function buildChangeRecoveryAccount ({ account, newRecoveryAccount } = {}
 export function buildRequestAccountRecovery ({ recoveryAccount, accountToRecover, newOwnerAuthority } = {}) {
   const recovery = accountName(recoveryAccount, 'Recovery account')
   const target = accountName(accountToRecover, 'Account to recover')
-  if (recovery === target) throw new Error('An account cannot recover itself.')
+  if (recovery === target) throw new Error(t('recoveryOperations.selfRecover'))
   return ['request_account_recovery', {
     recovery_account: recovery,
     account_to_recover: target,
@@ -186,7 +234,7 @@ export function buildRequestAccountRecovery ({ recoveryAccount, accountToRecover
 export function buildCancelRecoveryRequest ({ recoveryAccount, accountToRecover } = {}) {
   const recovery = accountName(recoveryAccount, 'Recovery account')
   const target = accountName(accountToRecover, 'Account to recover')
-  if (recovery === target) throw new Error('An account cannot recover itself.')
+  if (recovery === target) throw new Error(t('recoveryOperations.selfRecover'))
   return ['request_account_recovery', {
     recovery_account: recovery,
     account_to_recover: target,
@@ -241,7 +289,7 @@ export function buildSetWithdrawVestingRoute ({ account, toAccount, percent, aut
   const to = accountName(toAccount, 'Destination account')
   const value = Number(percent)
   if (!Number.isInteger(value) || value < 0 || value > 10000) {
-    throw new Error('Withdrawal route percent must be a whole number between 0 and 10000.')
+    throw new Error(t('recoveryOperations.routePercentRange'))
   }
   return ['set_withdraw_vesting_route', {
     from_account: from,
@@ -273,7 +321,7 @@ export function buildAccountWitnessVote (account, witness, approve = false) {
 export function buildWitnessSigningKeyUpdate ({ account, signingKey } = {}) {
   const name = accountName(account?.name || account, 'Account')
   const key = String(signingKey || '').trim()
-  if (!HIVE_PUBLIC_KEY_RE.test(key)) throw new Error('Enter a valid Hive public signing key (STM…).')
+  if (!HIVE_PUBLIC_KEY_RE.test(key)) throw new Error(t('recoveryOperations.invalidSigningKey'))
   return ['witness_update', {
     owner: name,
     url: String(account?.url || ''),
@@ -297,9 +345,9 @@ export function signatureSummary (authority) {
     totalWeight: normalized.totalWeight,
     simple: normalized.accountCount === 0,
     label: normalized.accountCount
-      ? 'Includes account authority; an owner-capable tool must resolve the signatures.'
+      ? t('recoveryOperations.signature.accountAuthority')
       : normalized.keyCount === 1 && normalized.weight_threshold <= normalized.topKeyWeight
-        ? 'One key signature'
-        : 'Multiple key signatures may be required'
+        ? t('recoveryOperations.signature.oneKey')
+        : t('recoveryOperations.signature.multipleKeys')
   }
 }

@@ -3,14 +3,14 @@
     <q-card-section>
       <div class="recovery-mini__head">
         <div>
-          <div class="recovery-mini__eyebrow">Incident handling</div>
-          <h2 class="recovery-mini__title">Recovery mode</h2>
+          <div class="recovery-mini__eyebrow">{{ $t('recoveryModeCard.eyebrow') }}</div>
+          <h2 class="recovery-mini__title">{{ $t('recoveryModeCard.title') }}</h2>
         </div>
-        <q-badge :color="active ? 'orange-9' : 'grey-7'" :text-color="active ? 'black' : 'white'" :label="active ? 'Active' : 'Off'" />
+        <q-badge :color="active ? 'orange-9' : 'grey-7'" :text-color="active ? 'black' : 'white'" :label="active ? $t('recoveryModeCard.active') : $t('recoveryModeCard.off')" />
       </div>
 
       <p class="recovery-mini__hint">
-        Pauses signing-queue auto-send and requires explicit review of every action while you investigate. Authority checks are unchanged.
+        {{ $t('recoveryModeCard.intro') }}
       </p>
 
       <template v-if="!active">
@@ -19,8 +19,8 @@
           dense
           outlined
           maxlength="200"
-          label="What happened? (optional, stays on this device)"
-          placeholder="e.g. unusual login alert"
+          :label="$t('recoveryModeCard.noteLabel')"
+          :placeholder="$t('recoveryModeCard.notePlaceholder')"
         />
         <div class="recovery-mode-card__actions">
           <q-btn
@@ -29,35 +29,36 @@
             color="orange-9"
             text-color="black"
             icon="health_and_safety"
-            label="Start recovery mode"
+            :label="$t('recoveryModeCard.start')"
             :disable="!signedIn"
             @click="start"
           />
         </div>
-        <p v-if="!signedIn" class="recovery-mini__hint">Sign in to start recovery mode for your account.</p>
+        <p v-if="!signedIn" class="recovery-mini__hint">{{ $t('recoveryModeCard.signInHint') }}</p>
       </template>
 
       <template v-else>
         <div class="recovery-mode-card__active" role="status">
-          <strong>Auto-send is paused.</strong>
-          <span v-if="mode?.startedAt">Started {{ when(mode.startedAt) }}</span>
-          <span v-if="mode?.note">Note: {{ mode.note }}</span>
-          <span>Open the signing queue and review each action before approving it in your wallet.</span>
+          <strong>{{ $t('recoveryModeCard.paused') }}</strong>
+          <span v-if="mode?.startedAt">{{ $t('recoveryModeCard.started', { when: when(mode.startedAt) }) }}</span>
+          <span v-if="mode?.note">{{ $t('recoveryModeCard.note', { note: mode.note }) }}</span>
+          <span>{{ $t('recoveryModeCard.reviewHint') }}</span>
         </div>
         <div class="recovery-mode-card__actions">
-          <q-btn no-caps dense outline color="primary" icon="playlist_add_check" label="Open signing queue" @click="openQueue" />
-          <q-btn no-caps dense flat color="negative" icon="power_settings_new" label="Exit recovery mode" @click="stop" />
+          <q-btn no-caps dense outline color="primary" icon="playlist_add_check" :label="$t('recoveryModeCard.openQueue')" @click="openQueue" />
+          <q-btn no-caps dense flat color="negative" icon="power_settings_new" :label="$t('recovery.exit')" @click="stop" />
         </div>
       </template>
 
       <p class="recovery-mini__hint">
-        This is a browser-session flag for this account. It is not a chain operation and does not lock your account.
+        {{ $t('recoveryModeCard.sessionHint') }}
       </p>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
+import { formatDate } from 'src/i18n'
 export default {
   name: 'RecoveryModeCard',
   props: {
@@ -83,19 +84,19 @@ export default {
       this.note = ''
       this.$q.notify({
         type: 'info',
-        message: 'Recovery mode started.',
-        caption: 'Queue auto-send is paused until you exit recovery mode.'
+        message: this.$t('recoveryModeCard.startedToast'),
+        caption: this.$t('recoveryModeCard.startedCaption')
       })
     },
     stop () {
       this.$q.dialog({
-        title: 'Exit recovery mode?',
-        message: 'Auto-send becomes available again for new queue items. Only exit after the incident has been reviewed.',
+        title: this.$t('recovery.dialogTitle'),
+        message: this.$t('recoveryModeCard.dialogMessage'),
         cancel: true,
         persistent: true
       }).onOk(() => {
         this.$hiveStore.endRecoveryMode()
-        this.$q.notify({ type: 'info', message: 'Recovery mode ended.' })
+        this.$q.notify({ type: 'info', message: this.$t('recovery.ended') })
       })
     },
     openQueue () {
@@ -103,7 +104,7 @@ export default {
     },
     when (value) {
       const date = new Date(Number(value) || 0)
-      return Number.isFinite(date.getTime()) ? date.toLocaleString() : ''
+      return Number.isFinite(date.getTime()) ? formatDate(date) : ''
     }
   }
 }

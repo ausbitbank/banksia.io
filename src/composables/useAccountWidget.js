@@ -11,6 +11,7 @@
 
 import { fetchAccount, fetchGlobalProps } from 'src/services/chain/chainData'
 import { getHivePrices } from 'src/services/prices'
+import { t } from 'src/i18n'
 
 /**
  * Resolve which account a widget is about.
@@ -48,10 +49,10 @@ export async function loadAccountWidgetData (vm, { getSettings = () => ({}), for
       account: account || null,
       globalProps: globalProps || null,
       prices: prices || null,
-      error: account ? '' : 'Account @' + accountName + ' was not found.'
+      error: account ? '' : t('dashboardWidget.accountNotFound', { account: accountName })
     }
   } catch (error) {
-    console.error('Failed to load dashboard account data for @' + accountName, error)
-    return { ok: false, guest: false, accountName, error: 'Could not load @' + accountName + '.' }
+    console.error(t('dashboardWidget.loadDataFailed', { account: accountName }), error)
+    return { ok: false, guest: false, accountName, error: t('dashboardWidget.couldNotLoad', { account: accountName }) }
   }
 }

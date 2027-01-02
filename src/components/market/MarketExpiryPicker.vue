@@ -15,13 +15,14 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { EXPIRY_PRESETS } from 'src/services/market/market'
 
 export default {
   name: 'MarketExpiryPicker',
   props: {
     modelValue: { type: Number, default: 86400 },
-    label: { type: String, default: 'Good for' },
+    label: { type: String, default: () => t('marketExpiryPicker.label') },
     presets: { type: Array, default: () => EXPIRY_PRESETS }
   },
   emits: ['update:model-value']

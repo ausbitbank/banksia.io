@@ -5,20 +5,22 @@
 // or a complete historical audit, so this module only describes what the
 // response actually contains. No reason is invented when the field is absent.
 
+import { t } from '../../i18n'
+
 export const COMMUNITY_MUTE_REASON_LABELS = {
-  0: 'Hidden by community moderation',
-  1: 'Restricted by the community type',
-  2: 'Reply to a post the community muted',
-  3: 'Low reputation',
-  4: 'Muted community role'
+  get 0 () { return t('communityModeration.reason0.label') },
+  get 1 () { return t('communityModeration.reason1.label') },
+  get 2 () { return t('communityModeration.reason2.label') },
+  get 3 () { return t('communityModeration.reason3.label') },
+  get 4 () { return t('communityModeration.reason4.label') }
 }
 
 export const COMMUNITY_MUTE_REASON_HINTS = {
-  0: 'A community moderator muted this post.',
-  1: 'The community type restrictions apply to this post.',
-  2: 'The parent post was muted by the community.',
-  3: 'Hive bridge marked this post low reputation.',
-  4: 'The author has a muted role in this community.'
+  get 0 () { return t('communityModeration.reason0.hint') },
+  get 1 () { return t('communityModeration.reason1.hint') },
+  get 2 () { return t('communityModeration.reason2.hint') },
+  get 3 () { return t('communityModeration.reason3.hint') },
+  get 4 () { return t('communityModeration.reason4.hint') }
 }
 
 const REASON_ORDER = [0, 1, 2, 3, 4]
@@ -60,31 +62,31 @@ function reasonDescriptor (key) {
     return {
       key: 'unknown-code',
       code: null,
-      label: 'Unrecognised bridge reason',
-      hint: 'Bridge returned a reason code this client does not recognise.'
+      label: t('communityModeration.unknownCode.label'),
+      hint: t('communityModeration.unknownCode.hint')
     }
   }
   if (key === 'hidden') {
     return {
       key: 'hidden',
       code: null,
-      label: 'Hidden by Hive bridge',
-      hint: 'Bridge hid this post but did not expose a category.'
+      label: t('communityModeration.hidden.label'),
+      hint: t('communityModeration.hidden.hint')
     }
   }
   if (key === 'gray') {
     return {
       key: 'gray',
       code: null,
-      label: 'Greyed by Hive bridge',
-      hint: 'Bridge greyed this post but did not expose a category.'
+      label: t('communityModeration.gray.label'),
+      hint: t('communityModeration.gray.hint')
     }
   }
   return {
     key: 'unknown',
     code: null,
-    label: 'Reason not exposed',
-    hint: 'The post is in the muted feed without a reason field.'
+    label: t('communityModeration.unknown.label'),
+    hint: t('communityModeration.unknown.hint')
   }
 }
 

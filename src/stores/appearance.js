@@ -10,6 +10,7 @@ import { validateTheme } from 'src/themes/schema'
 import { backdropForTheme } from 'src/themes/backdrops'
 import { quasarVarsFor, themeModeOf, tokensFor } from 'src/themes/tokens'
 import { ignoreError } from 'src/utils/bestEffort'
+import { t } from 'src/i18n'
 
 export const APPEARANCE_STORAGE_KEY = 'ausbit:appearance'
 export const APPEARANCE_BOOT_KEY = 'ausbit:appearance:boot'
@@ -492,8 +493,10 @@ export const useAppearanceStore = defineStore('appearance', {
         schema: 'banksia.io/theme@1',
         scope: 'site',
         id: 'custom',
-        name: theme?.name || 'Adopted palette',
-        mood: source ? 'Adopted from @' + source : 'A palette adopted on this device',
+        name: theme?.name || t('appearanceStore.adoptedPaletteName'),
+        mood: source
+          ? t('appearanceStore.adoptedFrom', { source })
+          : t('appearanceStore.adoptedOnDevice'),
         description: theme?.description || '',
         author: 'local',
         remixedFrom: null,

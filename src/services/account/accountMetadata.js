@@ -10,6 +10,7 @@
 // still shown so accounts can fix it, but writing it needs the active key.
 
 import { isPlainObject } from 'src/utils/primitives'
+import { t } from '../../i18n'
 
 export const MAX_ACCOUNT_METADATA_BYTES = 16000
 
@@ -31,7 +32,7 @@ export function parseAccountMetadata (raw) {
   }
   if (typeof raw === 'object') {
     if (!isPlainObject(raw)) {
-      return { ok: false, value: {}, empty: false, error: 'Account metadata must be a JSON object.' }
+      return { ok: false, value: {}, empty: false, error: t('accountMetadata.notObject') }
     }
     return { ok: true, value: clone(raw), empty: Object.keys(raw).length === 0, error: '' }
   }
@@ -42,11 +43,11 @@ export function parseAccountMetadata (raw) {
   try {
     const parsed = JSON.parse(text)
     if (!isPlainObject(parsed)) {
-      return { ok: false, value: {}, empty: false, error: 'Account metadata must be a JSON object.' }
+      return { ok: false, value: {}, empty: false, error: t('accountMetadata.notObject') }
     }
     return { ok: true, value: parsed, empty: Object.keys(parsed).length === 0, error: '' }
   } catch {
-    return { ok: false, value: {}, empty: false, error: 'Account metadata is not valid JSON.' }
+    return { ok: false, value: {}, empty: false, error: t('accountMetadata.notValidJson') }
   }
 }
 

@@ -4,12 +4,12 @@
       <div>
         <div class="home-eyebrow">
           <q-icon name="savings" size="14px" aria-hidden="true" />
-          Yield
+          {{ $t('savingsAprCard.eyebrow') }}
         </div>
-        <h3 class="home-panel__title">HBD savings APR</h3>
+        <h3 class="home-panel__title">{{ $t('healthPage.hbdSavingsApr') }}</h3>
       </div>
       <q-badge :color="apr === null ? 'grey' : apr > 0 ? 'green' : 'orange'" text-color="black">
-        {{ apr === null ? 'Loading' : 'Paid monthly' }}
+        {{ apr === null ? $t('savingsAprCard.loading') : $t('savingsAprCard.paidMonthly') }}
       </q-badge>
     </q-card-section>
 
@@ -19,12 +19,11 @@
         <span class="savings-apr__unit">APR</span>
       </div>
       <p class="savings-apr__intro">
-        Set by witness consensus and paid from the HBD interest pool. Savings stays
-        denominated in HBD, with a three-day withdrawal window.
+        {{ $t('savingsAprCard.intro') }}
       </p>
 
       <div class="savings-apr__planner">
-        <label class="savings-apr__label" for="savings-apr-hypothetical">Hypothetical savings balance (HBD)</label>
+        <label class="savings-apr__label" for="savings-apr-hypothetical">{{ $t('savingsAprCard.hypotheticalLabel') }}</label>
         <div class="savings-apr__input-row">
           <input
             id="savings-apr-hypothetical"
@@ -34,7 +33,7 @@
             inputmode="decimal"
             min="0"
             step="0.001"
-            placeholder="e.g. 1000"
+            :placeholder="$t('savingsAprCard.placeholder')"
             aria-describedby="savings-apr-mode"
           >
           <button
@@ -43,10 +42,10 @@
             class="savings-apr__reset"
             @click="hypothetical = ''"
           >
-            Reset
+            {{ $t('moderationPage.resetTitle') }}
           </button>
         </div>
-        <div class="savings-apr__chips" role="group" aria-label="Scenario amounts">
+        <div class="savings-apr__chips" role="group" :aria-label="$t('savingsAprCard.scenarioAria')">
           <button
             v-for="amount in scenarios"
             :key="amount"
@@ -66,22 +65,22 @@
 
       <dl class="savings-apr__list">
         <div class="savings-apr__row">
-          <dt>{{ balanceLabel }} earns</dt>
-          <dd>{{ formatAmount(projection.annual) }} HBD / year</dd>
+          <dt>{{ $t('savingsAprCard.earns', { balance: balanceLabel }) }}</dt>
+          <dd>{{ formatAmount(projection.annual) }} {{ $t('savingsAprCard.hbdPerYear') }}</dd>
         </div>
         <div class="savings-apr__row">
-          <dt>Monthly estimate</dt>
+          <dt>{{ $t('savingsAprCard.monthlyEstimate') }}</dt>
           <dd>{{ formatAmount(projection.monthly) }} HBD</dd>
         </div>
       </dl>
       <p class="savings-apr__disclaimer">
-        Simple projection: balance × APR, before compounding or future rate changes.
+        {{ $t('savingsAprCard.disclaimer') }}
       </p>
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>Interest is applied to HBD savings balances</span>
-      <router-link to="/hbd">How HBD works</router-link>
+      <span>{{ $t('savingsAprCard.footerNote') }}</span>
+      <router-link to="/hbd">{{ $t('savingsAprCard.learnMore') }}</router-link>
     </q-card-section>
   </q-card>
 </template>
@@ -92,6 +91,7 @@ import {
   SAVINGS_PLANNER_SCENARIOS,
   savingsPlanner
 } from 'src/services/market/market'
+import { t } from 'src/i18n'
 
 export default {
   name: 'SavingsAprCard',
@@ -128,12 +128,12 @@ export default {
     },
     modeLabel () {
       if (this.plan.mode === 'account') {
-        return 'Using your HBD savings balance: ' + formatAmount(this.plan.balance, 2) + ' HBD'
+        return t('savingsAprCard.modeAccount', { balance: formatAmount(this.plan.balance, 2) })
       }
       if (this.plan.mode === 'custom') {
-        return 'Hypothetical scenario: ' + formatAmount(this.plan.balance, 2) + ' HBD (not your balance)'
+        return t('savingsAprCard.modeCustom', { balance: formatAmount(this.plan.balance, 2) })
       }
-      return 'Illustrative example (1,000 HBD) — sign in to project your real savings balance'
+      return t('savingsAprCard.modeExample')
     }
   },
   methods: {

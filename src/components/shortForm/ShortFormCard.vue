@@ -9,30 +9,30 @@
             <span v-if="resolvedFormat" class="sfc-format" :style="{ color: accentColor }">{{ resolvedFormat.label }}</span>
             <span aria-hidden="true">·</span>
             <time :datetime="post.created" :title="fullTime">{{ age }}</time>
-            <span v-if="appBadge" class="sfc-app" :title="'Posted with ' + appBadge">{{ appBadge }}</span>
+            <span v-if="appBadge" class="sfc-app" :title="$t('shortFormCard.postedWith', { app: appBadge })">{{ appBadge }}</span>
             <span v-if="reason" class="sfc-reason">· {{ reason }}</span>
           </span>
         </span>
       </router-link>
 
-      <q-btn flat dense round size="sm" icon="more_horiz" aria-label="Post actions">
+      <q-btn flat dense round size="sm" icon="more_horiz" :aria-label="$t('shortFormCard.postActions')">
         <q-menu auto-close>
           <q-list dense class="sfc-menu">
             <q-item tag="a" clickable :href="externalUrl" target="_blank" rel="noopener noreferrer">
               <q-item-section avatar><q-icon name="open_in_new" size="18px" /></q-item-section>
-              <q-item-section>Open on {{ resolvedFormat ? resolvedFormat.app : 'front end' }}</q-item-section>
+              <q-item-section>{{ $t('shortFormCard.openOn', { app: resolvedFormat ? resolvedFormat.app : $t('shortFormCard.frontEnd') }) }}</q-item-section>
             </q-item>
             <q-item clickable @click="$emit('mute-author', post.author)">
               <q-item-section avatar><q-icon name="person_off" size="18px" /></q-item-section>
-              <q-item-section>Mute @{{ post.author }}</q-item-section>
+              <q-item-section>{{ $t('shortFormCard.muteAuthor', { author: post.author }) }}</q-item-section>
             </q-item>
             <q-item v-if="appId" clickable @click="$emit('mute-app', appId)">
               <q-item-section avatar><q-icon name="apps" size="18px" /></q-item-section>
-              <q-item-section>Mute {{ appLabel }}</q-item-section>
+              <q-item-section>{{ $t('shortFormCard.muteApp', { app: appLabel }) }}</q-item-section>
             </q-item>
             <q-item clickable @click="$emit('hide', post)">
               <q-item-section avatar><q-icon name="visibility_off" size="18px" /></q-item-section>
-              <q-item-section>Hide this post</q-item-section>
+              <q-item-section>{{ $t('shortFormCard.hidePost') }}</q-item-section>
             </q-item>
           </q-list>
         </q-menu>
@@ -69,7 +69,7 @@
         type="button"
         class="sfc-action"
         :title="repliesTitle"
-        :aria-label="'View thread, ' + replies + (replies === 1 ? ' reply' : ' replies')"
+        :aria-label="$t('shortFormCard.viewThreadAria', { count: replies })"
         @click="$emit('open', post)"
       >
         <q-icon name="mode_comment" size="16px" aria-hidden="true" />
@@ -82,7 +82,7 @@
         :reblogged="alreadyReblogged"
         @queued="$emit('reblog', post)"
       />
-      <span v-if="payout" class="sfc-action sfc-action--static" :title="'Pending payout'">
+      <span v-if="payout" class="sfc-action sfc-action--static" :title="$t('shortFormCard.pendingPayout')">
         <q-icon name="paid" size="15px" aria-hidden="true" />
         <span>{{ payout }}</span>
       </span>
@@ -92,12 +92,13 @@
       </span>
       <span class="sfc-spacer" />
       <bookmark-button :post="post" />
-      <q-btn flat dense no-caps size="sm" icon="open_in_new" label="Open" data-post-nav @click="$emit('open', post)" />
+      <q-btn flat dense no-caps size="sm" icon="open_in_new" :label="$t('shortFormCard.open')" data-post-nav @click="$emit('open', post)" />
     </footer>
   </article>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import { postPayoutLabel } from 'src/services/post/posts'
 import { getShortFormat, shortFormUrl, shortMedia, shortPreview } from 'src/services/shortForm/shortForm'
@@ -164,8 +165,8 @@ export default {
     },
     repliesTitle () {
       return this.replies === 0
-        ? 'Open thread · no replies yet'
-        : 'View thread · ' + this.replies + (this.replies === 1 ? ' reply' : ' replies')
+        ? t('shortFormCard.noRepliesTitle')
+        : t('shortFormCard.viewThreadTitle', { count: this.replies })
     },
     payout () {
       const label = postPayoutLabel(this.post)
@@ -198,13 +199,15 @@ export default {
         .map(id => (getShortFormat(id) || {}).label)
         .filter(Boolean)
       const parts = []
-      if (extra > 0) parts.push(extra + (extra === 1 ? ' duplicate' : ' duplicates'))
-      if (formats.length) parts.push('also in ' + formats.join(', '))
+      if (extra > 0) parts.push(t('shortFormCard.duplicateCount', { count: extra }))
+      if (formats.length) parts.push(t('shortFormCard.alsoIn', { formats: formats.join(', ') }))
       return parts.join(' · ')
     },
     duplicateTitle () {
       const authors = Array.isArray(this.post._dupeAuthors) ? this.post._dupeAuthors : []
-      return authors.length > 1 ? 'Same text from @' + authors.join(', @') : 'Repeated post text'
+      return authors.length > 1
+        ? t('shortFormCard.sameTextAuthors', { authors: authors.join(', @') })
+        : t('shortFormCard.repeatedText')
     },
     /** Reflect a reblog already on chain rather than relying on local state. */
     alreadyReblogged () {

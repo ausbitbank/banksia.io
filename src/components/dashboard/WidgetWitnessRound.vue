@@ -2,10 +2,10 @@
   <div class="dw-round">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Witnesses</div>
-        <h2 class="home-panel__title">Witness round</h2>
+        <div class="home-eyebrow">{{ $t('widgetWitnessRound.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('widgetWitnessRound.title') }}</h2>
       </div>
-      <span v-if="summary.available" class="dw-round__badge">{{ summary.roundSize }} witnesses</span>
+      <span v-if="summary.available" class="dw-round__badge">{{ $t('widgetWitnessRound.roundSize', { count: summary.roundSize }) }}</span>
     </q-card-section>
 
     <dashboard-widget-state
@@ -22,21 +22,21 @@
 
       <q-card-section v-if="!summary.available" class="home-panel__state">
         <q-icon name="schedule" size="24px" aria-hidden="true" />
-        <span>The witness schedule is unavailable right now.</span>
+        <span>{{ $t('widgetWitnessRound.scheduleUnavailable') }}</span>
       </q-card-section>
 
       <template v-else>
-        <q-card-section class="dw-round__current" role="group" aria-label="Current block producer">
+        <q-card-section class="dw-round__current" role="group" :aria-label="$t('widgetWitnessRound.currentProducerAria')">
           <div class="dw-round__current-main">
-            <span class="dw-round__label">Current producer</span>
+            <span class="dw-round__label">{{ $t('widgetWitnessRound.currentProducer') }}</span>
             <span class="dw-round__producer">
               <router-link
                 v-if="summary.currentWitness"
                 :to="'/@' + summary.currentWitness"
                 class="dw-round__producer-link"
               >@{{ summary.currentWitness }}</router-link>
-              <span v-else>Unknown</span>
-              <span v-if="isAccount(summary.currentWitness)" class="dw-round__you">You</span>
+              <span v-else>{{ $t('widgetWitnessRound.unknown') }}</span>
+              <span v-if="isAccount(summary.currentWitness)" class="dw-round__you">{{ $t('widgetWitnessRound.you') }}</span>
             </span>
           </div>
           <div class="dw-round__progress-wrap">
@@ -44,7 +44,7 @@
             <div
               class="dw-round__progress"
               role="progressbar"
-              aria-label="Witness round progress"
+              :aria-label="$t('widgetWitnessRound.progressAria')"
               aria-valuemin="0"
               :aria-valuemax="summary.roundSize"
               :aria-valuenow="summary.position"
@@ -55,40 +55,40 @@
         </q-card-section>
 
         <q-card-section v-if="summary.accountInRound && summary.accountNext" class="dw-round__account" role="status">
-          Your witness signs {{ inBlocksLabel(summary.accountNext.inBlocks) }}.
+          {{ $t('widgetWitnessRound.yourWitnessSigns', { when: inBlocksLabel(summary.accountNext.inBlocks) }) }}
         </q-card-section>
 
         <q-card-section class="dw-round__list-wrap">
           <div class="dw-round__section-head">
-            <h3 class="dw-round__section-title">Up next</h3>
-            <span class="dw-round__section-hint">slot · in blocks</span>
+            <h3 class="dw-round__section-title">{{ $t('widgetWitnessRound.upNext') }}</h3>
+            <span class="dw-round__section-hint">{{ $t('widgetWitnessRound.sectionHint') }}</span>
           </div>
-          <ol v-if="upcoming.length" class="dw-round__list" aria-label="Upcoming block producers">
+          <ol v-if="upcoming.length" class="dw-round__list" :aria-label="$t('widgetWitnessRound.upcomingAria')">
             <li
               v-for="row in upcoming"
               :key="row.slot + '-' + row.name"
               :class="{ 'is-account': isAccount(row.name) }"
             >
-              <span class="dw-round__slot" :title="'Slot ' + (row.slot + 1)">{{ row.slot + 1 }}</span>
+              <span class="dw-round__slot" :title="$t('widgetWitnessRound.slotTitle', { slot: row.slot + 1 })">{{ row.slot + 1 }}</span>
               <router-link :to="'/@' + row.name" class="dw-round__name">@{{ row.name }}</router-link>
               <span v-if="missedLabel(row.name)" class="dw-round__missed">{{ missedLabel(row.name) }}</span>
               <span class="dw-round__eta">{{ inBlocksLabel(row.inBlocks) }}</span>
-              <span v-if="isAccount(row.name)" class="dw-round__you">You</span>
+              <span v-if="isAccount(row.name)" class="dw-round__you">{{ $t('widgetWitnessRound.you') }}</span>
             </li>
           </ol>
-          <p v-else class="dw-round__empty">No upcoming producers are available for this round.</p>
+          <p v-else class="dw-round__empty">{{ $t('widgetWitnessRound.empty') }}</p>
         </q-card-section>
       </template>
 
       <q-card-section class="home-panel__footer dw-round__footer">
-        <router-link to="/witnesses">All witnesses</router-link>
+        <router-link to="/witnesses">{{ $t('widgetWitnessRound.allWitnesses') }}</router-link>
         <q-btn
           flat
           dense
           round
           icon="refresh"
-          aria-label="Refresh witness round"
-          title="Refresh witness round"
+          :aria-label="$t('widgetWitnessRound.refreshAria')"
+          :title="$t('widgetWitnessRound.refreshAria')"
           :loading="loading"
           @click="load({ force: true })"
         />
@@ -343,6 +343,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { fetchGlobalProps, fetchWitnessesByVote } from 'src/services/chain/chainData'
+import { formatNumber } from 'src/i18n'
 import { witnessRoundSummary } from 'src/services/witness/witnessRound'
 
 export default {
@@ -402,7 +403,7 @@ export default {
       return this.loaded ? 'ready' : 'loading'
     },
     stateError () {
-      return this.loadError || 'Could not load the witness round right now.'
+      return this.loadError || this.$t('widgetWitnessRound.loadFailed')
     },
     staleNotice () {
       return this.loaded ? this.loadError : ''
@@ -418,16 +419,16 @@ export default {
     },
     inBlocksLabel (value) {
       const blocks = Number(value)
-      if (!Number.isFinite(blocks) || blocks <= 0) return 'now'
-      if (blocks === 1) return 'next block'
-      return 'in ' + blocks.toLocaleString('en-US') + ' blocks'
+      if (!Number.isFinite(blocks) || blocks <= 0) return this.$t('widgetWitnessRound.now')
+      if (blocks === 1) return this.$t('widgetWitnessRound.nextBlock')
+      return this.$t('widgetWitnessRound.inBlocks', { blocks: formatNumber(blocks) })
     },
     missedLabel (name) {
       const key = String(name || '')
       if (!key) return ''
       const map = this.summary.missedById
       if (!Object.prototype.hasOwnProperty.call(map, key)) return ''
-      return map[key].toLocaleString('en-US') + ' missed'
+      return this.$t('widgetWitnessRound.missedCount', { count: formatNumber(map[key]) })
     },
     async load ({ force = true } = {}) {
       const token = ++this.requestToken
@@ -485,8 +486,8 @@ export default {
           )
         }
         this.loadError = this.loaded
-          ? 'Witness round refresh failed — showing the last good schedule.'
-          : 'Could not load the witness round right now.'
+          ? this.$t('widgetWitnessRound.refreshStale')
+          : this.$t('widgetWitnessRound.loadFailed')
       }
 
       this.loading = false

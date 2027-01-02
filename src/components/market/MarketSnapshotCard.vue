@@ -2,16 +2,16 @@
   <q-card flat bordered class="home-card home-panel market-snapshot">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Snapshot</div>
-        <h2 class="home-panel__title">HIVE and HBD</h2>
+        <div class="home-eyebrow">{{ $t('marketSnapshotCard.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('marketSnapshotCard.title') }}</h2>
       </div>
       <q-btn
         flat
         dense
         round
         icon="refresh"
-        aria-label="Refresh market snapshot"
-        title="Refresh market snapshot"
+        :aria-label="$t('marketSnapshotCard.refreshAria')"
+        :title="$t('marketSnapshotCard.refreshAria')"
         :loading="loading"
         @click="$emit('refresh')"
       />
@@ -20,15 +20,15 @@
     <div class="market-snapshot__body">
       <dl class="market-snapshot__list">
         <div class="market-snapshot__row">
-          <dt>HIVE price</dt>
+          <dt>{{ $t('marketSnapshotCard.hivePrice') }}</dt>
           <dd>{{ hiveUsdLabel }}</dd>
         </div>
         <div class="market-snapshot__row">
-          <dt>HIVE 24h</dt>
+          <dt>{{ $t('marketSnapshotCard.hive24h') }}</dt>
           <dd :class="changeClass">{{ changeLabel }}</dd>
         </div>
         <div class="market-snapshot__row">
-          <dt>HBD price</dt>
+          <dt>{{ $t('marketSnapshotCard.hbdPrice') }}</dt>
           <dd>
             {{ hbdUsdLabel }}
             <q-badge
@@ -40,27 +40,27 @@
           </dd>
         </div>
         <div class="market-snapshot__row">
-          <dt>Internal HIVE</dt>
+          <dt>{{ $t('marketSnapshotCard.internalHive') }}</dt>
           <dd>{{ internalPriceLabel }} <span class="market-snapshot__unit">HBD</span></dd>
         </div>
         <div class="market-snapshot__row">
-          <dt>Spread</dt>
+          <dt>{{ $t('marketSnapshotCard.spread') }}</dt>
           <dd>{{ spreadLabel }}</dd>
         </div>
         <div class="market-snapshot__row">
-          <dt>24h volume</dt>
+          <dt>{{ $t('marketSnapshotCard.volume24h') }}</dt>
           <dd>{{ volumeLabel }}</dd>
         </div>
       </dl>
 
       <div class="market-snapshot__links">
-        <router-link to="/market">Trade on the internal market</router-link>
-        <router-link to="/markets#hbd-tools">HBD peg and converter</router-link>
+        <router-link to="/market">{{ $t('marketSnapshotCard.tradeLink') }}</router-link>
+        <router-link to="/markets#hbd-tools">{{ $t('marketSnapshotCard.pegLink') }}</router-link>
       </div>
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>External prices via CoinGecko</span>
+      <span>{{ $t('marketSnapshotCard.source') }}</span>
       <span v-if="updatedLabel">{{ updatedLabel }}</span>
     </q-card-section>
   </q-card>

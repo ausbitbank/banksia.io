@@ -1,6 +1,6 @@
 <template>
   <section class="reader-menu__section reader-menu__listen">
-    <div class="reader-menu__label">Listen</div>
+    <div class="reader-menu__label">{{ $t('readerListen.label') }}</div>
     <div class="reader-menu__listen-row">
       <q-btn
         class="reader-menu__listen-btn"
@@ -26,29 +26,29 @@
       flat
       dense
       no-caps
-      label="Check again"
+      :label="$t('subscribePage.checkAgainButton')"
       @click="retryVoices"
     />
-    <p v-if="!text" class="reader-menu__hint">There is no text to read yet.</p>
+    <p v-if="!text" class="reader-menu__hint">{{ $t('readerListen.noText') }}</p>
     <p v-else-if="ttsState.providerId === 'system' && ttsState.status === 'idle'" class="reader-menu__hint">
-      Uses the voice installed in your browser or system. Local engines download only when you choose them.
+      {{ $t('readerListen.browserVoiceHint') }}
     </p>
     <p v-if="ttsState.status === 'speaking'" class="reader-menu__hint">
-      If you hear nothing, check your system voice and volume.
+      {{ $t('readerListen.noSoundHint') }}
     </p>
     <div v-if="text" class="reader-menu__follow">
       <q-toggle
         :model-value="readerPrefs.ttsFollow"
         dense
         size="sm"
-        label="Follow along"
+        :label="$t('readerListen.followAlong')"
         @update:model-value="setFollow"
       />
       <p class="reader-menu__hint">
-        Highlights the current word. Turn this off to stop the page scrolling with it.
+        {{ $t('readerListen.followHint') }}
       </p>
       <p v-if="ttsState.providerId !== 'system'" class="reader-menu__hint">
-        Local engines follow along from the generated audio, so word timing is approximate.
+        {{ $t('readerListen.localEngineHint') }}
       </p>
     </div>
     <tts-engine-picker />
@@ -62,6 +62,7 @@ import { resumeTtsFollow, ttsPlaybackState } from 'src/services/tts/runtime'
 import { readerPrefs, setReaderPref } from 'src/services/readerPrefs'
 import { speechUnavailableReason } from 'src/utils/speech'
 import TtsEnginePicker from 'components/tts/TtsEnginePicker.vue'
+import { t } from 'src/i18n'
 
 export default {
   name: 'ReaderListen',
@@ -88,11 +89,11 @@ export default {
       return 'play_arrow'
     },
     speechLabel () {
-      if (this.ttsState.status === 'unavailable') return 'Speech unavailable'
-      if (this.speaking) return 'Stop listening'
-      if (this.ttsState.status === 'preparing') return 'Preparing voice…'
-      if (this.ttsState.status === 'downloading') return 'Downloading voice…'
-      return 'Listen to this post'
+      if (this.ttsState.status === 'unavailable') return t('readerListen.speechUnavailable')
+      if (this.speaking) return t('readerListen.stopListening')
+      if (this.ttsState.status === 'preparing') return t('readerListen.preparingVoice')
+      if (this.ttsState.status === 'downloading') return t('readerListen.downloadingVoice')
+      return t('readerListen.listenToPost')
     },
     listenDisabled () {
       if (!this.text) return true
@@ -102,12 +103,12 @@ export default {
     },
     speechStatus () {
       if (this.ttsState.status === 'unavailable') return this.ttsState.error || this.unavailableReason
-      if (this.ttsState.status === 'downloading') return this.ttsState.progressText || 'Downloading the voice engine…'
-      if (this.ttsState.status === 'preparing') return this.ttsState.progressText || 'Preparing the voice…'
-      if (this.ttsState.status === 'speaking') return 'Reading aloud'
+      if (this.ttsState.status === 'downloading') return this.ttsState.progressText || t('readerListen.downloadingEngine')
+      if (this.ttsState.status === 'preparing') return this.ttsState.progressText || t('readerListen.preparingVoiceProgress')
+      if (this.ttsState.status === 'speaking') return t('readerListen.readingAloud')
       if (this.ttsState.status === 'error') return this.ttsState.error
       if (this.ttsState.error) return this.ttsState.error
-      if (this.ttsState.warming) return 'Getting the voice ready…'
+      if (this.ttsState.warming) return t('readerListen.gettingVoiceReady')
       return ''
     }
   },
@@ -136,7 +137,7 @@ export default {
     },
     retryVoices () {
       ttsController.refreshVoices({ retry: true })
-      this.$q.notify({ type: 'info', message: 'Checking for a speech voice…', timeout: 1800 })
+      this.$q.notify({ type: 'info', message: t('readerListen.checkingVoice'), timeout: 1800 })
     },
     async toggleSpeech () {
       if (this.speaking || this.ttsState.status === 'preparing') {
@@ -158,14 +159,14 @@ export default {
         if (result?.needsDownload) {
           this.$q.notify({
             type: 'info',
-            message: 'Download the voice engine to listen with it.',
+            message: t('readerListen.downloadEngineHint'),
             timeout: 3000
           })
         }
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'Speech could not start.',
+          message: error?.message || t('readerListen.startError'),
           timeout: 6000
         })
       } finally {

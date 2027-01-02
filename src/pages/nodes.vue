@@ -5,10 +5,10 @@
         <div class="net-head__text">
           <div class="net-eyebrow">
             <span class="home-live-dot" :class="{ 'is-live': !currentState.loading && summary.healthyCount }" aria-hidden="true"></span>
-            Infrastructure · {{ activeConfig.eyebrow }}
+            {{ $t('nodesPage.infrastructure') }} · {{ $t(activeConfig.eyebrowKey) }}
           </div>
-          <h1 class="net-head__title">{{ activeConfig.title }}</h1>
-          <p class="net-intro">{{ activeConfig.intro }}</p>
+          <h1 class="net-head__title">{{ $t(activeConfig.titleKey) }}</h1>
+          <p class="net-intro">{{ $t(activeConfig.introKey) }}</p>
         </div>
         <div class="net-actions">
           <q-btn-toggle
@@ -18,12 +18,12 @@
             outline
             toggle-color="primary"
             :options="networkOptions"
-            aria-label="Node network"
+            :aria-label="$t('nodesPage.networkAria')"
             @update:model-value="switchNetwork"
           />
-          <q-btn no-caps outline color="primary" icon="bolt" label="Auto-select fastest" :disable="!summary.fastest" @click="selectFastest" />
+          <q-btn no-caps outline color="primary" icon="bolt" :label="$t('nodesPage.autoSelectFastest')" :disable="!summary.fastest" @click="selectFastest" />
           <q-spinner v-if="currentState.loading" size="1.2rem" color="primary" aria-hidden="true" />
-          <q-btn flat round dense icon="refresh" :aria-label="'Re-check all ' + activeConfig.label + ' nodes'" :title="'Re-check all ' + activeConfig.label + ' nodes'" @click="checkNetwork(activeNetwork, { force: true })" />
+          <q-btn flat round dense icon="refresh" :aria-label="$t('nodesPage.recheckAllAria', { network: activeConfig.label })" :title="$t('nodesPage.recheckAllAria', { network: activeConfig.label })" @click="checkNetwork(activeNetwork, { force: true })" />
         </div>
       </header>
 
@@ -38,15 +38,14 @@
       <section class="net-section" aria-labelledby="node-status-title">
         <div class="net-section__head">
           <div>
-            <h2 id="node-status-title" class="net-section__title">Node status and latency history</h2>
+            <h2 id="node-status-title" class="net-section__title">{{ $t('nodesPage.statusTitle') }}</h2>
             <span class="net-section__hint">
-              Each sparkline holds the last {{ maxSamples }} checks stored on this device.
-              Typical latency is the median of recent samples.
+              {{ $t('nodesPage.statusHint', { samples: maxSamples }) }}
             </span>
           </div>
           <span v-if="summary.fastest" class="net-chip net-chip--ok">
             <q-icon name="bolt" size="14px" aria-hidden="true" />
-            Fastest {{ prettyUrl(summary.fastest.url) }}
+            {{ $t('nodesPage.fastestChip', { url: prettyUrl(summary.fastest.url) }) }}
           </span>
         </div>
 
@@ -56,8 +55,8 @@
             dense
             outlined
             clearable
-            placeholder="Filter by host, version or chain"
-            aria-label="Filter nodes"
+            :placeholder="$t('nodesPage.filterPlaceholder')"
+            :aria-label="$t('nodesPage.filterAria')"
             class="node-toolbar__search"
           >
             <template #prepend>
@@ -71,7 +70,7 @@
             emit-value
             map-options
             :options="filterOptions"
-            label="Show"
+            :label="$t('nodesPage.showLabel')"
             class="node-toolbar__select"
           />
           <q-select
@@ -81,7 +80,7 @@
             emit-value
             map-options
             :options="sortOptions"
-            label="Sort by"
+            :label="$t('nodesPage.sortByLabel')"
             class="node-toolbar__select"
           />
           <q-btn
@@ -89,14 +88,14 @@
             dense
             no-caps
             :icon="sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward'"
-            :label="sortDirection === 'asc' ? 'Ascending' : 'Descending'"
-            aria-label="Toggle sort direction"
+            :label="sortDirection === 'asc' ? $t('nodesPage.ascending') : $t('nodesPage.descending')"
+            :aria-label="$t('nodesPage.toggleSortAria')"
             @click="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'"
           />
           <q-toggle
             v-if="hasWatched"
             v-model="prefs.includeWatched"
-            label="Include watched nodes"
+            :label="$t('nodesPage.includeWatched')"
             color="primary"
             @update:model-value="savePrefs"
           />
@@ -114,8 +113,8 @@
 
         <q-card v-else-if="!visibleNodes.length" flat bordered class="net-state">
           <q-icon name="dns" size="2em" color="grey" aria-hidden="true" />
-          <div>{{ nodes.length ? 'No nodes match this filter.' : 'No ' + activeConfig.label + ' nodes are configured.' }}</div>
-          <q-btn v-if="!nodes.length" flat dense no-caps color="primary" icon="refresh" label="Probe nodes" @click="checkNetwork(activeNetwork, { force: true })" />
+          <div>{{ nodes.length ? $t('nodesPage.noMatch') : $t('nodesPage.noConfigured', { network: activeConfig.label }) }}</div>
+          <q-btn v-if="!nodes.length" flat dense no-caps color="primary" icon="refresh" :label="$t('nodesPage.probeNodes')" @click="checkNetwork(activeNetwork, { force: true })" />
         </q-card>
 
         <node-compare-table
@@ -172,29 +171,28 @@
           <q-card-section class="node-prefs__body">
             <div class="layer2-stat-grid">
               <div>
-                <span>Sidechain head</span>
+                <span>{{ $t('nodesPage.sidechainHead') }}</span>
                 <strong>{{ formatCount(headBlock) }}</strong>
-                <small>{{ summary.healthyCount }} healthy host{{ summary.healthyCount === 1 ? '' : 's' }}</small>
+                <small>{{ $t('nodesPage.healthyHosts', { count: summary.healthyCount }) }}</small>
               </div>
               <div>
-                <span>Hive block</span>
+                <span>{{ $t('nodesPage.hiveBlock') }}</span>
                 <strong>{{ hiveEngineInfo.hiveHead ? formatCount(hiveEngineInfo.hiveHead) : '—' }}</strong>
-                <small>{{ hiveEngineInfo.hiveLag === null ? 'lag unavailable' : hiveEngineInfo.hiveLag + ' block' + (hiveEngineInfo.hiveLag === 1 ? '' : 's') + ' behind the best host' }}</small>
+                <small>{{ hiveEngineInfo.hiveLag === null ? $t('nodesPage.lagUnavailable') : $t('nodesPage.blocksBehindBest', { count: hiveEngineInfo.hiveLag }) }}</small>
               </div>
               <div>
-                <span>Chain</span>
+                <span>{{ $t('nodesPage.chain') }}</span>
                 <strong>{{ hiveEngineInfo.chainIds.length ? hiveEngineInfo.chainIds.join(', ') : '—' }}</strong>
-                <small>{{ hiveEngineInfo.lightCount }} light node{{ hiveEngineInfo.lightCount === 1 ? '' : 's' }}</small>
+                <small>{{ $t('nodesPage.lightNodes', { count: hiveEngineInfo.lightCount }) }}</small>
               </div>
               <div>
-                <span>Versions</span>
+                <span>{{ $t('nodesPage.versions') }}</span>
                 <strong>{{ versionLabel }}</strong>
-                <small>{{ hiveEngineInfo.lastVerified ? 'verified ' + formatCount(hiveEngineInfo.lastVerified) : 'no verified block reported' }}</small>
+                <small>{{ hiveEngineInfo.lastVerified ? $t('nodesPage.verifiedBlock', { block: formatCount(hiveEngineInfo.lastVerified) }) : $t('nodesPage.noVerifiedBlock') }}</small>
               </div>
             </div>
             <p class="layer2-note">
-              Hive-Engine hosts answer <code>getStatus</code> at their root URL. The automatic
-              selector only chooses from the four fallback hosts; watched nodes are probe-only.
+              {{ $t('nodesPage.hiveEngineNoteBefore') }} <code>getStatus</code> {{ $t('nodesPage.hiveEngineNoteAfter') }}
             </p>
           </q-card-section>
         </q-card>
@@ -210,8 +208,8 @@
       <section class="net-section" aria-labelledby="node-failover-title">
         <div class="net-section__head">
           <div>
-            <h2 id="node-failover-title" class="net-section__title">Failover and auto-select</h2>
-            <span class="net-section__hint">Preferences are stored locally on this device and apply to {{ activeConfig.label }} reads.</span>
+            <h2 id="node-failover-title" class="net-section__title">{{ $t('nodesPage.failoverTitle') }}</h2>
+            <span class="net-section__hint">{{ $t('nodesPage.failoverHint', { network: activeConfig.label }) }}</span>
           </div>
         </div>
 
@@ -220,45 +218,41 @@
             <div class="node-prefs__row">
               <q-toggle
                 v-model="prefs.autoFailover"
-                label="Automatic failover"
+                :label="$t('nodesPage.autoFailover')"
                 color="primary"
                 @update:model-value="savePrefs"
               />
               <p>
-                If the active {{ activeConfig.label }} node stops responding during a check, switch
-                to the fastest healthy fallback automatically.
+                {{ $t('nodesPage.autoFailoverHint', { network: activeConfig.label }) }}
               </p>
             </div>
             <div class="node-prefs__row">
               <q-toggle
                 v-model="prefs.autoSelectFastest"
-                label="Auto-select fastest healthy node"
+                :label="$t('nodesPage.autoSelectFastestNode')"
                 color="primary"
                 @update:model-value="savePrefs"
               />
               <p>
-                After every check, prefer the healthy node with the lowest latency. This
-                overrides a hand-picked node when a faster node responds.
+                {{ $t('nodesPage.autoSelectFastestHint') }}
               </p>
             </div>
             <div v-if="activeNetwork === 'hive'" class="node-prefs__row">
               <q-toggle
                 v-model="prefs.requireFeatures"
-                label="Prefer nodes with full API features"
+                :label="$t('nodesPage.requireFeatures')"
                 color="primary"
                 @update:model-value="savePrefs"
               />
               <p>
-                Only auto-select nodes that advertise account history and broadcast support.
-                Leave off if the beacon monitor is unreachable or you deliberately want a
-                minimal node.
+                {{ $t('nodesPage.requireFeaturesHint') }}
               </p>
             </div>
             <div class="node-prefs__status">
               <q-icon :name="activeNodeHealthy ? 'check_circle' : 'warning'" :color="activeNodeHealthy ? 'green' : 'orange'" size="18px" aria-hidden="true" />
               <span>
-                Active {{ activeConfig.label }} node <strong>{{ prettyUrl(activeNode) }}</strong>
-                {{ activeNodeHealthy ? 'is responding.' : 'is unreachable or behind.' }}
+                {{ $t('nodesPage.activeNodeLabel', { network: activeConfig.label }) }} <strong>{{ prettyUrl(activeNode) }}</strong>
+                {{ activeNodeHealthy ? $t('nodesPage.nodeResponding') : $t('nodesPage.nodeUnhealthy') }}
               </span>
               <q-btn
                 v-if="!activeNodeHealthy && summary.fastest"
@@ -267,7 +261,7 @@
                 no-caps
                 color="primary"
                 icon="swap_horiz"
-                :label="'Switch to ' + prettyUrl(summary.fastest.url)"
+                :label="$t('nodesPage.switchTo', { url: prettyUrl(summary.fastest.url) })"
                 @click="useNode(summary.fastest)"
               />
             </div>
@@ -278,10 +272,9 @@
       <section class="net-section" aria-labelledby="nft-tracker-title">
         <div class="net-section__head">
           <div>
-            <h2 id="nft-tracker-title" class="net-section__title">NFT tracker</h2>
+            <h2 id="nft-tracker-title" class="net-section__title">{{ $t('nodesPage.nftTrackerTitle') }}</h2>
             <span class="net-section__hint">
-              On-demand health check of the HAF NFT tracker indexes advertised by some Hive API
-              nodes. These are tracker indexes, not chain nodes.
+              {{ $t('nodesPage.nftTrackerHint') }}
             </span>
           </div>
         </div>
@@ -498,6 +491,7 @@ import {
   saveNodeHistory,
   saveNodePrefs
 } from 'src/services/nodeHistory'
+import { formatDate, t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import VueTimers from 'src/mixins/timers.js'
 
@@ -512,10 +506,10 @@ const NETWORKS = [
   {
     id: 'hive',
     label: 'Hive L1',
-    eyebrow: 'Layer 1',
+    eyebrowKey: 'nodesPage.layer1',
     icon: 'link',
-    title: 'Hive API nodes',
-    intro: 'Probe every public Hive API node from this browser, compare latency, head lag, versions and advertised features, and let the explorer fail over to the fastest healthy node.',
+    titleKey: 'nodesPage.networkHiveTitle',
+    introKey: 'nodesPage.networkHiveIntro',
     settingsKey: 'apiNode',
     defaultNode: DEFAULT_HIVE_NODE,
     known: HIVE_API_NODES,
@@ -525,10 +519,10 @@ const NETWORKS = [
   {
     id: 'hiveEngine',
     label: 'Hive-Engine',
-    eyebrow: 'Layer 2',
+    eyebrowKey: 'nodesPage.layer2',
     icon: 'token',
-    title: 'Hive-Engine nodes',
-    intro: 'Probe public Hive-Engine RPC hosts for sidechain head, Hive block lag, software version, chain ID and latency, then switch the wallet and market reads to the fastest healthy node.',
+    titleKey: 'nodesPage.networkHiveEngineTitle',
+    introKey: 'nodesPage.networkHiveEngineIntro',
     settingsKey: 'heApiNode',
     defaultNode: DEFAULT_HIVE_ENGINE_NODE,
     known: HIVE_ENGINE_NODES,
@@ -538,10 +532,10 @@ const NETWORKS = [
   {
     id: 'magi',
     label: 'Magi',
-    eyebrow: 'Layer 2',
+    eyebrowKey: 'nodesPage.layer2',
     icon: 'hub',
-    title: 'Magi network nodes',
-    intro: 'Probe public Magi GraphQL nodes for processed block height, epoch, consensus version, processing state, version and latency. The selected endpoint is used by Magi wallet and dashboard reads.',
+    titleKey: 'nodesPage.networkMagiTitle',
+    introKey: 'nodesPage.networkMagiIntro',
     settingsKey: 'magiApiNode',
     defaultNode: DEFAULT_MAGI_NODE,
     known: MAGI_NODES,
@@ -601,11 +595,16 @@ export default {
       search: '',
       filter: 'all',
       sortKey: 'latency',
-      sortDirection: 'asc',
-      filterOptions: NODE_FILTER_OPTIONS
+      sortDirection: 'asc'
     }
   },
   computed: {
+    filterOptions () {
+      return NODE_FILTER_OPTIONS.map(option => ({
+        ...option,
+        label: t('nodesPage.filter' + option.value.charAt(0).toUpperCase() + option.value.slice(1))
+      }))
+    },
     networkOptions () {
       return NETWORKS.map(network => ({
         label: network.label,
@@ -629,7 +628,11 @@ export default {
       return this.nodes.find(node => node.url === this.activeNode) || null
     },
     sortOptions () {
-      return this.activeNetwork === 'hive' ? NODE_SORT_OPTIONS : LAYER2_SORT_OPTIONS
+      const options = this.activeNetwork === 'hive' ? NODE_SORT_OPTIONS : LAYER2_SORT_OPTIONS
+      return options.map(option => ({
+        ...option,
+        label: t('nodesPage.sort' + option.value.charAt(0).toUpperCase() + option.value.slice(1))
+      }))
     },
     hasWatched () {
       return Boolean(this.activeConfig.watched?.length)
@@ -679,9 +682,11 @@ export default {
       return Boolean(node?.ok && (Number(node.lag) || 0) <= 2)
     },
     lastCheckedLabel () {
-      if (this.currentState.loading && !this.currentState.lastChecked) return 'Checking nodes…'
-      if (!this.currentState.lastChecked) return 'Not checked yet'
-      return 'Checked ' + new Date(this.currentState.lastChecked).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      if (this.currentState.loading && !this.currentState.lastChecked) return t('nodesPage.checkingNodes')
+      if (!this.currentState.lastChecked) return t('nodesPage.notCheckedYet')
+      return t('nodesPage.checkedAt', {
+        time: formatDate(this.currentState.lastChecked, { hour: '2-digit', minute: '2-digit' })
+      })
     },
     hiveEngineInfo () {
       const healthy = this.nodes.filter(node => node.ok)
@@ -711,82 +716,89 @@ export default {
       }
     },
     infoTitle () {
-      if (this.activeNetwork === 'hive') return 'API feature coverage'
-      if (this.activeNetwork === 'hiveEngine') return 'Hive-Engine chain'
-      return 'Magi consensus and witnesses'
+      if (this.activeNetwork === 'hive') return t('nodesPage.infoTitleHive')
+      if (this.activeNetwork === 'hiveEngine') return t('nodesPage.infoTitleHiveEngine')
+      return t('nodesPage.infoTitleMagi')
     },
     infoHint () {
-      if (this.activeNetwork === 'hive') return 'Advertised features from the beacon monitor, grouped for quick comparison.'
-      if (this.activeNetwork === 'hiveEngine') return 'Status fields reported by the probed Hive-Engine hosts.'
-      return 'Epoch, consensus version and registrations from the active Magi node.'
+      if (this.activeNetwork === 'hive') return t('nodesPage.infoHintHive')
+      if (this.activeNetwork === 'hiveEngine') return t('nodesPage.infoHintHiveEngine')
+      return t('nodesPage.infoHintMagi')
     },
     statCards () {
       const summary = this.summary
       const cards = [
         {
-          label: 'Healthy nodes',
+          label: t('nodesPage.healthyNodes'),
           value: summary.healthyCount + ' / ' + summary.total,
           icon: 'dns',
-          statusLabel: summary.unreachableCount ? 'Degraded' : 'All healthy',
+          statusLabel: summary.unreachableCount ? t('nodesPage.degraded') : t('nodesPage.allHealthy'),
           statusColor: summary.unreachableCount ? 'orange' : 'green',
           progress: summary.total ? summary.healthyCount / summary.total : 0,
-          'aria-label': summary.healthyCount + ' of ' + summary.total + ' ' + this.activeConfig.label + ' nodes healthy',
+          'aria-label': t('nodesPage.healthAria', {
+            healthy: summary.healthyCount,
+            total: summary.total,
+            network: this.activeConfig.label
+          }),
           hint: this.lastCheckedLabel
         },
         {
-          label: 'Fastest response',
+          label: t('nodesPage.fastestResponse'),
           value: summary.fastest ? formatLatency(summary.fastest.latency) : '—',
           icon: 'speed',
-          hint: summary.fastest ? this.prettyUrl(summary.fastest.url) : 'No healthy node responded'
+          hint: summary.fastest ? this.prettyUrl(summary.fastest.url) : t('nodesPage.noHealthyResponded')
         },
         {
-          label: 'Average latency',
+          label: t('nodesPage.averageLatency'),
           value: formatLatency(summary.averageLatency),
           icon: 'timeline',
-          hint: 'Across ' + summary.healthyCount + ' healthy node' + (summary.healthyCount === 1 ? '' : 's')
+          hint: t('nodesPage.acrossHealthyNodes', { count: summary.healthyCount })
         },
         {
-          label: 'Worst head lag',
-          value: summary.maxLag === null ? '—' : summary.maxLag + ' blocks',
+          label: t('nodesPage.worstHeadLag'),
+          value: summary.maxLag === null ? '—' : t('nodesPage.blocksCount', { count: summary.maxLag }),
           icon: 'view_stream',
-          statusLabel: summary.maxLag > 2 ? 'Behind' : 'Synced',
+          statusLabel: summary.maxLag > 2 ? t('nodesPage.behind') : t('nodesPage.synced'),
           statusColor: summary.maxLag > 2 ? 'orange' : 'green',
-          hint: this.headBlock ? 'Highest head ' + formatCount(this.headBlock) : 'Head height unavailable'
+          hint: this.headBlock ? t('nodesPage.highestHead', { block: formatCount(this.headBlock) }) : t('nodesPage.headUnavailable')
         },
         {
-          label: 'Node versions',
+          label: t('nodesPage.nodeVersions'),
           value: this.versionLabel,
           icon: 'memory',
-          hint: 'Most common ' + (this.expectedVersion || '—') + ' · active ' + this.prettyUrl(this.activeNode)
+          hint: t('nodesPage.nodeVersionsHint', {
+            version: this.expectedVersion || '—',
+            active: this.prettyUrl(this.activeNode)
+          })
         }
       ]
 
       if (this.activeNetwork === 'hive') {
         cards.push({
-          label: 'Beacon reliability',
+          label: t('nodesPage.beaconReliability'),
           value: this.beacon ? this.minimumScoreLabel : '—',
           icon: 'radar',
-          statusLabel: this.beacon ? 'Monitored' : 'Offline',
+          statusLabel: this.beacon ? t('nodesPage.monitored') : t('common.offline'),
           statusColor: this.beacon ? 'green' : 'grey',
-          hint: this.beacon ? 'Lowest score among healthy nodes · beacon.peakd.com' : 'Beacon monitor is unreachable; browser probes only'
+          hint: this.beacon ? t('nodesPage.beaconHintOnline') : t('nodesPage.beaconHintOffline')
         })
       } else if (this.activeNetwork === 'hiveEngine') {
         cards.push({
-          label: 'Hive block',
+          label: t('nodesPage.hiveBlock'),
           value: this.hiveEngineInfo.hiveHead ? formatCount(this.hiveEngineInfo.hiveHead) : '—',
           icon: 'link',
-          statusLabel: this.hiveEngineInfo.hiveLag === null ? 'Unknown' : (this.hiveEngineInfo.hiveLag > 2 ? 'Behind' : 'Synced'),
+          statusLabel: this.hiveEngineInfo.hiveLag === null ? t('nodesPage.unknown') : (this.hiveEngineInfo.hiveLag > 2 ? t('nodesPage.behind') : t('nodesPage.synced')),
           statusColor: this.hiveEngineInfo.hiveLag > 2 ? 'orange' : 'green',
-          hint: this.hiveEngineInfo.hiveLag === null ? 'No host reported a Hive block' : 'Worst host lag ' + this.hiveEngineInfo.hiveLag + ' block' + (this.hiveEngineInfo.hiveLag === 1 ? '' : 's')
+          hint: this.hiveEngineInfo.hiveLag === null ? t('nodesPage.noHostReportedBlock') : t('nodesPage.worstHostLag', { count: this.hiveEngineInfo.hiveLag })
         })
       } else {
         cards.push({
-          label: 'Magi epoch',
+          label: t('nodesPage.magiEpoch'),
           value: this.magiInfo.epoch ? formatCount(this.magiInfo.epoch) : '—',
           icon: 'hub',
-          statusLabel: this.magiInfo.suspended ? 'Suspended' : 'Running',
+          statusLabel: this.magiInfo.suspended ? t('nodesPage.suspended') : t('nodesPage.running'),
           statusColor: this.magiInfo.suspended ? 'orange' : 'green',
-          hint: this.magiInfo.consensus ? 'Consensus ' + this.magiInfo.consensus : 'Consensus version unavailable'
+          hint: this.magiInfo.consensus ? t('nodesPage.consensusVersion', { version: this.magiInfo.consensus }) : t('nodesPage.consensusUnavailable')
         })
       }
 
@@ -818,8 +830,8 @@ export default {
     updatePageMeta () {
       const config = this.activeConfig
       setPageMeta({
-        title: config.title + ' — latency, health and failover',
-        description: 'Probe public ' + config.label + ' nodes for latency, head lag and software version. Compare node health, keep latency history and select the fastest healthy endpoint.',
+        title: t('nodesPage.metaTitle', { title: t(config.titleKey) }),
+        description: t('nodesPage.metaDescription', { network: config.label }),
         url: '/nodes'
       })
     },
@@ -898,13 +910,13 @@ export default {
             url,
             ok: false,
             latency: Infinity,
-            error: error?.message || 'Unreachable'
+            error: error?.message || t('nodesPage.unreachable')
           }))
           return withDeadline(probe, PROBE_DEADLINE_MS, () => ({
             url,
             ok: false,
             latency: Infinity,
-            error: 'Timed out'
+            error: t('nodesPage.timedOut')
           }))
         }))
         if (state.runId !== runId) return
@@ -943,25 +955,25 @@ export default {
       const active = this.configuredNode(id)
       const fastest = pickFastestHealthy(this.candidateNodes(id, nodes))
       if (this.prefs.autoSelectFastest && fastest && fastest.url !== active) {
-        this.applyNode(id, fastest, 'Auto-selected the fastest healthy ' + this.networkConfig(id).label + ' node')
+        this.applyNode(id, fastest, t('nodesPage.notifyAutoSelected', { network: this.networkConfig(id).label }))
         return
       }
       if (!this.prefs.autoFailover) return
       const current = nodes.find(node => node.url === active)
       if (current?.ok && (Number(current.lag) || 0) <= 3) return
-      if (fastest) this.applyNode(id, fastest, 'Failover: the previous ' + this.networkConfig(id).label + ' node was unhealthy')
+      if (fastest) this.applyNode(id, fastest, t('nodesPage.notifyFailover', { network: this.networkConfig(id).label }))
     },
     useNode (node) {
       if (!node?.ok) return
-      this.applyNode(this.activeNetwork, node, 'Using ' + this.prettyUrl(node.url))
+      this.applyNode(this.activeNetwork, node, t('nodesPage.notifyUsing', { url: this.prettyUrl(node.url) }))
     },
     selectFastest () {
       const fastest = pickFastestHealthy(this.candidateNodes(this.activeNetwork, this.nodes))
       if (!fastest) {
-        this.$q.notify({ type: 'warning', message: 'No healthy node is available yet.' })
+        this.$q.notify({ type: 'warning', message: t('nodesPage.noHealthyNodeAvailable') })
         return
       }
-      this.applyNode(this.activeNetwork, fastest, 'Selected the fastest healthy ' + this.activeConfig.label + ' node')
+      this.applyNode(this.activeNetwork, fastest, t('nodesPage.notifySelectedFastest', { network: this.activeConfig.label }))
     },
     applyNode (id, node, message) {
       if (!node?.url) return

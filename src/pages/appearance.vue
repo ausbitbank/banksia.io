@@ -3,29 +3,29 @@
     <div class="theme-shell">
       <customise-panel-header
         icon="palette"
-        eyebrow="Site appearance"
-        scope="This device"
-        title="Make the Hive yours"
-        lede="Pick a site theme for this device. It changes Banksia’s chrome and pages, never a blog subdomain or another person’s profile. Blog looks and profile skins are public designs chosen by their owners."
+        :eyebrow="$t('appearancePage.eyebrow')"
+        :scope="$t('appearancePage.scope')"
+        :title="$t('appearancePage.title')"
+        :lede="$t('appearancePage.lede')"
       />
 
       <section class="theme-section" aria-labelledby="theme-site-title">
         <div class="theme-section__head">
           <div>
-            <h2 id="theme-site-title" class="theme-section__title">Site theme</h2>
-            <p class="theme-section__hint">Applies to navigation, tools and every page you open.</p>
+            <h2 id="theme-site-title" class="theme-section__title">{{ $t('appearancePage.siteTheme') }}</h2>
+            <p class="theme-section__hint">{{ $t('appearancePage.siteThemeHint') }}</p>
           </div>
           <q-btn
             flat
             no-caps
             dense
             icon="restart_alt"
-            label="Reset to Hive Dark"
+            :label="$t('appearancePage.resetTheme')"
             @click="resetTheme"
           />
         </div>
 
-        <div role="group" class="theme-grid" aria-label="Site themes">
+        <div role="group" class="theme-grid" :aria-label="$t('appearancePage.siteThemesAria')">
           <button
             v-for="item in themes"
             :key="item.id"
@@ -53,10 +53,10 @@
             <span class="theme-card__meta">
               <span class="theme-card__name">{{ item.name }}</span>
               <span class="theme-card__badges">
-                <span class="theme-card__badge">{{ item.mode === 'light' ? 'Light' : 'Dark' }}</span>
-                <span v-if="item.tags.includes('seasonal')" class="theme-card__badge">Seasonal</span>
-                <span v-if="item.effects?.backdrop && item.effects.backdrop !== 'none'" class="theme-card__badge">Scene</span>
-                <span v-if="item.tags.includes('high-contrast')" class="theme-card__badge">High contrast</span>
+                <span class="theme-card__badge">{{ item.mode === 'light' ? $t('appearancePage.modeLight') : $t('appearancePage.modeDark') }}</span>
+                <span v-if="item.tags.includes('seasonal')" class="theme-card__badge">{{ $t('appearancePage.seasonal') }}</span>
+                <span v-if="item.effects?.backdrop && item.effects.backdrop !== 'none'" class="theme-card__badge">{{ $t('appearancePage.scene') }}</span>
+                <span v-if="item.tags.includes('high-contrast')" class="theme-card__badge">{{ $t('appearancePage.highContrast') }}</span>
               </span>
             </span>
             <span class="theme-card__mood">{{ item.mood }}</span>
@@ -69,7 +69,7 @@
               ></span>
             </span>
             <span v-if="item.id === activeThemeId" class="theme-card__check">
-              <q-icon name="check_circle" size="18px" aria-hidden="true" /> Active
+              <q-icon name="check_circle" size="18px" aria-hidden="true" /> {{ $t('appearancePage.active') }}
             </span>
           </button>
         </div>
@@ -78,29 +78,29 @@
       <section class="theme-section" aria-labelledby="theme-options-title">
         <div class="theme-section__head">
           <div>
-            <h2 id="theme-options-title" class="theme-section__title">Comfort</h2>
-            <p class="theme-section__hint">These choices always win over a profile skin.</p>
+            <h2 id="theme-options-title" class="theme-section__title">{{ $t('appearancePage.comfort') }}</h2>
+            <p class="theme-section__hint">{{ $t('appearancePage.comfortHint') }}</p>
           </div>
         </div>
 
         <div class="theme-options">
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Follow system appearance</div>
-              <div class="theme-option__hint">Use Hive Light when your device is light, Hive Dark when it is dark.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.followSystem') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.followSystemHint') }}</div>
             </div>
             <q-toggle
               :model-value="$appearance.followSystem"
               color="primary"
-              aria-label="Follow system appearance"
+              :aria-label="$t('appearancePage.followSystem')"
               @update:model-value="$appearance.setFollowSystem($event)"
             />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Profile skins</div>
-              <div class="theme-option__hint">Let authors style their profile and post pages. A blog follows the owner’s skin only when its blog look is set to use it.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.profileSkins') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.profileSkinsHint') }}</div>
             </div>
             <q-select
               :model-value="$appearance.profileSkins"
@@ -110,15 +110,15 @@
               emit-value
               map-options
               class="theme-option__select"
-              aria-label="Profile skin visibility"
+              :aria-label="$t('appearancePage.profileSkinsAria')"
               @update:model-value="$appearance.setProfileSkins($event)"
             />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Motion</div>
-              <div class="theme-option__hint">System respects your operating system setting.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.motion') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.motionHint') }}</div>
             </div>
             <q-select
               :model-value="$appearance.motion"
@@ -128,28 +128,28 @@
               emit-value
               map-options
               class="theme-option__select"
-              aria-label="Motion preference"
+              :aria-label="$t('appearancePage.motionAria')"
               @update:model-value="$appearance.setMotion($event)"
             />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">High contrast</div>
-              <div class="theme-option__hint">Maximum text and border contrast. Author skins are muted.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.highContrast') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.highContrastHint') }}</div>
             </div>
             <q-toggle
               :model-value="$appearance.highContrast"
               color="primary"
-              aria-label="High contrast"
+              :aria-label="$t('appearancePage.highContrast')"
               @update:model-value="$appearance.setHighContrast($event)"
             />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Profile skin effects</div>
-              <div class="theme-option__hint">Calm keeps the palette and static atmosphere but removes drift, grain and hover motion.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.skinEffects') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.skinEffectsHint') }}</div>
             </div>
             <q-select
               :model-value="$appearance.skinEffects"
@@ -159,33 +159,33 @@
               emit-value
               map-options
               class="theme-option__select"
-              aria-label="Profile skin effects"
+              :aria-label="$t('appearancePage.skinEffectsAria')"
               @update:model-value="$appearance.setSkinEffects($event)"
             />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Show status lines</div>
-              <div class="theme-option__hint">Hide the static status line under an author's name.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.showStatusLines') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.showStatusLinesHint') }}</div>
             </div>
             <q-toggle
               :model-value="$appearance.showSkinStatus"
               color="primary"
-              aria-label="Show profile status lines"
+              :aria-label="$t('appearancePage.showStatusLinesAria')"
               @update:model-value="$appearance.setShowSkinStatus($event)"
             />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Show profile extras</div>
-              <div class="theme-option__hint">Hide Hive Circle, badges and the latest post card while keeping the look.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.showExtras') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.showExtrasHint') }}</div>
             </div>
             <q-toggle
               :model-value="$appearance.showSkinExtras"
               color="primary"
-              aria-label="Show profile shelf extras"
+              :aria-label="$t('appearancePage.showExtrasAria')"
               @update:model-value="$appearance.setShowSkinExtras($event)"
             />
           </div>
@@ -195,53 +195,50 @@
       <section id="skin-safety" class="theme-section" aria-labelledby="theme-safety-title">
         <div class="theme-section__head">
           <div>
-            <h2 id="theme-safety-title" class="theme-section__title">Skin safety</h2>
-            <p class="theme-section__hint">
-              Custom skins never load from accounts you mute or accounts with negative reputation.
-              If the check cannot run, the site keeps its own theme. You can override any single skin.
-            </p>
+            <h2 id="theme-safety-title" class="theme-section__title">{{ $t('appearancePage.skinSafety') }}</h2>
+            <p class="theme-section__hint">{{ $t('appearancePage.skinSafetyHint') }}</p>
           </div>
         </div>
 
         <div class="theme-options">
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Muted accounts</div>
-              <div class="theme-option__hint">Blocked by default. Use “Show this skin anyway” on a profile to allow one author.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.mutedAccounts') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.mutedAccountsHint') }}</div>
             </div>
             <q-icon name="shield" size="20px" color="primary" aria-hidden="true" />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Negative reputation</div>
-              <div class="theme-option__hint">Blocked by default. A per-author override is available in the same notice.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.negativeReputation') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.negativeReputationHint') }}</div>
             </div>
             <q-icon name="shield" size="20px" color="primary" aria-hidden="true" />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Follows beat mute lists</div>
-              <div class="theme-option__hint">Show a followed account's skin even when a mute list you subscribe to includes them.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.followsBeatMuteLists') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.followsBeatMuteListsHint') }}</div>
             </div>
             <q-toggle
               :model-value="moderation.skinSettings.followedMuteListOverride"
               color="primary"
-              aria-label="Show skins from accounts I follow when a mute list includes them"
+              :aria-label="$t('appearancePage.followedMuteListAria')"
               @update:model-value="moderation.setSkinSetting('followedMuteListOverride', $event)"
             />
           </div>
 
           <div class="theme-option">
             <div class="theme-option__text">
-              <div class="theme-option__label">Trust followed reputation</div>
-              <div class="theme-option__hint">Also show skins from accounts you follow when their reputation is negative. Off by default.</div>
+              <div class="theme-option__label">{{ $t('appearancePage.trustFollowedReputation') }}</div>
+              <div class="theme-option__hint">{{ $t('appearancePage.trustFollowedReputationHint') }}</div>
             </div>
             <q-toggle
               :model-value="moderation.skinSettings.followedReputationOverride"
               color="primary"
-              aria-label="Show skins from followed accounts with negative reputation"
+              :aria-label="$t('appearancePage.followedReputationAria')"
               @update:model-value="moderation.setSkinSetting('followedReputationOverride', $event)"
             />
           </div>
@@ -250,7 +247,7 @@
         <p class="theme-section__hint" role="status">{{ moderationContextNote }}</p>
 
         <div v-if="shownSkinAuthors.length" class="theme-ignored">
-          <p class="theme-section__hint">Skins you chose to show anyway:</p>
+          <p class="theme-section__hint">{{ $t('appearancePage.shownSkins') }}</p>
           <ul class="theme-ignored">
             <li v-for="author in shownSkinAuthors" :key="author" class="theme-ignored__row">
               <router-link :to="'/@' + author" class="theme-ignored__author">@{{ author }}</router-link>
@@ -259,8 +256,8 @@
                 dense
                 no-caps
                 icon="shield"
-                label="Use default safety"
-                :aria-label="'Use default skin safety for @' + author"
+                :label="$t('appearancePage.useDefaultSafety')"
+                :aria-label="$t('appearancePage.useDefaultSafetyAria', { account: author })"
                 @click="clearSkinOverride(author)"
               />
             </li>
@@ -271,10 +268,10 @@
       <section v-if="customThemeActive" class="theme-section" aria-labelledby="theme-adopted-title">
         <div class="theme-section__head">
           <div>
-            <h2 id="theme-adopted-title" class="theme-section__title">Adopted palette</h2>
-            <p class="theme-section__hint">Stored only on this device. The author's on-chain skin is unchanged.</p>
+            <h2 id="theme-adopted-title" class="theme-section__title">{{ $t('appearancePage.adoptedPalette') }}</h2>
+            <p class="theme-section__hint">{{ $t('appearancePage.adoptedPaletteHint') }}</p>
           </div>
-          <q-btn flat dense no-caps icon="undo" label="Use Hive Dark" @click="clearAdopted" />
+          <q-btn flat dense no-caps icon="undo" :label="$t('appearancePage.useHiveDark')" @click="clearAdopted" />
         </div>
         <div class="theme-adopted" :style="previewStyle($appearance.customTheme)">
           <span class="theme-adopted__swatches" aria-hidden="true">
@@ -294,8 +291,8 @@
       >
         <div class="theme-section__head">
           <div>
-            <h2 id="theme-ignored-title" class="theme-section__title">Ignored profile skins</h2>
-            <p class="theme-section__hint">These authors' skins are hidden on their profile, blog and posts.</p>
+            <h2 id="theme-ignored-title" class="theme-section__title">{{ $t('appearancePage.ignoredSkins') }}</h2>
+            <p class="theme-section__hint">{{ $t('appearancePage.ignoredSkinsHint') }}</p>
           </div>
         </div>
         <ul class="theme-ignored">
@@ -306,8 +303,8 @@
               dense
               no-caps
               icon="undo"
-              label="Show again"
-              :aria-label="'Show skins by @' + author + ' again'"
+              :label="$t('appearancePage.showAgain')"
+              :aria-label="$t('appearancePage.showAgainAria', { account: author })"
               @click="restoreSkin(author)"
             />
           </li>
@@ -700,6 +697,7 @@
 </style>
 
 <script>
+ import { t } from 'src/i18n'
  import { THEMES, DEFAULT_THEME_ID } from 'src/themes/registry'
  import { backdropUrlForTheme } from 'src/themes/backdrops'
  import { setPageMeta } from 'src/utils/pageMeta'
@@ -711,32 +709,38 @@ export default {
   components: { CustomisePanelHeader },
   mounted () {
     setPageMeta({
-      title: 'Site appearance — banksia.io',
-      description: 'Choose a site theme for this device, follow your system appearance, and control profile skins, motion and contrast on banksia.io.',
+      title: t('appearancePage.metaTitle'),
+      description: t('appearancePage.metaDescription'),
       url: '/customise/appearance'
     })
     this.syncModeration()
   },
   data () {
     return {
-      themes: THEMES,
-      skinOptions: [
-        { label: 'Show on profiles, blogs and posts', value: 'on' },
-        { label: 'Only on profile and blog pages', value: 'profile' },
-        { label: 'Never show profile skins', value: 'off' }
-      ],
-      motionOptions: [
-        { label: 'Follow system', value: 'system' },
-        { label: 'Reduce motion', value: 'reduced' },
-        { label: 'Allow full motion', value: 'full' }
-      ],
-      skinEffectOptions: [
-        { label: 'Full effects', value: 'full' },
-        { label: 'Calm effects', value: 'calm' }
-      ]
+      themes: THEMES
     }
   },
   computed: {
+    skinOptions () {
+      return [
+        { label: t('appearancePage.skinOptionAll'), value: 'on' },
+        { label: t('appearancePage.skinOptionProfile'), value: 'profile' },
+        { label: t('appearancePage.skinOptionOff'), value: 'off' }
+      ]
+    },
+    motionOptions () {
+      return [
+        { label: t('appearancePage.motionOptionSystem'), value: 'system' },
+        { label: t('appearancePage.motionOptionReduced'), value: 'reduced' },
+        { label: t('appearancePage.motionOptionFull'), value: 'full' }
+      ]
+    },
+    skinEffectOptions () {
+      return [
+        { label: t('appearancePage.effectOptionFull'), value: 'full' },
+        { label: t('appearancePage.effectOptionCalm'), value: 'calm' }
+      ]
+    },
     activeThemeId () {
       return this.$appearance.effectiveThemeId
     },
@@ -759,22 +763,23 @@ export default {
       const moderation = this.moderation
       if (!moderation) return ''
       if (!this.loggedIn) {
-        return 'Sign in to apply your Hive mute list. Reputation checks still apply while signed out.'
+        return t('appearancePage.moderationSignedOut')
       }
       if (moderation.context.status === 'loading' || moderation.context.status === 'idle') {
-        return 'Checking your Hive mute list…'
+        return t('appearancePage.moderationLoading')
       }
       if (moderation.context.status === 'error') {
-        return 'Your mute list could not be loaded, so custom skins stay on the built-in theme until it can be checked.'
+        return t('appearancePage.moderationError')
       }
       const muted = moderation.context.muted.length
       const lists = moderation.context.followedMuteOwners.length
-      const base = 'Checked ' + muted + ' muted account' + (muted === 1 ? '' : 's') +
-        ' and ' + lists + ' followed mute list' + (lists === 1 ? '' : 's') + '.'
+      const base = t('appearancePage.moderationChecked', {
+        muted: t('appearancePage.moderationMutedCount', { count: muted }),
+        lists: t('appearancePage.moderationListsCount', { count: lists })
+      })
       const errors = Number(moderation.context.listErrors) || 0
       if (errors > 0) {
-        return base + ' ' + errors + ' followed list' + (errors === 1 ? '' : 's') +
-          ' could not be read, so some authors may stay on the built-in theme.'
+        return base + ' ' + t('appearancePage.moderationListErrors', { count: errors })
       }
       return base
     }
@@ -790,11 +795,11 @@ export default {
     },
     clearAdopted () {
       this.$appearance.clearCustomTheme()
-      this.$q.notify({ message: 'Adopted palette removed.', color: 'primary', timeout: 1800 })
+      this.$q.notify({ message: t('appearancePage.notifyAdoptedRemoved'), color: 'primary', timeout: 1800 })
     },
     resetTheme () {
       this.$appearance.setTheme(DEFAULT_THEME_ID)
-      this.$q.notify({ message: 'Back to Hive Dark.', color: 'primary', timeout: 1600 })
+      this.$q.notify({ message: t('appearancePage.notifyReset'), color: 'primary', timeout: 1600 })
     },
     restoreSkin (author) {
       this.$appearance.unignoreSkinAuthor(author)
@@ -806,7 +811,7 @@ export default {
     clearSkinOverride (author) {
       this.moderation.clearSkinOverride(author)
       this.$q.notify({
-        message: 'Default skin safety restored for @' + author + '.',
+        message: t('appearancePage.notifySafetyRestored', { account: author }),
         color: 'primary',
         timeout: 2200
       })

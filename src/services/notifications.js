@@ -1,12 +1,14 @@
 // Pure helpers for the notification inbox.
 
+import { t } from '../i18n'
+
 export const NOTIFICATION_FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'votes', label: 'Votes' },
-  { value: 'replies', label: 'Replies' },
-  { value: 'mentions', label: 'Mentions' },
-  { value: 'communities', label: 'Communities' },
-  { value: 'other', label: 'Other' }
+  { value: 'all', labelKey: 'notifications.filter.all' },
+  { value: 'votes', labelKey: 'notifications.filter.votes' },
+  { value: 'replies', labelKey: 'notifications.filter.replies' },
+  { value: 'mentions', labelKey: 'notifications.filter.mentions' },
+  { value: 'communities', labelKey: 'notifications.filter.communities' },
+  { value: 'other', labelKey: 'notifications.filter.other' }
 ]
 
 const FILTER_TYPES = {
@@ -57,30 +59,32 @@ export function notificationCategory (notification) {
   return 'other'
 }
 
+const NOTIFICATION_TYPE_KEYS = {
+  vote: 'notifications.type.vote',
+  unvote: 'notifications.type.unvote',
+  reply: 'notifications.type.reply',
+  reply_comment: 'notifications.type.reply',
+  mention: 'notifications.type.mention',
+  follow: 'notifications.type.follow',
+  reblog: 'notifications.type.reblog',
+  transfer: 'notifications.type.transfer',
+  new_community: 'notifications.type.newCommunity',
+  set_role: 'notifications.type.setRole',
+  set_props: 'notifications.type.setProps',
+  set_title: 'notifications.type.setTitle',
+  mute_post: 'notifications.type.mutePost',
+  unmute_post: 'notifications.type.unmutePost',
+  pin_post: 'notifications.type.pinPost',
+  unpin_post: 'notifications.type.unpinPost',
+  flag_post: 'notifications.type.flagPost',
+  subscribe: 'notifications.type.subscribe',
+  error: 'notifications.type.error'
+}
+
 export function notificationTypeLabel (notification) {
   const type = String(notification?.type || 'activity').toLowerCase()
-  const known = {
-    vote: 'Vote',
-    unvote: 'Unvote',
-    reply: 'Reply',
-    reply_comment: 'Reply',
-    mention: 'Mention',
-    follow: 'Follow',
-    reblog: 'Reblog',
-    transfer: 'Transfer',
-    new_community: 'New community',
-    set_role: 'Role changed',
-    set_props: 'Community settings changed',
-    set_title: 'Community title changed',
-    mute_post: 'Post muted',
-    unmute_post: 'Post unmuted',
-    pin_post: 'Post pinned',
-    unpin_post: 'Post unpinned',
-    flag_post: 'Post flagged',
-    subscribe: 'New subscriber',
-    error: 'Community action failed'
-  }
-  return known[type] || type.replace(/_/g, ' ')
+  const key = NOTIFICATION_TYPE_KEYS[type]
+  return key ? t(key) : type.replace(/_/g, ' ')
 }
 
 /** Parse Hive dates that may use either `YYYY-MM-DD HH:mm:ss` or ISO `T` form. */

@@ -9,6 +9,7 @@ import { governanceVoteExpiry } from './governance'
 import { governanceVoteReminder, GOVERNANCE_VOTE_REMINDER_DAYS } from './governanceVoteReminder'
 import { proposalPhase, proposalVotesRefreshQueueItem } from '../proposals'
 import { witnessVoteQueueItem } from '../witness/witnesses'
+import { t } from '../../i18n'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -78,15 +79,15 @@ export function renewalStatus ({
       witness: {
         names: [],
         count: 0,
-        operation: { available: false, count: 0, items: [], reason: 'Not signed in.' }
+        operation: { available: false, count: 0, items: [], reason: t('governanceRenewal.notSignedIn') }
       },
       proposals: {
         available: false,
         votedIds: [],
         activeIds: [],
         dormantIds: [],
-        operation: { available: false, count: 0, item: null, ids: [], reason: 'Not signed in.' },
-        reason: 'Not signed in'
+        operation: { available: false, count: 0, item: null, ids: [], reason: t('governanceRenewal.notSignedIn') },
+        reason: t('governanceRenewal.notSignedInPlain')
       },
       warnings: [],
       copy: null,
@@ -123,18 +124,18 @@ export function renewalStatus ({
   const proposalItem = proxy ? null : proposalVotesRefreshQueueItem(name, activeIds)
 
   const witnessOperation = proxy
-    ? { available: false, count: witnessNames.length, items: [], reason: 'Votes are controlled by proxy @' + proxy + '.' }
+    ? { available: false, count: witnessNames.length, items: [], reason: t('governanceRenewal.proxyControlled', { proxy }) }
     : witnessNames.length
       ? { available: true, count: witnessItems.length, items: witnessItems, reason: '' }
-      : { available: false, count: 0, items: [], reason: 'No witness votes to renew.' }
+      : { available: false, count: 0, items: [], reason: t('governanceRenewal.noWitnessVotes') }
 
   let proposalOperation
   if (proxy) {
-    proposalOperation = { available: false, count: activeIds.length, item: null, ids: activeIds, reason: 'Votes are controlled by proxy @' + proxy + '.' }
+    proposalOperation = { available: false, count: activeIds.length, item: null, ids: activeIds, reason: t('governanceRenewal.proxyControlled', { proxy }) }
   } else if (!proposalsAvailable) {
-    proposalOperation = { available: false, count: 0, item: null, ids: [], reason: 'Proposal ballots are still loading or unavailable.' }
+    proposalOperation = { available: false, count: 0, item: null, ids: [], reason: t('governanceRenewal.proposalsUnavailable') }
   } else if (!activeIds.length) {
-    proposalOperation = { available: false, count: 0, item: null, ids: [], reason: 'No active proposal votes to renew.' }
+    proposalOperation = { available: false, count: 0, item: null, ids: [], reason: t('governanceRenewal.noActiveProposalVotes') }
   } else {
     proposalOperation = { available: true, count: activeIds.length, item: proposalItem, ids: activeIds, reason: '' }
   }
@@ -144,60 +145,65 @@ export function renewalStatus ({
     warnings.push({
       id: 'expired',
       severity: 'critical',
-      message: 'Your governance votes have expired. Hive clears witness and proposal votes after a year without a governance action; renew each ballot you still want active.'
+      message: t('governanceRenewal.warning.expired')
     })
   } else if (state === 'expiring') {
     warnings.push({
       id: 'expiring',
       severity: daysLeft !== null && daysLeft <= 7 ? 'warning' : 'info',
-      message: 'Your governance votes expire in ' + daysLeft + (daysLeft === 1 ? ' day' : ' days') + '. Renew before ' + (expiresAt ? new Date(expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : 'expiry') + ' to avoid losing them.'
+      message: t('governanceRenewal.warning.expiring', {
+        count: daysLeft,
+        date: expiresAt
+          ? new Date(expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+          : t('governanceRenewal.expiryFallback')
+      })
     })
   }
   if (proxy) {
     warnings.push({
       id: 'proxy',
       severity: 'info',
-      message: 'Proxy @' + proxy + ' controls your witness and proposal votes. Direct ballot renewals are disabled until you clear the proxy; renew through your proxy.'
+      message: t('governanceRenewal.warning.proxy', { proxy })
     })
   }
   if (dormantIds.length > 0) {
     warnings.push({
       id: 'dormant-proposals',
       severity: 'info',
-      message: dormantIds.length + ' of your proposal votes are on expired or missing proposals; they cannot be refreshed.'
+      message: t('governanceRenewal.warning.dormant', { count: dormantIds.length })
     })
   }
   if (!proposalsAvailable && votedIds.length > 0) {
     warnings.push({
       id: 'proposals-unavailable',
       severity: 'info',
-      message: 'Proposal ballots are not loaded yet, so proposal renewal availability is unknown.'
+      message: t('governanceRenewal.warning.proposalsUnavailable')
     })
   }
 
   const copy = {
     title: state === 'expired'
-      ? 'Renew your governance votes'
+      ? t('governanceRenewal.copy.titleExpired')
       : state === 'expiring'
-        ? 'Governance votes expire in ' + daysLeft + (daysLeft === 1 ? ' day' : ' days')
+        ? t('governanceRenewal.copy.titleExpiring', { count: daysLeft })
         : expiresAt && expiry.available
-          ? 'Governance votes tracked'
-          : 'Governance renewal',
+          ? t('governanceRenewal.copy.titleTracked')
+          : t('governanceRenewal.copy.titleDefault'),
     proxyNotice: proxy
-      ? 'Proxy @' + proxy + ' votes on your behalf. Clear the proxy on the witness directory before renewing direct ballots.'
+      ? t('governanceRenewal.copy.proxyNotice', { proxy })
       : '',
     witnessSummary: proxy
-      ? 'Witness ballot is managed by proxy @' + proxy + '.'
+      ? t('governanceRenewal.copy.witnessProxy', { proxy })
       : witnessNames.length
-        ? witnessNames.length + ' witness vote' + (witnessNames.length === 1 ? '' : 's') + ' recorded for this account.'
-        : 'No witness votes are recorded for this account.',
+        ? t('governanceRenewal.copy.witnessCount', { count: witnessNames.length })
+        : t('governanceRenewal.copy.witnessNone'),
     proposalSummary: !proposalsAvailable
-      ? 'Proposal ballot unavailable.'
+      ? t('governanceRenewal.copy.proposalUnavailable')
       : proxy
-        ? 'Proposal ballot is managed by proxy @' + proxy + '.'
+        ? t('governanceRenewal.copy.proposalProxy', { proxy })
         : activeIds.length
-          ? activeIds.length + ' active proposal vote' + (activeIds.length === 1 ? '' : 's') + ' can be refreshed in one operation.'
-          : 'No active proposal votes are recorded for this account.'
+          ? t('governanceRenewal.copy.proposalCount', { count: activeIds.length })
+          : t('governanceRenewal.copy.proposalNone')
   }
 
   return {
@@ -250,12 +256,12 @@ export function buildRenewalIcs (status, { now = Date.now(), reminderDays = GOVE
     'DTSTAMP:' + stamp,
     'DTSTART:' + utcStamp(expiresAt),
     'DTEND:' + utcStamp(expiresAt + 60 * 60 * 1000),
-    'SUMMARY:' + icsEscape('Hive governance votes expire for @' + name),
-    'DESCRIPTION:' + icsEscape('Hive clears witness and proposal votes after a year without a governance action. Renew before this time: /witnesses and /proposals.'),
+    'SUMMARY:' + icsEscape(t('governanceRenewal.ics.summaryExpiry', { account: name })),
+    'DESCRIPTION:' + icsEscape(t('governanceRenewal.ics.descriptionExpiry')),
     'BEGIN:VALARM',
     'TRIGGER:-P' + Math.max(1, Math.round(reminderMs / DAY_MS)) + 'D',
     'ACTION:DISPLAY',
-    'DESCRIPTION:' + icsEscape('Renew Hive governance votes for @' + name),
+    'DESCRIPTION:' + icsEscape(t('governanceRenewal.ics.summaryReminder', { account: name })),
     'END:VALARM',
     'END:VEVENT'
   ]
@@ -266,8 +272,10 @@ export function buildRenewalIcs (status, { now = Date.now(), reminderDays = GOVE
       'DTSTAMP:' + stamp,
       'DTSTART:' + utcStamp(remindAt),
       'DTEND:' + utcStamp(remindAt + 60 * 60 * 1000),
-      'SUMMARY:' + icsEscape('Renew Hive governance votes for @' + name + ' soon'),
-      'DESCRIPTION:' + icsEscape('Your Hive governance votes expire on ' + new Date(expiresAt).toISOString() + '. Review witness and DHF proposal ballots locally; nothing is broadcast automatically.'),
+      'SUMMARY:' + icsEscape(t('governanceRenewal.ics.summarySoon', { account: name })),
+      'DESCRIPTION:' + icsEscape(t('governanceRenewal.ics.descriptionReminder', {
+        date: new Date(expiresAt).toISOString()
+      })),
       'END:VEVENT'
     )
   }

@@ -7,6 +7,8 @@
 // with authenticated additional data so a blob cannot be moved between
 // accounts, roles or credentials.
 
+import { t } from '../i18n'
+
 const encoder = new TextEncoder()
 
 export const DEFAULT_RP_NAME = 'Banksia'
@@ -26,7 +28,7 @@ export class PasskeyError extends Error {
 
 function subtle () {
   const api = globalThis.crypto && globalThis.crypto.subtle
-  if (!api) throw new PasskeyError('unavailable', 'WebCrypto is not available in this browser.')
+  if (!api) throw new PasskeyError('unavailable', t('passkeyPrf.error.webCryptoUnavailable'))
   return api
 }
 
@@ -35,7 +37,7 @@ function webAuthn () {
   const PublicKeyCredentialCtor = globalThis.PublicKeyCredential ||
     (globalThis.window && globalThis.window.PublicKeyCredential)
   if (!credentials || typeof credentials.create !== 'function' || typeof credentials.get !== 'function' || !PublicKeyCredentialCtor) {
-    throw new PasskeyError('unavailable', 'Passkeys are not available in this browser.')
+    throw new PasskeyError('unavailable', t('passkeyPrf.error.passkeysUnavailable'))
   }
   return credentials
 }
@@ -54,7 +56,7 @@ export function isPasskeySupported () {
 export function randomBytes (length) {
   const api = globalThis.crypto
   if (!api || typeof api.getRandomValues !== 'function') {
-    throw new PasskeyError('unavailable', 'A secure random source is not available in this browser.')
+    throw new PasskeyError('unavailable', t('passkeyPrf.error.randomUnavailable'))
   }
   const bytes = new Uint8Array(length)
   api.getRandomValues(bytes)
@@ -73,7 +75,7 @@ export function toBase64Url (value) {
 export function fromBase64Url (value) {
   const text = String(value || '')
   if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) {
-    throw new PasskeyError('invalid-input', 'The passkey record contains invalid base64url data.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.invalidBase64'))
   }
   const padded = text.replace(/-/g, '+').replace(/_/g, '/') +
     '='.repeat((4 - (text.length % 4)) % 4)
@@ -81,7 +83,7 @@ export function fromBase64Url (value) {
   try {
     binary = atob(padded)
   } catch (error) {
-    throw new PasskeyError('invalid-input', 'The passkey record contains invalid base64url data.', { cause: error })
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.invalidBase64'), { cause: error })
   }
   const bytes = new Uint8Array(binary.length)
   for (let index = 0; index < binary.length; index += 1) {
@@ -95,7 +97,7 @@ function toBytes (value) {
   if (value instanceof ArrayBuffer) return new Uint8Array(value)
   if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
   if (Array.isArray(value)) return Uint8Array.from(value)
-  throw new PasskeyError('invalid-input', 'Expected bytes for passkey data.')
+  throw new PasskeyError('invalid-input', t('passkeyPrf.error.expectedBytes'))
 }
 
 function normalizeBytes (value, label) {
@@ -103,7 +105,7 @@ function normalizeBytes (value, label) {
   try {
     return toBytes(value)
   } catch (error) {
-    throw new PasskeyError('invalid-input', `${label} must be bytes.`, { cause: error })
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.mustBeBytes', { label }), { cause: error })
   }
 }
 
@@ -113,13 +115,13 @@ function rpHost () {
 
 /** Expand a passkey PRF output into a non-extractable AES-GCM wrapping key. */
 export async function deriveKekFromPrf ({ prfOutput, prfSalt, info = DEFAULT_HKDF_INFO }) {
-  const output = normalizeBytes(prfOutput, 'The passkey PRF output')
+  const output = normalizeBytes(prfOutput, t('passkeyPrf.field.prfOutput'))
   if (output.length < MIN_PRF_BYTES) {
-    throw new PasskeyError('prf-unavailable', 'The passkey did not provide a usable PRF output.')
+    throw new PasskeyError('prf-unavailable', t('passkeyPrf.error.prfOutputUnusable'))
   }
-  const salt = normalizeBytes(prfSalt, 'The passkey PRF salt')
+  const salt = normalizeBytes(prfSalt, t('passkeyPrf.field.prfSalt'))
   if (!salt.length) {
-    throw new PasskeyError('invalid-input', 'The passkey PRF salt is missing.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.saltMissing'))
   }
   const material = await subtle().importKey('raw', output, 'HKDF', false, ['deriveKey'])
   return subtle().deriveKey(
@@ -147,12 +149,12 @@ export async function sealWithKey (key, plaintext, aadText) {
 /** Open a seal produced by sealWithKey. A wrong key or altered AAD fails closed. */
 export async function openWithKey (key, sealed, aadText) {
   if (!sealed || typeof sealed.iv !== 'string' || typeof sealed.ct !== 'string') {
-    throw new PasskeyError('invalid-input', 'The passkey-wrapped record is not valid.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.recordInvalid'))
   }
   const iv = fromBase64Url(sealed.iv)
   const ciphertext = fromBase64Url(sealed.ct)
   if (iv.length !== IV_BYTES || ciphertext.length < GCM_TAG_BYTES) {
-    throw new PasskeyError('invalid-input', 'The passkey-wrapped record is not valid.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.recordInvalid'))
   }
   let plaintext
   try {
@@ -162,7 +164,7 @@ export async function openWithKey (key, sealed, aadText) {
       ciphertext
     )
   } catch (error) {
-    throw new PasskeyError('decrypt-failed', 'The passkey could not decrypt this record. Try again or use your password.', { cause: error })
+    throw new PasskeyError('decrypt-failed', t('passkeyPrf.error.decryptFailed'), { cause: error })
   }
   return new Uint8Array(plaintext)
 }
@@ -188,7 +190,7 @@ function mapWebAuthnError (error, action) {
   if (name === 'NotAllowedError' || name === 'AbortError') {
     return new PasskeyError(
       'cancelled',
-      action === 'create' ? 'Passkey creation was cancelled.' : 'Passkey authentication was cancelled.',
+      action === 'create' ? t('passkeyPrf.error.creationCancelled') : t('passkeyPrf.error.authCancelled'),
       { cause: error }
     )
   }
@@ -196,21 +198,21 @@ function mapWebAuthnError (error, action) {
     return new PasskeyError(
       'not-found',
       action === 'create'
-        ? 'A passkey for this account already exists on this device. Try unlocking with it instead.'
-        : 'This passkey is not available on this device.',
+        ? t('passkeyPrf.error.alreadyExists')
+        : t('passkeyPrf.error.notAvailable'),
       { cause: error }
     )
   }
   if (name === 'SecurityError' || name === 'NotSupportedError') {
     return new PasskeyError(
       'unsupported',
-      'Passkeys are not available for this site. Check the domain and try again, or use your password.',
+      t('passkeyPrf.error.siteUnsupported'),
       { cause: error }
     )
   }
   return new PasskeyError(
     'failed',
-    action === 'create' ? 'The passkey could not be created. Try again or use your password.' : 'The passkey could not be verified. Try again or use your password.',
+    action === 'create' ? t('passkeyPrf.error.creationFailed') : t('passkeyPrf.error.verificationFailed'),
     { cause: error }
   )
 }
@@ -234,20 +236,20 @@ function bytesEqual (left, right) {
 function normalizeAssertionCredential (item) {
   const credentialId = String((item && item.credentialId) || '').trim()
   if (!credentialId) {
-    throw new PasskeyError('invalid-input', 'The passkey credential id is missing.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.credentialIdMissing'))
   }
   if (!item || !item.prfSalt) {
-    throw new PasskeyError('invalid-input', 'The passkey record is missing its PRF salt.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.recordSaltMissing'))
   }
   let credentialIdBytes
   try {
     credentialIdBytes = fromBase64Url(credentialId)
   } catch (error) {
-    throw new PasskeyError('invalid-input', 'The passkey credential id is not valid.', { cause: error })
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.credentialIdInvalid'), { cause: error })
   }
-  const salt = normalizeBytes(item.prfSalt, 'The passkey PRF salt')
+  const salt = normalizeBytes(item.prfSalt, t('passkeyPrf.field.prfSalt'))
   if (!salt.length) {
-    throw new PasskeyError('invalid-input', 'The passkey PRF salt is missing.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.saltMissing'))
   }
   return {
     credentialId,
@@ -260,22 +262,22 @@ function normalizeAssertionCredential (item) {
 function assertionCredentialOptions ({ credentialId = '', prfSalt, transports = [], credentials }) {
   if (Array.isArray(credentials)) {
     if (!credentials.length) {
-      throw new PasskeyError('invalid-input', 'No passkeys are enrolled for this record.')
+      throw new PasskeyError('invalid-input', t('passkeyPrf.error.noEnrolledPasskeys'))
     }
     const resolved = credentials.map(normalizeAssertionCredential)
     if (new Set(resolved.map(item => item.credentialId)).size !== resolved.length) {
-      throw new PasskeyError('invalid-input', 'The passkey record contains duplicate credentials.')
+      throw new PasskeyError('invalid-input', t('passkeyPrf.error.duplicateCredentials'))
     }
     return resolved
   }
   if (credentialId && typeof credentialId !== 'string') {
-    throw new PasskeyError('invalid-input', 'The passkey credential id is not valid.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.credentialIdInvalid'))
   }
-  if (!prfSalt) throw new PasskeyError('invalid-input', 'The passkey record is missing its PRF salt.')
+  if (!prfSalt) throw new PasskeyError('invalid-input', t('passkeyPrf.error.recordSaltMissing'))
   if (!credentialId) {
-    const salt = normalizeBytes(prfSalt, 'The passkey PRF salt')
+    const salt = normalizeBytes(prfSalt, t('passkeyPrf.field.prfSalt'))
     if (!salt.length) {
-      throw new PasskeyError('invalid-input', 'The passkey PRF salt is missing.')
+      throw new PasskeyError('invalid-input', t('passkeyPrf.error.saltMissing'))
     }
     return [{
       credentialId: '',
@@ -334,7 +336,7 @@ async function assertPrf ({ credentialId = '', prfSalt, transports = [], credent
   } catch (error) {
     throw mapWebAuthnError(error, 'get')
   }
-  if (!credential) throw new PasskeyError('failed', 'The passkey did not return a credential.')
+  if (!credential) throw new PasskeyError('failed', t('passkeyPrf.error.credentialMissing'))
 
   const returnedId = toBase64Url(new Uint8Array(credential.rawId))
   const restricted = options.some(option => option.credentialId)
@@ -342,17 +344,17 @@ async function assertPrf ({ credentialId = '', prfSalt, transports = [], credent
     throw new PasskeyError(
       'mismatch',
       options.length === 1
-        ? 'A different passkey was returned. Try again with the enrolled passkey.'
-        : 'That passkey is not enrolled for this record. Try an enrolled passkey.'
+        ? t('passkeyPrf.error.mismatchSingle')
+        : t('passkeyPrf.error.notEnrolled')
     )
   }
   const prf = prfResults(credential)
   if (prf && prf.enabled === false) {
-    throw new PasskeyError('prf-unavailable', 'This passkey does not support the PRF extension. Try a different browser or use your password.')
+    throw new PasskeyError('prf-unavailable', t('passkeyPrf.error.prfUnsupported'))
   }
   const prfOutput = extractPrfOutput(credential)
   if (!prfOutput) {
-    throw new PasskeyError('prf-unavailable', 'This passkey did not provide a PRF output. Try a different browser or use your password.')
+    throw new PasskeyError('prf-unavailable', t('passkeyPrf.error.prfOutputMissing'))
   }
   return { credentialId: returnedId, prfOutput }
 }
@@ -371,13 +373,13 @@ export async function registerPrfCredential ({
   rpId
 } = {}) {
   const name = String(username || '').trim()
-  if (!name) throw new PasskeyError('invalid-input', 'A username is required to create a passkey.')
+  if (!name) throw new PasskeyError('invalid-input', t('passkeyPrf.error.usernameRequired'))
   const credentials = webAuthn()
   const saltBytes = prfSalt === undefined || prfSalt === null || prfSalt === ''
     ? randomBytes(32)
-    : normalizeBytes(prfSalt, 'The passkey PRF salt')
+    : normalizeBytes(prfSalt, t('passkeyPrf.field.prfSalt'))
   if (!saltBytes.length) {
-    throw new PasskeyError('invalid-input', 'The passkey PRF salt is missing.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.saltMissing'))
   }
   const resolvedRpId = rpId || rpHost()
   const shownName = String(displayName || name).trim().slice(0, MAX_DISPLAY_NAME) || name.slice(0, MAX_DISPLAY_NAME)
@@ -413,7 +415,7 @@ export async function registerPrfCredential ({
   } catch (error) {
     throw mapWebAuthnError(error, 'create')
   }
-  if (!created) throw new PasskeyError('failed', 'The passkey was not created.')
+  if (!created) throw new PasskeyError('failed', t('passkeyPrf.error.notCreated'))
   const credentialId = toBase64Url(new Uint8Array(created.rawId))
   const transports = cleanTransports(
     typeof created.response?.getTransports === 'function'
@@ -422,7 +424,7 @@ export async function registerPrfCredential ({
   )
   const prf = prfResults(created)
   if (prf && prf.enabled === false) {
-    throw new PasskeyError('prf-unavailable', 'This passkey does not support the PRF extension. Try a different browser or use your password.')
+    throw new PasskeyError('prf-unavailable', t('passkeyPrf.error.prfUnsupported'))
   }
   let prfOutput = extractPrfOutput(created)
   if (!prfOutput) {
@@ -436,7 +438,7 @@ export async function registerPrfCredential ({
     prfSalt: toBase64Url(saltBytes),
     prfOutput,
     transports,
-    label: String(label || '').trim() || 'Passkey on this device'
+    label: String(label || '').trim() || t('passkeyPrf.defaultLabel')
   }
 }
 
@@ -454,13 +456,13 @@ export async function authenticatePrfCredential ({
 } = {}) {
   if (Array.isArray(credentials)) {
     if (!credentials.length) {
-      throw new PasskeyError('invalid-input', 'No passkeys are enrolled for this record.')
+      throw new PasskeyError('invalid-input', t('passkeyPrf.error.noEnrolledPasskeys'))
     }
     return assertPrf({ credentials, rpId })
   }
   if (credentialId && typeof credentialId !== 'string') {
-    throw new PasskeyError('invalid-input', 'The passkey credential id is not valid.')
+    throw new PasskeyError('invalid-input', t('passkeyPrf.error.credentialIdInvalid'))
   }
-  if (!prfSalt) throw new PasskeyError('invalid-input', 'The passkey record is missing its PRF salt.')
+  if (!prfSalt) throw new PasskeyError('invalid-input', t('passkeyPrf.error.recordSaltMissing'))
   return assertPrf({ credentialId, prfSalt, transports, rpId })
 }

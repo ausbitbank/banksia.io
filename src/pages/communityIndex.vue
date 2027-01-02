@@ -324,6 +324,7 @@ import {
   summarizeDirectory
 } from 'src/services/community/communityDirectory'
 import { isPartialCommunityName } from 'src/services/community/communityIdentity'
+import { formatNumber } from 'src/i18n'
 import {
   fetchCommunity,
   fetchCommunityDirectoryPage,
@@ -498,12 +499,12 @@ export default {
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     },
     formatHbd (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0 HBD'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' HBD'
+      return formatNumber(number, { maximumFractionDigits: 1 }) + ' HBD'
     },
     scheduleSearch () {
       clearTimeout(this.searchTimer)

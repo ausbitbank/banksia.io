@@ -8,9 +8,9 @@
       <q-card-section class="gif-picker__head">
         <div>
           <div class="home-eyebrow">GIPHY</div>
-          <h2 class="home-panel__title">Insert a GIF</h2>
+          <h2 class="home-panel__title">{{ $t('gifPicker.title') }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close GIF picker" title="Close" @click="close" />
+        <q-btn flat dense round icon="close" :aria-label="$t('gifPicker.closeAria')" :title="$t('common.close')" @click="close" />
       </q-card-section>
 
       <q-separator />
@@ -23,8 +23,8 @@
           clearable
           autofocus
           debounce="350"
-          placeholder="Search GIPHY"
-          aria-label="Search GIFs"
+          :placeholder="$t('gifPicker.placeholder')"
+          :aria-label="$t('gifPicker.searchAria')"
           @update:model-value="run(true)"
         >
           <template #prepend>
@@ -34,9 +34,9 @@
       </q-card-section>
 
       <q-card-section class="gif-picker__body">
-        <div v-if="loading" class="gif-picker__state" role="status">Searching GIPHY…</div>
+        <div v-if="loading" class="gif-picker__state" role="status">{{ $t('gifPicker.searching') }}</div>
         <div v-else-if="error" class="gif-picker__state gif-picker__state--error" role="alert">{{ error }}</div>
-        <div v-else-if="!gifs.length" class="gif-picker__state">No GIFs found. Try another word.</div>
+        <div v-else-if="!gifs.length" class="gif-picker__state">{{ $t('gifPicker.empty') }}</div>
         <div v-else class="gif-picker__grid">
           <button
             v-for="gif in gifs"
@@ -44,7 +44,7 @@
             type="button"
             class="gif-picker__item"
             :title="gif.alt"
-            :aria-label="'Insert: ' + gif.alt"
+            :aria-label="$t('gifPicker.insertAria', { alt: gif.alt })"
             @click="select(gif)"
           >
             <img :src="gif.preview" :alt="gif.alt" loading="lazy" />
@@ -52,7 +52,7 @@
         </div>
 
         <div v-if="hasMore && !loading" class="gif-picker__more">
-          <q-btn flat no-caps label="Load more" @click="run(false)" />
+          <q-btn flat no-caps :label="$t('gifPicker.loadMore')" @click="run(false)" />
         </div>
       </q-card-section>
 
@@ -60,7 +60,7 @@
 
       <q-card-actions class="gif-picker__footer">
         <span class="gif-picker__attribution">
-          Powered by
+          {{ $t('gifPicker.poweredBy') }}
           <a href="https://giphy.com" target="_blank" rel="noopener noreferrer">GIPHY</a>
         </span>
       </q-card-actions>
@@ -167,12 +167,13 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { gifSearchEnabled, searchGifs } from 'src/services/gifSearch'
 
 const ERROR_MESSAGES = {
-  'missing-key': 'GIF search is not configured on this build.',
-  'rate-limited': 'GIPHY rate limit reached. Wait a minute and try again.',
-  'request-failed': 'GIPHY could not be reached. Try again.'
+  'missing-key': 'gifPicker.errorMissingKey',
+  'rate-limited': 'gifPicker.errorRateLimited',
+  'request-failed': 'gifPicker.errorRequestFailed'
 }
 
 export default {
@@ -205,7 +206,7 @@ export default {
     },
     async run (reset) {
       if (!this.enabled) {
-        this.error = ERROR_MESSAGES['missing-key']
+        this.error = t(ERROR_MESSAGES['missing-key'])
         return
       }
 
@@ -222,10 +223,10 @@ export default {
         this.gifs = reset ? result.gifs : this.gifs.concat(result.gifs)
         this.offset = offset + result.gifs.length
         this.hasMore = result.hasMore
-        if (result.error) this.error = ERROR_MESSAGES[result.error] || ERROR_MESSAGES['request-failed']
+        if (result.error) this.error = t(ERROR_MESSAGES[result.error] || ERROR_MESSAGES['request-failed'])
       } catch (error) {
         if (error?.name !== 'AbortError' && this.controller === controller) {
-          this.error = ERROR_MESSAGES['request-failed']
+          this.error = t(ERROR_MESSAGES['request-failed'])
         }
       } finally {
         if (this.controller === controller) this.loading = false

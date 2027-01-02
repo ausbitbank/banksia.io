@@ -3,20 +3,20 @@
     <q-card-section class="nft-account__body">
       <div v-if="variant !== 'wallet'" class="nft-account__head">
         <div>
-          <div class="nft-account__eyebrow">Hive NFT tracker</div>
-          <h2 :id="headingId || undefined" class="nft-account__title">Collectibles</h2>
+          <div class="nft-account__eyebrow">{{ $t('accountNftsCard.eyebrow') }}</div>
+          <h2 :id="headingId || undefined" class="nft-account__title">{{ $t('accountNftsCard.title') }}</h2>
         </div>
       </div>
 
       <div v-if="loading && !summary" class="nft-account__state" role="status">
         <q-spinner-puff color="primary" size="1.4em" />
-        <span>Checking indexed collectibles…</span>
+        <span>{{ $t('accountNftsCard.checking') }}</span>
       </div>
 
       <div v-else-if="error" class="nft-account__state nft-account__state--error" role="status">
         <q-icon name="cloud_off" size="16px" aria-hidden="true" />
-        <span>Could not check indexed collectibles right now.</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="load(true)" />
+        <span>{{ $t('accountNftsCard.checkFailed') }}</span>
+        <q-btn flat dense no-caps color="primary" :label="$t('accountNftsCard.retry')" @click="load(true)" />
       </div>
 
       <template v-else-if="summary">
@@ -29,7 +29,7 @@
               <span class="nft-account__collection-text">
                 <span class="nft-account__collection-name">{{ collectionLabel(entry.type) }}</span>
                 <span class="nft-account__collection-meta">
-                  {{ entry.type.creator }}/{{ entry.type.symbol }} · {{ entry.instances.length }} indexed
+                  {{ entry.type.creator }}/{{ entry.type.symbol }} · {{ $t('accountNftsCard.indexedCount', { count: entry.instances.length }) }}
                 </span>
               </span>
             </router-link>
@@ -37,18 +37,18 @@
         </ul>
 
         <p v-if="summary.failed > 0" class="nft-account__caveat">
-          Results may be incomplete because some collections could not be checked.
+          {{ $t('accountNftsCard.incompleteCaveat') }}
         </p>
 
         <div class="nft-account__footer">
-          <router-link :to="inventoryPath" class="nft-account__all">View all collectibles</router-link>
+          <router-link :to="inventoryPath" class="nft-account__all">{{ $t('accountNftsCard.viewAll') }}</router-link>
           <q-btn
             flat
             dense
             round
             icon="refresh"
-            aria-label="Refresh indexed collectibles"
-            title="Refresh indexed collectibles"
+            :aria-label="$t('accountNftsCard.refresh')"
+            :title="$t('accountNftsCard.refresh')"
             :loading="loading"
             @click="load(true)"
           />
@@ -56,8 +56,8 @@
       </template>
 
       <div v-else class="nft-account__state">
-        <span>Indexed tokens are read from the Hive NFT tracker on demand.</span>
-        <q-btn outline dense no-caps color="primary" icon="token" label="Load collectibles" @click="load(true)" />
+        <span>{{ $t('accountNftsCard.loadHint') }}</span>
+        <q-btn outline dense no-caps color="primary" icon="token" :label="$t('accountNftsCard.load')" @click="load(true)" />
       </div>
     </q-card-section>
   </q-card>
@@ -198,6 +198,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { collectNftHoldings } from 'src/services/hive/nftHoldings'
 import { nftInventoryPath, nftTypePath } from 'src/services/hive/nftProtocol'
 import NftCollectionGlyph from 'components/nft/NftCollectionGlyph.vue'
@@ -240,19 +241,19 @@ export default {
       if (!summary) return ''
       const count = summary.tokenCount
       const collections = summary.collections.length
-      const tokens = count === 1 ? '1 indexed token' : count + ' indexed tokens'
-      const groups = collections === 1 ? '1 indexed collection' : collections + ' indexed collections'
+      const tokens = t('accountNftsCard.indexedTokenCount', { count })
+      const groups = t('accountNftsCard.indexedCollectionCount', { count: collections })
       const parts = []
       if (count === 0 && summary.failed === 0) {
-        parts.push('No indexed tokens were found for this account.')
+        parts.push(t('accountNftsCard.noTokens'))
       } else {
-        parts.push(tokens + ' across ' + groups + '.')
+        parts.push(t('accountNftsCard.tokensAcross', { tokens, groups }))
       }
       if (summary.failed > 0) {
-        parts.push(summary.failed + ' of ' + summary.total + ' collections could not be checked.')
+        parts.push(t('accountNftsCard.failedCollections', { failed: summary.failed, total: summary.total }))
       }
       if (summary.typesComplete === false) {
-        parts.push('The tracker list of collections was capped, so coverage is partial.')
+        parts.push(t('accountNftsCard.cappedCoverage'))
       }
       return parts.join(' ')
     }
@@ -279,7 +280,7 @@ export default {
     collectionLabel (type) {
       const name = type && typeof type.name === 'string' ? type.name.trim() : ''
       if (name) return name
-      return (type && type.symbol) || 'Collection'
+      return (type && type.symbol) || t('accountNftsCard.collection')
     },
     collectionPath (type) {
       return nftTypePath(type.creator, type.symbol)
@@ -310,7 +311,7 @@ export default {
       const username = String(this.username || '').trim()
       if (!username) {
         this.summary = null
-        this.error = 'No account selected.'
+        this.error = t('accountNftsCard.noAccount')
         return
       }
       this.disconnectObserver()
@@ -331,7 +332,7 @@ export default {
         if (requestId !== this.requestId || result.aborted || controller.signal.aborted) return
         if (!result.ok) {
           this.summary = null
-          this.error = 'Could not check indexed collectibles right now.'
+          this.error = t('accountNftsCard.checkFailed')
           return
         }
         this.summary = {
@@ -344,7 +345,7 @@ export default {
       } catch {
         if (requestId === this.requestId && !controller.signal.aborted) {
           this.summary = null
-          this.error = 'Could not check indexed collectibles right now.'
+          this.error = t('accountNftsCard.checkFailed')
         }
       } finally {
         if (requestId === this.requestId) {

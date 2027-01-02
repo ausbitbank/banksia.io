@@ -21,10 +21,12 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'WalletLoadingSkeleton',
   props: {
-    label: { type: String, default: 'Loading wallet' },
+    label: { type: String, default: () => t('walletLoadingSkeleton.loading') },
     standalone: { type: Boolean, default: true }
   }
 }

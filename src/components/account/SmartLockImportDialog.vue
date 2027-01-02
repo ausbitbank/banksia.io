@@ -12,13 +12,13 @@
             <q-icon name="lock" size="20px" aria-hidden="true" />
           </span>
           <div class="smartlock-setup__ident">
-            <h2 id="smartlock-setup-title" class="smartlock-setup__title">Set up SmartLock</h2>
+            <h2 id="smartlock-setup-title" class="smartlock-setup__title">{{ $t('smartLockImportDialog.title') }}</h2>
             <p id="smartlock-setup-copy" class="smartlock-setup__subtitle">
-              Encrypt your signing keys in this browser. They never leave your device.
+              {{ $t('smartLockImportDialog.subtitle') }}
             </p>
           </div>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close SmartLock setup" @click="close" />
+        <q-btn flat dense round icon="close" :aria-label="$t('smartLockImportDialog.closeAria')" @click="close" />
       </q-card-section>
 
       <q-form ref="form" greedy class="smartlock-setup__form" @submit.prevent="submit">
@@ -32,7 +32,7 @@
             <q-input
               ref="usernameInput"
               v-model="username"
-              label="Hive username"
+              :label="$t('smartLockImportDialog.usernameLabel')"
               class="smartlock-username-field"
               outlined
               dense
@@ -49,7 +49,7 @@
             <q-input
               ref="postingInput"
               v-model="postingKey"
-              label="Posting key"
+              :label="$t('smartLockImportDialog.postingKeyLabel')"
               outlined
               dense
               :type="showPosting ? 'text' : 'password'"
@@ -57,8 +57,8 @@
               autocapitalize="none"
               autocorrect="off"
               spellcheck="false"
-              hint="Signs votes, comments and follows. It cannot move funds."
-              :rules="[value => String(value || '').trim() !== '' || 'Paste your posting key.']"
+              :hint="$t('smartLockImportDialog.postingKeyHint')"
+              :rules="[value => String(value || '').trim() !== '' || $t('smartLockImportDialog.postingKeyRequired')]"
             >
               <template #append>
                 <q-btn
@@ -66,7 +66,7 @@
                   dense
                   round
                   :icon="showPosting ? 'visibility_off' : 'visibility'"
-                  :aria-label="showPosting ? 'Hide posting key' : 'Show posting key'"
+                  :aria-label="showPosting ? $t('smartLockImportDialog.hidePostingKey') : $t('smartLockImportDialog.showPostingKey')"
                   @click="showPosting = !showPosting"
                 />
               </template>
@@ -76,13 +76,13 @@
               class="smartlock-optional"
               dense
               icon="add_circle_outline"
-              label="Add active and memo keys"
-              caption="Optional — needed for transfers, power and encrypted memos"
+              :label="$t('smartLockImportDialog.optionalLabel')"
+              :caption="$t('smartLockImportDialog.optionalCaption')"
             >
               <div class="smartlock-optional__body">
                 <q-input
                   v-model="activeKey"
-                  label="Active key"
+                  :label="$t('smartLockImportDialog.activeKeyLabel')"
                   outlined
                   dense
                   :type="showActive ? 'text' : 'password'"
@@ -90,7 +90,7 @@
                   autocapitalize="none"
                   autocorrect="off"
                   spellcheck="false"
-                  hint="Moves funds. SmartLock asks for your password each time it is used."
+                  :hint="$t('smartLockImportDialog.activeKeyHint')"
                 >
                   <template #append>
                     <q-btn
@@ -98,7 +98,7 @@
                       dense
                       round
                       :icon="showActive ? 'visibility_off' : 'visibility'"
-                      :aria-label="showActive ? 'Hide active key' : 'Show active key'"
+                      :aria-label="showActive ? $t('smartLockImportDialog.hideActiveKey') : $t('smartLockImportDialog.showActiveKey')"
                       @click="showActive = !showActive"
                     />
                   </template>
@@ -106,7 +106,7 @@
 
                 <q-input
                   v-model="memoKey"
-                  label="Memo key"
+                  :label="$t('smartLockImportDialog.memoKeyLabel')"
                   outlined
                   dense
                   :type="showMemo ? 'text' : 'password'"
@@ -114,7 +114,7 @@
                   autocapitalize="none"
                   autocorrect="off"
                   spellcheck="false"
-                  hint="Reads and writes encrypted memos."
+                  :hint="$t('smartLockImportDialog.memoKeyHint')"
                 >
                   <template #append>
                     <q-btn
@@ -122,7 +122,7 @@
                       dense
                       round
                       :icon="showMemo ? 'visibility_off' : 'visibility'"
-                      :aria-label="showMemo ? 'Hide memo key' : 'Show memo key'"
+                      :aria-label="showMemo ? $t('smartLockImportDialog.hideMemoKey') : $t('smartLockImportDialog.showMemoKey')"
                       @click="showMemo = !showMemo"
                     />
                   </template>
@@ -132,13 +132,13 @@
 
             <q-input
               v-model="password"
-              label="Unlock password"
+              :label="$t('smartLockImportDialog.passwordLabel')"
               outlined
               dense
               :type="showPassword ? 'text' : 'password'"
               autocomplete="new-password"
-              hint="At least 8 characters. Store it safely — it cannot be reset."
-              :rules="[value => String(value || '').length >= 8 || 'Use at least 8 characters.']"
+              :hint="$t('smartLockImportDialog.passwordHint')"
+              :rules="[value => String(value || '').length >= 8 || $t('smartLockImportDialog.passwordTooShort')]"
             >
               <template #append>
                 <q-btn
@@ -146,7 +146,7 @@
                   dense
                   round
                   :icon="showPassword ? 'visibility_off' : 'visibility'"
-                  :aria-label="showPassword ? 'Hide unlock password' : 'Show unlock password'"
+                  :aria-label="showPassword ? $t('smartLockImportDialog.hidePassword') : $t('smartLockImportDialog.showPassword')"
                   @click="showPassword = !showPassword"
                 />
               </template>
@@ -154,17 +154,17 @@
 
             <q-input
               v-model="confirmPassword"
-              label="Confirm unlock password"
+              :label="$t('smartLockImportDialog.confirmPasswordLabel')"
               outlined
               dense
               type="password"
               autocomplete="new-password"
-              :rules="[value => value === password || 'Passwords do not match.']"
+              :rules="[value => value === password || $t('smartLockImportDialog.passwordMismatch')]"
             />
 
             <div class="smartlock-timeout">
               <q-icon name="lock_clock" size="15px" aria-hidden="true" />
-              <span>SmartLock auto-locks after {{ smartlockTimeout }} minutes idle. Change this in Settings.</span>
+              <span>{{ $t('smartLockImportDialog.timeoutNote', { minutes: smartlockTimeout }) }}</span>
             </div>
           </div>
         </q-card-section>
@@ -172,14 +172,14 @@
         <q-separator />
 
         <q-card-actions class="smartlock-setup__actions">
-          <q-btn flat no-caps label="Cancel" @click="close" />
+          <q-btn flat no-caps :label="$t('common.cancel')" @click="close" />
           <q-btn
             unelevated
             no-caps
             color="primary"
             type="submit"
             icon="lock"
-            label="Encrypt and sign in"
+            :label="$t('smartLockImportDialog.submit')"
             :loading="submitting"
             :disable="submitting"
           />
@@ -190,6 +190,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { validateAccountName } from 'src/services/hive/hiveNames'
 
 // SmartLock pulls in the legacy SJCL compatibility path and the signing stack.
@@ -287,13 +288,13 @@ export default {
           this.memoKey.trim()
         )
         if (saved === false) {
-          throw new Error('The browser blocked local storage, so the keys could not be encrypted. Allow site data for banksia.io and try again.')
+          throw new Error(t('smartLockImportDialog.localStorageError'))
         }
         this.completed = true
         this.$emit('imported', username)
         this.close()
       } catch (error) {
-        this.error = error?.message || 'Could not import the SmartLock account.'
+        this.error = error?.message || t('smartLockImportDialog.importError')
       } finally {
         // Never leave plaintext WIFs or the unlock password in reactive state.
         // Keep the error banner visible, but clear the now-stale "required"

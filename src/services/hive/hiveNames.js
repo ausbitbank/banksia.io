@@ -5,34 +5,33 @@
 // rules and messages match hive-tx's `utils.validateUsername` and the old
 // `@hiveio/hive-js` implementation.
 
+import { t } from '../../i18n'
+
 export function validateAccountName (username) {
-  let suffix = 'Account name should '
   if (!username || typeof username !== 'string') {
-    return suffix + 'not be empty.'
+    return t('hiveNames.accountName.notEmpty')
   }
   const length = username.length
   if (length < 3) {
-    return suffix + 'be longer.'
+    return t('hiveNames.accountName.tooShort')
   }
   if (length > 16) {
-    return suffix + 'be shorter.'
+    return t('hiveNames.accountName.tooLong')
   }
-  if (/\./.test(username)) {
-    suffix = 'Each account segment should '
-  }
+  const segmented = /\./.test(username)
   const ref = username.split('.')
   for (const label of ref) {
     if (!/^[a-z]/.test(label)) {
-      return suffix + 'start with a lowercase letter.'
+      return t(segmented ? 'hiveNames.segment.startLower' : 'hiveNames.accountName.startLower')
     }
     if (!/^[a-z0-9-]*$/.test(label)) {
-      return suffix + 'have only lowercase letters, digits, or dashes.'
+      return t(segmented ? 'hiveNames.segment.allowedChars' : 'hiveNames.accountName.allowedChars')
     }
     if (!/[a-z0-9]$/.test(label)) {
-      return suffix + 'end with a lowercase letter or digit.'
+      return t(segmented ? 'hiveNames.segment.endAlnum' : 'hiveNames.accountName.endAlnum')
     }
     if (label.length < 3) {
-      return suffix + 'be longer'
+      return t(segmented ? 'hiveNames.segment.tooShort' : 'hiveNames.accountName.tooShortNoPeriod')
     }
   }
   return null

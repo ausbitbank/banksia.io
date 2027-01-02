@@ -3,24 +3,24 @@
     <q-card-section>
       <div class="offline-signer__head">
         <div>
-          <div class="recovery-card__eyebrow">Offline owner signer</div>
-          <h2 class="recovery-card__title">Sign without the live origin</h2>
+          <div class="recovery-card__eyebrow">{{ $t('offlineSignerPanel.eyebrow') }}</div>
+          <h2 class="recovery-card__title">{{ $t('offlineSignerPanel.title') }}</h2>
         </div>
-        <q-badge color="green-9" label="No owner WIF here" />
+        <q-badge color="green-9" :label="$t('offlineSignerPanel.badge')" />
       </div>
 
       <p class="offline-signer__copy">
-        Export the exact transaction with TAPOS and an expiry, sign its digest on an offline machine, then paste the signature back. Banksia verifies the signer keys against your owner authority before broadcasting. The owner key never touches banksia.io.
+        {{ $t('offlineSignerPanel.intro') }}
       </p>
 
       <p v-if="!operation" class="offline-signer__empty">
-        Prepare an owner operation above first. The packet uses that exact operation.
+        {{ $t('offlineSignerPanel.empty') }}
       </p>
 
       <template v-else>
         <div class="offline-signer__why">
-          <span><strong>Why:</strong> Keychain, HiveAuth and SmartLock dApp sessions cannot sign owner operations.</span>
-          <span><strong>Safety:</strong> only a public transaction, a digest and signatures cross between machines.</span>
+          <span><strong>{{ $t('offlineSignerPanel.whyLabel') }}</strong> {{ $t('offlineSignerPanel.whyBody') }}</span>
+          <span><strong>{{ $t('offlineSignerPanel.safetyLabel') }}</strong> {{ $t('offlineSignerPanel.safetyBody') }}</span>
         </div>
 
         <div class="offline-signer__controls">
@@ -31,7 +31,7 @@
             emit-value
             map-options
             :options="ttlOptions"
-            label="Packet expiry"
+            :label="$t('offlineSignerPanel.packetExpiry')"
             class="offline-signer__ttl"
           />
           <q-btn
@@ -39,7 +39,7 @@
             outline
             color="primary"
             icon="science"
-            label="Prepare offline packet"
+            :label="$t('offlineSignerPanel.prepare')"
             :loading="preparing"
             @click="prepare"
           />
@@ -48,56 +48,54 @@
         <p v-if="prepareError" class="offline-signer__error" role="alert">{{ prepareError }}</p>
 
         <p v-else-if="!packet" class="offline-signer__hint">
-          Press <strong>Prepare offline packet</strong> first. Then download the signing packet
-          (<code>{{ packetFilename }}</code>) for the script. The operation JSON from step 1 will not work with the signer.
+          {{ $t('offlineSignerPanel.prepareHint', { filename: packetFilename }) }}
         </p>
 
         <div v-if="packet" class="offline-signer__packet">
           <div class="offline-signer__grid">
-            <div><span>Account</span><strong>@{{ packet.account }}</strong></div>
-            <div><span>Expires (chain UTC)</span><strong>{{ expirationLabel }}</strong></div>
-            <div><span>Ref block</span><strong>{{ packet.transaction.ref_block_num }} / {{ packet.transaction.ref_block_prefix }}</strong></div>
-            <div><span>Pre-broadcast tx id</span><code>{{ packet.txId || '—' }}</code></div>
+            <div><span>{{ $t('offlineSignerPanel.account') }}</span><strong>@{{ packet.account }}</strong></div>
+            <div><span>{{ $t('offlineSignerPanel.expiresLabel') }}</span><strong>{{ expirationLabel }}</strong></div>
+            <div><span>{{ $t('offlineSignerPanel.refBlock') }}</span><strong>{{ packet.transaction.ref_block_num }} / {{ packet.transaction.ref_block_prefix }}</strong></div>
+            <div><span>{{ $t('offlineSignerPanel.txId') }}</span><code>{{ packet.txId || '—' }}</code></div>
           </div>
           <div class="offline-signer__digest">
-            <span>Digest to sign</span>
+            <span>{{ $t('offlineSignerPanel.digestToSign') }}</span>
             <code>{{ packet.digest }}</code>
           </div>
           <div class="offline-signer__actions">
-            <q-btn no-caps dense outline color="primary" icon="content_copy" label="Copy signing packet" @click="copyPacket" />
-            <q-btn no-caps dense outline color="primary" icon="download" label="Download signing packet + instructions" @click="downloadPacket" />
+            <q-btn no-caps dense outline color="primary" icon="content_copy" :label="$t('offlineSignerPanel.copyPacket')" @click="copyPacket" />
+            <q-btn no-caps dense outline color="primary" icon="download" :label="$t('offlineSignerPanel.downloadPacket')" @click="downloadPacket" />
           </div>
 
           <ol class="offline-signer__steps">
             <li>
-              On the offline machine, install Node 20+ and the only dependency:
+              {{ $t('offlineSignerPanel.step1') }}
               <code>npm install hive-tx</code>
             </li>
             <li>
-              Download the signer script below and put it in the same folder as the signing packet
-              (<code>{{ packetFilename }}</code>). The operation JSON from step 1 is not a signing packet.
+              {{ $t('offlineSignerPanel.step2', { filename: packetFilename }) }}
             </li>
             <li>
-              Run:
+              {{ $t('offlineSignerPanel.step3') }}
               <code>{{ signerCommand }}</code>
             </li>
             <li>
-              Type the owner WIF when prompted. It is hidden, never written to disk and never sent anywhere.
+              {{ $t('offlineSignerPanel.step4') }}
             </li>
             <li>
-              Move <code>signed-transaction.json</code> back to this machine and paste it below.
+              {{ $t('offlineSignerPanel.step5', { filename: 'signed-transaction.json' }) }}
             </li>
           </ol>
 
           <div class="offline-signer__actions">
-            <q-btn no-caps outline color="primary" icon="download" label="Download signer script" @click="downloadSigner" />
-            <q-btn no-caps flat color="primary" icon="content_copy" label="Copy run command" @click="copyCommand" />
+            <q-btn no-caps outline color="primary" icon="download" :label="$t('offlineSignerPanel.downloadSigner')" @click="downloadSigner" />
+            <q-btn no-caps flat color="primary" icon="content_copy" :label="$t('offlineSignerPanel.copyCommand')" @click="copyCommand" />
             <q-btn
               no-caps
               flat
               color="primary"
               icon="open_in_new"
-              label="Signer source on GitHub"
+              :label="$t('offlineSignerPanel.signerSource')"
               href="https://github.com/ausbitbank/banksia.io/blob/master/scripts/offline-owner-sign.mjs"
               target="_blank"
               rel="noopener noreferrer"
@@ -107,8 +105,8 @@
 
         <div class="offline-signer__paste">
           <div class="recovery-owner__section-head">
-            <h3>Paste the signed transaction</h3>
-            <span>Signatures are public</span>
+            <h3>{{ $t('offlineSignerPanel.pasteHeading') }}</h3>
+            <span>{{ $t('offlineSignerPanel.signaturesPublic') }}</span>
           </div>
           <q-input
             v-model="signedText"
@@ -117,7 +115,7 @@
             dense
             autogrow
             :input-style="{ minHeight: '84px', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '12px' }"
-            label="Signed transaction JSON or signature list"
+            :label="$t('offlineSignerPanel.signedLabel')"
             placeholder='{"signatures":["1f..."]}'
           />
           <div class="offline-signer__actions">
@@ -126,7 +124,7 @@
               outline
               color="primary"
               icon="fact_check"
-              label="Verify signatures"
+              :label="$t('offlineSignerPanel.verify')"
               :loading="verifying"
               :disable="!packet || !signedText"
               @click="verify"
@@ -136,14 +134,14 @@
               unelevated
               color="primary"
               icon="send"
-              label="Broadcast signed transaction"
+              :label="$t('offlineSignerPanel.broadcast')"
               :loading="broadcasting"
               :disable="!verification?.ok || expired"
               @click="broadcast"
             />
           </div>
           <p v-if="expired" class="offline-signer__error" role="alert">
-            This packet expired. Prepare a new packet and sign it again.
+            {{ $t('offlineSignerPanel.packetExpired') }}
           </p>
           <div
             v-if="verification"
@@ -151,22 +149,22 @@
             :class="verification.ok ? 'offline-signer__verify--ok' : 'offline-signer__verify--bad'"
             role="status"
           >
-            <strong>{{ verification.ok ? 'Signatures match the prepared owner authority.' : 'Not safe to broadcast.' }}</strong>
+            <strong>{{ $t(verification.ok ? 'offlineSignerPanel.verifyOk' : 'offlineSignerPanel.verifyBad') }}</strong>
             <span v-if="verification.reason">{{ verification.reason }}</span>
-            <span v-if="verification.matched?.length">Matched owner key{{ verification.matched.length === 1 ? '' : 's' }}: <code>{{ verification.matched.join(', ') }}</code></span>
+            <span v-if="verification.matched?.length">{{ $t('offlineSignerPanel.matchedKeys', { count: verification.matched.length }) }}: <code>{{ verification.matched.join(', ') }}</code></span>
             <span v-if="verification.recovered?.length && verification.matched?.length !== verification.recovered.length">
-              Other recovered keys: <code>{{ verification.recovered.join(', ') }}</code>
+              {{ $t('offlineSignerPanel.otherRecovered') }} <code>{{ verification.recovered.join(', ') }}</code>
             </span>
           </div>
           <div v-if="broadcastResult" class="offline-signer__broadcast" :class="'offline-signer__broadcast--' + broadcastResult.state" role="status">
             {{ broadcastResult.message }}
-            <router-link v-if="broadcastResult.txId" :to="'/tx/' + broadcastResult.txId">Open transaction</router-link>
+            <router-link v-if="broadcastResult.txId" :to="'/tx/' + broadcastResult.txId">{{ $t('offlineSignerPanel.openTransaction') }}</router-link>
           </div>
         </div>
       </template>
 
       <p class="offline-signer__note">
-        Do not paste an owner private key into this page, a chat, a browser extension prompt, or a QR code. Banksia never asks for one.
+        {{ $t('offlineSignerPanel.note') }}
       </p>
     </q-card-section>
   </q-card>
@@ -188,13 +186,9 @@ import { normalizeAuthority } from 'src/services/authority'
 import { apiBroadcastTransaction, apiGetGlobalProps, apiGetTransaction } from 'src/services/api'
 import { verifyOperationInTransaction } from 'src/services/ownerOperationVerification'
 import signerScript from '../../../scripts/offline-owner-sign.mjs?raw'
+import { t } from 'src/i18n'
 
-const TTL_OPTIONS = [
-  { label: '15 minutes', value: 15 * 60 * 1000 },
-  { label: '30 minutes', value: 30 * 60 * 1000 },
-  { label: '1 hour', value: 60 * 60 * 1000 },
-  { label: '4 hours', value: 4 * 60 * 60 * 1000 }
-]
+const TTL_VALUES = [15, 30, 60, 240].map(minutes => minutes * 60 * 1000)
 
 const CHAIN_ID = 'beeab0de00000000000000000000000000000000000000000000000000000000'
 
@@ -208,7 +202,6 @@ export default {
   data () {
     return {
       ttlMs: OFFLINE_SIGNING_TTL_MS,
-      ttlOptions: TTL_OPTIONS,
       preparing: false,
       prepareError: '',
       packet: null,
@@ -221,6 +214,15 @@ export default {
     }
   },
   computed: {
+    ttlOptions () {
+      const [quarterHour, halfHour, oneHour, fourHours] = TTL_VALUES
+      return [
+        { label: t('common.minutes', { count: 15 }), value: quarterHour },
+        { label: t('common.minutes', { count: 30 }), value: halfHour },
+        { label: t('offlineSignerPanel.hours', { count: 1 }), value: oneHour },
+        { label: t('offlineSignerPanel.hours', { count: 4 }), value: fourHours }
+      ]
+    },
     expirationLabel () {
       const raw = String(this.packet?.transaction?.expiration || '')
       if (!raw) return '—'
@@ -327,7 +329,7 @@ export default {
         this.clock = Date.now()
       } catch (error) {
         this.packet = null
-        this.prepareError = error?.message || 'Could not prepare the signing packet.'
+        this.prepareError = error?.message || t('offlineSignerPanel.prepareFailed')
       } finally {
         this.preparing = false
       }
@@ -347,7 +349,7 @@ export default {
           minimumSignatures: this.minimumSignatures
         })
       } catch (error) {
-        this.verification = { ok: false, reason: error?.message || 'Could not verify those signatures.' }
+        this.verification = { ok: false, reason: error?.message || t('offlineSignerPanel.verifyFailed') }
       } finally {
         this.verifying = false
       }
@@ -372,7 +374,7 @@ export default {
           if (expected) {
             const landed = await apiGetTransaction(expected).catch(() => null)
             if (landed) {
-              this.broadcastResult = { state: 'ok', txId: expected, message: 'This transaction is already on chain.' }
+              this.broadcastResult = { state: 'ok', txId: expected, message: t('offlineSignerPanel.alreadyOnChain') }
               return
             }
           }
@@ -385,14 +387,16 @@ export default {
           state: check && !check.match ? 'bad' : 'ok',
           txId,
           message: check && !check.match
-            ? 'The transaction landed but does not contain the prepared operation. Review it now.'
-            : 'Signed owner transaction broadcast' + (txId ? ' as ' + txId.slice(0, 12) + '…' : '') + '.'
+            ? t('offlineSignerPanel.operationMismatch')
+            : (txId
+                ? t('offlineSignerPanel.broadcastSuccessWithId', { id: txId.slice(0, 12) })
+                : t('offlineSignerPanel.broadcastSuccess'))
         }
       } catch (error) {
         this.broadcastResult = {
           state: 'bad',
           txId: '',
-          message: error?.message || 'The node did not accept the signed transaction.'
+          message: error?.message || t('offlineSignerPanel.broadcastFailed')
         }
       } finally {
         this.broadcasting = false
@@ -401,7 +405,7 @@ export default {
     copyPacket () {
       if (!this.packet) return
       copyToClipboard(JSON.stringify(this.packet, null, 2))
-      this.$q.notify({ type: 'positive', message: 'Public signing packet copied.' })
+      this.$q.notify({ type: 'positive', message: t('offlineSignerPanel.packetCopied') })
     },
     downloadPacket () {
       if (!this.packet) return
@@ -410,23 +414,23 @@ export default {
         instructions: offlineSigningInstructions(this.packet)
       }
       const status = exportFile(this.packetFilename, JSON.stringify(payload, null, 2), 'application/json')
-      if (status !== true) this.$q.notify({ type: 'negative', message: 'The browser could not download the packet.' })
+      if (status !== true) this.$q.notify({ type: 'negative', message: t('offlineSignerPanel.downloadFailed') })
     },
     downloadSigner () {
       const status = exportFile('offline-owner-sign.mjs', signerScript, 'text/plain')
       if (status !== true) {
-        this.$q.notify({ type: 'negative', message: 'The browser could not download the signer script.' })
+        this.$q.notify({ type: 'negative', message: t('offlineSignerPanel.downloadSignerFailed') })
         return
       }
       this.$q.notify({
         type: 'positive',
-        message: 'Signer script downloaded.',
-        caption: 'Install Node 20+ and run npm install hive-tx on the offline machine.'
+        message: t('offlineSignerPanel.signerDownloaded'),
+        caption: t('offlineSignerPanel.signerDownloadedCaption')
       })
     },
     copyCommand () {
       copyToClipboard(this.signerCommand)
-      this.$q.notify({ type: 'positive', message: 'Run command copied.' })
+      this.$q.notify({ type: 'positive', message: t('offlineSignerPanel.commandCopied') })
     }
   }
 }

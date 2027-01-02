@@ -6,14 +6,14 @@
       <div v-if="isLoading" class="infinite-scroll__loading" role="status" aria-live="polite">
         <slot name="loading">
           <q-spinner-dots color="primary" size="28px" aria-hidden="true" />
-          <span class="infinite-scroll__label">Loading…</span>
+          <span class="infinite-scroll__label">{{ $t('infiniteScroll.loading') }}</span>
         </slot>
       </div>
 
       <div v-else-if="canLoad" class="infinite-scroll__more-wrap">
         <button type="button" class="infinite-scroll__more" @click="load">
           <q-icon name="expand_more" size="18px" aria-hidden="true" />
-          <span>Load more</span>
+          <span>{{ $t('infiniteScroll.loadMore') }}</span>
         </button>
       </div>
 

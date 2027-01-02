@@ -6,6 +6,8 @@
 // the lifecycle windows. Adding a monetization surface should mean adding a
 // plan here plus one product post, not building another control plane.
 
+import { t } from '../i18n/index.js'
+
 export const ENTITLEMENT_PLAN_DEFAULTS = Object.freeze({
   graceHours: 24,
   cutoffDays: 7,
@@ -17,8 +19,8 @@ export const ENTITLEMENT_PLAN_DEFAULTS = Object.freeze({
 export const ENTITLEMENT_PLANS = Object.freeze([
   Object.freeze({
     kind: 'custom_domain',
-    label: 'Custom domain',
-    description: 'Serve a Banksia blog on a hostname the owner already controls.',
+    get label () { return t('plan.customDomain.label') },
+    get description () { return t('plan.customDomain.description') },
     enabled: true,
     subjectType: 'host',
     products: Object.freeze([
@@ -39,8 +41,8 @@ export const ENTITLEMENT_PLANS = Object.freeze([
   }),
   Object.freeze({
     kind: 'vault_relay',
-    label: 'Managed Vault relay',
-    description: 'A hosted relay that issues delegated Vault grants for one blog.',
+    get label () { return t('plan.vaultRelay.label') },
+    get description () { return t('plan.vaultRelay.description') },
     enabled: true,
     subjectType: 'account',
     products: Object.freeze([
@@ -57,8 +59,8 @@ export const ENTITLEMENT_PLANS = Object.freeze([
   }),
   Object.freeze({
     kind: 'analytics',
-    label: 'Banksia Pro analytics',
-    description: 'Creator analytics and audience reporting for one account, 30 days at a time.',
+    get label () { return t('plan.analytics.label') },
+    get description () { return t('plan.analytics.description') },
     enabled: true,
     subjectType: 'account',
     products: Object.freeze([
@@ -77,8 +79,8 @@ export const ENTITLEMENT_PLANS = Object.freeze([
   // `enabled` (or lists the kind in ENTITLEMENTS_ENABLED_PLANS).
   Object.freeze({
     kind: 'alerts',
-    label: 'Banksia alerts',
-    description: 'Account, witness, governance and price alerts for one account.',
+    get label () { return t('plan.alerts.label') },
+    get description () { return t('plan.alerts.description') },
     enabled: false,
     subjectType: 'account',
     products: Object.freeze([

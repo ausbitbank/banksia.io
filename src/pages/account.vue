@@ -3,10 +3,10 @@
     <q-card v-if="error" flat bordered class="account-state">
       <q-icon name="error_outline" size="2.2em" color="orange" aria-hidden="true" />
       <h1 class="account-state__title">{{ errorTitle }}</h1>
-      <p>{{ errorMessage || 'This account could not be loaded.' }}</p>
+      <p>{{ errorMessage || $t('account.errorFallback') }}</p>
       <div class="account-state__actions">
-        <q-btn v-if="errorKind === 'load'" unelevated no-caps color="primary" icon="refresh" label="Try again" @click="init" />
-        <q-btn outline no-caps color="primary" icon="arrow_back" label="Back to browse" to="/created" />
+        <q-btn v-if="errorKind === 'load'" unelevated no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="init" />
+        <q-btn outline no-caps color="primary" icon="arrow_back" :label="$t('account.backToBrowse')" to="/created" />
       </div>
     </q-card>
 
@@ -31,25 +31,25 @@
           <q-card-section>
             <div class="account-card__head">
               <div>
-                <div class="account-card__eyebrow">Account</div>
-                <h2 class="account-card__title">Overview</h2>
+                <div class="account-card__eyebrow">{{ $t('account.eyebrow') }}</div>
+                <h2 class="account-card__title">{{ $t('account.overview') }}</h2>
               </div>
               <div class="account-overview-actions">
-                <share-menu :title="'@' + account.name + ' on banksia.io'" :path="'/@' + account.name" />
-                <nav class="account-quick-links" aria-label="More account tools">
-                  <router-link :to="'/@' + username + '/lightning'">Lightning</router-link>
-                  <router-link :to="'/@' + username + '/delegations'">Delegations</router-link>
-                  <router-link :to="'/@' + username + '/wrapped/' + wrappedYear">Wrapped</router-link>
-                  <router-link :to="'/@' + username + '/vibe'">Vibe card</router-link>
-                  <router-link v-if="canEditAccount" :to="'/customise/blog?account=' + username">Blog settings</router-link>
-                  <a v-else-if="blogSiteClaimed" :href="blogSiteUrl" target="_blank" rel="noopener noreferrer">Blog site</a>
+                <share-menu :title="$t('account.shareTitle', { account: account.name })" :path="'/@' + account.name" />
+                <nav class="account-quick-links" :aria-label="$t('account.moreToolsAria')">
+                  <router-link :to="'/@' + username + '/lightning'">{{ $t('account.linkLightning') }}</router-link>
+                  <router-link :to="'/@' + username + '/delegations'">{{ $t('account.linkDelegations') }}</router-link>
+                  <router-link :to="'/@' + username + '/wrapped/' + wrappedYear">{{ $t('account.linkWrapped') }}</router-link>
+                  <router-link :to="'/@' + username + '/vibe'">{{ $t('account.linkVibeCard') }}</router-link>
+                  <router-link v-if="canEditAccount" :to="'/customise/blog?account=' + username">{{ $t('account.linkBlogSettings') }}</router-link>
+                  <a v-else-if="blogSiteClaimed" :href="blogSiteUrl" target="_blank" rel="noopener noreferrer">{{ $t('account.linkBlogSite') }}</a>
                 </nav>
               </div>
             </div>
 
             <div class="account-stat-grid">
               <div class="account-stat">
-                <span class="account-stat__label">Effective HP</span>
+                <span class="account-stat__label">{{ $t('account.effectiveHp') }}</span>
                 <strong class="account-stat__value">{{ effectiveHPTidy }}</strong>
                 <small class="account-stat__hint">
                   <template v-if="accountReady">
@@ -60,49 +60,49 @@
                     - {{ tidyNumber(vestToHive(parseInt(account.vesting_withdraw_rate.split(' ')[0]))) }}
                   </template>
                   </template>
-                  <template v-else>Awaiting account data</template>
+                  <template v-else>{{ $t('account.awaitingData') }}</template>
                 </small>
               </div>
 
               <div class="account-stat">
-                <span class="account-stat__label">Reputation</span>
+                <span class="account-stat__label">{{ $t('account.reputation') }}</span>
                 <strong class="account-stat__value">{{ displayReputation }}</strong>
-                <small class="account-stat__hint">{{ tidyNumber(account.post_count) }} posts</small>
+                <small class="account-stat__hint">{{ $t('account.postCount', { count: tidyNumber(account.post_count) }) }}</small>
               </div>
 
               <div class="account-stat">
-                <span class="account-stat__label">Account age</span>
+                <span class="account-stat__label">{{ $t('account.accountAge') }}</span>
                 <strong class="account-stat__value">{{ accountAge }}</strong>
                 <small class="account-stat__hint">{{ accountAgeShort }}</small>
               </div>
 
               <div class="account-stat">
-                <span class="account-stat__label">Voting power</span>
+                <span class="account-stat__label">{{ $t('account.votingPower') }}</span>
                 <strong class="account-stat__value">{{ votePower }}%</strong>
-                <q-linear-progress rounded size="8px" :value="Number(votePower) / 100" color="primary" class="account-stat__bar" aria-label="Voting power" />
+                <q-linear-progress rounded size="8px" :value="Number(votePower) / 100" color="primary" class="account-stat__bar" :aria-label="$t('account.votingPower')" />
               </div>
 
               <div class="account-stat">
-                <span class="account-stat__label">Downvote power</span>
+                <span class="account-stat__label">{{ $t('account.downvotePower') }}</span>
                 <strong class="account-stat__value">{{ downvotePowerPct }}%</strong>
-                <q-linear-progress v-if="downvotePower !== null" rounded size="8px" :value="downvotePowerPct / 100" color="red" class="account-stat__bar" aria-label="Downvote power" />
-                <small v-else class="account-stat__hint">Unavailable</small>
+                <q-linear-progress v-if="downvotePower !== null" rounded size="8px" :value="downvotePowerPct / 100" color="red" class="account-stat__bar" :aria-label="$t('account.downvotePower')" />
+                <small v-else class="account-stat__hint">{{ $t('account.unavailable') }}</small>
               </div>
 
               <div class="account-stat account-stat--rc">
-                <span class="account-stat__label">Resource credits</span>
+                <span class="account-stat__label">{{ $t('account.resourceCredits') }}</span>
                 <rc :username="account.name" compact />
               </div>
             </div>
 
             <div v-if="powerDownActive" class="account-powerdown">
               <q-icon name="lock_open" color="orange" aria-hidden="true" />
-              <span>Powering down {{ tidyNumber(vestToHive(parseInt(account.vesting_withdraw_rate.split(' ')[0]))) }} HIVE next</span>
+              <span>{{ $t('account.poweringDown', { amount: tidyNumber(vestToHive(parseInt(account.vesting_withdraw_rate.split(' ')[0]))) }) }}</span>
               <span class="account-powerdown__time">{{ timeDelta(account.next_vesting_withdrawal) }}</span>
             </div>
 
             <div class="account-external">
-              View on
+              {{ $t('account.viewOn') }}
               <a :href="linkHiveBlog(username)" target="_blank" rel="noopener noreferrer">Hive.blog</a>,
               <a :href="linkPeakd(username)" target="_blank" rel="noopener noreferrer">PeakD</a>,
               <a :href="linkEcency(username)" target="_blank" rel="noopener noreferrer">Ecency</a>
@@ -115,13 +115,13 @@
           flat
           bordered
           class="account-card account-membership"
-          :aria-label="'Membership from @' + username"
+          :aria-label="$t('account.membershipFrom', { username })"
         >
           <q-card-section class="account-membership__body">
             <div class="account-membership__copy">
               <div class="account-card__eyebrow">
                 <q-icon name="lock" size="13px" aria-hidden="true" />
-                Membership
+                {{ $t('account.membership') }}
               </div>
               <h2 class="account-card__title account-membership__title">{{ vaultTitle }}</h2>
               <p class="account-membership__lede">{{ vaultDescription }}</p>
@@ -143,35 +143,35 @@
                 no-caps
                 color="primary"
                 icon="lock_open"
-                label="Become a member"
+                :label="$t('account.becomeMember')"
                 :to="vaultSubscribeLocation"
               />
               <router-link v-if="vaultProductPath" :to="vaultProductPath" class="account-membership__link">
-                See what’s included
+                {{ $t('account.seeIncluded') }}
               </router-link>
             </div>
           </q-card-section>
         </q-card>
 
         <div class="account-grid">
-          <section class="account-main" aria-label="Account activity">
+          <section class="account-main" :aria-label="$t('account.activityAria')">
             <q-card flat bordered class="account-card account-activity">
               <q-card-section class="account-card__head">
                 <div>
-                  <div class="account-card__eyebrow">Activity</div>
-                  <h2 class="account-card__title">Recent operations</h2>
+                  <div class="account-card__eyebrow">{{ $t('account.activity') }}</div>
+                  <h2 class="account-card__title">{{ $t('account.recentOperations') }}</h2>
                 </div>
                 <div class="account-activity__actions">
-                  <q-btn title="Check for new transactions" aria-label="Check for new transactions" icon="refresh" size="sm" color="green" round dense flat @click="getAccountHistoryMarker()" />
-                  <q-toggle v-model="autorefresh" checked-icon="check" unchecked-icon="clear" label="Auto refresh" dense left-label @update:model-value="autoRefreshToggle()" />
-                  <q-btn title="Filter operations" aria-label="Filter operations" icon="sort" dense size="sm" round color="blue-grey">
+                  <q-btn :title="$t('account.checkNewTitle')" :aria-label="$t('account.checkNewTitle')" icon="refresh" size="sm" color="green" round dense flat @click="getAccountHistoryMarker()" />
+                  <q-toggle v-model="autorefresh" checked-icon="check" unchecked-icon="clear" :label="$t('account.autoRefresh')" dense left-label @update:model-value="autoRefreshToggle()" />
+                  <q-btn :title="$t('account.filterOperations')" :aria-label="$t('account.filterOperations')" icon="sort" dense size="sm" round color="blue-grey">
                     <q-popup-proxy>
                       <q-card class="account-filter-card">
-                        <div class="account-filter-card__title">Filter operations</div>
-                        <q-input v-model="filter" label="Operations separated by commas" dense outlined placeholder="vote, transfer, comment" />
+                        <div class="account-filter-card__title">{{ $t('account.filterOperations') }}</div>
+                        <q-input v-model="filter" :label="$t('account.operationsLabel')" dense outlined placeholder="vote, transfer, comment" />
                         <div class="account-filter-card__actions">
-                          <q-btn flat dense no-caps color="grey" label="Clear" @click="clearOperationFilter" />
-                          <q-btn unelevated dense no-caps label="Apply filter" color="primary" icon="filter_alt" @click="applyOperationFilter" />
+                          <q-btn flat dense no-caps color="grey" :label="$t('account.clear')" @click="clearOperationFilter" />
+                          <q-btn unelevated dense no-caps :label="$t('account.applyFilter')" color="primary" icon="filter_alt" @click="applyOperationFilter" />
                         </div>
                       </q-card>
                     </q-popup-proxy>
@@ -180,21 +180,21 @@
               </q-card-section>
 
               <div v-if="$route.query.filter" class="account-filter-note">
-                Only showing: <q-badge v-for="i in $route.query.filter.split(',')" :key="i" color="blue-grey-9">{{ i }}</q-badge>
-                <q-btn flat dense no-caps color="primary" icon="close" label="Clear" @click="clearOperationFilter" />
+                {{ $t('account.onlyShowing') }} <q-badge v-for="i in $route.query.filter.split(',')" :key="i" color="blue-grey-9">{{ i }}</q-badge>
+                <q-btn flat dense no-caps color="primary" icon="close" :label="$t('account.clear')" @click="clearOperationFilter" />
               </div>
 
               <q-card-section class="account-activity__body">
                 <div v-if="historyError" class="account-activity__empty" role="status">
                   <p>{{ historyError }}</p>
-                  <q-btn dense no-caps outline color="primary" icon="refresh" label="Try again" @click="retryHistory" />
+                  <q-btn dense no-caps outline color="primary" icon="refresh" :label="$t('common.retry')" @click="retryHistory" />
                 </div>
                 <div v-else-if="filteredEmpty" class="account-activity__empty">
                   <template v-if="$route.query.filter">
-                    No operations match this filter.
+                    {{ $t('account.noMatchFilter') }}
                   </template>
                   <template v-else>
-                    This account has no activity yet.
+                    {{ $t('account.noActivity') }}
                   </template>
                   <q-btn
                     v-if="loggedInUser === username && !$route.query.filter"
@@ -203,7 +203,7 @@
                     outline
                     color="primary"
                     icon="edit_note"
-                    label="Write your first post"
+                    :label="$t('account.writeFirstPost')"
                     to="/compose"
                   />
                 </div>
@@ -211,12 +211,12 @@
               </q-card-section>
 
               <q-card-section class="account-activity__pager">
-                <q-btn icon="keyboard_backspace" aria-label="First page" title="First page" color="primary" dense push @click="goToPage(1)" v-if="Number(page) > 2" />
-                <q-btn icon="keyboard_arrow_left" aria-label="Previous page" title="Previous page" color="primary" dense push @click="goToPage(Number(page) - 1)" v-if="Number(page) > 1" />
-                <span class="account-activity__page">Page {{ page }}</span>
+                <q-btn icon="keyboard_backspace" :aria-label="$t('account.firstPage')" :title="$t('account.firstPage')" color="primary" dense push @click="goToPage(1)" v-if="Number(page) > 2" />
+                <q-btn icon="keyboard_arrow_left" :aria-label="$t('account.previousPage')" :title="$t('account.previousPage')" color="primary" dense push @click="goToPage(Number(page) - 1)" v-if="Number(page) > 1" />
+                <span class="account-activity__page">{{ $t('account.pageNumber', { page }) }}</span>
                 <q-spinner-puff size="1.6em" color="primary" v-if="loading && accountOperations.length < 1 && !filteredEmpty && !historyError" />
-                <q-btn icon="keyboard_arrow_right" aria-label="Next page" title="Next page" color="primary" dense push @click="goToPage(Number(page) + 1)" v-if="Number(page) < lastPageNumber" />
-                <q-btn icon="keyboard_tab" aria-label="Last page" title="Last page" color="primary" dense push @click="goToPage(lastPageNumber)" v-if="Number(page) < lastPageNumber" />
+                <q-btn icon="keyboard_arrow_right" :aria-label="$t('account.nextPage')" :title="$t('account.nextPage')" color="primary" dense push @click="goToPage(Number(page) + 1)" v-if="Number(page) < lastPageNumber" />
+                <q-btn icon="keyboard_tab" :aria-label="$t('account.lastPage')" :title="$t('account.lastPage')" color="primary" dense push @click="goToPage(lastPageNumber)" v-if="Number(page) < lastPageNumber" />
               </q-card-section>
             </q-card>
           </section>
@@ -225,7 +225,7 @@
 
             <q-card flat bordered class="account-card">
               <q-card-section>
-                <h2 class="account-card__title account-card__title--small">Account details</h2>
+                <h2 class="account-card__title account-card__title--small">{{ $t('account.accountDetails') }}</h2>
                 <props-list :obj="account" :ignoreKeys="['owner', 'active', 'posting', 'memo_key', 'json_metadata', 'posting_json_metadata', 'voting_manabar', 'downvote_manabar', 'witness_votes']" />
               </q-card-section>
             </q-card>
@@ -238,7 +238,7 @@
 
             <q-card flat bordered class="account-card">
               <q-card-section>
-                <h2 class="account-card__title account-card__title--small">Withdraw routes</h2>
+                <h2 class="account-card__title account-card__title--small">{{ $t('account.withdrawRoutes') }}</h2>
                 <withdrawRoutes :username="username" />
               </q-card-section>
             </q-card>
@@ -246,16 +246,16 @@
             <q-card id="posting-metadata" flat bordered class="account-card" v-if="account.posting_json_metadata || canEditAccount">
               <q-card-section>
                 <div class="account-card__head">
-                  <h2 class="account-card__title account-card__title--small">Posting metadata</h2>
-                  <q-btn flat dense round icon="edit" title="Edit posting JSON metadata" aria-label="Edit posting JSON metadata" color="orange" @click="editPostingJson = !editPostingJson" v-if="canEditAccount" />
+                  <h2 class="account-card__title account-card__title--small">{{ $t('account.postingMetadata') }}</h2>
+                  <q-btn flat dense round icon="edit" :title="$t('account.editPostingMetadata')" :aria-label="$t('account.editPostingMetadata')" color="orange" @click="editPostingJson = !editPostingJson" v-if="canEditAccount" />
                 </div>
-                <p v-if="canEditAccount && !editPostingJson" class="account-muted account-muted--hint">Profile name, about text, profile image and cover image live here. This is saved with your posting key.</p>
+                <p v-if="canEditAccount && !editPostingJson" class="account-muted account-muted--hint">{{ $t('account.postingMetadataHint') }}</p>
                 <details v-if="!editPostingJson && postingJsonMeta" class="account-json">
-                  <summary>Show raw metadata</summary>
+                  <summary>{{ $t('account.showRawMetadata') }}</summary>
                   <json-viewer :data="postingJsonMeta" />
                 </details>
-                <span v-else-if="!editPostingJson && postingJsonMetaError" class="account-muted account-muted--error">{{ postingJsonMetaError }} Use edit to repair it.</span>
-                <span v-else-if="!editPostingJson" class="account-muted">Posting JSON metadata is currently empty.</span>
+                <span v-else-if="!editPostingJson && postingJsonMetaError" class="account-muted account-muted--error">{{ postingJsonMetaError }} {{ $t('account.useEditToRepair') }}</span>
+                <span v-else-if="!editPostingJson" class="account-muted">{{ $t('account.postingMetadataEmpty') }}</span>
                 <props-editor v-if="editPostingJson" :json="account.posting_json_metadata || '{}'" :username="username" :account="account" type="postingMeta" @editedProps="refreshAccount()" />
               </q-card-section>
             </q-card>
@@ -263,15 +263,15 @@
             <q-card id="json-metadata" flat bordered class="account-card" v-if="account.json_metadata || canEditAccount">
               <q-card-section>
                 <div class="account-card__head">
-                  <h2 class="account-card__title account-card__title--small">JSON metadata</h2>
-                  <q-btn flat dense round icon="edit" title="Edit JSON metadata" aria-label="Edit JSON metadata" color="orange" @click="editJsonMeta = !editJsonMeta" v-if="canEditAccount" />
+                  <h2 class="account-card__title account-card__title--small">{{ $t('account.jsonMetadata') }}</h2>
+                  <q-btn flat dense round icon="edit" :title="$t('account.editJsonMetadata')" :aria-label="$t('account.editJsonMetadata')" color="orange" @click="editJsonMeta = !editJsonMeta" v-if="canEditAccount" />
                 </div>
                 <details v-if="!editJsonMeta && legacyJsonMeta" class="account-json">
-                  <summary>Show raw metadata</summary>
+                  <summary>{{ $t('account.showRawMetadata') }}</summary>
                   <json-viewer :data="legacyJsonMeta" />
                 </details>
-                <span v-else-if="!editJsonMeta && legacyJsonMetaError" class="account-muted account-muted--error">{{ legacyJsonMetaError }} Use edit to repair it.</span>
-                <span v-else-if="!editJsonMeta" class="account-muted">JSON metadata is currently empty.</span>
+                <span v-else-if="!editJsonMeta && legacyJsonMetaError" class="account-muted account-muted--error">{{ legacyJsonMetaError }} {{ $t('account.useEditToRepair') }}</span>
+                <span v-else-if="!editJsonMeta" class="account-muted">{{ $t('account.jsonMetadataEmpty') }}</span>
                 <props-editor v-if="editJsonMeta" :json="account.json_metadata || '{}'" :username="username" :account="account" type="jsonMeta" @editedProps="refreshAccount()" />
               </q-card-section>
             </q-card>
@@ -287,8 +287,8 @@
             <q-card flat bordered class="account-card" v-if="witness">
               <q-card-section>
                 <div class="account-card__head">
-                  <h2 class="account-card__title account-card__title--small">Witness properties</h2>
-                  <q-btn flat dense round icon="edit" color="orange" title="Edit witness properties" aria-label="Edit witness properties" @click="$router.push('/witness')" v-if="loggedInUser === username" />
+                  <h2 class="account-card__title account-card__title--small">{{ $t('account.witnessProperties') }}</h2>
+                  <q-btn flat dense round icon="edit" color="orange" :title="$t('account.editWitnessProperties')" :aria-label="$t('account.editWitnessProperties')" @click="$router.push('/witness')" v-if="loggedInUser === username" />
                 </div>
                 <props-list :obj="witness" :ignoreKeys="[]" />
               </q-card-section>
@@ -297,14 +297,14 @@
             <q-card flat bordered class="account-card">
               <q-card-section>
                 <div class="account-card__head">
-                  <h2 class="account-card__title account-card__title--small">Witness votes</h2>
-                  <q-btn flat dense round icon="edit" color="orange" title="Edit witness votes" aria-label="Edit witness votes" @click="$router.push('/witnesses')" v-if="loggedInUser && username === loggedInUser" />
+                  <h2 class="account-card__title account-card__title--small">{{ $t('account.witnessVotes') }}</h2>
+                  <q-btn flat dense round icon="edit" color="orange" :title="$t('account.editWitnessVotes')" :aria-label="$t('account.editWitnessVotes')" @click="$router.push('/witnesses')" v-if="loggedInUser && username === loggedInUser" />
                 </div>
                 <div class="account-muted account-muted--row" :title="governanceVoteExpiryTs" v-if="governanceVoteExpiryTs">
                   <q-icon name="schedule" size="14px" aria-hidden="true" />
-                  <span>Expires {{ timeDelta(governanceVoteExpiryTs) }}</span>
+                  <span>{{ $t('account.expires', { when: timeDelta(governanceVoteExpiryTs) }) }}</span>
                 </div>
-                <ul class="account-witness-votes" v-if="witnessVotes.length" aria-label="Witness votes">
+                <ul class="account-witness-votes" v-if="witnessVotes.length" :aria-label="$t('account.witnessVotes')">
                   <li v-for="w in witnessVotes" :key="w" class="account-witness-votes__item">
                     <router-link :to="accountLink(w)" :title="'@' + w">
                       <q-avatar size="18px" aria-hidden="true"><q-img :src="getHiveAvatarUrl(w)" alt="" /></q-avatar>
@@ -314,14 +314,14 @@
                 </ul>
                 <div v-if="account.proxy" class="account-muted account-muted--row">
                   <q-icon name="swap_horiz" size="14px" aria-hidden="true" />
-                  <span>Voting proxy set to <router-link :to="accountLink(account.proxy)">@{{ account.proxy }}</router-link></span>
+                  <span>{{ $t('account.votingProxySetTo') }} <router-link :to="accountLink(account.proxy)">@{{ account.proxy }}</router-link></span>
                 </div>
                 <div v-else-if="witnessVotes.length === 0" class="account-empty">
                   <q-icon name="how_to_vote" size="20px" aria-hidden="true" />
-                  <span>No witness votes or voting proxy have been set.</span>
+                  <span>{{ $t('account.noWitnessVotes') }}</span>
                   <template v-if="loggedInUser && username === loggedInUser">
-                    <span class="account-empty__pitch">Witness votes decide who runs Hive. Pick the ones you trust.</span>
-                    <q-btn outline dense no-caps icon="how_to_vote" color="primary" class="account-empty__btn" title="Edit witness votes" @click="$router.push('/witnesses')" label="Vote for witnesses" />
+                    <span class="account-empty__pitch">{{ $t('account.witnessVotesPitch') }}</span>
+                    <q-btn outline dense no-caps icon="how_to_vote" color="primary" class="account-empty__btn" :title="$t('account.editWitnessVotes')" @click="$router.push('/witnesses')" :label="$t('account.voteForWitnesses')" />
                   </template>
                 </div>
               </q-card-section>
@@ -333,7 +333,7 @@
       </profile-skin>
     </template>
 
-    <div role="status" v-else class="account-loading" aria-label="Loading account">
+    <div role="status" v-else class="account-loading" :aria-label="$t('account.loadingAria')">
       <q-skeleton type="rect" height="180px" />
       <q-skeleton type="rect" height="120px" class="q-mt-md" />
       <q-skeleton type="rect" height="320px" class="q-mt-md" />
@@ -977,7 +977,9 @@ export default {
   },
   computed: {
     errorTitle () {
-      return this.errorKind === 'load' ? 'Account unavailable' : 'Account not found'
+      return this.errorKind === 'load'
+        ? this.$t('account.errorUnavailable')
+        : this.$t('account.errorNotFound')
     },
     governanceVoteExpiryTs () {
       const raw = this.account?.governance_vote_expiration_ts
@@ -1027,20 +1029,22 @@ export default {
       return this.vaultOffering ? vaultRecurrencePhrase(this.vaultOffering.recurrence) : ''
     },
     vaultTitle () {
-      return (this.vaultOffering && this.vaultOffering.productTitle) || 'Support this blog'
+      return (this.vaultOffering && this.vaultOffering.productTitle) || this.$t('account.vaultTitleFallback')
     },
     vaultDescription () {
       const offering = this.vaultOffering
       if (!offering) return ''
       if (offering.productDescription) return offering.productDescription
-      return 'Members get every members-only post and the full archive. Your payment goes directly to @' + this.username + '.'
+      return this.$t('account.vaultDescriptionFallback', { username: this.username })
     },
     vaultBenefits () {
       const listed = this.vaultOffering && Array.isArray(this.vaultOffering.benefits)
         ? this.vaultOffering.benefits
         : []
       const cleaned = listed.map(item => String(item || '').trim()).filter(Boolean).slice(0, 3)
-      return cleaned.length ? cleaned : ['Every members-only post', 'The full members-only archive']
+      return cleaned.length
+        ? cleaned
+        : [this.$t('account.vaultBenefitEveryPost'), this.$t('account.vaultBenefitArchive')]
     },
     vaultSubscribeLocation () {
       const offering = this.vaultOffering
@@ -1244,8 +1248,8 @@ export default {
     },
     setNotFoundMeta (description) {
       setPageMeta({
-        title: 'Account @' + this.username + ' not found — banksia.io',
-        description: description || 'This Hive account does not exist.',
+        title: this.$t('account.notFoundMetaTitle', { username: this.username }),
+        description: description || this.$t('account.notFoundMetaDescription'),
         noindex: true
       })
     },
@@ -1258,12 +1262,14 @@ export default {
       const avatar = hiveAvatarUrl(name, 'medium')
       const image = [profile.profile_image, profile.cover_image]
         .find(value => typeof value === 'string' && /^(https?:\/\/|\/)/.test(value)) || avatar
-      const description = about || ('Hive account @' + name + ' — profile, wallet balances, reputation, witness votes and recent activity on the Hive blockchain.')
+      const description = about || this.$t('account.metaDescription', { username: name })
       setPageMeta({
-        title: displayName ? displayName + ' (@' + name + ') — Hive account' : '@' + name + ' — Hive account',
+        title: displayName
+          ? this.$t('account.metaTitleNamed', { displayName, username: name })
+          : this.$t('account.metaTitlePlain', { username: name }),
         description,
         image,
-        imageAlt: 'Profile picture of @' + name,
+        imageAlt: this.$t('account.metaImageAlt', { username: name }),
         url: '/@' + name,
         type: 'profile',
         jsonLd: [
@@ -1282,7 +1288,7 @@ export default {
             }
           },
           buildBreadcrumbList([
-            { name: 'Home', url: BASE_URL + '/' },
+            { name: this.$t('common.home'), url: BASE_URL + '/' },
             { name: '@' + name, url: pageUrl }
           ])
         ]
@@ -1362,10 +1368,10 @@ export default {
               if (this.failCount <= this.failCountMax) {
                 this.historyRetryTimer = setTimeout(() => this.getAccountHistoryFiltered(), 5000)
               } else {
-                this.historyError = 'Activity could not be loaded. Try again.'
+                this.historyError = this.$t('account.activityLoadTryAgain')
               }
             } else {
-              this.historyError = 'Activity could not be loaded. Check your connection and try again.'
+              this.historyError = this.$t('account.activityLoadCheckConnection')
             }
           })
       }
@@ -1383,7 +1389,7 @@ export default {
         this.accountOperations = response.reverse()
       } catch (err) {
         console.error(err)
-        this.historyError = 'Activity could not be loaded. Check your connection and try again.'
+        this.historyError = this.$t('account.activityLoadCheckConnection')
       }
     },
     retryHistory () {
@@ -1431,7 +1437,7 @@ export default {
         }
       } catch {
         this.filteredEmpty = false
-        this.historyError = 'Activity could not be loaded. Check your connection and try again.'
+        this.historyError = this.$t('account.activityLoadCheckConnection')
       }
     },
     applyOperationFilter () {
@@ -1488,8 +1494,8 @@ export default {
         if (!account || !account.name) {
           this.error = true
           this.errorKind = 'notFound'
-          this.errorMessage = 'Account @' + username + ' was not found.'
-          this.setNotFoundMeta('Account @' + username + ' was not found.')
+          this.errorMessage = this.$t('account.notFound', { username })
+          this.setNotFoundMeta(this.errorMessage)
           return
         }
         this.error = false
@@ -1503,7 +1509,7 @@ export default {
         if (username !== this.username) return
         this.error = true
         this.errorKind = 'load'
-        this.errorMessage = 'Could not load @' + username + '. Check your connection and try again.'
+        this.errorMessage = this.$t('account.loadFailed', { username })
         this.setNotFoundMeta(this.errorMessage)
       }
     },

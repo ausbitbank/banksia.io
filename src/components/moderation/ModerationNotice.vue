@@ -3,14 +3,14 @@
     <div class="mod-notice__row">
       <q-icon name="shield" size="14px" aria-hidden="true" />
       <span class="mod-notice__label">{{ decision.primary.label }}</span>
-      <span v-if="decision.conflict" class="mod-notice__conflict">Follow beats a subscribed mute list</span>
+      <span v-if="decision.conflict" class="mod-notice__conflict">{{ $t('moderationNotice.conflictFollow') }}</span>
       <button
         type="button"
         class="mod-notice__link"
         :aria-expanded="expanded ? 'true' : 'false'"
         @click="expanded = !expanded"
       >
-        Why?
+        {{ $t('moderationNotice.why') }}
       </button>
       <button
         v-if="canShowAnyway"
@@ -18,18 +18,17 @@
         class="mod-notice__action"
         @click="$emit('show')"
       >
-        Show anyway
+        {{ $t('moderationNotice.showAnyway') }}
       </button>
     </div>
 
     <div v-if="showDisclosure" class="mod-notice__disclosure">
       <p>
-        Balanced mode labels or collapses some content instead of deleting it.
-        Nothing was removed from the blockchain.
+        {{ $t('moderationNotice.disclosure') }}
       </p>
       <div class="mod-notice__actions">
-        <button type="button" @click="$emit('dismiss-disclosure')">Got it</button>
-        <router-link to="/settings/moderation">Review settings</router-link>
+        <button type="button" @click="$emit('dismiss-disclosure')">{{ $t('moderationNotice.gotIt') }}</button>
+        <router-link to="/settings/moderation">{{ $t('moderationNotice.reviewSettings') }}</router-link>
       </div>
     </div>
 
@@ -40,7 +39,7 @@
         <span v-if="evidenceLabel(reason)" class="mod-notice__evidence">{{ evidenceLabel(reason) }}</span>
       </p>
       <div v-if="downvoters.length" class="mod-notice__voters">
-        <span class="mod-notice__evidence">Downvoters (local exclusion only):</span>
+        <span class="mod-notice__evidence">{{ $t('moderationNotice.downvotersLabel') }}</span>
         <button
           v-for="voter in downvoters"
           :key="'voter-' + voter.voter"
@@ -48,19 +47,19 @@
           class="mod-notice__voter"
           @click="$emit('ignore-voter', voter.voter)"
         >
-          {{ voter.ignored ? 'Unignore' : 'Ignore' }} @{{ voter.voter }}
+          {{ voter.ignored ? $t('moderationNotice.unignore', { user: voter.voter }) : $t('moderationNotice.ignore', { user: voter.voter }) }}
         </button>
       </div>
       <div class="mod-notice__actions">
-        <button v-if="canShowAnyway" type="button" @click="$emit('show')">Show this item</button>
+        <button v-if="canShowAnyway" type="button" @click="$emit('show')">{{ $t('moderationNotice.showThisItem') }}</button>
         <button v-if="decision.overrides.includes('always-show-author')" type="button" @click="$emit('show-author')">
-          Always show @{{ decision.author }}
+          {{ $t('moderationNotice.alwaysShowAuthor', { author: decision.author }) }}
         </button>
         <button v-if="decision.overrides.includes('always-hide-author')" type="button" @click="$emit('hide-author')">
-          Always hide @{{ decision.author }}
+          {{ $t('moderationNotice.alwaysHideAuthor', { author: decision.author }) }}
         </button>
-        <router-link v-if="decision.community" :to="'/c/' + decision.community + '#moderation-context'">Community context</router-link>
-        <router-link to="/settings/moderation">Manage moderation</router-link>
+        <router-link v-if="decision.community" :to="'/c/' + decision.community + '#moderation-context'">{{ $t('moderationNotice.communityContext') }}</router-link>
+        <router-link to="/settings/moderation">{{ $t('moderationNotice.manageModeration') }}</router-link>
       </div>
     </div>
   </aside>
@@ -171,6 +170,8 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'ModerationNotice',
   props: {
@@ -197,27 +198,30 @@ export default {
       const evidence = reason && reason.evidence
       if (!evidence) return ''
       if (Array.isArray(evidence.owners) && evidence.owners.length) {
-        return 'Lists: ' + evidence.owners.map(owner => '@' + owner).join(', ')
+        return t('moderationNotice.evidenceLists', { owners: evidence.owners.map(owner => '@' + owner).join(', ') })
       }
       if (Number.isFinite(Number(evidence.listErrors)) && Number(evidence.listErrors) > 0) {
-        return Number(evidence.listErrors) + ' list(s) unavailable'
+        return t('moderationNotice.evidenceListErrors', { count: Number(evidence.listErrors) })
       }
       if (Number.isFinite(Number(evidence.listTruncated)) && Number(evidence.listTruncated) > 0) {
-        return Number(evidence.listTruncated) + ' list index(es) partial'
+        return t('moderationNotice.evidenceListTruncated', { count: Number(evidence.listTruncated) })
       }
       if (Array.isArray(evidence.domains) && evidence.domains.length) {
-        return 'Blocked domain' + (evidence.domains.length === 1 ? '' : 's') + ': ' + evidence.domains.join(', ')
+        return t('moderationNotice.evidenceBlockedDomains', { count: evidence.domains.length, domains: evidence.domains.join(', ') })
       }
       if (evidence.sourceOwner) {
-        return 'Source: @' + evidence.sourceOwner +
-          (evidence.sourceAsOf ? ' · as of ' + evidence.sourceAsOf : '')
+        return evidence.sourceAsOf
+          ? t('moderationNotice.evidenceSourceAsOf', { owner: evidence.sourceOwner, asOf: evidence.sourceAsOf })
+          : t('moderationNotice.evidenceSource', { owner: evidence.sourceOwner })
       }
-      if (Number.isFinite(Number(evidence.reputation))) return 'Reputation: ' + evidence.reputation
+      if (Number.isFinite(Number(evidence.reputation))) {
+        return t('moderationNotice.evidenceReputation', { value: evidence.reputation })
+      }
       if (Number.isFinite(Number(evidence.ignoredDownvotes)) && Number(evidence.ignoredDownvotes) > 0) {
-        return Number(evidence.ignoredDownvotes) + ' ignored downvote(s) excluded locally; raw chain weight unchanged'
+        return t('moderationNotice.evidenceIgnoredDownvotes', { count: Number(evidence.ignoredDownvotes) })
       }
       if (Number.isFinite(Number(evidence.netRshares)) && Number(evidence.netRshares) < 0) {
-        return 'Net vote weight is negative'
+        return t('moderationNotice.evidenceNegativeWeight')
       }
       return ''
     }

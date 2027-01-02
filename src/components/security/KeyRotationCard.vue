@@ -3,17 +3,17 @@
     <q-card-section>
       <div class="security-card__head">
         <div>
-          <div class="security-card__eyebrow">Guided authority preparation</div>
-          <h3 class="security-card__title">Rotate an active, posting or memo key</h3>
+          <div class="security-card__eyebrow">{{ $t('keyRotationCard.eyebrow') }}</div>
+          <h3 class="security-card__title">{{ $t('keyRotationCard.title') }}</h3>
         </div>
       </div>
 
       <p class="security-card__hint">
-        Generates a fresh keypair in this browser, replaces one key in the chosen authority while preserving existing weights and thresholds, and queues the account_update for explicit active approval. Owner authority is never touched or included.
+        {{ $t('keyRotationCard.hint') }}
       </p>
 
       <div v-if="!account" class="security-card__empty">
-        Load an account to prepare a key rotation.
+        {{ $t('keyRotationCard.empty') }}
       </div>
 
       <template v-else>
@@ -22,7 +22,7 @@
             v-model="permission"
             dense
             outlined
-            label="Permission"
+            :label="$t('keyRotationCard.permissionLabel')"
             :options="permissionOptions"
             emit-value
             map-options
@@ -33,7 +33,7 @@
             v-model="oldKey"
             dense
             outlined
-            label="Current key to replace"
+            :label="$t('keyRotationCard.oldKeyLabel')"
             :options="oldKeyOptions"
             emit-value
             map-options
@@ -47,7 +47,7 @@
           no-caps
           color="primary"
           icon="autorenew"
-          label="Generate replacement keypair"
+          :label="$t('keyRotationCard.generate')"
           :loading="busy"
           :disable="!oldKey"
           @click="generate"
@@ -55,12 +55,12 @@
 
         <template v-if="plan">
           <div class="key-rotation-card__summary q-mt-md">
-            <q-badge color="warning" text-color="black" label="Owner untouched" />
-            <q-badge color="info" label="Queued for explicit active approval" />
+            <q-badge color="warning" text-color="black" :label="$t('keyRotationCard.ownerUntouched')" />
+            <q-badge color="info" :label="$t('keyRotationCard.queuedBadge')" />
           </div>
 
           <q-banner dense rounded class="bg-orange-1 text-orange-10 q-mt-sm" role="alert">
-            Save this new {{ plan.permission }} private key offline before broadcasting. It is shown once in memory and is not stored by Banksia. The old key stops being accepted for this permission once the update is live.
+            {{ $t('keyRotationCard.saveBanner', { permission: plan.permission }) }}
           </q-banner>
 
           <q-input
@@ -69,23 +69,30 @@
             outlined
             readonly
             class="q-mt-sm"
-            label="New public key"
+            :label="$t('keyRotationCard.newPublicKey')"
           />
           <div class="key-rotation-card__secret q-mt-sm">
-            <div class="key-rotation-card__secret-label">New private key (memory only)</div>
+            <div class="key-rotation-card__secret-label">{{ $t('keyRotationCard.newPrivateKey') }}</div>
             <code>{{ plan.privateKey }}</code>
-            <q-btn flat dense no-caps size="sm" icon="content_copy" label="Copy key" @click="copyPrivateKey" />
+            <q-btn flat dense no-caps size="sm" icon="content_copy" :label="$t('keyRotationCard.copyKey')" @click="copyPrivateKey" />
           </div>
 
           <div class="key-rotation-card__preflight q-mt-md">
-            <div class="key-rotation-card__preflight-title">Authority preflight</div>
+            <div class="key-rotation-card__preflight-title">{{ $t('keyRotationCard.preflightTitle') }}</div>
             <div>
-              {{ plan.permission }} threshold: {{ plan.preflight.before.threshold }} / {{ plan.preflight.before.totalWeight }} weight
-              → {{ plan.preflight.after.threshold }} / {{ plan.preflight.after.totalWeight }} weight
+              {{ $t('keyRotationCard.thresholdLine', {
+                permission: plan.permission,
+                beforeThreshold: plan.preflight.before.threshold,
+                beforeWeight: plan.preflight.before.totalWeight,
+                afterThreshold: plan.preflight.after.threshold,
+                afterWeight: plan.preflight.after.totalWeight
+              }) }}
             </div>
             <div>
-              Threshold met before: {{ plan.preflight.before.satisfied ? 'yes' : 'no' }} ·
-              after: {{ plan.preflight.after.satisfied ? 'yes' : 'no' }}
+              {{ $t('keyRotationCard.thresholdMet', {
+                before: plan.preflight.before.satisfied ? $t('keyRotationCard.yes') : $t('keyRotationCard.no'),
+                after: plan.preflight.after.satisfied ? $t('keyRotationCard.yes') : $t('keyRotationCard.no')
+              }) }}
             </div>
             <ul v-if="plan.preflight.warnings.length" class="key-rotation-card__list">
               <li v-for="row in plan.preflight.warnings" :key="row.code + row.message">{{ row.message }}</li>
@@ -97,7 +104,7 @@
             dense
             class="q-mt-sm"
             :disable="busy || queued"
-            label="I saved the new private key offline and understand the old key will stop signing once the update is live."
+            :label="$t('keyRotationCard.confirmLabel')"
           />
           <div class="key-rotation-card__actions">
             <q-btn
@@ -105,7 +112,7 @@
               no-caps
               color="primary"
               icon="playlist_add"
-              label="Queue rotation for active approval"
+              :label="$t('keyRotationCard.queueRotation')"
               :disable="!confirmed || busy || queued"
               @click="queueRotation"
             />
@@ -116,20 +123,20 @@
               no-caps
               color="primary"
               icon="verified"
-              label="Check on-chain status"
+              :label="$t('keyRotationCard.checkStatus')"
               :loading="checking"
               @click="checkLive"
             />
-            <q-btn flat dense no-caps color="negative" icon="delete_sweep" label="Clear new key from memory" @click="clearMemory" />
+            <q-btn flat dense no-caps color="negative" icon="delete_sweep" :label="$t('keyRotationCard.clearMemory')" @click="clearMemory" />
           </div>
 
           <div v-if="queued" class="key-rotation-card__status q-mt-sm" role="status">
-            {{ live ? 'The new key is live on-chain.' : checked ? 'The rotation is not live on-chain yet. Approve and broadcast it from the signing queue first.' : 'Queued in the signing queue. Approve and broadcast it, then check on-chain status before importing the new key.' }}
+            {{ $t(live ? 'keyRotationCard.statusLive' : checked ? 'keyRotationCard.statusNotLive' : 'keyRotationCard.statusQueued') }}
           </div>
 
           <template v-if="live">
             <div class="key-rotation-card__import">
-              <div class="key-rotation-card__preflight-title q-mt-md">Optional: import the live key</div>
+              <div class="key-rotation-card__preflight-title q-mt-md">{{ $t('keyRotationCard.optionalImport') }}</div>
 
               <div v-if="smartlockAvailable" class="q-mt-sm">
                 <q-input
@@ -138,7 +145,7 @@
                   outlined
                   type="password"
                   autocomplete="off"
-                   :label="'SmartLock password to replace the stored ' + plan.permission + ' key'"
+                   :label="$t('keyRotationCard.smartlockPasswordLabel', { permission: plan.permission })"
                   :disable="importing"
                 />
                 <q-btn
@@ -146,19 +153,19 @@
                   no-caps
                   color="secondary"
                   icon="lock"
-                  label="Save new key in SmartLock"
+                  :label="$t('keyRotationCard.saveSmartlock')"
                   :loading="importing"
                   :disable="!smartlockPassword"
                   @click="importToSmartLock"
                 />
               </div>
               <p v-else class="security-card__hint">
-                This account is not stored in SmartLock on this browser. Add it to SmartLock first if you want to import the rotated key there.
+                {{ $t('keyRotationCard.notInSmartlock') }}
               </p>
 
-              <q-expansion-item dense header-class="text-primary" label="Import into Hive Keychain" icon="key">
+              <q-expansion-item dense header-class="text-primary" :label="$t('keyRotationCard.importKeychain')" icon="key">
                 <p class="security-card__hint">
-                  Hive Keychain accepts an account's active, posting and memo keys together. The rotated key is filled in; enter the other role keys from your offline backup if you want to update Keychain. Nothing is stored by Banksia.
+                  {{ $t('keyRotationCard.keychainHint') }}
                 </p>
                 <q-input
                   v-model.trim="keychainKeys.active"
@@ -166,7 +173,7 @@
                   outlined
                   type="password"
                   autocomplete="off"
-                  label="Active private key"
+                  :label="$t('keyRotationCard.activePrivateKey')"
                   :disable="importing || plan.permission === 'active'"
                 />
                 <q-input
@@ -175,7 +182,7 @@
                   outlined
                   type="password"
                   autocomplete="off"
-                  label="Posting private key"
+                  :label="$t('keyRotationCard.postingPrivateKey')"
                   :disable="importing || plan.permission === 'posting'"
                 />
                 <q-input
@@ -184,7 +191,7 @@
                   outlined
                   type="password"
                   autocomplete="off"
-                  label="Memo private key"
+                  :label="$t('keyRotationCard.memoPrivateKey')"
                   :disable="importing || plan.permission === 'memo'"
                 />
                 <q-btn
@@ -192,7 +199,7 @@
                   no-caps
                   color="primary"
                   icon="vpn_key"
-                  label="Import keys into Hive Keychain"
+                  :label="$t('keyRotationCard.importKeys')"
                   :loading="importing"
                   :disable="!keychainKeysComplete"
                   @click="importToKeychain"
@@ -209,6 +216,7 @@
 <script>
 import { keychainRotationKeys, planKeyRotation, rotationIsLive, rotationMatchesAccount } from 'src/services/security/keyRotation'
 import { importKeysToKeychain } from 'src/services/keychainAccounts'
+import { t } from 'src/i18n'
 
 export default {
   name: 'KeyRotationCard',
@@ -243,9 +251,9 @@ export default {
     },
     permissionOptions () {
       return [
-        { label: 'Posting', value: 'posting' },
-        { label: 'Active', value: 'active' },
-        { label: 'Memo', value: 'memo' }
+        { label: t('keyRotationCard.permissionPosting'), value: 'posting' },
+        { label: t('keyRotationCard.permissionActive'), value: 'active' },
+        { label: t('keyRotationCard.permissionMemo'), value: 'memo' }
       ]
     },
     oldKeyOptions () {
@@ -300,7 +308,7 @@ export default {
     async generate () {
       if (!this.account || this.busy) return
       if (!this.signedIn) {
-        this.$q.notify({ type: 'negative', message: 'Sign in to @' + this.username + ' before preparing a key rotation.' })
+        this.$q.notify({ type: 'negative', message: t('keyRotationCard.signInPrepare', { username: this.username }) })
         return
       }
       this.busy = true
@@ -310,7 +318,7 @@ export default {
           permission: this.permission,
           oldKey: this.oldKey
         })
-        if (plan.account !== this.username) throw new Error('The rotation plan does not match the loaded account.')
+        if (plan.account !== this.username) throw new Error(t('keyRotationCard.planMismatch'))
         this.plan = plan
         this.confirmed = false
         this.queued = false
@@ -331,45 +339,49 @@ export default {
           this.smartlockHasPasskey = false
         }
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'The replacement keypair could not be prepared.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('keyRotationCard.prepareFailed') })
       } finally {
         this.busy = false
       }
     },
     copyPrivateKey () {
       if (!this.plan?.privateKey) return
-      const done = () => this.$q.notify({ type: 'info', message: 'Copied the new private key. Store it offline and clear it from the clipboard.' })
+      const done = () => this.$q.notify({ type: 'info', message: t('keyRotationCard.copiedKey') })
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(this.plan.privateKey).then(done).catch(() => {
-          this.$q.notify({ type: 'warning', message: 'Copy failed. Select and copy the key manually.' })
+          this.$q.notify({ type: 'warning', message: t('keyRotationCard.copyFailed') })
         })
       } else {
-        this.$q.notify({ type: 'warning', message: 'Clipboard is unavailable. Select and copy the key manually.' })
+        this.$q.notify({ type: 'warning', message: t('keyRotationCard.clipboardUnavailable') })
       }
     },
     queueRotation () {
       if (!this.plan || this.queued) return
       if (this.plan.account !== this.username) {
-        this.$q.notify({ type: 'negative', message: 'The rotation plan no longer matches the loaded account. Generate a fresh plan.' })
+        this.$q.notify({ type: 'negative', message: t('keyRotationCard.planStale') })
         return
       }
       if (!this.signedIn) {
-        this.$q.notify({ type: 'negative', message: 'Sign in to @' + this.username + ' before queueing this key rotation.' })
+        this.$q.notify({ type: 'negative', message: t('keyRotationCard.signInQueue', { username: this.username }) })
         return
       }
       if (!this.confirmed) {
-        this.$q.notify({ type: 'warning', message: 'Confirm that you saved the new private key offline first.' })
+        this.$q.notify({ type: 'warning', message: t('keyRotationCard.confirmFirst') })
         return
       }
       const p = this.plan
       this.$q.dialog({
-        title: 'Queue key rotation?',
-        message: 'Queue ' + p.permission + ' key replacement for @' + this.username + '?\n\n' +
-          'Threshold: ' + p.preflight.before.threshold + ' / ' + p.preflight.before.totalWeight + ' → ' +
-          p.preflight.after.threshold + ' / ' + p.preflight.after.totalWeight + '.\n' +
-          'The owner authority is not included. The update joins the signing queue and is not broadcast until you explicitly approve it.',
-        ok: { label: 'Queue rotation', color: 'primary', unelevated: true },
-        cancel: { label: 'Cancel', flat: true },
+        title: t('keyRotationCard.dialogTitle'),
+        message: t('keyRotationCard.dialogMessage', {
+          permission: p.permission,
+          username: this.username,
+          beforeThreshold: p.preflight.before.threshold,
+          beforeWeight: p.preflight.before.totalWeight,
+          afterThreshold: p.preflight.after.threshold,
+          afterWeight: p.preflight.after.totalWeight
+        }),
+        ok: { label: t('keyRotationCard.queueRotationOk'), color: 'primary', unelevated: true },
+        cancel: { label: t('common.cancel'), flat: true },
         persistent: true
       }).onOk(() => {
         if (!this.confirmed || !this.plan) return
@@ -377,8 +389,8 @@ export default {
         this.queued = true
         this.$q.notify({
           type: 'positive',
-          message: 'Key rotation queued for explicit active approval.',
-          caption: 'Broadcast it from the signing queue, then verify the new key is live before importing it.'
+          message: t('keyRotationCard.queued'),
+          caption: t('keyRotationCard.queuedCaption')
         })
       })
     },
@@ -391,11 +403,11 @@ export default {
         const chainAccount = rows?.[0] || null
         this.live = rotationIsLive(this.plan, chainAccount) && rotationMatchesAccount(this.plan, chainAccount)
         if (!this.live) {
-          this.$q.notify({ type: 'warning', message: 'The rotation is not live on-chain yet. Do not import the new key until it is.' })
+          this.$q.notify({ type: 'warning', message: t('keyRotationCard.notLive') })
         }
       } catch (error) {
         this.live = false
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not load the current on-chain account.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('keyRotationCard.loadAccountFailed') })
       } finally {
         this.checking = false
       }
@@ -409,9 +421,9 @@ export default {
         const smartlock = (await import('src/components/smartlock/index.js')).default
         await smartlock.updateAccountKey(this.username, this.smartlockPassword, this.plan.permission, this.plan.privateKey)
         this.smartlockPassword = ''
-        this.$q.notify({ type: 'positive', message: 'Saved the rotated key in SmartLock. Unlock the account again with your SmartLock password.' })
+        this.$q.notify({ type: 'positive', message: t('keyRotationCard.smartlockSaved') })
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'SmartLock could not update the stored key.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('keyRotationCard.smartlockFailed') })
       } finally {
         this.importing = false
       }
@@ -429,7 +441,7 @@ export default {
         this.$q.notify({ type: result.success ? 'positive' : 'negative', message: result.message })
         if (result.success) this.keychainKeys = { active: '', posting: '', memo: '' }
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Hive Keychain import failed.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('keyRotationCard.keychainFailed') })
       } finally {
         this.importing = false
       }
@@ -442,7 +454,7 @@ export default {
       this.smartlockPassword = ''
       this.keychainKeys = { active: '', posting: '', memo: '' }
       this.initializeOldKey()
-      this.$q.notify({ type: 'info', message: 'Cleared the generated private key from this page.' })
+      this.$q.notify({ type: 'info', message: t('keyRotationCard.cleared') })
     }
   }
 }

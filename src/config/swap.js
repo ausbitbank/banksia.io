@@ -16,6 +16,7 @@
 // and shows "Rate at partner" instead of a fabricated quote.
 
 import { ignoreError } from '../utils/bestEffort.js'
+import { t } from '../i18n/index.js'
 
 export function swapEnv (name) {
   try {
@@ -147,7 +148,7 @@ export const SWAP_PROVIDERS = Object.freeze([
     label: 'SimpleSwap',
     site: 'https://simpleswap.io',
     termsUrl: 'https://simpleswap.io/terms-of-use',
-    blurb: 'No-signup instant swaps with a straightforward flow.',
+    get blurb () { return t('swap.simpleswap.blurb') },
     from: ['hive'],
     to: ['btc', 'eth', 'sol', 'ltc', 'doge', 'xmr', 'xno'],
     defaultFeePct: 0.4,
@@ -172,13 +173,13 @@ export const SWAP_PROVIDERS = Object.freeze([
     label: 'SwapZone',
     site: 'https://swapzone.io',
     termsUrl: 'https://swapzone.io/terms',
-    blurb: 'Compares rates across many exchanges, then sends you to the best offer.',
+    get blurb () { return t('swap.swapzone.blurb') },
     from: ['hive'],
     to: ['btc', 'eth', 'sol', 'ltc', 'doge', 'xmr', 'xno'],
     // An aggregator's cut is inside each offer and varies, so no fee is
     // claimed: the card links out and says the rate is shown at SwapZone.
     defaultFeePct: null,
-    feeNote: 'Rate shown at SwapZone',
+    get feeNote () { return t('swap.swapzone.feeNote') },
     feeEnv: 'VITE_SWAP_SWAPZONE_FEE_PCT',
     quote: null,
     link: ({ from, to }) => {
@@ -194,7 +195,7 @@ export const SWAP_PROVIDERS = Object.freeze([
     label: 'Changelly',
     site: 'https://changelly.com',
     termsUrl: 'https://changelly.com/terms-of-use',
-    blurb: 'Wide asset and fiat coverage with a direct changelly.com checkout.',
+    get blurb () { return t('swap.changelly.blurb') },
     from: ['hive'],
     // XNO is not offered here until Changelly's HIVE/XNO pair is verified.
     to: ['btc', 'eth', 'sol', 'ltc', 'doge', 'xmr'],

@@ -3,17 +3,17 @@
     <q-card-section>
       <div class="recovery-mini__head">
         <div>
-          <div class="recovery-mini__eyebrow">Owner templates</div>
-          <h2 class="recovery-mini__title">Multisig owner setups</h2>
+          <div class="recovery-mini__eyebrow">{{ $t('ownerTemplateCard.eyebrow') }}</div>
+          <h2 class="recovery-mini__title">{{ $t('ownerTemplateCard.title') }}</h2>
         </div>
-        <q-badge color="blue-grey-8" label="Public keys only" />
+        <q-badge color="blue-grey-8" :label="$t('ownerTemplateCard.badge')" />
       </div>
 
       <p class="recovery-mini__hint">
-        Start from a reviewed shape, then place it in the owner handoff above. Nothing is broadcast and no private key is requested.
+        {{ $t('ownerTemplateCard.hint') }}
       </p>
 
-      <div class="recovery-templates__grid" role="group" aria-label="Owner authority template">
+      <div class="recovery-templates__grid" role="group" :aria-label="$t('ownerTemplateCard.templatesAria')">
         <q-btn
           v-for="template in templates"
           :key="template.id"
@@ -50,8 +50,8 @@
           v-model.trim="guardian"
           dense
           outlined
-          label="Guardian account"
-          placeholder="cold-account"
+          :label="$t('ownerTemplateCard.guardianLabel')"
+          :placeholder="$t('ownerTemplateCard.guardianPlaceholder')"
         />
         <div class="recovery-templates__actions">
           <q-btn
@@ -59,7 +59,7 @@
             outline
             color="primary"
             icon="checklist"
-            label="Validate &amp; preview"
+            :label="$t('ownerTemplateCard.validatePreview')"
             @click="preview"
           />
           <q-btn
@@ -67,7 +67,7 @@
             unelevated
             color="primary"
             icon="arrow_upward"
-            label="Use in owner handoff"
+            :label="$t('ownerTemplateCard.useInHandoff')"
             :disable="!authority"
             @click="apply"
           />
@@ -75,7 +75,10 @@
         <p v-if="error" class="recovery-templates__error" role="alert">{{ error }}</p>
         <div v-else-if="authority" class="recovery-templates__result" role="status">
           <strong>{{ authorityLabel }}</strong>
-          <span>Threshold {{ authority.weight_threshold }} across {{ authority.key_auths.length + authority.account_auths.length }} member{{ authority.key_auths.length + authority.account_auths.length === 1 ? '' : 's' }}.</span>
+          <span>{{ $t('ownerTemplateCard.thresholdSummary', {
+            threshold: authority.weight_threshold,
+            count: authority.key_auths.length + authority.account_auths.length
+          }) }}</span>
         </div>
       </div>
     </q-card-section>
@@ -90,6 +93,7 @@ import {
   ownerTemplateGuidance
 } from 'src/services/ownerTemplates'
 import { describeAuthority } from 'src/services/account/accountRecovery'
+import { t } from 'src/i18n'
 
 export default {
   name: 'OwnerTemplateCard',
@@ -116,12 +120,14 @@ export default {
     },
     keyLabel () {
       const count = this.template?.keyCount || 1
-      return count === 1 ? 'Owner public key (STM…)' : 'Owner public keys (one per line, exactly ' + count + ')'
+      return count === 1
+        ? t('ownerTemplateCard.keyLabelSingle')
+        : t('ownerTemplateCard.keyLabelMultiple', { count })
     },
     keyHint () {
       return this.template?.guardian
-        ? 'This key plus the guardian account must both sign owner changes.'
-        : 'Public keys only. Never paste a private key here.'
+        ? t('ownerTemplateCard.keyHintGuardian')
+        : t('ownerTemplateCard.keyHintPublic')
     },
     authorityLabel () {
       return this.authority ? describeAuthority(this.authority).summary : ''
@@ -145,7 +151,7 @@ export default {
           account: this.accountName
         })
       } catch (error) {
-        this.error = error?.message || 'That template is not valid.'
+        this.error = error?.message || t('ownerTemplateCard.invalidTemplate')
       }
     },
     apply () {
@@ -153,8 +159,8 @@ export default {
       this.$emit('apply', { authority: this.authority, template: this.selected })
       this.$q.notify({
         type: 'info',
-        message: 'Template placed in the owner handoff.',
-        caption: 'Review the authority diff and prepare an operation when you are ready.'
+        message: t('ownerTemplateCard.notifyPlaced'),
+        caption: t('ownerTemplateCard.notifyCaption')
       })
     }
   }

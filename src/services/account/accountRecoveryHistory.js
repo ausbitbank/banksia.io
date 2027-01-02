@@ -2,6 +2,7 @@
 
 import { makeBitMaskFilter, operations } from '../hive/hiveOperations'
 import { normalizeAuthority } from '../authority'
+import { t } from '../../i18n'
 
 export const DAY_MS = 24 * 60 * 60 * 1000
 export const HOUR_MS = 60 * 60 * 1000
@@ -33,7 +34,11 @@ export const RECOVERY_OPERATION_IDS = [
 export const RECOVERY_HISTORY_FILTER = makeBitMaskFilter(RECOVERY_OPERATION_IDS)
 
 export const SEVERITY_ORDER = { critical: 0, warning: 1, info: 2 }
-const PERMISSION_LABEL = { owner: 'Owner', active: 'Active', posting: 'Posting' }
+const PERMISSION_LABEL = {
+  get owner () { return t('accountRecoveryHistory.permission.owner') },
+  get active () { return t('accountRecoveryHistory.permission.active') },
+  get posting () { return t('accountRecoveryHistory.permission.posting') }
+}
 
 export function normalizeAccountName (value) {
   return String(value || '').trim().replace(/^@/, '').toLowerCase()
@@ -59,18 +64,26 @@ export function describeAuthority (authority) {
   const normalized = normalizeAuthority(authority)
   if (!normalized.keys.length && !normalized.accounts.length) {
     return {
-      summary: 'No keys or accounts',
+      summary: t('accountRecoveryHistory.describe.empty'),
       details: [],
       normalized
     }
   }
   const details = [
-    ...normalized.keys.map(entry => 'Key ' + shortKey(entry.key) + ' · weight ' + entry.weight),
-    ...normalized.accounts.map(entry => '@' + entry.account + ' · weight ' + entry.weight)
+    ...normalized.keys.map(entry => t('accountRecoveryHistory.describe.keyDetail', {
+      key: shortKey(entry.key),
+      weight: entry.weight
+    })),
+    ...normalized.accounts.map(entry => t('accountRecoveryHistory.describe.accountDetail', {
+      account: entry.account,
+      weight: entry.weight
+    }))
   ]
-  const summary = normalized.keys.length + ' key' + (normalized.keys.length === 1 ? '' : 's') +
-    ' · ' + normalized.accounts.length + ' account' + (normalized.accounts.length === 1 ? '' : 's') +
-    ' · threshold ' + normalized.weight_threshold
+  const summary = t('accountRecoveryHistory.describe.summary', {
+    keys: t('accountRecoveryHistory.describe.keys', { count: normalized.keys.length }),
+    accounts: t('accountRecoveryHistory.describe.accounts', { count: normalized.accounts.length }),
+    threshold: normalized.weight_threshold
+  })
   return { summary, details, normalized }
 }
 
@@ -98,7 +111,10 @@ export function normalizeHistoryRows (rows) {
 
 function authorityFieldDetails (field, authority) {
   const described = describeAuthority(authority)
-  return described.details.map(line => PERMISSION_LABEL[field] + ': ' + line)
+  return described.details.map(line => t('accountRecoveryHistory.permissionLine', {
+    permission: PERMISSION_LABEL[field],
+    line
+  }))
 }
 
 function authorityEvent (row, account) {
@@ -111,14 +127,20 @@ function authorityEvent (row, account) {
     const memoChanged = typeof data.memo_key === 'string' && data.memo_key.trim() !== ''
     if (!fields.length && !memoChanged) return null
     const labels = fields.map(field => PERMISSION_LABEL[field])
-    if (memoChanged) labels.push('Memo key')
+    if (memoChanged) labels.push(t('accountRecoveryHistory.authority.memoKey'))
     const details = fields.flatMap(field => authorityFieldDetails(field, data[field]))
-    if (memoChanged) details.push('Memo key: ' + shortKey(data.memo_key))
+    if (memoChanged) {
+      details.push(t('accountRecoveryHistory.authority.memoKeyDetail', {
+        key: shortKey(data.memo_key)
+      }))
+    }
     const authority = fields.includes('owner') ? data.owner : null
     return {
       kind: 'authority',
       fields: memoChanged ? [...fields, 'memo_key'] : fields,
-      summary: labels.join(' and ') + ' changed',
+      summary: t('accountRecoveryHistory.authority.changed', {
+        labels: labels.join(t('accountRecoveryHistory.listAnd'))
+      }),
       details,
       authority
     }
@@ -128,8 +150,10 @@ function authorityEvent (row, account) {
     return {
       kind: 'recovery-account-change',
       fields: [],
-      summary: 'Recovery account change requested',
-      details: ['New recovery account: @' + normalizeAccountName(data.new_recovery_account)]
+      summary: t('accountRecoveryHistory.recoveryChange.requested'),
+      details: [t('accountRecoveryHistory.recoveryChange.newAccount', {
+        account: normalizeAccountName(data.new_recovery_account)
+      })]
     }
   }
 
@@ -138,8 +162,12 @@ function authorityEvent (row, account) {
     return {
       kind: 'recovery-account',
       fields: [],
-      summary: 'Recovery account changed',
-      details: next ? ['Effective recovery account: @' + normalizeAccountName(next)] : []
+      summary: t('accountRecoveryHistory.recoveryChange.changed'),
+      details: next
+        ? [t('accountRecoveryHistory.recoveryChange.effective', {
+          account: normalizeAccountName(next)
+        })]
+        : []
     }
   }
 
@@ -148,9 +176,15 @@ function authorityEvent (row, account) {
       kind: 'recovery-request',
       fields: [],
       summary: nameMatches(data.account_to_recover)
-        ? 'Recovery request filed by @' + normalizeAccountName(data.recovery_account)
-        : 'Recovery request filed for @' + normalizeAccountName(data.account_to_recover),
-      details: ['New owner authority: ' + describeAuthority(data.new_owner_authority).summary]
+        ? t('accountRecoveryHistory.recoveryRequest.by', {
+          account: normalizeAccountName(data.recovery_account)
+        })
+        : t('accountRecoveryHistory.recoveryRequest.for', {
+          account: normalizeAccountName(data.account_to_recover)
+        }),
+      details: [t('accountRecoveryHistory.newOwnerAuthority', {
+        summary: describeAuthority(data.new_owner_authority).summary
+      })]
     }
   }
 
@@ -158,8 +192,10 @@ function authorityEvent (row, account) {
     return {
       kind: 'recovered',
       fields: [],
-      summary: 'Account recovered',
-      details: ['New owner authority: ' + describeAuthority(data.new_owner_authority).summary]
+      summary: t('accountRecoveryHistory.recovered'),
+      details: [t('accountRecoveryHistory.newOwnerAuthority', {
+        summary: describeAuthority(data.new_owner_authority).summary
+      })]
     }
   }
 
@@ -169,11 +205,21 @@ function authorityEvent (row, account) {
     return {
       kind: percent > 0 ? 'withdraw-route' : 'withdraw-route-removed',
       fields: [],
-      summary: percent > 0 ? 'Withdrawal route changed' : 'Withdrawal route removed',
+      summary: percent > 0
+        ? t('accountRecoveryHistory.withdrawRoute.changed')
+        : t('accountRecoveryHistory.withdrawRoute.removed'),
       details: [
         percent > 0
-          ? (percent / 100) + '% to @' + destination + (data.auto_vest ? ' as VESTS' : '')
-          : 'Removed the route to @' + destination
+          ? (data.auto_vest
+            ? t('accountRecoveryHistory.withdrawRoute.segmentVest', {
+              percent: percent / 100,
+              account: destination
+            })
+            : t('accountRecoveryHistory.withdrawRoute.segment', {
+              percent: percent / 100,
+              account: destination
+            }))
+          : t('accountRecoveryHistory.withdrawRoute.removedDetail', { account: destination })
       ]
     }
   }
@@ -182,8 +228,12 @@ function authorityEvent (row, account) {
     return {
       kind: 'created',
       fields: [],
-      summary: 'Account created',
-      details: data.creator ? ['Created by @' + normalizeAccountName(data.creator)] : []
+      summary: t('claimStatus.statusCreated'),
+      details: data.creator
+        ? [t('accountRecoveryHistory.createdBy', {
+          account: normalizeAccountName(data.creator)
+        })]
+        : []
     }
   }
 
@@ -191,8 +241,10 @@ function authorityEvent (row, account) {
     return {
       kind: 'witness',
       fields: [],
-      summary: 'Witness signing key updated',
-      details: ['New signing key: ' + shortKey(data.block_signing_key)],
+      summary: t('accountRecoveryHistory.witness.updated'),
+      details: [t('accountRecoveryHistory.witness.newKey', {
+        key: shortKey(data.block_signing_key)
+      })],
       signingKey: String(data.block_signing_key || '')
     }
   }
@@ -201,8 +253,8 @@ function authorityEvent (row, account) {
     return {
       kind: 'voting-rights',
       fields: [],
-      summary: 'Voting rights decline requested',
-      details: ['This becomes irreversible after 30 days.']
+      summary: t('accountRecoveryHistory.votingRights.requested'),
+      details: [t('accountRecoveryHistory.votingRights.irreversible')]
     }
   }
 
@@ -210,7 +262,7 @@ function authorityEvent (row, account) {
     return {
       kind: 'voting-rights',
       fields: [],
-      summary: 'Voting rights declined',
+      summary: t('accountRecoveryHistory.votingRights.declined'),
       details: []
     }
   }
@@ -366,7 +418,7 @@ export function recoveryAccountHealth (recoveryAccount, { now = Date.now() } = {
       lastActiveMs: null,
       daysSinceActive: null,
       activeRecently: null,
-      label: 'No recovery account'
+      label: t('accountRecoveryHistory.health.noAccount')
     }
   }
   const activity = [
@@ -384,22 +436,30 @@ export function recoveryAccountHealth (recoveryAccount, { now = Date.now() } = {
     daysSinceActive,
     activeRecently: daysSinceActive !== null ? daysSinceActive <= 180 : null,
     label: daysSinceActive === null
-      ? 'Activity unknown'
+      ? t('accountRecoveryHistory.health.unknown')
       : daysSinceActive <= 30
-        ? 'Active recently'
+        ? t('accountRecoveryHistory.health.recent')
         : daysSinceActive <= 180
-          ? 'Active this year'
-          : 'May be inactive'
+          ? t('accountRecoveryHistory.health.thisYear')
+          : t('accountRecoveryHistory.health.mayBeInactive')
   }
 }
 
 /** Human-readable "time since" label used by findings and checklists. */
 export function relativeDays (ms, now) {
-  if (!ms) return 'unknown'
+  if (!ms) return t('accountRecoveryHistory.relative.unknown')
   const days = Math.max(0, (Number(now) - Number(ms)) / DAY_MS)
-  if (days < 1 / 24) return 'less than an hour ago'
-  if (days < 1) return Math.max(1, Math.round(days * 24)) + ' hours ago'
-  if (days < 60) return Math.round(days) + ' days ago'
-  if (days < 730) return Math.round(days / 30) + ' months ago'
-  return (Math.round(days / 36.5) / 10).toFixed(1) + ' years ago'
+  if (days < 1 / 24) return t('accountRecoveryHistory.relative.lessThanHour')
+  if (days < 1) {
+    return t('accountRecoveryHistory.relative.hours', { count: Math.max(1, Math.round(days * 24)) })
+  }
+  if (days < 60) {
+    return t('accountRecoveryHistory.relative.days', { count: Math.round(days) })
+  }
+  if (days < 730) {
+    return t('accountRecoveryHistory.relative.months', { count: Math.round(days / 30) })
+  }
+  return t('accountRecoveryHistory.relative.years', {
+    count: (Math.round(days / 36.5) / 10).toFixed(1)
+  })
 }

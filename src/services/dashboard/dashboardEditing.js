@@ -20,6 +20,7 @@ import { HOME_MARKET_CURRENCIES, MAX_HOME_MARKET_COINS } from '../home/homeMarke
 import { SAFETY_SOURCES } from '../account/accountSafety'
 import { OPERATION_FILTER_CHOICES } from '../operationsFeed'
 import { ACCOUNT_FEED_SORTS, FEED_REFERENCE_PLACEHOLDER } from '../feed/feedReference'
+import { t } from '../../i18n'
 
 /**
  * Catalogue for the drawer: one group per category, in the registry's declared
@@ -51,7 +52,7 @@ export function widgetCatalogue (layout = [], { signedIn = true } = {}) {
       limitReached: widgets.length >= MAX_WIDGETS,
       disabled: !check.ok,
       reason: check.ok ? '' : check.reason,
-      note: needsAccount ? 'Log in to see your own numbers in this widget.' : ''
+      note: needsAccount ? t('dashboardEditing.loginNote') : ''
     })
   }
 
@@ -149,48 +150,46 @@ export function draftChanges (draft, original) {
 /* --- widget settings ------------------------------------------------------ */
 
 export const POST_SOURCE_OPTIONS = [
-  { value: 'trending', label: 'Trending' },
-  { value: 'created', label: 'New' },
-  { value: 'hot', label: 'Hot' },
-  { value: 'myCommunities', label: 'My communities' }
+  { value: 'trending', get label () { return t('contentBrowserSettings.trending') } },
+  { value: 'created', get label () { return t('queryStudio.sortNew') } },
+  { value: 'hot', get label () { return t('queryStudio.sortHot') } },
+  { value: 'myCommunities', get label () { return t('contentBrowserSettings.myCommunities') } }
 ]
 
 /** The guided source modes used by the content-browser settings panel. */
 export const POST_SOURCE_MODE_OPTIONS = [
-  { value: 'network', label: 'Network feed' },
-  { value: 'myCommunities', label: 'My communities' },
-  { value: 'account', label: 'One account' },
-  { value: 'tag', label: 'Community or tag' },
-  { value: 'reference', label: 'Paste a Hive path' }
+  { value: 'network', get label () { return t('contentBrowserSettings.networkFeed') } },
+  { value: 'myCommunities', get label () { return t('contentBrowserSettings.myCommunities') } },
+  { value: 'account', get label () { return t('dashboardEditing.sourceMode.account') } },
+  { value: 'tag', get label () { return t('contentBrowserSettings.communityOrTag') } },
+  { value: 'reference', get label () { return t('contentBrowserSettings.pasteHivePath') } }
 ]
 
 const ACCOUNT_FIELD = {
   key: 'account',
   kind: 'text',
-  label: 'Account',
-  hint: 'Leave blank to use the signed-in user.',
+  get label () { return t('walletPage.accountButton') },
+  get hint () { return t('dashboardEditing.account.hint') },
   placeholder: 'ausbitbank',
   stripAt: true,
   lowercase: true
 }
 
-const LIMIT_FIELD = (max, label = 'Items to show') => ({
+const LIMIT_FIELD = (max, labelKey = 'dashboardEditing.itemsToShow') => ({
   key: 'limit',
   kind: 'number',
-  label,
+  label: t(labelKey),
   min: 1,
   max
 })
 
-const REFERENCE_FIELD = {
+const referenceField = hintKey => ({
   key: 'reference',
   kind: 'text',
-  label: 'Feed reference',
+  label: t('contentBrowserSettings.feedReference'),
   placeholder: FEED_REFERENCE_PLACEHOLDER,
-  hint: 'Paste a Hive path: an account feed, a community, a short-form timeline, a sort or a tag.'
-}
-
-const referenceField = hint => ({ ...REFERENCE_FIELD, hint })
+  hint: t(hintKey)
+})
 
 /**
  * The settings a widget instance exposes in the Configure dialog. The order is
@@ -201,51 +200,51 @@ export function settingsFieldsFor (type) {
   switch (type) {
     case 'block':
       return [
-        { key: 'compact', kind: 'toggle', label: 'Compact layout', hint: 'Hide the operation mix to keep the card short.' }
+        { key: 'compact', kind: 'toggle', label: t('dashboardEditing.block.compact.label'), hint: t('dashboardEditing.block.compact.hint') }
       ]
     case 'market':
       return [
-        { key: 'coinIds', kind: 'coins', label: 'Coins', hint: 'Pick suggested coins or type comma-separated CoinGecko ids.' },
-        { key: 'currency', kind: 'currency', label: 'Quote currency' },
-        { key: 'compact', kind: 'toggle', label: 'Compact layout', hint: 'Show at most four coins.' }
+        { key: 'coinIds', kind: 'coins', label: t('homeMarketCard.coins'), hint: t('dashboardEditing.market.coins.hint') },
+        { key: 'currency', kind: 'currency', label: t('homeMarketCard.quoteCurrency') },
+        { key: 'compact', kind: 'toggle', label: t('dashboardEditing.block.compact.label'), hint: t('dashboardEditing.market.compact.hint') }
       ]
     case 'witnesses':
       return [
-        { key: 'limit', kind: 'number', label: 'Witnesses to show', min: 1, max: 20 },
-        { key: 'pinMine', kind: 'toggle', label: 'Keep my witness on top', hint: 'Added to the limit rather than replacing a row.' },
-        { key: 'highlight', kind: 'text', label: 'Highlight account', placeholder: 'ausbitbank', stripAt: true, lowercase: true },
-        { key: 'showHealth', kind: 'toggle', label: 'Show signing and price-feed health' }
+        { key: 'limit', kind: 'number', label: t('dashboardEditing.witnessesToShow'), min: 1, max: 20 },
+        { key: 'pinMine', kind: 'toggle', label: t('dashboardEditing.witnesses.pinMine.label'), hint: t('dashboardEditing.witnesses.pinMine.hint') },
+        { key: 'highlight', kind: 'text', label: t('dashboardEditing.field.highlightAccount'), placeholder: 'ausbitbank', stripAt: true, lowercase: true },
+        { key: 'showHealth', kind: 'toggle', label: t('dashboardEditing.witnesses.showHealth') }
       ]
     case 'posts':
       return [
-        { key: 'sourceMode', kind: 'select', label: 'Posts source', options: POST_SOURCE_MODE_OPTIONS },
-        referenceField('Paste a Hive path. When set, it overrides the account, feed type, sort and tag below.'),
-        { key: 'account', kind: 'text', label: 'Account feed', placeholder: 'ausbitbank', hint: 'Leave empty for a network, tag or community feed. Set it to browse one account.', stripAt: true, lowercase: true },
-        { key: 'feedSort', kind: 'select', label: 'Account feed type', options: ACCOUNT_FEED_SORTS },
-        { key: 'source', kind: 'select', label: 'Network feed', options: POST_SOURCE_OPTIONS },
-        { key: 'tag', kind: 'text', label: 'Community or tag', placeholder: 'hive-dev', stripHash: true },
-        { key: 'limit', kind: 'number', label: 'Posts to show', min: 1, max: 20 },
+        { key: 'sourceMode', kind: 'select', label: t('contentBrowserSettings.postsSource'), options: POST_SOURCE_MODE_OPTIONS },
+        referenceField('dashboardEditing.field.referenceOverrideHint'),
+        { key: 'account', kind: 'text', label: t('contentBrowserSettings.accountFeed'), placeholder: 'ausbitbank', hint: t('dashboardEditing.posts.accountFeedHint'), stripAt: true, lowercase: true },
+        { key: 'feedSort', kind: 'select', label: t('contentBrowserSettings.accountFeedType'), options: ACCOUNT_FEED_SORTS },
+        { key: 'source', kind: 'select', label: t('contentBrowserSettings.networkFeed'), options: POST_SOURCE_OPTIONS },
+        { key: 'tag', kind: 'text', label: t('contentBrowserSettings.communityOrTag'), placeholder: 'hive-dev', stripHash: true },
+        { key: 'limit', kind: 'number', label: t('contentBrowserSettings.postsToShow'), min: 1, max: 20 },
         {
           key: 'view',
           kind: 'select',
-          label: 'View style',
+          label: t('contentBrowserSettings.viewStyle'),
           options: [
-            { value: 'list', label: 'List with rank and stats' },
-            { value: 'compact', label: 'Compact list' },
-            { value: 'cards', label: 'Cards' }
+            { value: 'list', label: t('contentBrowserSettings.viewListRanked') },
+            { value: 'compact', label: t('contentBrowserSettings.viewCompact') },
+            { value: 'cards', label: t('contentBrowserSettings.viewCards') }
           ]
         },
-        { key: 'showBody', kind: 'toggle', label: 'Show post and comment text', hint: 'Read short posts and replies in the widget without opening them.' },
-        { key: 'showSortToggle', kind: 'toggle', label: 'Show the Trending/New/Hot switcher' },
+        { key: 'showBody', kind: 'toggle', label: t('contentBrowserSettings.showPostText'), hint: t('dashboardEditing.posts.showBodyHint') },
+        { key: 'showSortToggle', kind: 'toggle', label: t('contentBrowserSettings.showSortToggle') },
         {
           key: 'pollSeconds',
           kind: 'select',
-          label: 'Auto refresh',
+          label: t('contentBrowserSettings.autoRefresh'),
           options: [
-            { value: 0, label: 'Off' },
-            { value: 30, label: 'Every 30 seconds' },
-            { value: 60, label: 'Every minute' },
-            { value: 300, label: 'Every 5 minutes' }
+            { value: 0, label: t('contentBrowserSettings.refreshOff') },
+            { value: 30, label: t('contentBrowserSettings.refresh30s') },
+            { value: 60, label: t('contentBrowserSettings.refresh1m') },
+            { value: 300, label: t('contentBrowserSettings.refresh5m') }
           ]
         }
       ]
@@ -255,25 +254,25 @@ export function settingsFieldsFor (type) {
         {
           key: 'currency',
           kind: 'select',
-          label: 'Fiat currency',
+          label: t('dashboardEditing.wallet.currency.label'),
           options: [
-            { value: 'usd', label: 'US Dollar ($)' },
-            { value: 'aud', label: 'Australian Dollar (A$)' },
-            { value: 'eur', label: 'Euro (€)' },
-            { value: 'gbp', label: 'British Pound (£)' }
+            { value: 'usd', label: t('dashboardEditing.wallet.currency.usd') },
+            { value: 'aud', label: t('dashboardEditing.wallet.currency.aud') },
+            { value: 'eur', label: t('dashboardEditing.wallet.currency.eur') },
+            { value: 'gbp', label: t('dashboardEditing.wallet.currency.gbp') }
           ]
         },
         {
           key: 'includeHiveEngine',
           kind: 'toggle',
-          label: 'Include Hive-Engine tokens',
-          hint: 'Prices come from the Hive-Engine market and are shown in HIVE terms.'
+          label: t('dashboardEditing.wallet.includeHiveEngine.label'),
+          hint: t('dashboardEditing.wallet.includeHiveEngine.hint')
         },
         {
           key: 'includeMagi',
           kind: 'toggle',
-          label: 'Include Magi balances and tokens',
-          hint: 'HIVE, HBD and standard magi_token balances read from Magi. Token values use DEX pools where available.'
+          label: t('dashboardEditing.wallet.includeMagi.label'),
+          hint: t('dashboardEditing.wallet.includeMagi.hint')
         }
       ]
     case 'myWitness':
@@ -285,15 +284,15 @@ export function settingsFieldsFor (type) {
         {
           key: 'refreshSeconds',
           kind: 'select',
-          label: 'Refresh interval',
+          label: t('dashboardEditing.vitals.refresh.label'),
           options: [
-            { value: 30, label: 'Every 30 seconds' },
-            { value: 60, label: 'Every minute' },
-            { value: 300, label: 'Every 5 minutes' },
-            { value: 0, label: 'Manual only' }
+            { value: 30, label: t('contentBrowserSettings.refresh30s') },
+            { value: 60, label: t('contentBrowserSettings.refresh1m') },
+            { value: 300, label: t('contentBrowserSettings.refresh5m') },
+            { value: 0, label: t('dashboardEditing.vitals.refresh.manual') }
           ]
         },
-        { key: 'showVoteValue', kind: 'toggle', label: 'Show vote value', hint: 'Estimate based on the current reward fund and voting power.' }
+        { key: 'showVoteValue', kind: 'toggle', label: t('dashboardEditing.vitals.showVoteValue.label'), hint: t('dashboardEditing.vitals.showVoteValue.hint') }
       ]
     case 'portfolioTrend':
       return [
@@ -301,27 +300,27 @@ export function settingsFieldsFor (type) {
         {
           key: 'windowDays',
           kind: 'window',
-          label: 'Price history window',
+          label: t('dashboardEditing.portfolioTrend.window.label'),
           options: [
-            { value: 7, label: 'Last 7 days' },
-            { value: 30, label: 'Last 30 days' }
+            { value: 7, label: t('votesPage.range7') },
+            { value: 30, label: t('votesPage.range30') }
           ]
         },
-        { key: 'showPrice', kind: 'toggle', label: 'Show HIVE price history', hint: 'Public CoinGecko history. The portfolio line is always a local baseline.' }
+        { key: 'showPrice', kind: 'toggle', label: t('dashboardEditing.portfolioTrend.showPrice.label'), hint: t('dashboardEditing.portfolioTrend.showPrice.hint') }
       ]
     case 'walletActions':
       return [
         ACCOUNT_FIELD,
-        { key: 'showPowerDown', kind: 'toggle', label: 'Show power-down' },
-        { key: 'showSavings', kind: 'toggle', label: 'Show savings withdrawals' },
-        { key: 'showConversions', kind: 'toggle', label: 'Show conversions' },
-        { key: 'showOrders', kind: 'toggle', label: 'Show open market orders' },
-        { key: 'showRewards', kind: 'toggle', label: 'Show claimable rewards' },
+        { key: 'showPowerDown', kind: 'toggle', label: t('dashboardEditing.walletActions.showPowerDown') },
+        { key: 'showSavings', kind: 'toggle', label: t('dashboardEditing.walletActions.showSavings') },
+        { key: 'showConversions', kind: 'toggle', label: t('dashboardEditing.walletActions.showConversions') },
+        { key: 'showOrders', kind: 'toggle', label: t('dashboardEditing.walletActions.showOrders') },
+        { key: 'showRewards', kind: 'toggle', label: t('dashboardEditing.walletActions.showRewards') },
         {
           key: 'enableActions',
           kind: 'toggle',
-          label: 'Enable claim and cancel buttons',
-          hint: 'Only for your own account. Each action opens a confirmation, shows the required authority and is added to the signing queue. Nothing is broadcast automatically.'
+          label: t('dashboardEditing.walletActions.enableActions.label'),
+          hint: t('dashboardEditing.walletActions.enableActions.hint')
         }
       ]
     case 'creatorStats':
@@ -330,66 +329,66 @@ export function settingsFieldsFor (type) {
         {
           key: 'windowDays',
           kind: 'window',
-          label: 'Reward window',
+          label: t('dashboardEditing.creatorStats.window.label'),
           options: [
-            { value: 7, label: 'Last 7 days' },
-            { value: 30, label: 'Last 30 days' },
-            { value: 90, label: 'Last 90 days' }
+            { value: 7, label: t('votesPage.range7') },
+            { value: 30, label: t('votesPage.range30') },
+            { value: 90, label: t('votesPage.range90') }
           ]
         },
-        { key: 'showCurationApr', kind: 'toggle', label: 'Show curation APR', hint: 'Annualised from the loaded reward window; an estimate.' },
-        { key: 'showTopPost', kind: 'toggle', label: 'Show top post' }
+        { key: 'showCurationApr', kind: 'toggle', label: t('dashboardEditing.creatorStats.showCurationApr.label'), hint: t('dashboardEditing.creatorStats.showCurationApr.hint') },
+        { key: 'showTopPost', kind: 'toggle', label: t('dashboardEditing.creatorStats.showTopPost') }
       ]
     case 'governance':
       return [
-        LIMIT_FIELD(8, 'Proposals to show'),
+        LIMIT_FIELD(8, 'dashboardEditing.proposalsToShow'),
         {
           key: 'watchlist',
           kind: 'list',
-          label: 'Proposal watchlist',
-          hint: 'Proposal ids, comma separated. Leave blank to show proposals closing soon.',
+          label: t('dashboardEditing.governance.watchlist.label'),
+          hint: t('dashboardEditing.governance.watchlist.hint'),
           maxItems: 8,
           numeric: true
         },
-        { key: 'showBudget', kind: 'toggle', label: 'Show DHF budget' },
-        { key: 'showVoteExpiry', kind: 'toggle', label: 'Show my governance vote expiry' }
+        { key: 'showBudget', kind: 'toggle', label: t('dashboardEditing.governance.showBudget') },
+        { key: 'showVoteExpiry', kind: 'toggle', label: t('dashboardEditing.governance.showVoteExpiry') }
       ]
     case 'hbd':
       return [
-        { key: 'amount', kind: 'amount', label: 'Projection amount (HBD)', min: 1, max: 10000000 },
-        { key: 'showProjection', kind: 'toggle', label: 'Show savings projection' }
+        { key: 'amount', kind: 'amount', label: t('dashboardEditing.hbd.amount'), min: 1, max: 10000000 },
+        { key: 'showProjection', kind: 'toggle', label: t('dashboardEditing.hbd.showProjection') }
       ]
     case 'communityPulse':
       return [
-        { key: 'community', kind: 'text', label: 'Community', placeholder: 'hive-139531', stripHash: true, hint: 'Community name, for example hive-139531.' },
+        { key: 'community', kind: 'text', label: t('moderationPage.surface.community'), placeholder: 'hive-139531', stripHash: true, hint: t('dashboardEditing.communityPulse.communityHint') },
         {
           key: 'mode',
           kind: 'select',
-          label: 'Show',
+          label: t('moderationPage.display.show'),
           options: [
-            { value: 'single', label: 'One community' },
-            { value: 'mine', label: 'My communities' }
+            { value: 'single', label: t('dashboardEditing.communityPulse.mode.one') },
+            { value: 'mine', label: t('contentBrowserSettings.myCommunities') }
           ]
         },
-        { key: 'showTopPost', kind: 'toggle', label: 'Show the top post' }
+        { key: 'showTopPost', kind: 'toggle', label: t('dashboardEditing.communityPulse.showTopPost') }
       ]
     case 'communityGrowth':
       return [
-        { key: 'community', kind: 'text', label: 'Community', placeholder: 'hive-139531', stripHash: true, hint: 'Community name, for example hive-139531. Growth is measured from a baseline saved in this browser.' },
-        { key: 'showAuthors', kind: 'toggle', label: 'Show active authors' },
-        { key: 'showPending', kind: 'toggle', label: 'Show pending rewards' }
+        { key: 'community', kind: 'text', label: t('moderationPage.surface.community'), placeholder: 'hive-139531', stripHash: true, hint: t('dashboardEditing.communityGrowth.communityHint') },
+        { key: 'showAuthors', kind: 'toggle', label: t('dashboardEditing.communityGrowth.showAuthors') },
+        { key: 'showPending', kind: 'toggle', label: t('dashboardEditing.communityGrowth.showPending') }
       ]
     case 'newsDigest':
       return [
         {
           key: 'accounts',
           kind: 'accounts',
-          label: 'Curated accounts',
-          hint: 'Up to 6 accounts, comma separated, whose blog posts are merged. This is a curated list, not an editorial news desk.',
+          label: t('dashboardEditing.newsDigest.accounts.label'),
+          hint: t('dashboardEditing.newsDigest.accounts.hint'),
           maxItems: 6
         },
-        LIMIT_FIELD(12, 'Posts to show'),
-        { key: 'showPayout', kind: 'toggle', label: 'Show payouts' }
+        LIMIT_FIELD(12, 'contentBrowserSettings.postsToShow'),
+        { key: 'showPayout', kind: 'toggle', label: t('dashboardEditing.showPayouts') }
       ]
     case 'keRatio':
       return [
@@ -397,14 +396,14 @@ export function settingsFieldsFor (type) {
         {
           key: 'windowDays',
           kind: 'window',
-          label: 'History window',
+          label: t('dashboardEditing.keRatio.window.label'),
           options: [
-            { value: 30, label: 'Last 30 days' },
-            { value: 90, label: 'Last 90 days' },
-            { value: 365, label: 'Last 365 days' }
+            { value: 30, label: t('votesPage.range30') },
+            { value: 90, label: t('votesPage.range90') },
+            { value: 365, label: t('dashboardEditing.keRatio.window.year') }
           ]
         },
-        { key: 'showBreakdown', kind: 'toggle', label: 'Show the reward-source breakdown', hint: 'The breakdown and the limitations are what keep this contextual; leave them visible unless the card is very narrow.' }
+        { key: 'showBreakdown', kind: 'toggle', label: t('dashboardEditing.keRatio.showBreakdown.label'), hint: t('dashboardEditing.keRatio.showBreakdown.hint') }
       ]
     case 'accountSafety':
       return [
@@ -412,7 +411,7 @@ export function settingsFieldsFor (type) {
         {
           key: 'sources',
           kind: 'multi',
-          label: 'Warning lists',
+          label: t('dashboardEditing.accountSafety.sources.label'),
           options: SAFETY_SOURCES.map(source => ({
             value: source.id,
             label: source.title
@@ -421,25 +420,25 @@ export function settingsFieldsFor (type) {
         {
           key: 'showCaution',
           kind: 'toggle',
-          label: 'Show each list’s caveat',
-          hint: 'These lists are curated by other Hive apps and communities. A match is a warning, never a block.'
+          label: t('dashboardEditing.accountSafety.showCaution.label'),
+          hint: t('dashboardEditing.accountSafety.showCaution.hint')
         }
       ]
     case 'delegations':
       return [
         ACCOUNT_FIELD,
-        { key: 'showIncoming', kind: 'toggle', label: 'Show incoming delegations', hint: 'Reconstructed from recent history and verified against each delegator. Slower than outgoing.' },
-        { key: 'showOutgoing', kind: 'toggle', label: 'Show outgoing delegations' },
-        LIMIT_FIELD(10, 'Delegators to show')
+        { key: 'showIncoming', kind: 'toggle', label: t('dashboardEditing.delegations.showIncoming.label'), hint: t('dashboardEditing.delegations.showIncoming.hint') },
+        { key: 'showOutgoing', kind: 'toggle', label: t('dashboardEditing.delegations.showOutgoing') },
+        LIMIT_FIELD(10, 'dashboardEditing.delegatorsToShow')
       ]
     case 'witnessRound':
       return [
-        { key: 'account', kind: 'text', label: 'Highlight account', placeholder: 'ausbitbank', stripAt: true, lowercase: true, hint: 'Optional. Highlights this witness when it is next in the round.' },
-        LIMIT_FIELD(8, 'Producers to show')
+        { key: 'account', kind: 'text', label: t('dashboardEditing.field.highlightAccount'), placeholder: 'ausbitbank', stripAt: true, lowercase: true, hint: t('dashboardEditing.witnessRound.accountHint') },
+        LIMIT_FIELD(8, 'dashboardEditing.producersToShow')
       ]
     case 'nodeHealth':
       return [
-        { key: 'showL2', kind: 'toggle', label: 'Check Hive-Engine and Magi', hint: 'Runs two timed probes when the widget refreshes.' }
+        { key: 'showL2', kind: 'toggle', label: t('dashboardEditing.nodeHealth.showL2.label'), hint: t('dashboardEditing.nodeHealth.showL2.hint') }
       ]
     case 'hiveEngine':
       return [
@@ -447,85 +446,85 @@ export function settingsFieldsFor (type) {
         {
           key: 'symbols',
           kind: 'list',
-          label: 'Token symbols',
-          hint: 'Up to 8 symbols, comma separated.',
+          label: t('dashboardEditing.hiveEngine.symbols.label'),
+          hint: t('dashboardEditing.hiveEngine.symbols.hint'),
           maxItems: 8,
           uppercase: true,
           pattern: /^[a-z0-9][a-z0-9._-]*$/i
         },
-        { key: 'showBalances', kind: 'toggle', label: 'Show my balances' },
-        LIMIT_FIELD(8, 'Tokens to show')
+        { key: 'showBalances', kind: 'toggle', label: t('dashboardEditing.hiveEngine.showBalances') },
+        LIMIT_FIELD(8, 'dashboardEditing.tokensToShow')
       ]
     case 'trendingTags':
       return [
-        LIMIT_FIELD(12, 'Tags to show'),
-        { key: 'showRewards', kind: 'toggle', label: 'Show payouts' }
+        LIMIT_FIELD(12, 'dashboardEditing.tagsToShow'),
+        { key: 'showRewards', kind: 'toggle', label: t('dashboardEditing.showPayouts') }
       ]
     case 'draftsQueue':
       return [
-        { key: 'showDrafts', kind: 'toggle', label: 'Show drafts' },
-        { key: 'showQueue', kind: 'toggle', label: 'Show the signing queue' }
+        { key: 'showDrafts', kind: 'toggle', label: t('dashboardEditing.draftsQueue.showDrafts') },
+        { key: 'showQueue', kind: 'toggle', label: t('dashboardEditing.draftsQueue.showQueue') }
       ]
     case 'magiNetwork':
       return [
-        { key: 'showContracts', kind: 'toggle', label: 'Show recent contracts' },
-        { key: 'showTokens', kind: 'toggle', label: 'Show token prices' },
-        LIMIT_FIELD(8, 'Items to show')
+        { key: 'showContracts', kind: 'toggle', label: t('dashboardEditing.magiNetwork.showContracts') },
+        { key: 'showTokens', kind: 'toggle', label: t('dashboardEditing.magiNetwork.showTokens') },
+        LIMIT_FIELD(8)
       ]
     case 'accountWatchlist':
       return [
         {
           key: 'accounts',
           kind: 'accounts',
-          label: 'Accounts',
-          hint: 'Up to 10 Hive account names, comma separated.',
+          label: t('nav.links.accounts.title'),
+          hint: t('dashboardEditing.accountWatchlist.accounts.hint'),
           maxItems: 10
         },
-        { key: 'showBalances', kind: 'toggle', label: 'Show HIVE and HBD balances' }
+        { key: 'showBalances', kind: 'toggle', label: t('dashboardEditing.accountWatchlist.showBalances') }
       ]
     case 'priceAlert':
       return [
-        { key: 'target', kind: 'amount', label: 'HIVE USD target', min: 0, max: 1000000, step: 0.0001 },
+        { key: 'target', kind: 'amount', label: t('dashboardEditing.priceAlert.target'), min: 0, max: 1000000, step: 0.0001 },
         {
           key: 'direction',
           kind: 'select',
-          label: 'Alert when the price is',
+          label: t('dashboardEditing.priceAlert.direction.label'),
           options: [
-            { value: 'above', label: 'At or above the target' },
-            { value: 'below', label: 'At or below the target' }
+            { value: 'above', label: t('dashboardEditing.priceAlert.direction.above') },
+            { value: 'below', label: t('dashboardEditing.priceAlert.direction.below') }
           ]
         }
       ]
     case 'followerGrowth':
       return [
         ACCOUNT_FIELD,
-        { key: 'showFollowing', kind: 'toggle', label: 'Show following count' }
+        { key: 'showFollowing', kind: 'toggle', label: t('dashboardEditing.followerGrowth.showFollowing') }
       ]
     case 'notifications':
-      return [LIMIT_FIELD(10, 'Notifications to show'), ACCOUNT_FIELD]
+      return [LIMIT_FIELD(10, 'dashboardEditing.notificationsToShow'), ACCOUNT_FIELD]
     case 'operations':
       return [
         ACCOUNT_FIELD,
-        { key: 'filters', kind: 'multi', label: 'Operation types', options: OPERATION_FILTER_CHOICES },
-        { key: 'jsonIds', kind: 'text', label: 'custom_json ids', placeholder: 'follow, vote, reblog', hint: 'Only used for App actions. Blank means every custom_json id.' },
-        LIMIT_FIELD(20, 'Operations to show'),
+        { key: 'filters', kind: 'multi', label: t('dashboardEditing.operations.filters'), options: OPERATION_FILTER_CHOICES },
+        { key: 'jsonIds', kind: 'text', label: t('dashboardEditing.operations.jsonIds.label'), placeholder: 'follow, vote, reblog', hint: t('dashboardEditing.operations.jsonIds.hint') },
+        LIMIT_FIELD(20, 'dashboardEditing.operationsToShow'),
         {
           key: 'includeMagi',
           kind: 'toggle',
-          label: 'Include Magi Network transactions',
-          hint: 'Merges the account\'s recent Magi ledger transactions with Hive operations.'
+          label: t('dashboardEditing.operations.includeMagi.label'),
+          hint: t('dashboardEditing.operations.includeMagi.hint')
         },
         {
           key: 'pollSeconds',
           kind: 'select',
-          label: 'Refresh interval',
+          label: t('dashboardEditing.operations.refresh.label'),
           options: [
-            { value: 0, label: 'Manual only' },
-            { value: 10, label: 'Every 10 seconds' },
-            { value: 15, label: 'Every 15 seconds' },
-            { value: 30, label: 'Every 30 seconds' },
-            { value: 60, label: 'Every minute' },
-            { value: 120, label: 'Every 2 minutes' }
+            { value: 0, label: t('dashboardEditing.vitals.refresh.manual') },
+            { value: 10, label: t('dashboardEditing.operations.refresh.10s') },
+            { value: 15, label: t('dashboardEditing.operations.refresh.15s') },
+            { value: 30, label: t('contentBrowserSettings.refresh30s') },
+            { value: 60, label: t('contentBrowserSettings.refresh1m') },
+            { value: 120, label: t('dashboardEditing.operations.refresh.2m') }
           ]
         }
       ]
@@ -597,32 +596,32 @@ export function validateWidgetSettings (type, settings = {}) {
     if (field.kind === 'number' || field.kind === 'amount') {
       const number = Number(raw)
       if (!Number.isFinite(number)) {
-        record(field, 'Enter a number.', true)
+        record(field, t('dashboardEditing.validation.number'), true)
         continue
       }
       if (value !== raw) {
-        record(field, 'Must be between ' + field.min + ' and ' + field.max + '; using ' + value + '.')
+        record(field, t('dashboardEditing.validation.range', { min: field.min, max: field.max, value }))
       }
       continue
     }
 
     if (field.kind === 'window') {
       if (!(field.key in sanitised)) {
-        record(field, 'Choose one of the listed options.', true)
+        record(field, t('dashboardEditing.validation.chooseListed'), true)
       }
       continue
     }
 
     if (field.kind === 'select') {
       if (!(field.key in sanitised)) {
-        record(field, 'Choose one of the listed options.', true)
+        record(field, t('dashboardEditing.validation.chooseListed'), true)
       }
       continue
     }
 
     if (field.kind === 'currency') {
       if (!(field.key in sanitised)) {
-        record(field, 'Choose a supported currency.', true)
+        record(field, t('dashboardEditing.validation.supportedCurrency'), true)
       }
       continue
     }
@@ -631,7 +630,7 @@ export function validateWidgetSettings (type, settings = {}) {
       const allowed = new Set((field.options || []).map(option => option.value))
       const rejected = (Array.isArray(raw) ? raw : [raw]).filter(item => !allowed.has(item))
       if (rejected.length) {
-        record(field, 'Ignored unsupported choices: ' + rejected.map(String).join(', ') + '.')
+        record(field, t('dashboardEditing.validation.ignoredChoices', { choices: rejected.map(String).join(', ') }))
       }
       continue
     }
@@ -660,8 +659,13 @@ export function validateWidgetSettings (type, settings = {}) {
       if (rejected.length) {
         record(
           field,
-          'Not saved (up to ' + Math.max(1, Math.min(50, Number(field.maxItems) || 20)) + ' valid entries): ' +
-            rejected.slice(0, 4).join(', ') + (rejected.length > 4 ? ' and ' + (rejected.length - 4) + ' more' : '') + '.'
+          t('dashboardEditing.validation.notSavedEntries', {
+            max: Math.max(1, Math.min(50, Number(field.maxItems) || 20)),
+            items: rejected.slice(0, 4).join(', '),
+            more: rejected.length > 4
+              ? t('dashboardEditing.validation.andMore', { count: rejected.length - 4 })
+              : ''
+          })
         )
       }
       continue
@@ -673,7 +677,7 @@ export function validateWidgetSettings (type, settings = {}) {
         .map(entry => entry.trim().toLowerCase())
         .filter(Boolean)
       if (!entries.length) {
-        record(field, 'Pick at least one coin.', true)
+        record(field, t('dashboardEditing.validation.pickCoin'), true)
         continue
       }
       const accepted = new Set(Array.isArray(value) ? value : [])
@@ -681,8 +685,13 @@ export function validateWidgetSettings (type, settings = {}) {
       if (rejected.length) {
         record(
           field,
-          'Not saved (up to ' + MAX_HOME_MARKET_COINS + ' valid coins): ' +
-            rejected.slice(0, 4).join(', ') + (rejected.length > 4 ? ' and ' + (rejected.length - 4) + ' more' : '') + '.'
+          t('dashboardEditing.validation.notSavedCoins', {
+            max: MAX_HOME_MARKET_COINS,
+            items: rejected.slice(0, 4).join(', '),
+            more: rejected.length > 4
+              ? t('dashboardEditing.validation.andMore', { count: rejected.length - 4 })
+              : ''
+          })
         )
       }
       continue
@@ -692,7 +701,7 @@ export function validateWidgetSettings (type, settings = {}) {
       let text = String(raw ?? '').trim()
       if (field.stripAt) text = text.replace(/^@/, '')
       if (field.stripHash) text = text.replace(/^#/, '')
-      if (text.length > 80) record(field, 'Limited to 80 characters.')
+      if (text.length > 80) record(field, t('dashboardEditing.validation.textLimit'))
     }
   }
 

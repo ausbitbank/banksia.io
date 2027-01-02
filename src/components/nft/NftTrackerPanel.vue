@@ -3,9 +3,7 @@
     <q-card-section class="tracker-panel__body">
       <div class="tracker-panel__head">
         <p class="tracker-panel__note">
-          These are HAF NFT tracker indexes served under <code>/nft-tracker-api</code> by
-          some Hive API nodes — not chain nodes. Probes run from this browser and report
-          each tracker's build and last indexed block only.
+          {{ $t('nftTrackerPanel.noteBefore') }} <code>/nft-tracker-api</code> {{ $t('nftTrackerPanel.noteAfter') }}
         </p>
         <div class="tracker-panel__actions">
           <q-btn
@@ -13,7 +11,7 @@
             outline
             color="primary"
             icon="radar"
-            :label="checked ? 'Retry' : 'Check NFT tracker hosts'"
+            :label="checked ? $t('nftTrackerPanel.retry') : $t('nftTrackerPanel.checkHosts')"
             :loading="loading"
             :disable="loading"
             @click="checkHosts"
@@ -24,7 +22,7 @@
             no-caps
             color="primary"
             to="/nfts"
-            label="Browse NFT collections"
+            :label="$t('nftTrackerPanel.browseCollections')"
             icon-right="arrow_forward"
           />
         </div>
@@ -32,34 +30,33 @@
 
       <div v-if="loading" class="tracker-state tracker-state--loading" role="status">
         <q-spinner size="1.2rem" color="primary" aria-hidden="true" />
-        <span>Checking tracker hosts…</span>
+        <span>{{ $t('nftTrackerPanel.checkingHosts') }}</span>
       </div>
 
       <div v-else-if="error" class="tracker-state tracker-state--error" role="alert">
         <q-icon name="error_outline" size="1.4em" color="orange" aria-hidden="true" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="checkHosts" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('nftTrackerPanel.retry')" @click="checkHosts" />
       </div>
 
       <div v-else-if="!checked" class="tracker-state">
         <q-icon name="radar" size="1.4em" color="grey" aria-hidden="true" />
-        <span>Not checked yet. Probe the tracker hosts advertised by the beacon monitor and the static fallback list.</span>
+        <span>{{ $t('nftTrackerPanel.notChecked') }}</span>
       </div>
 
       <div v-else-if="!rows.length" class="tracker-state">
         <q-icon name="cloud_off" size="1.4em" color="grey" aria-hidden="true" />
-        <span>No tracker hosts responded. Try again later or browse the tracker API hosts directly.</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="checkHosts" />
+        <span>{{ $t('nftTrackerPanel.noHostsResponded') }}</span>
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('nftTrackerPanel.retry')" @click="checkHosts" />
       </div>
 
       <template v-else>
         <div class="tracker-summary">
           <span class="tracker-chip" :class="respondedCount ? 'tracker-chip--ok' : 'tracker-chip--warn'">
-            {{ respondedCount }} of {{ rows.length }} hosts responded
+            {{ $t('nftTrackerPanel.hostsResponded', { responded: respondedCount, total: rows.length }) }}
           </span>
           <span class="tracker-summary__note">
-            Lag is relative to the highest last indexed block among the hosts probed here,
-            not the Hive chain head.
+            {{ $t('nftTrackerPanel.lagNote') }}
           </span>
         </div>
 
@@ -67,12 +64,12 @@
           <table class="tracker-table">
             <thead>
               <tr>
-                <th scope="col">Host</th>
-                <th scope="col">Status</th>
-                <th scope="col">Version</th>
-                <th scope="col">Last indexed block</th>
-                <th scope="col">Lag vs probed peers</th>
-                <th scope="col">Last block time</th>
+                <th scope="col">{{ $t('nftTrackerPanel.colHost') }}</th>
+                <th scope="col">{{ $t('nftTrackerPanel.colStatus') }}</th>
+                <th scope="col">{{ $t('nftTrackerPanel.colVersion') }}</th>
+                <th scope="col">{{ $t('nftTrackerPanel.colLastBlock') }}</th>
+                <th scope="col">{{ $t('nftTrackerPanel.colLag') }}</th>
+                <th scope="col">{{ $t('nftTrackerPanel.colLastTime') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -81,16 +78,16 @@
                 <td>
                   <span class="tracker-status" :class="row.ok ? 'tracker-status--ok' : 'tracker-status--fail'">
                     <q-icon :name="row.ok ? 'check_circle' : 'cancel'" size="14px" aria-hidden="true" />
-                    {{ row.ok ? 'OK' : 'Fail' }}
+                    {{ row.ok ? $t('nftTrackerPanel.statusOk') : $t('nftTrackerPanel.statusFail') }}
                   </span>
                 </td>
                 <td>
                   <span v-if="row.versionOk">{{ shortVersion(row) }}</span>
-                  <span v-else class="tracker-error">{{ row.versionError || 'Unavailable' }}</span>
+                  <span v-else class="tracker-error">{{ row.versionError || $t('nftTrackerPanel.unavailable') }}</span>
                 </td>
                 <td>
                   <span v-if="row.syncOk">{{ formatCount(row.lastBlockNum) }}</span>
-                  <span v-else class="tracker-error">{{ row.syncError || 'Unavailable' }}</span>
+                  <span v-else class="tracker-error">{{ row.syncError || $t('nftTrackerPanel.unavailable') }}</span>
                 </td>
                 <td>
                   <span v-if="row.syncOk">{{ lagLabel(row) }}</span>
@@ -270,6 +267,7 @@
 </style>
 
 <script>
+import { formatDate, t } from 'src/i18n'
 import { formatCount } from 'src/services/network'
 import {
   NFT_TRACKER_TIMEOUT_MS,
@@ -329,7 +327,7 @@ export default {
       if (!value) return '—'
       const date = new Date(value)
       if (Number.isNaN(date.getTime())) return String(value)
-      return date.toLocaleString([], {
+      return formatDate(date, {
         year: 'numeric',
         month: 'short',
         day: '2-digit',
@@ -341,8 +339,8 @@ export default {
     lagLabel (row) {
       if (this.maxBlock === null || !Number.isFinite(row.lastBlockNum)) return '—'
       const lag = this.maxBlock - row.lastBlockNum
-      if (lag <= 0) return 'Ahead/at tip of probed hosts'
-      return 'Behind by ' + formatCount(lag) + ' block' + (lag === 1 ? '' : 's')
+      if (lag <= 0) return t('nftTrackerPanel.aheadAtTip')
+      return t('nftTrackerPanel.lagBehind', { count: formatCount(lag) })
     },
     async probeHost (host, signal) {
       const options = {
@@ -364,9 +362,9 @@ export default {
         ok: versionOk || syncOk,
         versionOk,
         version: versionOk ? versionResult.data : '',
-        versionError: versionOk ? '' : (versionResult.error || 'Unavailable'),
+        versionError: versionOk ? '' : (versionResult.error || t('nftTrackerPanel.unavailable')),
         syncOk,
-        syncError: syncOk ? '' : (syncResult.error || 'Unavailable'),
+        syncError: syncOk ? '' : (syncResult.error || t('nftTrackerPanel.unavailable')),
         lastBlockNum: syncOk ? Number(syncData?.last_block_num) : null,
         lastBlockTime: syncOk ? (syncData?.last_block_time || '') : ''
       }
@@ -394,7 +392,7 @@ export default {
         if (this.runId !== runId) return
         hosts = [...new Set(hosts.filter(host => typeof host === 'string' && host.trim()))]
         if (!hosts.length) {
-          this.error = 'No NFT tracker hosts were advertised or configured.'
+          this.error = t('nftTrackerPanel.noHostsAdvertised')
           return
         }
 
@@ -415,7 +413,7 @@ export default {
         this.rows = results.filter(Boolean)
       } catch {
         if (this.runId === runId) {
-          this.error = 'Could not check the NFT tracker hosts.'
+          this.error = t('nftTrackerPanel.checkError')
         }
       } finally {
         if (this.runId === runId) {

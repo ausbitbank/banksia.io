@@ -17,10 +17,10 @@
       <q-card class="dw-action__dialog" :aria-labelledby="titleId" :aria-describedby="bodyId">
         <q-card-section class="dw-action__head">
           <div>
-            <div class="home-eyebrow">Signing queue</div>
-            <h3 :id="titleId" class="dw-action__title">{{ action ? action.label : 'Widget action' }}</h3>
+            <div class="home-eyebrow">{{ $t('widgetActionButton.signingQueue') }}</div>
+            <h3 :id="titleId" class="dw-action__title">{{ action ? action.label : $t('widgetActionButton.widgetAction') }}</h3>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close confirmation" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('widgetActionButton.closeConfirmation')" v-close-popup />
         </q-card-section>
 
         <q-card-section v-if="action" :id="bodyId" class="dw-action__body">
@@ -36,7 +36,7 @@
           </div>
 
           <div class="dw-action__ops">
-            <span class="dw-action__ops-label">Operation{{ action.operations.length === 1 ? '' : 's' }}</span>
+            <span class="dw-action__ops-label">{{ $t('widgetActionButton.operations', { count: action.operations.length }) }}</span>
             <code v-for="(operation, index) in action.operations" :key="action.id + '-op-' + index">
               {{ operationLabel(operation) }}
             </code>
@@ -44,17 +44,17 @@
 
           <p class="dw-action__warning">
             <q-icon name="info" size="15px" aria-hidden="true" />
-            <span>This only adds the operation to your signing queue. Nothing is broadcast until you review and send it. HiveAuth stays manual-only.</span>
+            <span>{{ $t('widgetActionButton.warning') }}</span>
           </p>
         </q-card-section>
 
         <q-card-actions align="right" class="dw-action__actions">
-          <q-btn flat no-caps label="Cancel" v-close-popup />
+          <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup />
           <q-btn
             unelevated
             no-caps
             color="primary"
-            :label="'Queue ' + (action ? action.label.toLowerCase() : 'action')"
+            :label="$t('widgetActionButton.queueButton', { action: action ? action.label.toLowerCase() : $t('widgetActionButton.action') })"
             @click="confirm"
           />
         </q-card-actions>
@@ -162,6 +162,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { operationLabel } from 'src/services/widgetActions'
 
 let instance = 0
@@ -193,7 +194,7 @@ export default {
       return color === 'primary' ? 'primary' : color + '-9'
     },
     ariaLabel () {
-      return (this.action?.label || 'Widget action') + ' — opens a confirmation'
+      return t('widgetActionButton.ariaLabel', { action: this.action?.label || t('widgetActionButton.widgetAction') })
     }
   },
   methods: {
@@ -212,8 +213,8 @@ export default {
       }
       this.open = false
       this.$q?.notify?.({
-        message: action.label + ' queued for signing',
-        caption: action.authority.label + ' · review it in the queue',
+        message: t('widgetActionButton.queued', { action: action.label }),
+        caption: t('widgetActionButton.queuedCaption', { authority: action.authority.label }),
         color: 'green',
         icon: 'playlist_add_check',
         position: 'top'

@@ -1,27 +1,26 @@
 <template>
   <wallet-action-dialog
     v-if="account !== undefined"
-    eyebrow="Savings"
+    :eyebrow="$t('savingsDialog.eyebrow')"
     :title="dialogTitle"
     icon="savings"
     :tone="tone"
-    :close-label="'Close ' + dialogTitle + ' dialog'"
+    :close-label="$t('savingsDialog.closeAria', { title: dialogTitle })"
   >
     <div class="wa-stack">
       <div class="wa-note">
         <q-icon name="info_outline" size="16px" aria-hidden="true" />
         <span v-if="type === 'deposit'">
-          Move liquid {{ tokenName }} into savings. Savings withdrawals complete after three days.
-          <template v-if="tokenName === 'HBD'">HBD savings earn interest paid monthly.</template>
+          {{ $t('savingsDialog.depositNote', { token: tokenName }) }}
+          <template v-if="tokenName === 'HBD'">{{ $t('savingsDialog.hbdInterest') }}</template>
         </span>
         <span v-else>
-          Savings withdrawals complete after three days. The amount stops earning interest
-          when you request the withdrawal.
+          {{ $t('savingsDialog.withdrawNote') }}
         </span>
       </div>
 
       <div class="wa-summary-row">
-        <span>From</span>
+        <span>{{ $t('savingsDialog.from') }}</span>
         <strong>@{{ username }}</strong>
       </div>
 
@@ -29,9 +28,9 @@
         v-model="to"
         outlined
         dense
-        label="To account"
+        :label="$t('savingsDialog.toAccount')"
         class="wa-field"
-        hint="Savings belong to this account. Leave it as your own account unless you are moving funds for someone else."
+        :hint="$t('savingsDialog.toAccountHint')"
       />
 
       <q-input
@@ -42,10 +41,10 @@
         inputmode="decimal"
         outlined
         dense
-        label="Amount"
+        :label="$t('savingsDialog.amount')"
         class="wa-field wa-amount-input"
         :error="amountInvalid"
-        :error-message="amountInvalid ? 'Enter a positive amount without commas.' : ''"
+        :error-message="amountInvalid ? $t('savingsDialog.amountError') : ''"
       >
         <template #append>
           <q-btn
@@ -53,9 +52,9 @@
             dense
             no-caps
             color="primary"
-            label="Max"
+            :label="$t('savingsDialog.max')"
             :disable="!sliderMax"
-            aria-label="Use available balance"
+            :aria-label="$t('savingsDialog.useMax')"
             @click="useMax"
           />
           <span class="wa-suffix">{{ tokenName }}</span>
@@ -74,10 +73,10 @@
         :max="sliderMax"
         :step="0.001"
         label
-        :label-value="tokenName + ': ' + sliderLabel"
+        :label-value="$t('savingsDialog.sliderLabel', { token: tokenName, amount: sliderLabel })"
         color="primary"
         class="savings__slider"
-        aria-label="Amount to move"
+        :aria-label="$t('savingsDialog.amountToMove')"
         @update:model-value="setSliderAmount"
       />
 
@@ -85,9 +84,9 @@
         v-model="memo"
         outlined
         dense
-        label="Memo"
+        :label="$t('savingsDialog.memo')"
         class="wa-field"
-        hint="Savings memos are public on chain. Keep private information out of them."
+        :hint="$t('savingsDialog.memoHint')"
       />
 
       <div v-if="log !== ''" class="wa-error" role="alert">
@@ -97,7 +96,7 @@
     </div>
 
     <template #actions>
-      <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+      <q-btn flat no-caps color="grey" :label="$t('common.cancel')" v-close-popup />
       <q-btn
         unelevated
         no-caps
@@ -117,6 +116,7 @@
 import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
 import { parseAssetAmount, nextRequestId } from 'src/services/signingInputs'
 import { tidyNumber } from 'src/services/wallet/wallet'
+import { t } from 'src/i18n'
 
 export default {
   name: 'savingsDialog',
@@ -159,8 +159,8 @@ export default {
   computed: {
     dialogTitle () {
       return this.type === 'deposit'
-        ? 'Deposit ' + this.tokenName + ' to savings'
-        : 'Withdraw ' + this.tokenName + ' from savings'
+        ? t('savingsDialog.depositTitle', { token: this.tokenName })
+        : t('savingsDialog.withdrawTitle', { token: this.tokenName })
     },
     tone () {
       return this.type === 'deposit' ? 'positive' : 'warning'
@@ -188,7 +188,7 @@ export default {
       return tidyNumber(this.maxAmount, this.precision)
     },
     balanceLabel () {
-      return this.type === 'deposit' ? 'Available:' : 'Savings balance:'
+      return this.type === 'deposit' ? t('savingsDialog.available') : t('savingsDialog.savingsBalance')
     },
     sliderMax () {
       const value = Number(this.maxAmount)
@@ -202,7 +202,7 @@ export default {
       return tidyNumber(this.sliderValue, this.precision)
     },
     buttonLabel () {
-      return this.type === 'deposit' ? 'Deposit to savings' : 'Withdraw from savings'
+      return this.type === 'deposit' ? t('savingsDialog.depositButton') : t('savingsDialog.withdrawButton')
     },
     parsedAmount () {
       return parseAssetAmount(this.amount, { precision: this.precision, max: this.maxAmount })

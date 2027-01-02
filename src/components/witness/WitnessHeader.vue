@@ -3,12 +3,11 @@
     <div class="net-head__text">
       <div class="net-eyebrow">
         <span class="home-live-dot" :class="{ 'is-live': !loading }" aria-hidden="true"></span>
-        Hive governance
+        {{ $t('witnessHeader.governanceEyebrow') }}
       </div>
-      <h1 class="net-head__title">Witnesses</h1>
+      <h1 class="net-head__title">{{ $t('witnessHeader.title') }}</h1>
       <p class="net-intro">
-        Witnesses are the computers that keep Hive running. Browse them, compare
-        their votes and health, and manage the witnesses your account supports.
+        {{ $t('witnessHeader.intro') }}
       </p>
     </div>
 
@@ -19,7 +18,7 @@
         outline
         :color="myVotesOnly ? 'orange' : 'primary'"
         :icon="myVotesOnly ? 'groups' : 'face'"
-        :label="myVotesOnly ? 'Show all witnesses' : 'My votes'"
+        :label="myVotesOnly ? $t('witnessHeader.showAllWitnesses') : $t('witnessHeader.myVotes')"
         :aria-pressed="myVotesOnly"
         @click="$emit('toggle-my-votes')"
       />
@@ -29,8 +28,8 @@
         outline
         :color="proxy ? 'red' : 'primary'"
         icon="account_tree"
-        :label="proxy ? 'Proxy: @' + proxy : 'Voting proxy'"
-        :aria-label="proxy ? 'Voting proxy is @' + proxy + '. Change or clear it.' : 'Set a voting proxy'"
+        :label="proxy ? $t('witnessHeader.proxyLabel', { proxy: proxy }) : $t('witnessHeader.votingProxy')"
+        :aria-label="proxy ? $t('witnessHeader.proxyAria', { proxy: proxy }) : $t('witnessHeader.setProxyAria')"
         @click="$emit('manage-proxy')"
       />
       <q-btn
@@ -38,37 +37,37 @@
         outline
         color="primary"
         icon="tune"
-        label="Witness tools"
+        :label="$t('witnessHeader.witnessTools')"
         to="/witness"
       />
-      <q-btn flat round dense icon="refresh" aria-label="Refresh witnesses" title="Refresh witnesses" :loading="loading" @click="$emit('refresh')" />
+      <q-btn flat round dense icon="refresh" :aria-label="$t('witnessHeader.refreshWitnesses')" :title="$t('witnessHeader.refreshWitnesses')" :loading="loading" @click="$emit('refresh')" />
     </div>
   </header>
 
   <q-card flat bordered class="witness-overview home-card">
     <div class="witness-overview__stats">
       <div class="witness-overview__stat">
-        <span class="net-eyebrow">Consensus seats</span>
+        <span class="net-eyebrow">{{ $t('witnessHeader.consensusSeats') }}</span>
         <strong>{{ consensusCount }}</strong>
-        <span>top 20 voted + one miner</span>
+        <span>{{ $t('witnessHeader.consensusDetail') }}</span>
       </div>
       <div class="witness-overview__stat">
-        <span class="net-eyebrow">Listed witnesses</span>
-        <strong>{{ totalWitnesses.toLocaleString('en-US') }}</strong>
-        <span>{{ warningCount }} with health warnings</span>
+        <span class="net-eyebrow">{{ $t('witnessHeader.listedWitnesses') }}</span>
+        <strong>{{ $formatNumber(totalWitnesses) }}</strong>
+        <span>{{ $t('witnessHeader.withWarnings', { count: warningCount }) }}</span>
       </div>
       <div class="witness-overview__stat">
-        <span class="net-eyebrow">My votes</span>
+        <span class="net-eyebrow">{{ $t('witnessHeader.myVotes') }}</span>
         <strong>{{ loggedIn ? myVotes + ' / ' + voteLimit : '—' }}</strong>
-        <span v-if="proxy">Controlled by proxy @{{ proxy }}</span>
-        <span v-else-if="loggedIn">{{ voteLimit - myVotes }} vote slots remaining</span>
-        <span v-else>Log in to vote</span>
+        <span v-if="proxy">{{ $t('witnessHeader.controlledByProxy', { proxy: proxy }) }}</span>
+        <span v-else-if="loggedIn">{{ $t('witnessHeader.voteSlotsRemaining', { count: voteLimit - myVotes }) }}</span>
+        <span v-else>{{ $t('witnessHeader.logInToVote') }}</span>
       </div>
       <div class="witness-overview__stat">
-        <span class="net-eyebrow">Network version</span>
+        <span class="net-eyebrow">{{ $t('witnessHeader.networkVersion') }}</span>
         <strong>v{{ hardforkVersion || '—' }}</strong>
-        <span v-if="accountHp !== null">{{ accountHp }} · {{ myVotes }} votes cast</span>
-        <span v-else>Consensus version reported by witnesses</span>
+        <span v-if="accountHp !== null">{{ $t('witnessHeader.votesCastDetail', { hp: accountHp, votes: myVotes }) }}</span>
+        <span v-else>{{ $t('witnessHeader.consensusVersionNote') }}</span>
       </div>
     </div>
   </q-card>

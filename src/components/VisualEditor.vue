@@ -9,20 +9,21 @@
       v-if="inTable"
       class="banksia-visual__tablebar"
       role="toolbar"
-      aria-label="Table actions"
+      :aria-label="$t('visualEditor.tableActions')"
     >
-      <span class="banksia-visual__tablebar-label">Table</span>
-      <q-btn flat dense no-caps size="sm" icon="add" label="Row below" @click="tableAction('addRowAfter')" />
-      <q-btn flat dense no-caps size="sm" icon="add" label="Column right" @click="tableAction('addColumnAfter')" />
-      <q-btn flat dense no-caps size="sm" icon="remove" label="Row" @click="tableAction('deleteRow')" />
-      <q-btn flat dense no-caps size="sm" icon="remove" label="Column" @click="tableAction('deleteColumn')" />
-      <q-btn flat dense no-caps size="sm" icon="delete_outline" label="Delete table" @click="tableAction('deleteTable')" />
+      <span class="banksia-visual__tablebar-label">{{ $t('visualEditor.table') }}</span>
+      <q-btn flat dense no-caps size="sm" icon="add" :label="$t('visualEditor.rowBelow')" @click="tableAction('addRowAfter')" />
+      <q-btn flat dense no-caps size="sm" icon="add" :label="$t('visualEditor.columnRight')" @click="tableAction('addColumnAfter')" />
+      <q-btn flat dense no-caps size="sm" icon="remove" :label="$t('visualEditor.row')" @click="tableAction('deleteRow')" />
+      <q-btn flat dense no-caps size="sm" icon="remove" :label="$t('visualEditor.column')" @click="tableAction('deleteColumn')" />
+      <q-btn flat dense no-caps size="sm" icon="delete_outline" :label="$t('visualEditor.deleteTable')" @click="tableAction('deleteTable')" />
     </div>
   </div>
 </template>
 
 <script>
 import { markRaw } from 'vue'
+import { t } from 'src/i18n'
 import { Editor, generateJSON } from '@tiptap/vue-3'
 import { StarterKit } from '@tiptap/starter-kit'
 import { Image } from '@tiptap/extension-image'
@@ -120,7 +121,7 @@ export default {
           TableKit,
           TaskList,
           TaskItem.configure({ nested: true }),
-          Placeholder.configure({ placeholder: 'Write the post. Markdown and raw HTML both stay intact.' }),
+          Placeholder.configure({ placeholder: t('visualEditor.placeholder') }),
           Markdown.configure({ markedOptions: { gfm: true, breaks: false } }),
           RawHtml,
           RawHtmlInline,
@@ -136,7 +137,7 @@ export default {
               class: 'banksia-visual__content',
               role: 'textbox',
               'aria-multiline': 'true',
-              'aria-label': 'Post body visual editor',
+              'aria-label': t('visualEditor.bodyAria'),
               spellcheck: 'true'
             },
             handlePaste: (view, event) => this.handlePaste(event),
@@ -152,8 +153,8 @@ export default {
         this.$emit('ready')
       } catch (error) {
         this.error = error && error.message
-          ? 'The visual editor could not start: ' + error.message
-          : 'The visual editor could not start.'
+          ? t('visualEditor.startErrorWithDetail', { message: error.message })
+          : t('visualEditor.startError')
         this.$emit('error', error)
       }
     },
@@ -187,7 +188,7 @@ export default {
         this.lastContentType = contentType
         this.error = ''
       } catch (error) {
-        this.error = 'The document could not be rendered in Visual mode. Switch to Markdown or HTML to keep editing.'
+        this.error = t('visualEditor.documentError')
         this.lastValue = String(value || '')
         this.lastContentType = contentType
         this.$emit('error', error)

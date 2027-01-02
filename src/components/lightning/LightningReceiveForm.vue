@@ -10,22 +10,22 @@
           <h2 class="lightning-dialog__title">{{ dialogTitle }}</h2>
         </div>
       </div>
-      <q-btn flat dense round icon="close" aria-label="Close Lightning receive dialog" @click="$emit('close')" />
+      <q-btn flat dense round icon="close" :aria-label="$t('lightningReceiveForm.closeAria')" @click="$emit('close')" />
     </q-card-section>
 
     <q-card-section class="lightning-dialog__body">
       <template v-if="!invoice">
         <p class="lightning-dialog__lede">
-          Create a Lightning invoice for <strong>@{{ account }}</strong>.
+          {{ $t('lightningReceiveForm.ledeCreate') }} <strong>@{{ account }}</strong>.
           <template v-if="intent === 'zap' || intent === 'tip'">
-            A Lightning wallet pays sats; the author receives {{ receiveLabel }}.
+            {{ $t('lightningReceiveForm.ledeAuthor', { receive: receiveLabel }) }}
           </template>
           <template v-else>
-            A Lightning wallet pays sats; the bridge sends {{ receiveLabel }} to the Hive account.
+            {{ $t('lightningReceiveForm.ledeBridge', { receive: receiveLabel }) }}
           </template>
         </p>
 
-        <div v-if="presets.length" class="lightning-dialog__presets" role="group" aria-label="Common zap amounts">
+        <div v-if="presets.length" class="lightning-dialog__presets" role="group" :aria-label="$t('lightningReceiveForm.presetsAria')">
           <q-btn
             v-for="preset in presets"
             :key="preset"
@@ -48,8 +48,8 @@
             map-options
             dense
             outlined
-            label="Amount in"
-            aria-label="Amount in"
+            :label="$t('lightningReceiveForm.amountIn')"
+            :aria-label="$t('lightningReceiveForm.amountIn')"
             class="lightning-dialog__field"
             @update:model-value="onCurrencyChange"
           />
@@ -60,8 +60,8 @@
             step="any"
             dense
             outlined
-            label="Amount"
-            aria-label="Invoice amount"
+            :label="$t('lightningReceiveForm.amountLabel')"
+            :aria-label="$t('lightningReceiveForm.invoiceAmountAria')"
             class="lightning-dialog__field lightning-dialog__field--amount"
           >
             <template #append><span class="lightning-dialog__suffix">{{ currency.toUpperCase() }}</span></template>
@@ -78,13 +78,13 @@
             map-options
             dense
             outlined
-            label="Receive as"
-            aria-label="Receive as"
+            :label="$t('lightningReceiveForm.receiveAs')"
+            :aria-label="$t('lightningReceiveForm.receiveAs')"
             class="lightning-dialog__field"
           />
           <div class="lightning-dialog__fee-note">
             <q-icon name="info_outline" size="15px" aria-hidden="true" />
-            The sender pays sats. Small invoices lose a fixed {{ feeFixedLabel }} sat bridge fee.
+            {{ $t('lightningReceiveForm.feeNote', { fee: feeFixedLabel }) }}
           </div>
         </div>
 
@@ -94,9 +94,9 @@
           outlined
           maxlength="280"
           counter
-          label="Message (public on Hive)"
-          aria-label="Message (public on Hive)"
-          hint="Keep it short and free of personal information."
+          :label="$t('lightningReceiveForm.noteLabel')"
+          :aria-label="$t('lightningReceiveForm.noteLabel')"
+          :hint="$t('lightningReceiveForm.noteHint')"
         />
 
         <div v-if="error && !fallback" class="lightning-dialog__error" role="alert">
@@ -114,14 +114,14 @@
         </div>
 
         <div class="lightning-dialog__actions">
-          <q-btn flat no-caps color="grey" label="Cancel" @click="$emit('close')" />
+          <q-btn flat no-caps color="grey" :label="$t('common.cancel')" @click="$emit('close')" />
           <q-btn
             unelevated
             no-caps
             color="amber-9"
             text-color="black"
             icon="bolt"
-            label="Create invoice"
+            :label="$t('lightningReceiveForm.createInvoice')"
             :loading="busy"
             :disable="!canCreate"
             @click="create"
@@ -139,15 +139,15 @@
         <div v-if="status === 'paid'" class="lightning-dialog__success" role="status" aria-live="polite">
           <q-icon name="celebration" size="22px" aria-hidden="true" />
           <div>
-            <strong>Payment received.</strong>
-            <p>The bridge will send {{ receiveLabel }} to @{{ account }} in a Hive transfer. It should appear in the wallet within a few blocks.</p>
+            <strong>{{ $t('lightningReceiveForm.paymentReceivedTitle') }}</strong>
+            <p>{{ $t('lightningReceiveForm.paymentReceivedBody', { receive: receiveLabel, account }) }}</p>
           </div>
         </div>
 
         <div v-if="status === 'unknown'" class="lightning-dialog__error" role="alert">
           <q-icon name="cloud_off" size="16px" aria-hidden="true" />
           <span>{{ statusUnknownText }}</span>
-          <q-btn flat dense no-caps color="amber-9" label="Retry" @click="startPolling" />
+          <q-btn flat dense no-caps color="amber-9" :label="$t('lightningReceiveForm.retry')" @click="startPolling" />
         </div>
 
         <div class="lightning-dialog__actions">
@@ -156,7 +156,7 @@
             no-caps
             color="grey"
             icon="refresh"
-            label="New invoice"
+            :label="$t('lightningReceiveForm.newInvoice')"
             :disable="busy"
             @click="resetInvoice"
           />
@@ -166,7 +166,7 @@
             no-caps
             color="amber-9"
             text-color="black"
-            label="Done"
+            :label="$t('lightningReceiveForm.done')"
             @click="$emit('close')"
           />
           <q-btn
@@ -175,7 +175,7 @@
             no-caps
             color="amber-9"
             icon="open_in_new"
-            label="Open v4v.app"
+            :label="$t('lightningReceiveForm.openV4v')"
             type="a"
             :href="openUrl"
             target="_blank"
@@ -201,6 +201,7 @@ import {
 } from 'src/services/v4vapp'
 import LightningAddressCard from 'components/lightning/LightningAddressCard.vue'
 import LightningInvoiceCard from 'components/lightning/LightningInvoiceCard.vue'
+import { formatNumber, t } from 'src/i18n'
 
 export default {
   name: 'LightningReceiveForm',
@@ -210,7 +211,7 @@ export default {
     defaultCurrency: { type: String, default: 'hbd' },
     defaultAmount: { type: [Number, String], default: null },
     defaultReceiveCurrency: { type: String, default: '' },
-    defaultNote: { type: String, default: 'Tip from banksia.io' },
+    defaultNote: { type: String, default: () => t('lightningReceiveForm.defaultNote') },
     intent: { type: String, default: 'receive' },
     presets: { type: Array, default: () => [] },
     embedded: { type: Boolean, default: false }
@@ -241,20 +242,20 @@ export default {
         { label: 'HBD', value: 'hbd' },
         { label: 'HIVE', value: 'hive' },
         { label: 'USD', value: 'usd' },
-        { label: 'Sats', value: 'sats' }
+        { label: t('lightningReceiveForm.currencySats'), value: 'sats' }
       ]
     },
     receiveOptions () {
       return [
         { label: 'HBD', value: 'hbd' },
         { label: 'HIVE', value: 'hive' },
-        { label: 'Keepsats (v4v.app)', value: 'sats' }
+        { label: t('lightningReceiveForm.receiveKeepsats'), value: 'sats' }
       ]
     },
     receiveLabel () {
       if (this.receiveCurrency === 'hbd') return 'HBD'
       if (this.receiveCurrency === 'hive') return 'HIVE'
-      return 'Keepsats'
+      return t('lightningReceiveForm.receiveKeepsatsLabel')
     },
     canCreate () {
       return Boolean(this.account) && Number(this.amount) > 0 && !this.busy
@@ -263,31 +264,31 @@ export default {
       return 'https://v4v.app'
     },
     dialogTitle () {
-      if (this.intent === 'zap') return 'Zap @' + this.account
-      if (this.intent === 'tip') return 'Tip @' + this.account + ' with Lightning'
-      return 'Receive sats as ' + this.receiveLabel
+      if (this.intent === 'zap') return t('lightningReceiveForm.zapTitle', { account: this.account })
+      if (this.intent === 'tip') return t('lightningReceiveForm.tipTitle', { account: this.account })
+      return t('lightningReceiveForm.receiveTitle', { receive: this.receiveLabel })
     },
     feeFixedLabel () {
-      return Number(this.feePolicy.fixed || 0).toLocaleString('en-US')
+      return formatNumber(Number(this.feePolicy.fixed || 0))
     },
     failureTitle () {
-      if (this.failureState === BRIDGE_STATES.OFFLINE) return 'You are offline'
-      if (this.failureState === BRIDGE_STATES.TIMEOUT) return 'The bridge did not respond'
-      if (this.failureState === BRIDGE_STATES.DEGRADED) return 'The bridge is busy'
-      if (this.failureState === BRIDGE_STATES.BLOCKED) return 'This browser could not reach the bridge'
-      return 'Live invoice unavailable'
+      if (this.failureState === BRIDGE_STATES.OFFLINE) return t('lightningReceiveForm.failureOfflineTitle')
+      if (this.failureState === BRIDGE_STATES.TIMEOUT) return t('lightningReceiveForm.failureTimeoutTitle')
+      if (this.failureState === BRIDGE_STATES.DEGRADED) return t('lightningReceiveForm.failureDegradedTitle')
+      if (this.failureState === BRIDGE_STATES.BLOCKED) return t('lightningReceiveForm.failureBlockedTitle')
+      return t('lightningReceiveForm.failureDefaultTitle')
     },
     failureMessage () {
       if (this.failureState === BRIDGE_STATES.OFFLINE) {
-        return 'Reconnect to create a live invoice. The Lightning address below still works and can be paid as soon as the sender is online.'
+        return t('lightningReceiveForm.failureOfflineBody')
       }
       if (this.failureState === BRIDGE_STATES.TIMEOUT || this.failureState === BRIDGE_STATES.DEGRADED) {
-        return 'The bridge is slow or rate-limiting right now. Try again in a moment, or use the address below and let the sender enter the amount.'
+        return t('lightningReceiveForm.failureSlowBody')
       }
       if (this.failureState === BRIDGE_STATES.BLOCKED) {
-        return 'The bridge API was blocked before it answered — usually an extension, VPN or intermediary. The Lightning address below still works: ask the sender to enter the amount in their wallet, or open v4v.app.'
+        return t('lightningReceiveForm.failureBlockedBody')
       }
-      return 'The bridge could not create an invoice. The Lightning address below still works, or try again.'
+      return t('lightningReceiveForm.failureDefaultBody')
     },
     failureIcon () {
       if (this.failureState === BRIDGE_STATES.OFFLINE) return 'wifi_off'
@@ -296,12 +297,12 @@ export default {
     },
     statusUnknownText () {
       if (this.failureState === BRIDGE_STATES.OFFLINE) {
-        return 'You are offline, so the payment status could not be checked. The invoice may still be paid; reconnect and retry, or watch the Hive wallet for a transfer from @v4vapp.'
+        return t('lightningReceiveForm.statusOffline')
       }
       if (this.failureState === BRIDGE_STATES.BLOCKED) {
-        return 'This browser could not read the payment status — usually an extension, VPN or intermediary. The invoice may still be paid; watch the Hive wallet for a transfer from @v4vapp.'
+        return t('lightningReceiveForm.statusBlocked')
       }
-      return 'Live status checks are unavailable right now. The invoice may still be paid; watch the Hive wallet for a transfer from @v4vapp.'
+      return t('lightningReceiveForm.statusUnavailable')
     }
   },
   watch: {
@@ -399,7 +400,7 @@ export default {
       } catch (error) {
         this.failureState = getBridgeState().state
         this.fallback = isBridgeUnavailable(error)
-        this.error = this.fallback ? '' : (error?.message || 'Could not create a Lightning invoice.')
+        this.error = this.fallback ? '' : (error?.message || t('lightningReceiveForm.createError'))
       } finally {
         this.busy = false
       }

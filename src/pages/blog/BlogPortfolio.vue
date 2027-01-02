@@ -6,30 +6,30 @@
       <p v-if="description" class="portfolio-description">{{ description }}</p>
     </header>
 
-    <div role="status" v-if="loading" class="portfolio-grid" aria-busy="true" aria-label="Loading portfolio">
+    <div role="status" v-if="loading" class="portfolio-grid" aria-busy="true" :aria-label="$t('blogPortfolio.loadingAria')">
       <div v-for="n in 6" :key="n" class="portfolio-skeleton"></div>
     </div>
 
     <div v-else-if="error" class="portfolio-state" role="alert">
-      <h2>Portfolio unavailable</h2>
+      <h2>{{ $t('blogPortfolio.unavailableTitle') }}</h2>
       <p>{{ error }}</p>
-      <q-btn outline no-caps color="primary" label="Try again" @click="load" />
+      <q-btn outline no-caps color="primary" :label="$t('blogPortfolio.tryAgain')" @click="load" />
     </div>
 
     <div v-else-if="!enabled" class="portfolio-state">
-      <h2>Portfolio is not enabled</h2>
-      <p v-if="blog.canEdit">Enable it in <a :href="blog.settingsUrl">blog settings</a>.</p>
-      <p v-else>The blog owner has not enabled the portfolio yet.</p>
+      <h2>{{ $t('blogPortfolio.notEnabledTitle') }}</h2>
+      <p v-if="blog.canEdit">{{ $t('blogPortfolio.notEnabledBefore') }} <a :href="blog.settingsUrl">{{ $t('blogPortfolio.blogSettingsLink') }}</a>.</p>
+      <p v-else>{{ $t('blogPortfolio.notEnabledBody') }}</p>
     </div>
 
     <div v-else-if="!items.length" class="portfolio-state">
-      <h2>No portfolio items yet</h2>
+      <h2>{{ $t('blogPortfolio.emptyTitle') }}</h2>
       <p v-if="blog.canEdit">
-        Add a few post links in
-        <a :href="blog.settingsUrl">blog settings</a>
-        to build the gallery.
+        {{ $t('blogPortfolio.emptyBefore') }}
+        <a :href="blog.settingsUrl">{{ $t('blogPortfolio.blogSettingsLink') }}</a>
+        {{ $t('blogPortfolio.emptyAfter') }}
       </p>
-      <p v-else>The blog owner has not chosen any portfolio posts yet.</p>
+      <p v-else>{{ $t('blogPortfolio.emptyBody') }}</p>
     </div>
 
     <div v-else class="portfolio-grid" :class="'portfolio-grid--' + layout">
@@ -37,7 +37,7 @@
         <button
           type="button"
           class="portfolio-item__image"
-          :aria-label="'Open ' + item.title + ' image'"
+          :aria-label="$t('blogPortfolio.openImageAria', { title: item.title })"
           @click="openLightbox(item, 0)"
         >
           <blog-image
@@ -59,14 +59,14 @@
             class="portfolio-item__more"
             @click="openLightbox(item, 0)"
           >
-            View {{ item.images.length }} images
+            {{ $t('blogPortfolio.viewImages', { count: item.images.length }) }}
           </button>
         </div>
       </article>
     </div>
 
     <q-dialog v-model="lightboxOpen">
-      <div class="portfolio-lightbox" role="dialog" aria-label="Portfolio image viewer">
+      <div class="portfolio-lightbox" role="dialog" :aria-label="$t('blogPortfolio.viewerAria')">
         <blog-image
           :src="currentImage.url"
           :alt="currentImage.alt || lightbox.title"
@@ -82,9 +82,9 @@
             <small>{{ lightbox.index + 1 }} / {{ lightbox.images.length }}</small>
           </div>
           <div class="portfolio-lightbox__actions">
-            <q-btn flat round dense icon="chevron_left" aria-label="Previous image" @click="step(-1)" />
-            <q-btn flat round dense icon="chevron_right" aria-label="Next image" @click="step(1)" />
-            <q-btn flat round dense icon="close" aria-label="Close image viewer" @click="lightboxOpen = false" />
+            <q-btn flat round dense icon="chevron_left" :aria-label="$t('blogPortfolio.previousImage')" @click="step(-1)" />
+            <q-btn flat round dense icon="chevron_right" :aria-label="$t('blogPortfolio.nextImage')" @click="step(1)" />
+            <q-btn flat round dense icon="close" :aria-label="$t('blogPortfolio.closeViewer')" @click="lightboxOpen = false" />
           </div>
         </div>
       </div>
@@ -347,7 +347,7 @@ export default {
       return Boolean(this.portfolio.enabled)
     },
     title () {
-      return this.portfolio.title || 'Portfolio'
+      return this.portfolio.title || this.$t('blogPortfolio.defaultTitle')
     },
     description () {
       return this.portfolio.description || ''
@@ -404,7 +404,7 @@ export default {
         this.items = items.slice(0, 12)
         this.updateMeta()
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The portfolio could not be loaded.'
+        this.error = error && error.message ? error.message : this.$t('blogPortfolio.loadFailed')
       } finally {
         this.loading = false
       }
@@ -428,7 +428,7 @@ export default {
       const image = this.items[0] && this.items[0].images[0] ? this.items[0].images[0].url : ''
       setPageMeta({
         title: this.title + ' — ' + this.blog.title,
-        description: this.description || ('A portfolio from @' + this.blog.accountName + ' on Hive.'),
+        description: this.description || this.$t('blogPortfolio.metaDescription', { account: this.blog.accountName }),
         image,
         url: '/portfolio',
         type: 'website',

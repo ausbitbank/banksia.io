@@ -8,26 +8,27 @@ import { reactive } from 'vue'
 import { TTS_PROVIDER_IDS } from './tts/registry'
 import { migrateLegacyPocketPrefs } from './tts/retiredEngines'
 import { ignoreError } from 'src/utils/bestEffort'
+import { t } from '../i18n'
 
 const STORAGE_KEY = 'banksia.reader.v1'
 
 export const FONT_SIZE_OPTIONS = Object.freeze([
-  { value: 'small', label: 'Small', scale: 0.94 },
-  { value: 'default', label: 'Default', scale: 1 },
-  { value: 'large', label: 'Large', scale: 1.08 },
-  { value: 'xlarge', label: 'Larger', scale: 1.16 }
+  { value: 'small', get label () { return t('readerPrefs.fontSize.small') }, scale: 0.94 },
+  { value: 'default', get label () { return t('readerPrefs.fontSize.default') }, scale: 1 },
+  { value: 'large', get label () { return t('readerPrefs.fontSize.large') }, scale: 1.08 },
+  { value: 'xlarge', get label () { return t('readerPrefs.fontSize.xlarge') }, scale: 1.16 }
 ])
 
 export const LINE_HEIGHT_OPTIONS = Object.freeze([
-  { value: 'compact', label: 'Compact', lineHeight: 1.55 },
-  { value: 'comfortable', label: 'Comfortable', lineHeight: 1.7 },
-  { value: 'loose', label: 'Loose', lineHeight: 1.85 }
+  { value: 'compact', get label () { return t('readerPrefs.lineHeight.compact') }, lineHeight: 1.55 },
+  { value: 'comfortable', get label () { return t('skinStudio.optComfortable') }, lineHeight: 1.7 },
+  { value: 'loose', get label () { return t('readerPrefs.lineHeight.loose') }, lineHeight: 1.85 }
 ])
 
 export const MEASURE_OPTIONS = Object.freeze([
-  { value: 'narrow', label: 'Narrow', width: 620 },
-  { value: 'comfortable', label: 'Comfortable', width: 720 },
-  { value: 'wide', label: 'Wide', width: 840 }
+  { value: 'narrow', get label () { return t('skinStudio.optNarrow') }, width: 620 },
+  { value: 'comfortable', get label () { return t('skinStudio.optComfortable') }, width: 720 },
+  { value: 'wide', get label () { return t('skinStudio.optWide') }, width: 840 }
 ])
 
 export const SPEECH_RATE_OPTIONS = Object.freeze([
@@ -37,14 +38,14 @@ export const SPEECH_RATE_OPTIONS = Object.freeze([
 ])
 
 export const TTS_QUALITY_OPTIONS = Object.freeze([
-  { value: 'fast', label: 'Fast' },
-  { value: 'balanced', label: 'Balanced' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'es', label: 'Spanish' },
-  { value: 'it', label: 'Italian' },
-  { value: 'pt', label: 'Portuguese' },
-  { value: 'nl', label: 'Dutch' }
+  { value: 'fast', get label () { return t('readerPrefs.ttsQuality.fast') } },
+  { value: 'balanced', get label () { return t('moderationPage.presets.balanced.label') } },
+  { value: 'fr', get label () { return t('readerPrefs.ttsQuality.french') } },
+  { value: 'de', get label () { return t('readerPrefs.ttsQuality.german') } },
+  { value: 'es', get label () { return t('readerPrefs.ttsQuality.spanish') } },
+  { value: 'it', get label () { return t('readerPrefs.ttsQuality.italian') } },
+  { value: 'pt', get label () { return t('readerPrefs.ttsQuality.portuguese') } },
+  { value: 'nl', get label () { return t('readerPrefs.ttsQuality.dutch') } }
 ])
 
 const DEFAULT_PREFS = Object.freeze({

@@ -1,6 +1,7 @@
 // Vault status, watermark and auto-unlock helpers.
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
+import { t } from '../../i18n'
 import { normalizeHostname, resolveBlogHost } from '../blog/blogHost'
 import { fetchAccount as defaultFetchAccount, fetchPostContent } from '../chain/chainData'
 import {
@@ -138,7 +139,7 @@ export async function loadBulletinEntries ({
 
 /** Visible watermark for unlocked content: `Licensed to @reader · YYYY-MM`. */export function watermarkLabel (account, period) {
   const name = normalizeAccountName(account)
-  const label = name ? 'Licensed to @' + name : 'Licensed to member'
+  const label = name ? t('vaultUnlockStatus.licensedToAccount', { account: name }) : t('vaultUnlockStatus.licensedToMember')
   return period ? label + ' · ' + String(period) : label
 }
 

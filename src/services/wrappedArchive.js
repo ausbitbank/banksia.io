@@ -6,6 +6,8 @@
 // Every stored/imported object is validated and bounded so corrupt files,
 // older versions or runaway archives fail clearly instead of breaking pages.
 
+import { t } from '../i18n'
+
 export const WRAPPED_ARCHIVE_STORAGE_KEY = 'wrappedArchive'
 export const WRAPPED_ARCHIVE_VERSION = 1
 export const WRAPPED_SNAPSHOT_VERSION = 1
@@ -21,22 +23,22 @@ export const MAX_WRAPPED_ARCHIVE_YEAR = 2100
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 
 const COMPARISON_METRICS = Object.freeze([
-  { key: 'posts', label: 'Posts', unit: 'count', get: summary => number(summary?.posts?.count) },
-  { key: 'words', label: 'Words written', unit: 'count', get: summary => number(summary?.words?.total) },
-  { key: 'replies', label: 'Replies written', unit: 'count', get: summary => number(summary?.replies?.count) },
-  { key: 'commentsReceived', label: 'Comments received', unit: 'count', get: summary => number(summary?.replies?.received) },
-  { key: 'activeDays', label: 'Active days', unit: 'days', get: summary => number(summary?.rhythm?.activeDays) },
-  { key: 'longestStreak', label: 'Longest streak', unit: 'days', get: summary => number(summary?.rhythm?.longestStreak?.days) },
-  { key: 'communities', label: 'Communities', unit: 'count', get: summary => number(summary?.communitiesTotal) },
-  { key: 'votesCast', label: 'Votes cast', unit: 'count', get: summary => number(summary?.votes?.cast) },
-  { key: 'votesReceived', label: 'Votes received', unit: 'count', get: summary => number(summary?.supporters?.totalVotes) },
-  { key: 'supporters', label: 'Supporters', unit: 'count', get: summary => number(summary?.supporters?.distinct) },
-  { key: 'hpGrown', label: 'HP grown', unit: 'HP', get: summary => number(summary?.hp?.grown) },
-  { key: 'hbdRewards', label: 'HBD rewards', unit: 'HBD', get: summary => number(summary?.hp?.hbd) },
-  { key: 'hiveRewards', label: 'HIVE rewards', unit: 'HIVE', get: summary => number(summary?.hp?.hive) },
+  { key: 'posts', get label () { return t('userLogin.menu.posts') }, unit: 'count', get: summary => number(summary?.posts?.count) },
+  { key: 'words', get label () { return t('wrapped.statWordsWritten') }, unit: 'count', get: summary => number(summary?.words?.total) },
+  { key: 'replies', get label () { return t('wrappedArchive.metric.repliesWritten') }, unit: 'count', get: summary => number(summary?.replies?.count) },
+  { key: 'commentsReceived', get label () { return t('wrapped.statCommentsReceived') }, unit: 'count', get: summary => number(summary?.replies?.received) },
+  { key: 'activeDays', get label () { return t('wrapped.statActiveDays') }, unit: 'days', get: summary => number(summary?.rhythm?.activeDays) },
+  { key: 'longestStreak', get label () { return t('wrapped.statLongestStreak') }, unit: 'days', get: summary => number(summary?.rhythm?.longestStreak?.days) },
+  { key: 'communities', get label () { return t('nav.footer.communities') }, unit: 'count', get: summary => number(summary?.communitiesTotal) },
+  { key: 'votesCast', get label () { return t('wrappedRhythmChart.legendVotes') }, unit: 'count', get: summary => number(summary?.votes?.cast) },
+  { key: 'votesReceived', get label () { return t('wrapped.statVotesReceived') }, unit: 'count', get: summary => number(summary?.supporters?.totalVotes) },
+  { key: 'supporters', get label () { return t('wrappedArchive.metric.supporters') }, unit: 'count', get: summary => number(summary?.supporters?.distinct) },
+  { key: 'hpGrown', get label () { return t('wrapped.statHpGrown') }, unit: 'HP', get: summary => number(summary?.hp?.grown) },
+  { key: 'hbdRewards', get label () { return t('wrappedArchive.metric.hbdRewards') }, unit: 'HBD', get: summary => number(summary?.hp?.hbd) },
+  { key: 'hiveRewards', get label () { return t('wrappedArchive.metric.hiveRewards') }, unit: 'HIVE', get: summary => number(summary?.hp?.hive) },
   {
     key: 'governanceVotes',
-    label: 'Governance votes',
+    get label () { return t('wrappedArchive.metric.governanceVotes') },
     unit: 'count',
     get: summary => number(summary?.governance?.witnessVotes) + number(summary?.governance?.proposalVotes)
   }
@@ -120,21 +122,34 @@ export function snapshotTruncation (input) {
   return { posts, history, votes, any: labels.length > 0, labels }
 }
 
+function truncationLabels (labels) {
+  return labels.map(label => {
+    if (label === 'posts') return t('wrappedArchive.truncation.posts')
+    if (label === 'history') return t('wrappedArchive.truncation.history')
+    return t('wrappedArchive.truncation.votes')
+  }).join(', ')
+}
+
 /** Short, honest source badge for a saved snapshot. */
 export function snapshotSourceLabel (snapshot) {
-  const origin = snapshot?.origin === 'imported' ? 'Imported snapshot' : 'Saved local snapshot'
+  const origin = snapshot?.origin === 'imported'
+    ? t('wrappedArchive.source.imported')
+    : t('wrappedArchive.source.local')
   const truncation = snapshotTruncation(snapshot)
-  if (!truncation.any) return origin + ' · full saved window'
-  return origin + ' · partial read (' + truncation.labels.join(', ') + ' capped)'
+  if (!truncation.any) return t('wrappedArchive.source.full', { origin })
+  return t('wrappedArchive.source.partial', {
+    origin,
+    labels: truncationLabels(truncation.labels)
+  })
 }
 
 function validateSummaryShape (summary) {
-  if (!plainObject(summary)) return 'The snapshot summary is missing.'
+  if (!plainObject(summary)) return t('wrappedArchive.error.summaryMissing')
   for (const key of ['posts', 'replies', 'words', 'rhythm', 'supporters', 'votes', 'governance', 'hp']) {
-    if (!plainObject(summary[key])) return 'The snapshot summary is missing its ' + key + ' section.'
+    if (!plainObject(summary[key])) return t('wrappedArchive.error.summaryMissingSection', { name: key })
   }
   for (const key of ['tags', 'communities']) {
-    if (!Array.isArray(summary[key])) return 'The snapshot summary is missing its ' + key + ' list.'
+    if (!Array.isArray(summary[key])) return t('wrappedArchive.error.summaryMissingList', { name: key })
   }
   for (const [path, value] of [
     ['replies.topPartners', summary.replies.topPartners],
@@ -143,19 +158,19 @@ function validateSummaryShape (summary) {
     ['supporters.top', summary.supporters.top],
     ['votes.top', summary.votes.top]
   ]) {
-    if (!Array.isArray(value)) return 'The snapshot summary is missing its ' + path + ' list.'
+    if (!Array.isArray(value)) return t('wrappedArchive.error.summaryMissingList', { name: path })
   }
   if (!plainObject(summary.rhythm.longestStreak)) {
-    return 'The snapshot summary is missing its rhythm.longestStreak section.'
+    return t('wrappedArchive.error.summaryLongestStreakMissing')
   }
   for (const key of ['archetype', 'discussed', 'controversial']) {
     if (summary[key] != null && !plainObject(summary[key])) {
-      return 'The snapshot summary has an invalid ' + key + ' section.'
+      return t('wrappedArchive.error.summaryInvalidSection', { name: key })
     }
   }
   for (const key of ['first', 'last', 'top']) {
     if (summary.posts[key] != null && !plainObject(summary.posts[key])) {
-      return 'The snapshot summary has an invalid posts.' + key + ' entry.'
+      return t('wrappedArchive.error.summaryInvalidPost', { name: key })
     }
   }
   return ''
@@ -166,40 +181,40 @@ function validateSummaryShape (summary) {
  * versions and corrupt shapes return a readable error instead of throwing.
  */
 export function validateWrappedSnapshot (raw) {
-  if (!plainObject(raw)) return failure('This Wrapped snapshot is not a valid object.')
+  if (!plainObject(raw)) return failure(t('wrappedArchive.error.snapshotObject'))
   if (raw.kind != null && raw.kind !== WRAPPED_SNAPSHOT_KIND) {
-    return failure('This file is not a Banksia Wrapped snapshot.')
+    return failure(t('wrappedArchive.error.notSnapshot'))
   }
   if (raw.version === undefined || raw.version === null) {
-    return failure('This Wrapped snapshot is missing its version.')
+    return failure(t('wrappedArchive.error.snapshotMissingVersion'))
   }
   const version = Number(raw.version)
-  if (!Number.isInteger(version)) return failure('This Wrapped snapshot has an invalid version.')
+  if (!Number.isInteger(version)) return failure(t('wrappedArchive.error.snapshotInvalidVersion'))
   if (version < WRAPPED_SNAPSHOT_VERSION) {
-    return failure('This Wrapped snapshot uses older version ' + version + " and can't be opened.")
+    return failure(t('wrappedArchive.error.snapshotOlderVersion', { version }))
   }
   if (version > WRAPPED_SNAPSHOT_VERSION) {
-    return failure('This Wrapped snapshot uses newer version ' + version + " and can't be opened.")
+    return failure(t('wrappedArchive.error.snapshotNewerVersion', { version }))
   }
   if (raw.origin != null && raw.origin !== 'live' && raw.origin !== 'imported') {
-    return failure('The snapshot source is not recognised.')
+    return failure(t('wrappedArchive.error.sourceUnrecognized'))
   }
   const summary = raw.summary
-  if (!plainObject(summary)) return failure('The snapshot summary is missing.')
+  if (!plainObject(summary)) return failure(t('wrappedArchive.error.summaryMissing'))
   const author = normalizeAuthor(raw.author ?? summary.author)
-  if (!author) return failure('The snapshot author is not a valid Hive account.')
+  if (!author) return failure(t('wrappedArchive.error.snapshotAuthorInvalid'))
   const summaryAuthor = normalizeAuthor(summary.author)
   if (!summaryAuthor || summaryAuthor !== author) {
-    return failure('The snapshot summary author does not match the snapshot.')
+    return failure(t('wrappedArchive.error.snapshotAuthorMismatch'))
   }
   const year = normalizeYear(raw.year ?? summary.year)
   const summaryYear = normalizeYear(summary.year)
   if (!year || !summaryYear || summaryYear !== year) {
-    return failure('The snapshot year is missing or does not match the summary.')
+    return failure(t('wrappedArchive.error.snapshotYearMissing'))
   }
   const savedAt = Number(raw.savedAt)
   if (!Number.isFinite(savedAt) || savedAt <= 0) {
-    return failure('The snapshot is missing a valid saved date.')
+    return failure(t('wrappedArchive.error.snapshotDateInvalid'))
   }
   const shapeError = validateSummaryShape(summary)
   if (shapeError) return failure(shapeError)
@@ -208,7 +223,7 @@ export function validateWrappedSnapshot (raw) {
   try {
     summaryClone = JSON.parse(JSON.stringify(summary))
   } catch {
-    return failure('The snapshot summary could not be read.')
+    return failure(t('wrappedArchive.error.snapshotReadFailed'))
   }
   // Normalise the identity fields so UI links and comparisons always agree.
   summaryClone.author = author
@@ -225,7 +240,7 @@ export function validateWrappedSnapshot (raw) {
     summary: summaryClone
   }
   if (byteLength(snapshot) > MAX_WRAPPED_SNAPSHOT_BYTES) {
-    return failure('This Wrapped snapshot is too large to store locally.')
+    return failure(t('wrappedArchive.error.snapshotTooLarge'))
   }
   return { ok: true, snapshot, error: '' }
 }
@@ -273,20 +288,20 @@ function boundArchiveAccounts (accounts) {
 
 function normalizeArchive (raw) {
   if (!plainObject(raw)) {
-    return { archive: emptyArchive(), warning: 'The saved Wrapped archive is corrupt and was ignored.' }
+    return { archive: emptyArchive(), warning: t('wrappedArchive.error.archiveCorrupt') }
   }
   const version = Number(raw.version)
   if (!Number.isInteger(version)) {
-    return { archive: emptyArchive(), warning: 'The saved Wrapped archive is corrupt and was ignored.' }
+    return { archive: emptyArchive(), warning: t('wrappedArchive.error.archiveCorrupt') }
   }
   if (version < WRAPPED_ARCHIVE_VERSION) {
-    return { archive: emptyArchive(), warning: 'Saved Wrapped archive version ' + version + ' is older than supported and was ignored.' }
+    return { archive: emptyArchive(), warning: t('wrappedArchive.error.archiveOlder', { version }) }
   }
   if (version > WRAPPED_ARCHIVE_VERSION) {
-    return { archive: emptyArchive(), warning: 'Saved Wrapped archive version ' + version + ' is newer than supported and was ignored.' }
+    return { archive: emptyArchive(), warning: t('wrappedArchive.error.archiveNewer', { version }) }
   }
   if (!plainObject(raw.accounts)) {
-    return { archive: emptyArchive(), warning: 'The saved Wrapped archive is corrupt and was ignored.' }
+    return { archive: emptyArchive(), warning: t('wrappedArchive.error.archiveCorrupt') }
   }
   const accounts = {}
   let skipped = 0
@@ -312,7 +327,7 @@ function normalizeArchive (raw) {
   if (droppedForBounds > 0) skipped += droppedForBounds
   const archive = { version: WRAPPED_ARCHIVE_VERSION, accounts: bounded }
   let warning = ''
-  if (skipped > 0) warning = 'Skipped ' + skipped + ' invalid or over-limit saved Wrapped snapshot' + (skipped === 1 ? '' : 's') + '.'
+  if (skipped > 0) warning = t('wrappedArchive.error.archiveSkipped', { count: skipped })
   return { archive, warning }
 }
 
@@ -324,21 +339,21 @@ export function readWrappedArchive (storage) {
   try {
     raw = store.getItem(WRAPPED_ARCHIVE_STORAGE_KEY)
   } catch {
-    return { archive: emptyArchive(), warning: 'Saved Wrapped snapshots could not be read from local storage.' }
+    return { archive: emptyArchive(), warning: t('wrappedArchive.error.archiveReadFailed') }
   }
   if (!raw) return { archive: emptyArchive(), warning: '' }
   let parsed
   try {
     parsed = JSON.parse(raw)
   } catch {
-    return { archive: emptyArchive(), warning: 'Saved Wrapped snapshots were corrupt and have been ignored.' }
+    return { archive: emptyArchive(), warning: t('wrappedArchive.error.archiveParseFailed') }
   }
   return normalizeArchive(parsed)
 }
 
 function writeWrappedArchive (storage, archive) {
   const store = resolveStorage(storage)
-  if (!store) return failure('Local storage is not available, so snapshots cannot be saved on this device.', { archive: emptyArchive() })
+  if (!store) return failure(t('wrappedArchive.error.storageUnavailableSave'), { archive: emptyArchive() })
   const bounded = {
     version: WRAPPED_ARCHIVE_VERSION,
     accounts: boundArchiveAccounts(archive?.accounts || {})
@@ -346,7 +361,7 @@ function writeWrappedArchive (storage, archive) {
   try {
     store.setItem(WRAPPED_ARCHIVE_STORAGE_KEY, JSON.stringify(bounded))
   } catch {
-    return failure('Could not save Wrapped snapshots in local storage. Storage may be full.', { archive: bounded })
+    return failure(t('wrappedArchive.error.storageWriteFailed'), { archive: bounded })
   }
   return { ok: true, error: '', archive: bounded }
 }
@@ -377,12 +392,12 @@ export function listArchivedWrappedAccounts (archive) {
 /** Save one snapshot for its author/year, keeping the local archive bounded. */
 export function saveWrappedSnapshot (storage, summary, { year, savedAt = Date.now(), now = savedAt } = {}) {
   const store = resolveStorage(storage)
-  if (!store) return failure('Local storage is not available, so snapshots cannot be saved on this device.', { snapshot: null, archive: null })
+  if (!store) return failure(t('wrappedArchive.error.storageUnavailableSave'), { snapshot: null, archive: null })
   let snapshot
   try {
     snapshot = createWrappedSnapshot(summary, { year, savedAt: now, origin: 'live' })
   } catch (error) {
-    return failure(error?.message || 'This Wrapped summary could not be saved as a snapshot.', { snapshot: null, archive: null })
+    return failure(error?.message || t('wrappedArchive.error.summarySaveFailed'), { snapshot: null, archive: null })
   }
   const { archive } = readWrappedArchive(store)
   const accounts = { ...archive.accounts }
@@ -395,25 +410,25 @@ export function loadWrappedSnapshot (storage, account, year) {
   const author = normalizeAuthor(account)
   const normalizedYear = normalizeYear(year)
   if (!author || !normalizedYear) {
-    return failure('Pick a saved Wrapped year to open.', { snapshot: null })
+    return failure(t('wrappedArchive.error.pickYear'), { snapshot: null })
   }
   const { archive, warning } = readWrappedArchive(storage)
   const snapshot = archive.accounts[author]?.[normalizedYear] || null
   if (!snapshot) {
-    return failure('No saved snapshot for @' + author + ' in ' + normalizedYear + '.', { snapshot: null, warning })
+    return failure(t('wrappedArchive.error.noSavedSnapshot', { author, year: normalizedYear }), { snapshot: null, warning })
   }
   return { ok: true, error: '', snapshot, warning }
 }
 
 export function removeWrappedSnapshot (storage, account, year) {
   const store = resolveStorage(storage)
-  if (!store) return failure('Local storage is not available.', { archive: emptyArchive() })
+  if (!store) return failure(t('wrappedArchive.error.storageUnavailable'), { archive: emptyArchive() })
   const author = normalizeAuthor(account)
   const normalizedYear = normalizeYear(year)
-  if (!author || !normalizedYear) return failure('That saved snapshot could not be found.', { archive: emptyArchive() })
+  if (!author || !normalizedYear) return failure(t('wrappedArchive.error.snapshotNotFoundInvalid'), { archive: emptyArchive() })
   const { archive } = readWrappedArchive(store)
   if (!archive.accounts[author]?.[normalizedYear]) {
-    return failure('That saved snapshot was not found.', { archive })
+    return failure(t('wrappedArchive.error.snapshotNotFound'), { archive })
   }
   const accounts = { ...archive.accounts }
   const yearMap = { ...accounts[author] }
@@ -459,7 +474,7 @@ function collectArchiveSnapshots (input, account = '') {
 /** Export one account's snapshots (or all of them) in a versioned envelope. */
 export function exportWrappedArchive (archive, { account = '', exportedAt = Date.now() } = {}) {
   const snapshots = collectArchiveSnapshots(archive, account)
-  if (!snapshots.length) throw new Error('No saved Wrapped snapshots to export.')
+  if (!snapshots.length) throw new Error(t('wrappedArchive.error.noSnapshotsToExport'))
   snapshots.sort((a, b) => a.author.localeCompare(b.author) || a.year - b.year)
   return JSON.stringify({
     kind: WRAPPED_ARCHIVE_KIND,
@@ -472,13 +487,13 @@ export function exportWrappedArchive (archive, { account = '', exportedAt = Date
 function parseExportEnvelope (parsed) {
   const version = Number(parsed.version)
   if (parsed.version === undefined || parsed.version === null || !Number.isInteger(version)) {
-    return failure('This Wrapped export is missing its version.')
+    return failure(t('wrappedArchive.error.exportMissingVersion'))
   }
   if (version < WRAPPED_ARCHIVE_VERSION) {
-    return failure('This Wrapped export uses older version ' + version + " and can't be imported.")
+    return failure(t('wrappedArchive.error.exportOlderVersion', { version }))
   }
   if (version > WRAPPED_ARCHIVE_VERSION) {
-    return failure('This Wrapped export uses newer version ' + version + " and can't be imported.")
+    return failure(t('wrappedArchive.error.exportNewerVersion', { version }))
   }
   let list = []
   if (Array.isArray(parsed.snapshots)) list = parsed.snapshots
@@ -487,7 +502,7 @@ function parseExportEnvelope (parsed) {
       if (plainObject(yearMap)) list.push(...Object.values(yearMap))
     }
   } else {
-    return failure('This Wrapped export has no snapshots.')
+    return failure(t('wrappedArchive.error.exportNoSnapshots'))
   }
   const snapshots = []
   const errors = []
@@ -496,23 +511,23 @@ function parseExportEnvelope (parsed) {
     if (check.ok) snapshots.push(check.snapshot)
     else errors.push(check.error)
   }
-  if (!snapshots.length) return failure(errors[0] || 'This Wrapped export has no valid snapshots.')
+  if (!snapshots.length) return failure(errors[0] || t('wrappedArchive.error.exportNoValidSnapshots'))
   return { ok: true, snapshots, skipped: errors.length, error: '' }
 }
 
 /** Parse single snapshot JSON, an exported archive envelope or a raw list. */
 export function parseWrappedSnapshotsExport (text) {
   if (typeof text !== 'string' || !text.trim()) {
-    return failure('Paste or choose a Wrapped snapshot JSON file.', { snapshots: [], skipped: 0 })
+    return failure(t('wrappedArchive.error.pasteSnapshot'), { snapshots: [], skipped: 0 })
   }
   if (text.length > MAX_WRAPPED_IMPORT_CHARS) {
-    return failure('This Wrapped export is too large to import.', { snapshots: [], skipped: 0 })
+    return failure(t('wrappedArchive.error.exportTooLarge'), { snapshots: [], skipped: 0 })
   }
   let parsed
   try {
     parsed = JSON.parse(text)
   } catch {
-    return failure('This file is not valid JSON.', { snapshots: [], skipped: 0 })
+    return failure(t('wrappedArchive.error.invalidJson'), { snapshots: [], skipped: 0 })
   }
   if (Array.isArray(parsed)) {
     const snapshots = []
@@ -522,18 +537,18 @@ export function parseWrappedSnapshotsExport (text) {
       if (check.ok) snapshots.push(check.snapshot)
       else skipped += 1
     }
-    if (!snapshots.length) return failure('No valid Wrapped snapshots were found in this file.', { snapshots: [], skipped })
+    if (!snapshots.length) return failure(t('wrappedArchive.error.noValidSnapshotsFound'), { snapshots: [], skipped })
     return { ok: true, snapshots, skipped, error: '' }
   }
   if (!plainObject(parsed)) {
-    return failure('This file is not a Banksia Wrapped snapshot.', { snapshots: [], skipped: 0 })
+    return failure(t('wrappedArchive.error.notSnapshot'), { snapshots: [], skipped: 0 })
   }
   const looksLikeEnvelope = parsed.kind === WRAPPED_ARCHIVE_KIND ||
     Array.isArray(parsed.snapshots) ||
     (plainObject(parsed.accounts) && parsed.summary === undefined)
   if (looksLikeEnvelope) return parseExportEnvelope(parsed)
   if (parsed.kind != null && parsed.kind !== WRAPPED_SNAPSHOT_KIND) {
-    return failure('This file is not a Banksia Wrapped snapshot.', { snapshots: [], skipped: 0 })
+    return failure(t('wrappedArchive.error.notSnapshot'), { snapshots: [], skipped: 0 })
   }
   const check = validateWrappedSnapshot(parsed)
   if (!check.ok) return failure(check.error, { snapshots: [], skipped: 0 })
@@ -550,7 +565,7 @@ export function parseWrappedSnapshotExport (text) {
 export function importWrappedSnapshots (storage, text, { now = Date.now() } = {}) {
   const store = resolveStorage(storage)
   if (!store) {
-    return failure('Local storage is not available, so snapshots cannot be imported on this device.', {
+    return failure(t('wrappedArchive.error.storageUnavailableImport'), {
       imported: 0,
       skipped: 0,
       replaced: 0,
@@ -587,7 +602,7 @@ export function importWrappedSnapshots (storage, text, { now = Date.now() } = {}
 }
 
 function normalizeComparisonInput (input, label) {
-  if (!input) return failure('A ' + label + ' snapshot is required.')
+  if (!input) return failure(t('wrappedArchive.error.snapshotRequired', { label }))
   if (input.summary !== undefined || input.kind !== undefined) return validateWrappedSnapshot(input)
   return validateWrappedSnapshot({
     kind: WRAPPED_SNAPSHOT_KIND,
@@ -617,21 +632,21 @@ function comparisonMeta (snapshot) {
  * baseline; every row carries raw values, delta and percentage change.
  */
 export function buildWrappedComparison (beforeInput, afterInput) {
-  const beforeCheck = normalizeComparisonInput(beforeInput, 'before')
+  const beforeCheck = normalizeComparisonInput(beforeInput, t('wrappedArchive.comparison.before'))
   if (!beforeCheck.ok) {
     return failure(beforeCheck.error, { before: null, after: null, rows: [], warnings: [] })
   }
-  const afterCheck = normalizeComparisonInput(afterInput, 'after')
+  const afterCheck = normalizeComparisonInput(afterInput, t('wrappedArchive.comparison.after'))
   if (!afterCheck.ok) {
     return failure(afterCheck.error, { before: null, after: null, rows: [], warnings: [] })
   }
   let before = beforeCheck.snapshot
   let after = afterCheck.snapshot
   if (before.author !== after.author) {
-    return failure('Comparison snapshots must be for the same Hive account.', { before: null, after: null, rows: [], warnings: [] })
+    return failure(t('wrappedArchive.error.sameAccount'), { before: null, after: null, rows: [], warnings: [] })
   }
   if (before.year === after.year) {
-    return failure('Choose two different years to compare.', { before: null, after: null, rows: [], warnings: [] })
+    return failure(t('wrappedArchive.error.differentYears'), { before: null, after: null, rows: [], warnings: [] })
   }
   if (before.year > after.year) {
     const swap = before
@@ -642,13 +657,13 @@ export function buildWrappedComparison (beforeInput, afterInput) {
   for (const snapshot of [before, after]) {
     const truncation = snapshotTruncation(snapshot)
     if (truncation.any) {
-      warnings.push(
-        snapshot.year + ' is a saved snapshot with a partial read (' +
-        truncation.labels.join(', ') + ' capped), so its counts may be undercounted.'
-      )
+      warnings.push(t('wrappedArchive.error.partialWarning', {
+        year: snapshot.year,
+        labels: truncationLabels(truncation.labels)
+      }))
     }
     if (snapshot.summary?.votes?.available === false) {
-      warnings.push('Vote history was unavailable for ' + snapshot.year + '; votes cast is shown as 0.')
+      warnings.push(t('wrappedArchive.error.votesUnavailableWarning', { year: snapshot.year }))
     }
   }
   const rows = COMPARISON_METRICS.map(metric => {

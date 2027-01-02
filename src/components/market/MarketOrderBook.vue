@@ -2,22 +2,22 @@
   <q-card flat bordered class="home-card home-panel market-book">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Market depth</div>
-        <h2 :id="headingId" class="home-panel__title">Order book</h2>
+        <div class="home-eyebrow">{{ $t('marketOrderBook.eyebrow') }}</div>
+        <h2 :id="headingId" class="home-panel__title">{{ $t('marketOrderBook.title') }}</h2>
       </div>
-      <span class="market-book__unit">HBD per HIVE</span>
+      <span class="market-book__unit">{{ $t('marketOrderBook.unit') }}</span>
     </q-card-section>
 
     <div class="market-book__meta">
       <span v-if="range">
-        Recent range
+        {{ $t('marketOrderBook.recentRange') }}
         <strong>{{ formatPrice(range.low) }} – {{ formatPrice(range.high) }}</strong>
-        <span class="market-book__meta-count">{{ range.count }} trades</span>
+        <span class="market-book__meta-count">{{ $t('marketOrderBook.trades', { count: range.count }) }}</span>
       </span>
-      <span v-else class="market-book__meta-count">No recent trades</span>
+      <span v-else class="market-book__meta-count">{{ $t('marketOrderBook.noRecentTrades') }}</span>
       <span v-if="stackMode" class="market-book__stackhint">
         <q-icon name="add_circle" size="13px" aria-hidden="true" />
-        Click a price to use it in the builder
+        {{ $t('marketOrderBook.clickBuilder') }}
       </span>
     </div>
 
@@ -27,22 +27,22 @@
 
     <div v-else-if="!hasOrders" class="home-panel__state">
       <q-icon name="menu_book" size="24px" color="grey" aria-hidden="true" />
-      <span>The order book is empty right now.</span>
+      <span>{{ $t('marketOrderBook.empty') }}</span>
     </div>
 
     <div v-else class="market-book__body">
       <section aria-labelledby="book-asks-heading">
         <div id="book-asks-heading" class="market-book__side market-book__side--ask">
-          <span>Asks · sell HIVE</span>
-          <span>{{ displayAsks.length }} of {{ asks.length }}</span>
+          <span>{{ $t('marketOrderBook.asks') }}</span>
+          <span>{{ $t('marketOrderBook.showingCount', { visible: displayAsks.length, total: asks.length }) }}</span>
         </div>
         <table class="market-book__table">
-          <caption class="sr-only">Offers to sell HIVE for HBD, best ask nearest the spread</caption>
+          <caption class="sr-only">{{ $t('marketOrderBook.asksCaption') }}</caption>
           <thead>
             <tr>
-              <th scope="col">Price</th>
-              <th scope="col">HIVE</th>
-              <th scope="col">Total HBD</th>
+              <th scope="col">{{ $t('marketOrderBook.price') }}</th>
+              <th scope="col">{{ $t('marketOrderBook.colHive') }}</th>
+              <th scope="col">{{ $t('marketOrderBook.colTotalHbd') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -64,7 +64,7 @@
                   name="check_circle"
                   size="11px"
                   class="market-book__own"
-                  aria-label="You have an order at this price"
+                  :aria-label="$t('marketOrderBook.ownOrder')"
                 />
               </td>
               <td>{{ formatAmount(ask.hive) }}</td>
@@ -75,22 +75,22 @@
       </section>
 
       <div class="market-book__spread">
-        <span>Spread <strong>{{ spreadLabel }}</strong></span>
-        <span v-if="midLabel" class="market-book__mid">Mid {{ midLabel }}</span>
+        <span>{{ $t('marketOrderBook.spread') }} <strong>{{ spreadLabel }}</strong></span>
+        <span v-if="midLabel" class="market-book__mid">{{ $t('marketOrderBook.mid', { price: midLabel }) }}</span>
       </div>
 
       <section aria-labelledby="book-bids-heading">
         <div id="book-bids-heading" class="market-book__side market-book__side--bid">
-          <span>Bids · buy HIVE</span>
-          <span>{{ displayBids.length }} of {{ bids.length }}</span>
+          <span>{{ $t('marketOrderBook.bids') }}</span>
+          <span>{{ $t('marketOrderBook.showingCount', { visible: displayBids.length, total: bids.length }) }}</span>
         </div>
         <table class="market-book__table">
-          <caption class="sr-only">Offers to buy HIVE with HBD, best bid nearest the spread</caption>
+          <caption class="sr-only">{{ $t('marketOrderBook.bidsCaption') }}</caption>
           <thead>
             <tr>
-              <th scope="col">Price</th>
-              <th scope="col">HIVE</th>
-              <th scope="col">Total HBD</th>
+              <th scope="col">{{ $t('marketOrderBook.price') }}</th>
+              <th scope="col">{{ $t('marketOrderBook.colHive') }}</th>
+              <th scope="col">{{ $t('marketOrderBook.colTotalHbd') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -112,7 +112,7 @@
                   name="check_circle"
                   size="11px"
                   class="market-book__own"
-                  aria-label="You have an order at this price"
+                  :aria-label="$t('marketOrderBook.ownOrder')"
                 />
               </td>
               <td>{{ formatAmount(bid.hive) }}</td>
@@ -124,14 +124,15 @@
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>{{ stackMode ? 'Click a price to use it in the builder' : 'Click a price to prefill the ticket' }}</span>
-      <span>Cumulative depth</span>
+      <span>{{ stackMode ? $t('marketOrderBook.clickBuilder') : $t('marketOrderBook.clickTicket') }}</span>
+      <span>{{ $t('marketOrderBook.cumulativeDepth') }}</span>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
 import { formatAmount, formatPrice } from 'src/services/market/market'
+import { t } from 'src/i18n'
 
 export default {
   name: 'MarketOrderBook',
@@ -227,8 +228,10 @@ export default {
       )
     },
     priceLabel (kind, price) {
-      const label = formatPrice(price) + ' HBD per HIVE'
-      return this.stackMode ? 'Add level at ' + label : 'Use ' + kind + ' price ' + label
+      const label = t('marketOrderBook.pricePer', { price: formatPrice(price) })
+      if (this.stackMode) return t('marketOrderBook.addLevelAt', { price: label })
+      const kindLabel = kind === 'ask' ? t('marketOrderBook.ask') : t('marketOrderBook.bid')
+      return t('marketOrderBook.usePrice', { kind: kindLabel, price: label })
     },
     selectPrice (price, side) {
       this.$emit('select', { price, side })

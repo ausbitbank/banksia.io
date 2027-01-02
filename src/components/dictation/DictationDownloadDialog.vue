@@ -2,61 +2,60 @@
   <q-dialog :model-value="modelValue" @update:model-value="onDialog">
     <q-card class="dictation-download" role="document" aria-labelledby="dictation-download-title">
       <q-card-section class="dictation-download__body">
-        <div class="dictation-download__eyebrow">Local dictation</div>
+        <div class="dictation-download__eyebrow">{{ $t('dictationDownloadDialog.eyebrow') }}</div>
         <h2 id="dictation-download-title" class="dictation-download__title">{{ manifest.label }}</h2>
         <p class="dictation-download__description">
-          A quantised English speech model that turns your voice into text in this tab.
-          Nothing is uploaded and the recording is discarded after transcription.
+          {{ $t('dictationDownloadDialog.description') }}
         </p>
 
         <dl class="dictation-download__facts">
           <div>
-            <dt>Download</dt>
+            <dt>{{ $t('dictationDownloadDialog.download') }}</dt>
             <dd>{{ downloadSize }}</dd>
           </div>
           <div>
-            <dt>Language</dt>
-            <dd>English</dd>
+            <dt>{{ $t('dictationDownloadDialog.language') }}</dt>
+            <dd>{{ $t('dictationDownloadDialog.english') }}</dd>
           </div>
           <div>
-            <dt>Licence</dt>
+            <dt>{{ $t('dictationDownloadDialog.licence') }}</dt>
             <dd>{{ manifest.licence }}</dd>
           </div>
           <div>
-            <dt>Source</dt>
+            <dt>{{ $t('dictationDownloadDialog.source') }}</dt>
             <dd class="dictation-download__mono">{{ sourceLabel }}</dd>
           </div>
         </dl>
 
         <p class="dictation-download__privacy">
           <q-icon name="lock" size="15px" aria-hidden="true" />
-          Runs locally; your audio and transcript never leave this device.
+          {{ $t('dictationDownloadDialog.privacy') }}
         </p>
         <p class="dictation-download__note">
-          The 2 MB Silero voice detector is already included with the app.
+          {{ $t('dictationDownloadDialog.bundledNote') }}
         </p>
         <p v-if="manifest.attribution" class="dictation-download__attribution">{{ manifest.attribution }}</p>
         <p v-if="storageLabel" class="dictation-download__storage">{{ storageLabel }}</p>
 
         <p v-if="saveData && !allowMetered" class="dictation-download__warning" role="alert">
-          Data Saver is on. Downloading a speech model can use mobile data.
+          {{ $t('dictationDownloadDialog.dataSaverWarning') }}
         </p>
         <q-checkbox
           v-if="saveData && !installed?.installed"
           v-model="allowMetered"
           dense
           class="dictation-download__metered"
-          label="Download anyway"
+          :label="$t('dictationDownloadDialog.downloadAnyway')"
         />
 
         <div v-if="installed?.installed" class="dictation-download__ready">
           <div class="dictation-download__ready-line">
             <q-icon name="check_circle" size="18px" aria-hidden="true" />
-            <span>Downloaded and ready</span>
+            <span>{{ $t('dictationDownloadDialog.downloadedReady') }}</span>
           </div>
           <div class="dictation-download__ready-actions">
-            <q-btn flat dense no-caps label="Done" @click="close" />
-            <q-btn flat dense no-caps color="negative" label="Remove" @click="remove" />
+            <q-btn flat dense no-caps :label="$t('dictationDownloadDialog.done')" @click="close" />
+            <q-btn flat dense no-caps color="negative" :label="$t('common.remove')" @click="remove" />
           </div>
         </div>
 
@@ -68,19 +67,19 @@
             :aria-valuenow="progress"
             aria-valuemin="0"
             aria-valuemax="100"
-            aria-label="Downloading the dictation model"
+            :aria-label="$t('dictationDownloadDialog.downloadingAria')"
           >
             <span :style="{ width: progress + '%' }"></span>
           </div>
           <p class="dictation-download__status" role="status" aria-live="polite">{{ statusText }}</p>
           <div class="dictation-download__buttons">
-            <q-btn v-if="downloading" flat no-caps label="Cancel" @click="cancel" />
+            <q-btn v-if="downloading" flat no-caps :label="$t('common.cancel')" @click="cancel" />
             <q-btn
               v-else
               unelevated
               no-caps
               color="primary"
-              :label="'Download ' + downloadSize"
+              :label="$t('dictationDownloadDialog.downloadSizeButton', { size: downloadSize })"
               :disable="saveData && !allowMetered"
               @click="start"
             />
@@ -98,6 +97,7 @@ import { formatBytes } from 'src/services/tts/registry'
 import { TTS_ERRORS } from 'src/services/tts/errors'
 import { DICTATION_MODEL, dictationTotalBytes } from 'src/services/dictation/modelManifests'
 import { dictationController, dictationState } from 'src/services/dictation/controller'
+import { t } from 'src/i18n'
 
 export default {
   name: 'DictationDownloadDialog',
@@ -133,7 +133,9 @@ export default {
       if (!this.storageUsage?.usage) return ''
       const usage = formatBytes(this.storageUsage.usage)
       const quota = this.storageUsage.quota ? formatBytes(this.storageUsage.quota) : ''
-      return 'Browser storage used: ' + usage + (quota ? ' of ' + quota : '')
+      return quota
+        ? t('dictationDownloadDialog.browserStorageUsedOf', { usage, quota })
+        : t('dictationDownloadDialog.browserStorageUsed', { usage })
     },
     saveData () {
       try {
@@ -149,7 +151,7 @@ export default {
       this.progress = 0
       this.error = ''
       this.downloading = false
-      this.statusText = this.installed?.installed ? 'Downloaded and ready.' : ''
+      this.statusText = this.installed?.installed ? t('dictationDownloadDialog.downloadedReadyPeriod') : ''
       dictationController.refreshInstalled().catch(() => {})
       dictationController.storageUsage().then(usage => { this.storageUsage = usage }).catch(() => {})
     }
@@ -169,7 +171,7 @@ export default {
       if (this.downloading) {
         this.abortController?.abort()
         this.downloading = false
-        this.statusText = 'Download cancelled.'
+        this.statusText = t('dictationDownloadDialog.downloadCancelled')
       }
     },
     async start () {
@@ -177,7 +179,7 @@ export default {
       this.error = ''
       this.downloading = true
       this.progress = 0
-      this.statusText = 'Starting download…'
+      this.statusText = t('dictationDownloadDialog.startingDownload')
       this.abortController = new AbortController()
       try {
         await dictationController.download({
@@ -186,20 +188,20 @@ export default {
           onProgress: progress => {
             this.progress = progress.percent || 0
             this.statusText = progress.phase === 'done'
-              ? 'Downloaded and verified.'
-              : 'Downloading ' + progress.file + '…'
+              ? t('dictationDownloadDialog.downloadedVerified')
+              : t('dictationDownloadDialog.downloadingFile', { file: progress.file })
           }
         })
-        this.statusText = 'Downloaded and ready.'
+        this.statusText = t('dictationDownloadDialog.downloadedReadyPeriod')
         this.$emit('downloaded')
       } catch (error) {
         if (error?.code === TTS_ERRORS.CANCELLED) {
-          this.statusText = 'Download cancelled.'
+          this.statusText = t('dictationDownloadDialog.downloadCancelled')
           this.progress = 0
         } else if (error?.code === TTS_ERRORS.SAVE_DATA) {
           this.error = error.message
         } else {
-          this.error = error?.message || 'The download failed.'
+          this.error = error?.message || t('dictationDownloadDialog.downloadFailed')
           this.statusText = ''
         }
       } finally {
@@ -212,10 +214,10 @@ export default {
       try {
         await dictationController.remove()
         this.storageUsage = await dictationController.storageUsage()
-        this.statusText = 'Removed.'
+        this.statusText = t('dictationDownloadDialog.removed')
         this.$emit('removed')
       } catch (error) {
-        this.error = error?.message || 'The model could not be removed.'
+        this.error = error?.message || t('dictationDownloadDialog.modelRemoveFailed')
       }
     }
   }

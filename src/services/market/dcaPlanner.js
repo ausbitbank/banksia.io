@@ -2,13 +2,15 @@
 // broadcasts, or records an order; a plan only schedules a reminder that can
 // prefill the normal market ticket for the user to review and submit.
 
+import { t } from '../../i18n'
+
 export const DCA_STORAGE_KEY = 'hive.market.dcaPlans.v1'
 export const DCA_PAIR = 'HIVE/HBD'
 
 export const DCA_CADENCES = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' }
+  { value: 'daily', get label () { return t('transferDialog.recurrenceDaily') } },
+  { value: 'weekly', get label () { return t('vaultSettings.cadenceWeekly') } },
+  { value: 'monthly', get label () { return t('vaultSettings.cadenceMonthly') } }
 ]
 
 const DAY_MS = 24 * 60 * 60 * 1000

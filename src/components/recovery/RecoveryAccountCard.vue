@@ -3,8 +3,8 @@
     <q-card-section>
       <div class="recovery-account__head">
         <div>
-          <div class="recovery-card__eyebrow">Trustee</div>
-          <h2 class="recovery-card__title">Recovery account</h2>
+          <div class="recovery-card__eyebrow">{{ $t('recoveryAccountCard.eyebrow') }}</div>
+          <h2 class="recovery-card__title">{{ $t('recoveryAccountCard.title') }}</h2>
         </div>
         <q-btn
           flat
@@ -12,7 +12,7 @@
           no-caps
           color="primary"
           icon="swap_horiz"
-          label="Prepare change"
+          :label="$t('recoveryAccountCard.prepareChange')"
           @click="$emit('change')"
         />
       </div>
@@ -20,47 +20,46 @@
       <div class="recovery-account__current">
         <q-icon name="support_agent" size="18px" aria-hidden="true" />
         <div>
-          <strong>{{ account?.recovery_account ? '@' + account.recovery_account : 'No explicit recovery account' }}</strong>
-          <span>{{ health?.label || 'Activity not checked' }}</span>
+          <strong>{{ account?.recovery_account ? '@' + account.recovery_account : $t('recoveryAccountCard.noExplicit') }}</strong>
+          <span>{{ health?.label || $t('recoveryAccountCard.activityNotChecked') }}</span>
         </div>
       </div>
 
       <p class="recovery-account__copy">
-        The recovery account can file a 24-hour recovery request. It cannot complete recovery on its own: you still need a recent owner key.
-        Changing the trustee is an owner-authority operation with a 30-day delay.
+        {{ $t('recoveryAccountCard.copy') }}
       </p>
 
       <div v-if="pendingChange?.pending" class="recovery-account__pending">
         <q-icon name="schedule" size="16px" aria-hidden="true" />
         <div>
-          <strong>Pending change to @{{ pendingChange.recoveryAccount }}</strong>
-          <span>Effective in about {{ Math.max(1, Math.ceil(pendingChange.daysLeft || 0)) }} days. Changing it back also needs owner authority.</span>
+          <strong>{{ $t('recoveryAccountCard.pendingChange', { account: '@' + pendingChange.recoveryAccount }) }}</strong>
+          <span>{{ $t('recoveryAccountCard.pendingEffective', { count: Math.max(1, Math.ceil(pendingChange.daysLeft || 0)) }) }}</span>
         </div>
       </div>
 
       <div class="recovery-account__window">
         <div class="recovery-account__window-head">
-          <span>Previous owner authorities</span>
-          <span>{{ window?.eligible?.length || 0 }} eligible</span>
+          <span>{{ $t('recoveryAccountCard.previousAuthorities') }}</span>
+          <span>{{ $t('recoveryAccountCard.eligibleCount', { count: window?.eligible?.length || 0 }) }}</span>
         </div>
         <p v-if="!window?.entries?.length" class="recovery-account__empty">
-          The chain returned no previous owner authority inside the recovery window.
+          {{ $t('recoveryAccountCard.emptyWindow') }}
         </p>
         <ul v-else class="recovery-account__list">
           <li v-for="entry in window.entries" :key="entry.id">
             <div>
-              <strong>{{ entry.eligible ? 'Eligible' : 'Expired' }}</strong>
+              <strong>{{ entry.eligible ? $t('recoveryAccountCard.eligible') : $t('recoveryAccountCard.expired') }}</strong>
               <span>{{ authorityLabel(entry.previousOwnerAuthority) }}</span>
             </div>
             <span :class="entry.eligible ? 'recovery-account__ok' : 'recovery-account__expired'">
-              {{ entry.eligible ? Math.max(1, Math.ceil(entry.daysLeft)) + 'd left' : 'Expired' }}
+              {{ entry.eligible ? $t('recoveryAccountCard.daysLeft', { count: Math.max(1, Math.ceil(entry.daysLeft)) }) : $t('recoveryAccountCard.expired') }}
             </span>
           </li>
         </ul>
       </div>
 
       <p class="recovery-account__note">
-        A previous owner authority is useful only if you still hold its private key. Losing every owner key is not recoverable through this flow.
+        {{ $t('recoveryAccountCard.note') }}
       </p>
     </q-card-section>
   </q-card>

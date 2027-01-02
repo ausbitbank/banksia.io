@@ -2,8 +2,8 @@
   <q-card flat bordered class="home-card home-panel">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Governance</div>
-        <h2 class="home-panel__title">Top witnesses</h2>
+        <div class="home-eyebrow">{{ $t('homeWitnessCard.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('homeWitnessCard.title') }}</h2>
       </div>
       <div class="home-panel__actions">
         <q-btn
@@ -11,21 +11,21 @@
           dense
           round
           icon="refresh"
-          aria-label="Refresh top witnesses"
-          title="Refresh top witnesses"
+          :aria-label="$t('homeWitnessCard.refreshAria')"
+          :title="$t('homeWitnessCard.refreshAria')"
           :loading="loading || refreshing"
           @click="loadWitnesses({ force: true })"
         />
-        <router-link to="/witnesses" class="home-panel__link">View all</router-link>
+        <router-link to="/witnesses" class="home-panel__link">{{ $t('homeWitnessCard.viewAll') }}</router-link>
       </div>
     </q-card-section>
 
     <div v-if="staleAt" class="home-panel__notice">
       <data-notice
         variant="stale"
-        :message="offline ? 'Offline — showing saved witness data.' : 'Witness refresh failed — showing saved data.'"
+        :message="offline ? $t('homeWitnessCard.offlineStale') : $t('homeWitnessCard.refreshFailed')"
         :updated-at="updatedAt || staleAt"
-        action-label="Retry"
+        :action-label="$t('homeWitnessCard.retry')"
         @action="loadWitnesses({ force: true })"
       />
     </div>
@@ -43,7 +43,7 @@
     <q-card-section v-else-if="error" class="home-panel__state">
       <q-icon name="error_outline" size="22px" color="orange" aria-hidden="true" />
       <span>{{ error }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadWitnesses({ force: true })" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('homeWitnessCard.retry')" @click="loadWitnesses({ force: true })" />
     </q-card-section>
 
     <q-card-section v-else class="home-panel__body home-witness-list">
@@ -54,15 +54,15 @@
         :class="{ 'home-witness--pinned': row.pinned, 'home-witness--mine': row.highlighted }"
       >
         <span class="home-witness__rank">{{ row.rank }}</span>
-        <router-link :to="'/@' + row.owner" class="home-witness__avatar" :aria-label="'View @' + row.owner + ' profile'">
+        <router-link :to="'/@' + row.owner" class="home-witness__avatar" :aria-label="$t('homeWitnessCard.viewProfileAria', { user: row.owner })">
           <q-avatar size="28px">
-            <q-img :src="avatarUrl(row.owner)" :alt="'Avatar of @' + row.owner" />
+            <q-img :src="avatarUrl(row.owner)" :alt="$t('homeWitnessCard.avatarAlt', { user: row.owner })" />
           </q-avatar>
         </router-link>
         <div class="home-witness__body">
           <router-link :to="'/@' + row.owner" class="home-witness__name">
             @{{ row.owner }}
-            <span v-if="row.owner === signedInName" class="home-witness__tag">You</span>
+            <span v-if="row.owner === signedInName" class="home-witness__tag">{{ $t('homeWitnessCard.you') }}</span>
           </router-link>
           <div class="home-witness__meta">
             <span>{{ row.hp }}</span>
@@ -75,17 +75,17 @@
           :name="row.warning ? 'warning' : 'check_circle'"
           :color="row.warning ? 'orange' : 'green'"
           size="18px"
-          :title="row.warning || (row.missed ? row.missed + ' total missed blocks' : 'Witness is signing blocks and has a fresh price feed')"
-          :aria-label="row.warning || 'Witness is healthy'"
+          :title="row.warning || (row.missed ? $t('homeWitnessCard.totalMissed', { count: row.missed }) : $t('homeWitnessCard.healthyTitle'))"
+          :aria-label="row.warning || $t('homeWitnessCard.healthyAria')"
         />
       </div>
     </q-card-section>
 
     <q-card-section class="home-panel__footer">
-      <span v-if="hardforkVersion">Network version v{{ hardforkVersion }}</span>
-      <span v-else-if="hardforkUnavailable">Network version unavailable — refresh to retry</span>
-      <span v-else>Network consensus version unknown</span>
-      <router-link to="/witnesses">Manage votes</router-link>
+      <span v-if="hardforkVersion">{{ $t('homeWitnessCard.networkVersion', { version: hardforkVersion }) }}</span>
+      <span v-else-if="hardforkUnavailable">{{ $t('homeWitnessCard.networkVersionUnavailable') }}</span>
+      <span v-else>{{ $t('homeWitnessCard.networkVersionUnknown') }}</span>
+      <router-link to="/witnesses">{{ $t('homeWitnessCard.manageVotes') }}</router-link>
     </q-card-section>
   </q-card>
 </template>
@@ -254,9 +254,9 @@ export default {
         const stalePricefeed = dayjs.utc(witness.last_hbd_exchange_update).isBefore(dayjs.utc().subtract(24, 'hours'))
         const missed = Number(witness.total_missed) || 0
         const warning = disabled
-          ? 'Signing key is disabled'
+          ? this.$t('homeWitnessCard.signingKeyDisabled')
           : stalePricefeed
-            ? 'Price feed is older than 24 hours'
+            ? this.$t('homeWitnessCard.stalePricefeed')
             : ''
 
         return {
@@ -341,7 +341,7 @@ export default {
         if (this.witnesses.length) {
           this.staleAt = Date.now()
         } else if (!this.restoreSnapshot()) {
-          this.error = 'Could not load witnesses.'
+          this.error = this.$t('homeWitnessCard.loadFailed')
         }
       } finally {
         if (token === this.witnessRequest) {

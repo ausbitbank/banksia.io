@@ -6,6 +6,7 @@
 // an operation still needs the key type its on-chain permission requires.
 
 import { ignoreError } from 'src/utils/bestEffort'
+import { t } from '../../i18n'
 
 export const RECOVERY_MODE_KEY_PREFIX = 'banksiaRecoveryMode:'
 export const RECOVERY_MODE_NOTE_MAX = 200
@@ -86,18 +87,20 @@ export function endRecoveryMode (account, storage) {
  */
 export function recoveryModeSendDecision ({ active = false, auto = false, status = '' } = {}) {
   if (!active) return { allowed: true, requiresReview: false, reason: '' }
-  if (status === 'sent') return { allowed: false, requiresReview: false, reason: 'This action was already sent.' }
+  if (status === 'sent') {
+    return { allowed: false, requiresReview: false, reason: t('recoveryMode.alreadySent') }
+  }
   if (auto) {
     return {
       allowed: false,
       requiresReview: false,
-      reason: 'Recovery mode is active. Auto-send is paused; open the queue and send each action explicitly.'
+      reason: t('recoveryMode.autoSendPaused')
     }
   }
   return {
     allowed: true,
     requiresReview: true,
-    reason: 'Recovery mode is active. Confirm the exact operation before signing.'
+    reason: t('recoveryMode.confirmExact')
   }
 }
 
@@ -107,7 +110,7 @@ export function recoveryModeSummary (mode) {
     active: true,
     startedAt: Number(mode.startedAt) || 0,
     note: String(mode.note || ''),
-    label: 'Recovery mode',
-    detail: 'Auto-send is paused and every queued action needs explicit review.'
+    label: t('recoveryMode.label'),
+    detail: t('recoveryMode.detail')
   }
 }

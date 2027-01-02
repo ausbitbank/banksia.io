@@ -3,19 +3,19 @@
     <q-card-section>
       <div class="recovery-mini__head">
         <div>
-          <div class="recovery-mini__eyebrow">Key age</div>
-          <h2 class="recovery-mini__title">Rotation reminders</h2>
+          <div class="recovery-mini__eyebrow">{{ $t('keyAgeCard.keyAge') }}</div>
+          <h2 class="recovery-mini__title">{{ $t('keyAgeCard.rotationReminders') }}</h2>
         </div>
-        <q-badge :color="report.hasAttention ? 'orange-9' : 'green-9'" :text-color="report.hasAttention ? 'black' : 'white'" :label="report.hasAttention ? report.attention.length + ' to review' : 'No reminders'" />
+        <q-badge :color="report.hasAttention ? 'orange-9' : 'green-9'" :text-color="report.hasAttention ? 'black' : 'white'" :label="report.hasAttention ? $t('keyAgeCard.toReview', { count: report.attention.length }) : $t('keyAgeCard.noReminders')" />
       </div>
 
       <p class="recovery-mini__hint">
-        Ages come from public authority history. These are recommendations only; Banksia never rotates a key automatically.
+        {{ $t('keyAgeCard.hint') }}
       </p>
 
       <div v-if="needsAttention" class="recovery-key-age__banner" role="status">
         <q-icon name="schedule" size="15px" aria-hidden="true" />
-        <span>Some authorities have not changed for a long time. Review them or snooze the reminder.</span>
+        <span>{{ $t('keyAgeCard.attentionBanner') }}</span>
       </div>
 
       <ul class="recovery-key-age__list">
@@ -25,27 +25,28 @@
             <q-badge :color="statusColor(row.status)" :text-color="row.status === 'review' ? 'black' : 'white'" :label="row.ageLabel" />
           </div>
           <div class="recovery-key-age__meta">
-            <span v-if="row.changedAtIso">Changed {{ shortDate(row.changedAtIso) }}</span>
-            <span v-else>Change time unknown</span>
-            <router-link v-if="row.txId" :to="'/tx/' + row.txId">Transaction</router-link>
+            <span v-if="row.changedAtIso">{{ $t('keyAgeCard.changedOn', { date: shortDate(row.changedAtIso) }) }}</span>
+            <span v-else>{{ $t('keyAgeCard.changeUnknown') }}</span>
+            <router-link v-if="row.txId" :to="'/tx/' + row.txId">{{ $t('keyAgeCard.transactionLink') }}</router-link>
           </div>
           <p class="recovery-key-age__advice">{{ row.advice }}</p>
         </li>
       </ul>
 
       <div class="recovery-key-age__actions">
-        <q-btn no-caps dense outline color="primary" icon="snooze" label="Snooze 30 days" :disable="!report.hasAttention" @click="snooze" />
-        <q-btn no-caps dense flat color="primary" icon="task_alt" label="Mark reviewed" :disable="!report.hasAttention" @click="review" />
-        <q-btn v-if="reminderActive" no-caps dense flat color="negative" icon="restart_alt" label="Clear reminder" @click="clear" />
+        <q-btn no-caps dense outline color="primary" icon="snooze" :label="$t('keyAgeCard.snooze30')" :disable="!report.hasAttention" @click="snooze" />
+        <q-btn no-caps dense flat color="primary" icon="task_alt" :label="$t('keyAgeCard.markReviewed')" :disable="!report.hasAttention" @click="review" />
+        <q-btn v-if="reminderActive" no-caps dense flat color="negative" icon="restart_alt" :label="$t('keyAgeCard.clearReminder')" @click="clear" />
       </div>
       <p class="recovery-mini__hint">
-        Review every permission before deciding. Old keys are only a risk when you cannot account for their exposure.
+        {{ $t('keyAgeCard.footerHint') }}
       </p>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   clearKeyAgeReminder,
   dismissKeyAgeReminders,
@@ -117,19 +118,19 @@ export default {
       if (!this.account?.name) return
       snoozeKeyAgeReminders(this.account.name)
       this.loadReminder()
-      this.$q.notify({ type: 'info', message: 'Key-age reminder snoozed for 30 days.' })
+      this.$q.notify({ type: 'info', message: t('keyAgeCard.snoozedNotice') })
     },
     review () {
       if (!this.account?.name) return
       markKeyAgeReviewed(this.account.name, this.fingerprint?.hash || '')
       this.loadReminder()
-      this.$q.notify({ type: 'positive', message: 'Authorities marked as reviewed.', caption: 'Nothing was rotated or broadcast.' })
+      this.$q.notify({ type: 'positive', message: t('keyAgeCard.reviewedNotice'), caption: t('keyAgeCard.reviewedCaption') })
     },
     clear () {
       if (!this.account?.name) return
       clearKeyAgeReminder(this.account.name)
       this.loadReminder()
-      this.$q.notify({ type: 'info', message: 'Key-age reminder cleared.' })
+      this.$q.notify({ type: 'info', message: t('keyAgeCard.clearedNotice') })
     },
     dismissForCurrent () {
       if (!this.account?.name) return

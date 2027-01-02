@@ -2,20 +2,20 @@
   <div class="merged-feed" @click.capture="onPostLinkClick">
     <div class="merged-feed__toolbar">
       <span class="merged-feed__summary">
-        Merged from {{ sources.length }} {{ sources.length === 1 ? 'source' : 'sources' }}
+        {{ $t('mergedFeed.mergedFrom', { count: sources.length }) }}
         <span
           v-if="seenCount"
           class="merged-feed__seen"
-          :title="seenCount === posts.length ? 'Every loaded post has been opened' : seenCount + ' loaded posts have been opened'"
-        >· {{ seenCount === posts.length ? 'all seen' : seenCount + ' seen' }}</span>
+          :title="seenCount === posts.length ? $t('mergedFeed.allSeenTitle') : $t('mergedFeed.seenTitle', { count: seenCount })"
+        >· {{ seenCount === posts.length ? $t('mergedFeed.allSeen') : $t('mergedFeed.seenCount', { count: seenCount }) }}</span>
       </span>
       <div class="merged-feed__actions">
         <q-toggle
           v-model="hideSeen"
           dense
           color="primary"
-          label="Hide seen"
-          aria-label="Hide seen posts"
+          :label="$t('mergedFeed.hideSeen')"
+          :aria-label="$t('mergedFeed.hideSeenAria')"
         />
         <q-btn-toggle
           v-model="styleType"
@@ -24,21 +24,21 @@
           no-caps
           outline
           toggle-color="primary"
-          aria-label="Merged feed layout"
+          :aria-label="$t('mergedFeed.layoutAria')"
         />
-        <q-btn flat dense round icon="refresh" aria-label="Refresh merged feed" title="Refresh" @click="load(false)" />
+        <q-btn flat dense round icon="refresh" :aria-label="$t('mergedFeed.refreshAria')" :title="$t('mergedFeed.refreshTitle')" @click="load(false)" />
       </div>
     </div>
 
     <data-notice
       v-if="failedLabel"
       variant="stale"
-      :message="'Some sources could not load: ' + failedLabel + '.'"
-      action-label="Retry"
+      :message="$t('mergedFeed.someSourcesFailed', { sources: failedLabel })"
+      :action-label="$t('mergedFeed.retry')"
       @action="load(false)"
     />
 
-    <div v-if="loading && !posts.length" class="merged-feed__grid merged-feed__grid--cards" role="status" aria-label="Loading your feed">
+    <div v-if="loading && !posts.length" class="merged-feed__grid merged-feed__grid--cards" role="status" :aria-label="$t('mergedFeed.loadingAria')">
       <q-card v-for="i in 6" :key="i" flat bordered class="merged-feed__skeleton">
         <q-skeleton height="160px" square />
         <q-card-section>
@@ -52,19 +52,19 @@
     <div v-else-if="error && !posts.length" class="merged-feed__state">
       <q-icon name="error_outline" size="2.4em" color="orange" aria-hidden="true" />
       <p>{{ error }}</p>
-      <q-btn outline no-caps color="primary" icon="refresh" label="Try again" @click="load(false)" />
+      <q-btn outline no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="load(false)" />
     </div>
 
     <div v-else-if="!posts.length" class="merged-feed__state">
       <q-icon name="dynamic_feed" size="2.4em" aria-hidden="true" />
-      <p>{{ emptyMessage }}</p>
-      <q-btn outline no-caps color="primary" icon="refresh" label="Check again" @click="load(false)" />
+      <p>{{ emptyMessage || $t('mergedFeed.emptyMessage') }}</p>
+      <q-btn outline no-caps color="primary" icon="refresh" :label="$t('mergedFeed.checkAgain')" @click="load(false)" />
     </div>
 
     <div v-else-if="!visiblePosts.length" class="merged-feed__state">
       <q-icon name="check_circle_outline" size="2.4em" aria-hidden="true" />
-      <p>You’re caught up — every loaded post here is marked seen.</p>
-      <q-btn outline no-caps color="primary" icon="visibility" label="Show seen posts" @click="hideSeen = false" />
+      <p>{{ $t('mergedFeed.caughtUp') }}</p>
+      <q-btn outline no-caps color="primary" icon="visibility" :label="$t('mergedFeed.showSeenPosts')" @click="hideSeen = false" />
     </div>
 
     <div v-else class="merged-feed__grid" :class="'merged-feed__grid--' + styleType">
@@ -86,7 +86,7 @@
     >
       <template #done>
         <div class="merged-feed__end">
-          <q-icon name="check_circle" size="16px" aria-hidden="true" /> You're all caught up.
+          <q-icon name="check_circle" size="16px" aria-hidden="true" /> {{ $t('mergedFeed.endCaughtUp') }}
         </div>
       </template>
     </infinite-scroll>
@@ -123,7 +123,7 @@ export default {
     sources: { type: Array, default: () => [] },
     sort: { type: String, default: 'created' },
     limit: { type: Number, default: 20 },
-    emptyMessage: { type: String, default: 'No posts in your topics right now.' }
+    emptyMessage: { type: String, default: '' }
   },
   data () {
     return {
@@ -138,14 +138,16 @@ export default {
       seenUnsubscribe: null,
       hideSeen: false,
       loadRequestId: 0,
-      styleType: 'list',
-      styleOptions: [
-        { label: 'List', value: 'list', icon: 'view_list' },
-        { label: 'Cards', value: 'cards', icon: 'grid_view' }
-      ]
+      styleType: 'list'
     }
   },
   computed: {
+    styleOptions () {
+      return [
+        { label: this.$t('mergedFeed.styleList'), value: 'list', icon: 'view_list' },
+        { label: this.$t('mergedFeed.styleCards'), value: 'cards', icon: 'grid_view' }
+      ]
+    },
     hasMore () {
       return !this.exhausted
     },
@@ -257,11 +259,11 @@ export default {
         this.failed = result.failed
         this.exhausted = result.exhausted
         if (result.failed.length && !result.posts.length) {
-          this.error = 'Could not load your topics. Check your connection and try again.'
+          this.error = this.$t('mergedFeed.loadFailedCheckConnection')
         }
       } catch (error) {
         if (request !== this.loadRequestId) return
-        this.error = error?.message || 'Could not load your topics.'
+        this.error = error?.message || this.$t('mergedFeed.loadFailed')
       } finally {
         if (request === this.loadRequestId) {
           this.loading = false

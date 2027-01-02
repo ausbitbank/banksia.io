@@ -3,43 +3,43 @@
     <div class="wallet-pending-strip__head">
       <h3 id="wallet-attention-title">
         <q-icon :name="hasPending ? 'notification_important' : 'check_circle'" :color="hasPending ? 'orange' : 'green'" aria-hidden="true" />
-        {{ hasPending ? 'Needs attention' : 'Nothing pending' }}
+        {{ hasPending ? $t('walletPendingStrip.needsAttention') : $t('walletPendingStrip.nothingPending') }}
       </h3>
-      <q-btn v-if="hasPending" flat dense no-caps color="primary" label="Review pending" icon-right="arrow_forward" @click="$emit('navigate')" />
-      <span v-else class="wallet-pending-strip__clear">No power-downs, withdrawals, orders, conversions or unclaimed rewards.</span>
+      <q-btn v-if="hasPending" flat dense no-caps color="primary" :label="$t('walletPendingStrip.reviewPending')" icon-right="arrow_forward" @click="$emit('navigate')" />
+      <span v-else class="wallet-pending-strip__clear">{{ $t('walletPendingStrip.clear') }}</span>
     </div>
 
     <div v-if="hasPending" class="wallet-pending-strip__chips">
       <button v-if="powerdownHp > 0" type="button" class="wallet-attention" @click="$emit('navigate')">
         <q-icon name="arrow_circle_down" color="orange" aria-hidden="true" />
-        <span>Power down</span>
-        <strong>{{ tidyNumber(powerdownHp) }} HIVE/week</strong>
+        <span>{{ $t('walletPendingStrip.powerDown') }}</span>
+        <strong>{{ $t('walletPendingStrip.perWeek', { amount: tidyNumber(powerdownHp) }) }}</strong>
       </button>
       <button v-if="savingsCount > 0" type="button" class="wallet-attention" @click="$emit('navigate')">
         <q-icon name="savings" color="orange" aria-hidden="true" />
-        <span>Savings withdrawals</span>
+        <span>{{ $t('walletPendingStrip.savingsWithdrawals') }}</span>
         <strong>{{ savingsCount }}</strong>
       </button>
       <button v-if="conversionCount > 0" type="button" class="wallet-attention" @click="$emit('navigate')">
         <q-icon name="cached" color="blue" aria-hidden="true" />
-        <span>Conversions</span>
+        <span>{{ $t('walletPendingStrip.conversions') }}</span>
         <strong>{{ conversionCount }}</strong>
       </button>
       <button v-if="orderCount > 0" type="button" class="wallet-attention" @click="$emit('navigate')">
         <q-icon name="store" color="orange" aria-hidden="true" />
-        <span>Open orders</span>
+        <span>{{ $t('walletPendingStrip.openOrders') }}</span>
         <strong>{{ orderCount }}</strong>
       </button>
       <button v-if="rewardsUsd > 0" type="button" class="wallet-attention" @click="$emit('navigate')">
         <q-icon name="stars" color="amber" aria-hidden="true" />
-        <span>Pending rewards</span>
+        <span>{{ $t('walletPendingStrip.pendingRewards') }}</span>
         <strong>{{ usdLabel(rewardsUsd) }}</strong>
       </button>
       <button v-if="pendingInterest > 0.01" type="button" class="wallet-attention" @click="$emit('navigate')">
         <q-icon name="trending_up" color="green" aria-hidden="true" />
-        <span>HBD interest</span>
+        <span>{{ $t('walletPendingStrip.hbdInterest') }}</span>
         <strong>{{ tidyNumber(pendingInterest, 3) }} HBD</strong>
-        <q-badge v-if="claimable" color="green-9">claimable</q-badge>
+        <q-badge v-if="claimable" color="green-9">{{ $t('walletPendingStrip.claimable') }}</q-badge>
       </button>
     </div>
   </section>

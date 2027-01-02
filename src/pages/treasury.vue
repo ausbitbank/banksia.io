@@ -2,39 +2,32 @@
   <q-page class="treasury-page">
     <div class="treasury-shell">
       <header class="treasury-head">
-        <div class="treasury-eyebrow">Multisig workspace</div>
-        <h1 class="treasury-title">Treasury Desk</h1>
-        <p class="treasury-lede">
-          Draft a multisig proposal, collect portable signatures from each cosigner, verify the
-          exact weight against the on-chain authority, and only then prepare a broadcast.
-          Requests stay in this browser unless you copy or download the portable code.
-        </p>
+        <div class="treasury-eyebrow">{{ $t('treasury.eyebrow') }}</div>
+        <h1 class="treasury-title">{{ $t('treasury.title') }}</h1>
+        <p class="treasury-lede">{{ $t('treasury.lede') }}</p>
       </header>
 
       <q-banner class="treasury-warning" role="note">
         <template #avatar>
           <q-icon name="warning" color="warning" aria-hidden="true" />
         </template>
-        <strong>Key custody matters.</strong>
-        Never paste a private key on an untrusted device, website, chat or QR code. Threshold
-        security only holds when each cosigner keeps their own key separate. The private key
-        field below is used in memory to sign one digest and is cleared immediately; Banksia
-        never writes it to storage, the packet or the browser console.
+        <strong>{{ $t('treasury.keyCustodyTitle') }}</strong>
+        {{ $t('treasury.keyCustodyBody') }}
       </q-banner>
 
       <div class="treasury-grid">
         <section class="treasury-card" aria-labelledby="treasury-create-title">
           <div class="treasury-card__head">
             <div>
-              <div class="treasury-card__eyebrow">Step 1</div>
-              <h2 id="treasury-create-title" class="treasury-card__title">Create a request</h2>
+              <div class="treasury-card__eyebrow">{{ $t('treasury.step1') }}</div>
+              <h2 id="treasury-create-title" class="treasury-card__title">{{ $t('treasury.createTitle') }}</h2>
             </div>
-            <q-badge class="treasury-badge" label="Local-first" />
+            <q-badge class="treasury-badge" :label="$t('treasury.badgeLocalFirst')" />
           </div>
 
           <div class="treasury-form-grid">
-            <q-input v-model.trim="form.account" dense outlined label="Multisig account" placeholder="alice" />
-            <q-input v-model.trim="form.title" dense outlined maxlength="120" label="Title" placeholder="Pay contributor invoice" />
+            <q-input v-model.trim="form.account" dense outlined :label="$t('treasury.multisigAccount')" placeholder="alice" />
+            <q-input v-model.trim="form.title" dense outlined maxlength="120" :label="$t('treasury.titleLabel')" :placeholder="$t('treasury.placeholderTitle')" />
           </div>
           <q-input
             v-model="form.description"
@@ -43,8 +36,8 @@
             outlined
             dense
             maxlength="4000"
-            label="Description / reason"
-            placeholder="What this request does and why cosigners should approve it."
+            :label="$t('treasury.descriptionLabel')"
+            :placeholder="$t('treasury.placeholderDescription')"
           />
 
           <div class="treasury-form-grid treasury-form-grid--three">
@@ -55,7 +48,7 @@
               map-options
               dense
               outlined
-              label="Authority"
+              :label="$t('treasury.authorityLabel')"
             />
             <q-select
               v-model.number="form.expiryMs"
@@ -64,7 +57,7 @@
               map-options
               dense
               outlined
-              label="Expires after"
+              :label="$t('treasury.expiresAfterLabel')"
             />
             <q-select
               v-model="form.operationMode"
@@ -73,22 +66,22 @@
               map-options
               dense
               outlined
-              label="Operation builder"
+              :label="$t('treasury.operationBuilderLabel')"
             />
           </div>
 
           <template v-if="form.operationMode === 'transfer'">
-            <div class="treasury-subhead">Transfer builder</div>
-            <p class="treasury-hint">From @{{ form.account || 'multisig account' }}. Amounts use Hive three-decimal precision.</p>
+            <div class="treasury-subhead">{{ $t('treasury.transferBuilder') }}</div>
+            <p class="treasury-hint">{{ $t('treasury.transferHint', { account: form.account || $t('treasury.accountFallback') }) }}</p>
             <div class="treasury-form-grid treasury-form-grid--three">
-              <q-input v-model.trim="form.to" dense outlined label="Recipient account" placeholder="bob" />
-              <q-input v-model.trim="form.amount" dense outlined label="Amount" placeholder="1.000" />
-              <q-select v-model="form.asset" :options="['HIVE', 'HBD']" dense outlined label="Asset" />
+              <q-input v-model.trim="form.to" dense outlined :label="$t('treasury.recipientAccount')" placeholder="bob" />
+              <q-input v-model.trim="form.amount" dense outlined :label="$t('treasury.amountLabel')" placeholder="1.000" />
+              <q-select v-model="form.asset" :options="['HIVE', 'HBD']" dense outlined :label="$t('treasury.assetLabel')" />
             </div>
-            <q-input v-model="form.memo" dense outlined label="Memo" placeholder="Invoice 1042" />
+            <q-input v-model="form.memo" dense outlined :label="$t('treasury.memoLabel')" :placeholder="$t('treasury.placeholderMemo')" />
           </template>
           <template v-else>
-            <div class="treasury-subhead">Operations JSON</div>
+            <div class="treasury-subhead">{{ $t('treasury.operationsJson') }}</div>
             <q-input
               v-model="form.operationsJson"
               type="textarea"
@@ -96,7 +89,7 @@
               dense
               autogrow
               input-class="treasury-mono-input"
-              label="Batch of [operation, body] pairs"
+              :label="$t('treasury.operationsJsonLabel')"
               placeholder='[["transfer", {"from":"alice","to":"bob","amount":"1.000 HIVE","memo":"Invoice 1042"}]]'
             />
           </template>
@@ -107,35 +100,34 @@
               no-caps
               color="primary"
               icon="receipt_long"
-              label="Create request"
+              :label="$t('treasury.createRequest')"
               :loading="creating"
               @click="createRequest"
             />
-            <span class="treasury-hint">Authority is read fresh from chain and snapshotted into the digest.</span>
+            <span class="treasury-hint">{{ $t('treasury.createHint') }}</span>
           </div>
 
           <p v-if="createError" class="treasury-error" role="alert">{{ createError }}</p>
 
           <div v-if="authorityPreview" class="treasury-preflight" role="status">
             <div class="treasury-preflight__head">
-              <strong>Preflight · @{{ authorityPreview.account }} {{ authorityPreview.permission }}</strong>
+              <strong>{{ $t('treasury.preflightHead', { account: authorityPreview.account, permission: authorityPreview.permission }) }}</strong>
               <q-badge :color="authorityPreview.satisfied ? 'positive' : 'negative'">
-                {{ authorityPreview.satisfied ? 'Threshold reachable' : 'Threshold unmet' }}
+                {{ authorityPreview.satisfied ? $t('treasury.thresholdReachable') : $t('treasury.thresholdUnmet') }}
               </q-badge>
             </div>
             <div class="treasury-metrics">
-              <div><span>Threshold</span><strong>{{ authorityPreview.threshold }}</strong></div>
-              <div><span>Total weight</span><strong>{{ authorityPreview.totalWeight }}</strong></div>
-              <div><span>Key members</span><strong>{{ authorityPreview.keyCount }}</strong></div>
-              <div><span>Account members</span><strong>{{ authorityPreview.accountCount }}</strong></div>
-              <div><span>Margin</span><strong>{{ authorityPreview.margin }}</strong></div>
+              <div><span>{{ $t('treasury.threshold') }}</span><strong>{{ authorityPreview.threshold }}</strong></div>
+              <div><span>{{ $t('treasury.totalWeight') }}</span><strong>{{ authorityPreview.totalWeight }}</strong></div>
+              <div><span>{{ $t('treasury.keyMembers') }}</span><strong>{{ authorityPreview.keyCount }}</strong></div>
+              <div><span>{{ $t('treasury.accountMembers') }}</span><strong>{{ authorityPreview.accountCount }}</strong></div>
+              <div><span>{{ $t('treasury.margin') }}</span><strong>{{ authorityPreview.margin }}</strong></div>
             </div>
             <p v-if="authorityPreview.accountCount" class="treasury-hint">
-              Account authorities cannot be proven by key signatures alone; their weight is only counted when
-              that account's own authority is supplied and satisfied.
+              {{ $t('treasury.accountAuthorityHint') }}
             </p>
             <p v-if="authorityPreview.unresolvedAccounts?.length" class="treasury-warning-line" role="status">
-              Unresolved account authority: {{ authorityPreview.unresolvedAccounts.map(name => '@' + name).join(', ') }}.
+              {{ $t('treasury.unresolvedAuthority', { accounts: authorityPreview.unresolvedAccounts.map(name => '@' + name).join(', ') }) }}
             </p>
             <p v-if="authorityPreview.fetchErrors?.length" class="treasury-error" role="alert">
               {{ authorityPreview.fetchErrors.join(' ') }}
@@ -146,16 +138,13 @@
         <section class="treasury-card" aria-labelledby="treasury-sign-title">
           <div class="treasury-card__head">
             <div>
-              <div class="treasury-card__eyebrow">Step 2</div>
-              <h2 id="treasury-sign-title" class="treasury-card__title">Import &amp; co-sign</h2>
+              <div class="treasury-card__eyebrow">{{ $t('treasury.step2') }}</div>
+              <h2 id="treasury-sign-title" class="treasury-card__title">{{ $t('treasury.signTitle') }}</h2>
             </div>
             <q-badge class="treasury-badge" label="HIVE-TREASURY-1" />
           </div>
 
-          <p class="treasury-hint">
-            Paste a portable treasury code, import it to review its exact digest, then add one partial signature
-            at a time. Exported packets are plain text and can travel by file, message or QR.
-          </p>
+          <p class="treasury-hint">{{ $t('treasury.signIntro') }}</p>
 
           <q-input
             v-model="packetCode"
@@ -164,7 +153,7 @@
             dense
             autogrow
             input-class="treasury-mono-input"
-            label="Portable treasury packet"
+            :label="$t('treasury.packetLabel')"
             placeholder="HIVE-TREASURY-1..."
           />
           <div class="treasury-actions">
@@ -173,7 +162,7 @@
               no-caps
               color="primary"
               icon="input"
-              label="Import packet"
+              :label="$t('treasury.importPacket')"
               :loading="verifying"
               @click="importPacket"
             />
@@ -182,7 +171,7 @@
               no-caps
               color="primary"
               icon="content_copy"
-              label="Copy my packet"
+              :label="$t('treasury.copyPacket')"
               :disable="!portableCode"
               @click="copyCode"
             />
@@ -190,9 +179,9 @@
           <p v-if="importError" class="treasury-error" role="alert">{{ importError }}</p>
 
           <div class="treasury-sign-box">
-            <div class="treasury-subhead">Add a signature</div>
+            <div class="treasury-subhead">{{ $t('treasury.addSignature') }}</div>
             <div class="treasury-form-grid">
-              <q-input v-model.trim="sign.account" dense outlined label="Signer account" placeholder="alice or cosigner" />
+              <q-input v-model.trim="sign.account" dense outlined :label="$t('treasury.signerAccount')" :placeholder="$t('treasury.placeholderSigner')" />
               <q-select
                 v-model="sign.keyType"
                 :options="keyTypeOptions"
@@ -200,7 +189,7 @@
                 map-options
                 dense
                 outlined
-                label="Signing authority"
+                :label="$t('treasury.signingAuthority')"
               />
             </div>
             <q-input
@@ -211,26 +200,23 @@
               autocomplete="off"
               autocapitalize="off"
               spellcheck="false"
-              label="Private key (WIF, memory only)"
-              placeholder="Never leave this key on a shared device"
+              :label="$t('treasury.privateKeyLabel')"
+              :placeholder="$t('treasury.privateKeyPlaceholder')"
             />
             <div class="treasury-actions">
-              <q-toggle v-model="showPrivateKey" dense label="Show key" />
+              <q-toggle v-model="showPrivateKey" dense :label="$t('treasury.showKey')" />
               <q-btn
                 unelevated
                 no-caps
                 color="primary"
                 icon="draw"
-                label="Sign exact digest"
+                :label="$t('treasury.signDigest')"
                 :loading="signing"
                 :disable="!packetCode && !activeRequest"
                 @click="signRequest"
               />
             </div>
-            <p class="treasury-hint">
-              The key is only used in memory to sign the canonical request digest and is cleared from the form
-              after the attempt, whether it succeeds or fails.
-            </p>
+            <p class="treasury-hint">{{ $t('treasury.signHint') }}</p>
             <p v-if="signError" class="treasury-error" role="alert">{{ signError }}</p>
             <p v-if="signNotice" class="treasury-notice" role="status">{{ signNotice }}</p>
           </div>
@@ -240,43 +226,43 @@
       <section v-if="activeRequest" class="treasury-card" aria-labelledby="treasury-active-title">
         <div class="treasury-card__head">
           <div>
-            <div class="treasury-card__eyebrow">Active request</div>
+            <div class="treasury-card__eyebrow">{{ $t('treasury.activeRequestEyebrow') }}</div>
             <h2 id="treasury-active-title" class="treasury-card__title">{{ activeRequest.title }}</h2>
             <p class="treasury-hint">
-              @{{ activeRequest.account }} · {{ activeRequest.keyType }} authority · expires {{ formatTime(activeRequest.expiresAt) }}
+              {{ $t('treasury.activeRequestMeta', { account: activeRequest.account, keyType: activeRequest.keyType, expires: formatTime(activeRequest.expiresAt) }) }}
             </p>
           </div>
           <q-badge class="treasury-badge">v{{ activeRequest.version }}</q-badge>
         </div>
 
         <div class="treasury-metadata">
-          <div><span>Request id</span><code>{{ activeRequest.id }}</code></div>
-          <div><span>Threshold</span><strong>{{ activeRequest.threshold }}</strong></div>
-          <div><span>Created</span><span>{{ formatTime(activeRequest.createdAt) }}</span></div>
-          <div><span>Expires</span><span>{{ formatTime(activeRequest.expiresAt) }}</span></div>
+          <div><span>{{ $t('treasury.requestId') }}</span><code>{{ activeRequest.id }}</code></div>
+          <div><span>{{ $t('treasury.threshold') }}</span><strong>{{ activeRequest.threshold }}</strong></div>
+          <div><span>{{ $t('treasury.created') }}</span><span>{{ formatTime(activeRequest.createdAt) }}</span></div>
+          <div><span>{{ $t('treasury.expires') }}</span><span>{{ formatTime(activeRequest.expiresAt) }}</span></div>
         </div>
 
         <div class="treasury-digest">
-          <span>Digest to sign</span>
+          <span>{{ $t('treasury.digestToSign') }}</span>
           <code>{{ activeRequest.digest }}</code>
         </div>
         <div v-if="activeRequest.txId" class="treasury-digest">
-          <span>Transaction id</span>
+          <span>{{ $t('treasury.transactionId') }}</span>
           <code>{{ activeRequest.txId }}</code>
         </div>
         <p v-else class="treasury-error" role="alert">
-          This legacy request has no TAPOS transaction and cannot be broadcast. Create and sign a new transaction request.
+          {{ $t('treasury.legacyNoTapos') }}
         </p>
 
         <div class="treasury-two-col">
           <div>
-            <div class="treasury-subhead">Exact operations</div>
+            <div class="treasury-subhead">{{ $t('treasury.exactOperations') }}</div>
             <pre class="treasury-code">{{ operationsPreview }}</pre>
             <p v-if="activeRequest.description" class="treasury-description">{{ activeRequest.description }}</p>
           </div>
 
           <div>
-            <div class="treasury-subhead">Export portable code</div>
+            <div class="treasury-subhead">{{ $t('treasury.exportPortable') }}</div>
             <q-input
               :model-value="portableCode"
               type="textarea"
@@ -285,7 +271,7 @@
               dense
               :input-style="{ minHeight: '96px' }"
               input-class="treasury-mono-input"
-              label="HIVE-TREASURY-1 packet"
+              :label="$t('treasury.packetExportLabel')"
             />
             <div class="treasury-actions">
               <q-btn
@@ -293,7 +279,7 @@
                 no-caps
                 color="primary"
                 icon="content_copy"
-                label="Copy code"
+                :label="$t('treasury.copyCode')"
                 :disable="!portableCode"
                 @click="copyCode"
               />
@@ -302,7 +288,7 @@
                 no-caps
                 color="primary"
                 icon="download"
-                label="Download text"
+                :label="$t('treasury.downloadText')"
                 :disable="!portableCode"
                 @click="downloadCode"
               />
@@ -314,15 +300,15 @@
       <section v-if="activeRequest" class="treasury-card" aria-labelledby="treasury-verify-title">
         <div class="treasury-card__head">
           <div>
-            <div class="treasury-card__eyebrow">Collection status</div>
-            <h2 id="treasury-verify-title" class="treasury-card__title">Signature verification</h2>
+            <div class="treasury-card__eyebrow">{{ $t('treasury.collectionStatus') }}</div>
+            <h2 id="treasury-verify-title" class="treasury-card__title">{{ $t('treasury.verificationTitle') }}</h2>
           </div>
           <q-badge :color="verification?.met ? 'positive' : 'warning'">
-            {{ verification ? verification.weight + ' / ' + verification.threshold : 'not checked' }}
+            {{ verification ? verification.weight + ' / ' + verification.threshold : $t('treasury.notChecked') }}
           </q-badge>
         </div>
 
-        <div v-if="verifying && !verification" class="treasury-hint" role="status">Verifying signatures…</div>
+        <div v-if="verifying && !verification" class="treasury-hint" role="status">{{ $t('treasury.verifying') }}</div>
         <template v-else-if="verification">
           <q-linear-progress
             :value="verificationRatio"
@@ -332,15 +318,15 @@
             class="treasury-progress"
           />
           <div class="treasury-metrics">
-            <div><span>Current weight</span><strong>{{ verification.weight }}</strong></div>
-            <div><span>Threshold</span><strong>{{ verification.threshold }}</strong></div>
-            <div><span>Missing weight</span><strong>{{ verification.missingWeight }}</strong></div>
-            <div><span>Valid</span><strong>{{ verification.valid ? 'Yes' : 'No' }}</strong></div>
+            <div><span>{{ $t('treasury.currentWeight') }}</span><strong>{{ verification.weight }}</strong></div>
+            <div><span>{{ $t('treasury.threshold') }}</span><strong>{{ verification.threshold }}</strong></div>
+            <div><span>{{ $t('treasury.missingWeight') }}</span><strong>{{ verification.missingWeight }}</strong></div>
+            <div><span>{{ $t('treasury.valid') }}</span><strong>{{ verification.valid ? $t('treasury.yes') : $t('treasury.no') }}</strong></div>
           </div>
 
-          <p v-if="verification.met" class="treasury-notice" role="status">Threshold met. Check the fresh on-chain authority before broadcasting.</p>
+          <p v-if="verification.met" class="treasury-notice" role="status">{{ $t('treasury.thresholdMet') }}</p>
           <p v-else class="treasury-hint" role="status">
-            Collect {{ verification.missingWeight }} more weight. Partial signatures stay in this portable packet.
+            {{ $t('treasury.collectWeight', { weight: verification.missingWeight }) }}
           </p>
 
           <div v-if="verification.signers?.length" class="treasury-signers">
@@ -350,16 +336,15 @@
                 <code>{{ signer.publicKey }}</code>
               </div>
               <div class="treasury-signer__weight">
-                <q-badge :color="signer.matched ? 'positive' : 'grey-7'">{{ signer.matched ? '+' + signer.weight + ' weight' : 'not in authority' }}</q-badge>
-                <q-badge v-if="!signer.verified" color="negative">invalid</q-badge>
+                <q-badge :color="signer.matched ? 'positive' : 'grey-7'">{{ signer.matched ? $t('treasury.weightBadge', { weight: signer.weight }) : $t('treasury.notInAuthority') }}</q-badge>
+                <q-badge v-if="!signer.verified" color="negative">{{ $t('treasury.invalid') }}</q-badge>
               </div>
             </div>
           </div>
-          <p v-else class="treasury-hint">No signatures collected yet.</p>
+          <p v-else class="treasury-hint">{{ $t('treasury.noSignatures') }}</p>
 
           <p v-if="verification.unresolvedAccounts?.length" class="treasury-warning-line" role="status">
-            Unresolved account authority: {{ verification.unresolvedAccounts.map(name => '@' + name).join(', ') }}.
-            Their weight was not counted.
+            {{ $t('treasury.unresolvedAuthorityNotCounted', { accounts: verification.unresolvedAccounts.map(name => '@' + name).join(', ') }) }}
           </p>
           <ul v-if="verification.errors?.length" class="treasury-error-list" role="alert">
             <li v-for="(message, index) in verification.errors" :key="index">{{ message }}</li>
@@ -370,25 +355,22 @@
       <section v-if="activeRequest" class="treasury-card" aria-labelledby="treasury-broadcast-title">
         <div class="treasury-card__head">
           <div>
-            <div class="treasury-card__eyebrow">Step 3</div>
-            <h2 id="treasury-broadcast-title" class="treasury-card__title">Fresh authority &amp; broadcast</h2>
+            <div class="treasury-card__eyebrow">{{ $t('treasury.step3') }}</div>
+            <h2 id="treasury-broadcast-title" class="treasury-card__title">{{ $t('treasury.broadcastTitle') }}</h2>
           </div>
           <q-badge :color="canBroadcast ? 'positive' : 'grey-7'">
-            {{ canBroadcast ? 'Ready for confirmation' : 'Locked' }}
+            {{ canBroadcast ? $t('treasury.readyForConfirmation') : $t('treasury.locked') }}
           </q-badge>
         </div>
 
-        <p class="treasury-hint">
-          Before broadcast, Banksia reloads the account from chain and compares the threshold, key authorities
-          and account authorities with the snapshot that was signed. Any change blocks broadcast.
-        </p>
+        <p class="treasury-hint">{{ $t('treasury.broadcastHint') }}</p>
         <div class="treasury-actions">
           <q-btn
             outline
             no-caps
             color="primary"
             icon="verified_user"
-            label="Check fresh authority"
+            :label="$t('treasury.checkFreshAuthority')"
             :loading="checkingFresh"
             :disable="!verification?.met || !activeRequest.transaction"
             @click="checkFreshAuthority"
@@ -398,19 +380,19 @@
 
         <div v-if="broadcastPrep" class="treasury-preflight" role="status">
           <div class="treasury-preflight__head">
-            <strong>Broadcast preparation</strong>
+            <strong>{{ $t('treasury.broadcastPreparation') }}</strong>
             <q-badge :color="broadcastPrep.ok ? 'positive' : 'negative'">
-              {{ broadcastPrep.ok ? 'Authority matches' : 'Blocked' }}
+              {{ broadcastPrep.ok ? $t('treasury.authorityMatches') : $t('treasury.blocked') }}
             </q-badge>
           </div>
           <div class="treasury-metrics">
-            <div><span>Signature weight</span><strong>{{ broadcastPrep.weight }}</strong></div>
-            <div><span>Threshold</span><strong>{{ broadcastPrep.threshold }}</strong></div>
-            <div><span>Permission</span><strong>{{ activeRequest.keyType }}</strong></div>
-            <div><span>Fresh account</span><strong>{{ freshAccount?.name || activeRequest.account }}</strong></div>
+            <div><span>{{ $t('treasury.signatureWeight') }}</span><strong>{{ broadcastPrep.weight }}</strong></div>
+            <div><span>{{ $t('treasury.threshold') }}</span><strong>{{ broadcastPrep.threshold }}</strong></div>
+            <div><span>{{ $t('treasury.permission') }}</span><strong>{{ activeRequest.keyType }}</strong></div>
+            <div><span>{{ $t('treasury.freshAccount') }}</span><strong>{{ freshAccount?.name || activeRequest.account }}</strong></div>
           </div>
           <div v-if="broadcastPrep.txId" class="treasury-digest">
-            <span>Prepared transaction id</span>
+            <span>{{ $t('treasury.preparedTransactionId') }}</span>
             <code>{{ broadcastPrep.txId }}</code>
           </div>
           <ul v-if="broadcastPrep.errors?.length" class="treasury-error-list" role="alert">
@@ -422,7 +404,7 @@
           <q-checkbox
             v-model="broadcastConfirmed"
             dense
-            label="I reviewed the fresh authority, the exact operations and the expiry, and I explicitly confirm broadcast."
+            :label="$t('treasury.confirmBroadcast')"
             :disable="!broadcastPrep?.ok || !verification?.met"
           />
           <q-btn
@@ -430,7 +412,7 @@
             no-caps
             color="primary"
             icon="send"
-            label="Broadcast"
+            :label="$t('treasury.broadcast')"
             :loading="broadcasting"
             :disable="!canBroadcast"
             @click="broadcastTreasuryRequest"
@@ -443,25 +425,25 @@
       <section class="treasury-card" aria-labelledby="treasury-saved-title">
         <div class="treasury-card__head">
           <div>
-            <div class="treasury-card__eyebrow">Local storage</div>
-            <h2 id="treasury-saved-title" class="treasury-card__title">Saved requests</h2>
+            <div class="treasury-card__eyebrow">{{ $t('treasury.localStorageEyebrow') }}</div>
+            <h2 id="treasury-saved-title" class="treasury-card__title">{{ $t('treasury.savedTitle') }}</h2>
             <p class="treasury-hint">
-              Up to {{ maxSavedRequests }} public requests are kept in this browser. No private keys are ever stored.
+              {{ $t('treasury.savedHint', { max: maxSavedRequests }) }}
             </p>
           </div>
           <q-badge class="treasury-badge">{{ savedRequests.length }} / {{ maxSavedRequests }}</q-badge>
         </div>
 
-        <p v-if="!savedRequests.length" class="treasury-hint">No saved requests yet. Create one above to keep its public packet here.</p>
+        <p v-if="!savedRequests.length" class="treasury-hint">{{ $t('treasury.savedEmpty') }}</p>
         <div v-else class="treasury-saved-list">
           <div v-for="(saved, index) in savedRequests" :key="saved.id" class="treasury-saved-row">
             <div>
               <strong>{{ saved.title }}</strong>
-              <span>@{{ saved.account }} · {{ saved.keyType }} · {{ saved.signatures?.length || 0 }} signature{{ (saved.signatures?.length || 0) === 1 ? '' : 's' }} · expires {{ formatTime(saved.expiresAt) }}</span>
+              <span>@{{ saved.account }} · {{ saved.keyType }} · {{ $t('treasury.savedSignatures', { count: saved.signatures?.length || 0, expires: formatTime(saved.expiresAt) }) }}</span>
             </div>
             <div class="treasury-actions">
-              <q-btn flat dense no-caps color="primary" label="Open" @click="openSaved(saved)" />
-              <q-btn flat dense no-caps color="negative" label="Remove" @click="removeSaved(index)" />
+              <q-btn flat dense no-caps color="primary" :label="$t('treasury.open')" @click="openSaved(saved)" />
+              <q-btn flat dense no-caps color="negative" :label="$t('common.remove')" @click="removeSaved(index)" />
             </div>
           </div>
         </div>
@@ -472,6 +454,7 @@
 
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
+import { formatDate, t } from 'src/i18n'
 import { apiBroadcastTransaction, apiGetAccounts, apiGetGlobalProps, apiGetTransaction } from 'src/services/api'
 import { validateAccountName } from 'src/services/hive/hiveNames'
 import { guardDirectSigning } from 'src/services/security/signingGate'
@@ -496,8 +479,10 @@ const MAX_ACCOUNT_AUTHORITY_DEPTH = 4
 function delegatedAuthorityError (failures) {
   const first = Array.isArray(failures) ? failures[0] : null
   if (!first) return ''
-  return 'Could not fetch delegated account authority for @' + first.account +
-    (first.message ? ': ' + first.message : '.')
+  return t('treasury.delegatedFetchError', {
+    account: first.account,
+    detail: first.message ? ': ' + first.message : '.'
+  })
 }
 
 function authorityFromAccount (account, keyType) {
@@ -506,22 +491,22 @@ function authorityFromAccount (account, keyType) {
 }
 
 const KEY_TYPE_OPTIONS = [
-  { label: 'Active', value: 'active' },
-  { label: 'Posting', value: 'posting' },
-  { label: 'Owner', value: 'owner' }
+  { labelKey: 'treasury.keyTypeActive', value: 'active' },
+  { labelKey: 'treasury.keyTypePosting', value: 'posting' },
+  { labelKey: 'treasury.keyTypeOwner', value: 'owner' }
 ]
 
 const EXPIRY_OPTIONS = [
-  { label: '10 minutes', value: 10 * 60 * 1000 },
-  { label: '30 minutes', value: 30 * 60 * 1000 },
-  { label: '1 hour', value: 60 * 60 * 1000 },
-  { label: '4 hours', value: 4 * 60 * 60 * 1000 },
-  { label: '24 hours', value: 24 * 60 * 60 * 1000 }
+  { labelKey: 'treasury.expiry10Minutes', value: 10 * 60 * 1000 },
+  { labelKey: 'treasury.expiry30Minutes', value: 30 * 60 * 1000 },
+  { labelKey: 'treasury.expiry1Hour', value: 60 * 60 * 1000 },
+  { labelKey: 'treasury.expiry4Hours', value: 4 * 60 * 60 * 1000 },
+  { labelKey: 'treasury.expiry24Hours', value: 24 * 60 * 60 * 1000 }
 ]
 
 const OPERATION_MODE_OPTIONS = [
-  { label: 'Transfer builder', value: 'transfer' },
-  { label: 'Operations JSON', value: 'json' }
+  { labelKey: 'treasury.transferBuilder', value: 'transfer' },
+  { labelKey: 'treasury.operationsJson', value: 'json' }
 ]
 
 function normalizeAccountInput (value) {
@@ -545,9 +530,6 @@ export default {
   data () {
     return {
       maxSavedRequests: MAX_SAVED_REQUESTS,
-      keyTypeOptions: KEY_TYPE_OPTIONS,
-      expiryOptions: EXPIRY_OPTIONS,
-      operationModeOptions: OPERATION_MODE_OPTIONS,
       form: {
         account: '',
         title: '',
@@ -590,6 +572,15 @@ export default {
     }
   },
   computed: {
+    keyTypeOptions () {
+      return KEY_TYPE_OPTIONS.map(option => ({ label: t(option.labelKey), value: option.value }))
+    },
+    expiryOptions () {
+      return EXPIRY_OPTIONS.map(option => ({ label: t(option.labelKey), value: option.value }))
+    },
+    operationModeOptions () {
+      return OPERATION_MODE_OPTIONS.map(option => ({ label: t(option.labelKey), value: option.value }))
+    },
     portableCode () {
       if (!this.activeRequest) return ''
       try {
@@ -621,7 +612,7 @@ export default {
   methods: {
     formatTime (value) {
       const date = new Date(Number(value))
-      return Number.isFinite(date.getTime()) ? date.toLocaleString() : '—'
+      return Number.isFinite(date.getTime()) ? formatDate(date) : '—'
     },
     loadSavedRequests () {
       if (typeof localStorage === 'undefined') return
@@ -678,7 +669,7 @@ export default {
         this.resetBroadcast()
         this.refreshVerification()
       } catch (error) {
-        this.importError = error?.message || 'That saved request is no longer valid.'
+        this.importError = error?.message || t('treasury.savedInvalid')
       }
     },
     removeSaved (index) {
@@ -697,30 +688,30 @@ export default {
     buildOperations () {
       if (this.form.operationMode === 'json') {
         const raw = String(this.form.operationsJson || '').trim()
-        if (!raw) throw new Error('Paste at least one operation as JSON.')
+        if (!raw) throw new Error(t('treasury.errorPasteOperation'))
         let parsed
         try {
           parsed = JSON.parse(raw)
         } catch {
-          throw new Error('Operations JSON is not valid JSON.')
+          throw new Error(t('treasury.errorInvalidJson'))
         }
         if (Array.isArray(parsed) && typeof parsed[0] === 'string' && parsed.length === 2 && parsed[1] && typeof parsed[1] === 'object' && !Array.isArray(parsed[1])) {
           return [parsed]
         }
-        if (!Array.isArray(parsed)) throw new Error('Operations JSON must be an array of [name, body] pairs.')
+        if (!Array.isArray(parsed)) throw new Error(t('treasury.errorJsonArray'))
         return parsed
       }
 
       const account = normalizeAccountInput(this.form.account)
       const accountError = validateAccountName(account)
-      if (accountError) throw new Error('Multisig account: ' + accountError)
+      if (accountError) throw new Error(t('treasury.errorMultisigAccount', { error: accountError }))
       const to = normalizeAccountInput(this.form.to)
       const toError = validateAccountName(to)
-      if (toError) throw new Error('Recipient account: ' + toError)
+      if (toError) throw new Error(t('treasury.errorRecipientAccount', { error: toError }))
       const amountText = String(this.form.amount || '').trim().split(/\s+/)[0]
       const amountNumber = Number(amountText)
       if (!amountText || !/^\d+(\.\d{1,3})?$/.test(amountText) || !Number.isFinite(amountNumber) || amountNumber <= 0) {
-        throw new Error('Enter a positive amount with at most three decimal places.')
+        throw new Error(t('treasury.errorAmount'))
       }
       const asset = this.form.asset === 'HBD' ? 'HBD' : 'HIVE'
       return [['transfer', {
@@ -733,7 +724,7 @@ export default {
     async fetchFreshAccount (account) {
       const accounts = await apiGetAccounts([account])
       const fresh = Array.isArray(accounts) ? accounts[0] : accounts
-      if (!fresh) throw new Error('Account @' + account + ' was not found on chain.')
+      if (!fresh) throw new Error(t('treasury.errorAccountNotFound', { account }))
       return fresh
     },
     async fetchDelegatedAccountAuthorities (rootAccount, rootAuthority, keyType) {
@@ -751,13 +742,13 @@ export default {
           try {
             const account = await this.fetchFreshAccount(delegated)
             const childAuthority = authorityFromAccount(account, keyType)
-            if (!childAuthority) throw new Error('@' + delegated + ' has no ' + keyType + ' authority on chain.')
+            if (!childAuthority) throw new Error(t('treasury.errorNoAuthority', { account: delegated, keyType }))
             accountAuthorities.set(delegated, childAuthority)
             const nextStack = new Set(stack)
             nextStack.add(delegated)
             await visit(childAuthority, depth + 1, nextStack)
           } catch (error) {
-            failures.push({ account: delegated, message: error?.message || 'Could not fetch @' + delegated + '.' })
+            failures.push({ account: delegated, message: error?.message || t('treasury.errorFetchAccount', { account: delegated }) })
           }
         }
       }
@@ -772,25 +763,26 @@ export default {
       try {
         const account = normalizeAccountInput(this.form.account)
         const accountError = validateAccountName(account)
-        if (accountError) throw new Error('Multisig account: ' + accountError)
+        if (accountError) throw new Error(t('treasury.errorMultisigAccount', { error: accountError }))
         const permission = String(this.form.keyType || '').toLowerCase()
-        if (!KEY_TYPE_OPTIONS.some(option => option.value === permission)) throw new Error('Choose an authority.')
+        if (!KEY_TYPE_OPTIONS.some(option => option.value === permission)) throw new Error(t('treasury.errorChooseAuthority'))
         const operations = this.buildOperations()
         const [fresh, globalProps] = await Promise.all([
           this.fetchFreshAccount(account),
           apiGetGlobalProps()
         ])
         const authority = fresh?.[permission]
-        if (!authority) throw new Error('@' + account + ' has no ' + permission + ' authority on chain.')
+        if (!authority) throw new Error(t('treasury.errorNoAuthority', { account, keyType: permission }))
         const snapshot = snapshotAuthority(authority, account)
         const graph = await this.fetchDelegatedAccountAuthorities(account, authority, permission)
         const reach = authorityReachability(authority, {
           accountAuthorities: graph.accountAuthorities,
           keyType: permission
         })
-        const fetchErrors = graph.failures.map(item =>
-          'Could not fetch delegated account authority for @' + item.account +
-          (item.message ? ': ' + item.message : '.'))
+        const fetchErrors = graph.failures.map(item => t('treasury.delegatedFetchError', {
+          account: item.account,
+          detail: item.message ? ': ' + item.message : '.'
+        }))
         const satisfied = reach.satisfied && graph.failures.length === 0
         this.authorityPreview = {
           account,
@@ -809,7 +801,7 @@ export default {
           throw new Error(delegatedAuthorityError(graph.failures))
         }
         if (!satisfied) {
-          throw new Error('The current ' + permission + ' authority cannot meet its own threshold.')
+          throw new Error(t('treasury.errorThresholdUnreachable', { permission }))
         }
         const now = Date.now()
         const request = await createTreasuryTransactionRequest({
@@ -835,9 +827,9 @@ export default {
         this.signNotice = ''
         this.saveActiveRequest()
         await this.refreshVerification()
-        this.$q?.notify?.({ type: 'positive', message: 'Treasury request created.' })
+        this.$q?.notify?.({ type: 'positive', message: t('treasury.notifyCreated') })
       } catch (error) {
-        this.createError = error?.message || 'Could not create the treasury request.'
+        this.createError = error?.message || t('treasury.errorCreate')
       } finally {
         this.creating = false
       }
@@ -847,7 +839,7 @@ export default {
       this.signNotice = ''
       this.verifying = true
       try {
-        if (!String(this.packetCode || '').trim()) throw new Error('Paste a portable treasury packet first.')
+        if (!String(this.packetCode || '').trim()) throw new Error(t('treasury.errorPastePacket'))
         const decoded = decodeTreasuryRequest(this.packetCode, { now: Date.now() })
         this.activeRequest = decoded
         this.packetCode = encodeTreasuryRequest(decoded)
@@ -857,9 +849,9 @@ export default {
         this.resetBroadcast()
         this.saveActiveRequest()
         await this.refreshVerification()
-        this.$q?.notify?.({ type: 'positive', message: 'Treasury packet imported.' })
+        this.$q?.notify?.({ type: 'positive', message: t('treasury.notifyImported') })
       } catch (error) {
-        this.importError = error?.message || 'Could not import that treasury packet.'
+        this.importError = error?.message || t('treasury.errorImport')
       } finally {
         this.verifying = false
       }
@@ -869,11 +861,11 @@ export default {
       this.signNotice = ''
       this.signing = true
       try {
-        if (!String(this.sign.privateKey || '').trim()) throw new Error('Paste the private key for this signer.')
+        if (!String(this.sign.privateKey || '').trim()) throw new Error(t('treasury.errorPastePrivateKey'))
         let request
         if (String(this.packetCode || '').trim()) request = decodeTreasuryRequest(this.packetCode, { now: Date.now() })
         else if (this.activeRequest) request = this.activeRequest
-        else throw new Error('Paste a portable treasury packet or create a request first.')
+        else throw new Error(t('treasury.errorNeedPacket'))
         const signed = await signTreasuryRequest({
           request,
           account: this.sign.account || request.account,
@@ -885,10 +877,10 @@ export default {
         this.resetBroadcast()
         this.saveActiveRequest()
         await this.refreshVerification()
-        this.signNotice = 'Signature added for @' + (this.sign.account || signed.account) + '. Copy the updated packet for the next cosigner.'
-        this.$q?.notify?.({ type: 'positive', message: 'Partial signature added.' })
+        this.signNotice = t('treasury.noticeSignatureAdded', { account: this.sign.account || signed.account })
+        this.$q?.notify?.({ type: 'positive', message: t('treasury.notifyPartialSigned') })
       } catch (error) {
-        this.signError = error?.message || 'Could not sign that treasury request.'
+        this.signError = error?.message || t('treasury.errorSign')
       } finally {
         this.sign.privateKey = ''
         this.showPrivateKey = false
@@ -914,9 +906,10 @@ export default {
           accountAuthorities: graph.accountAuthorities
         })
         if (graph.failures.length) {
-          const failureErrors = graph.failures.map(item =>
-            'Could not fetch delegated account authority for @' + item.account +
-            (item.message ? ': ' + item.message : '.'))
+          const failureErrors = graph.failures.map(item => t('treasury.delegatedFetchError', {
+            account: item.account,
+            detail: item.message ? ': ' + item.message : '.'
+          }))
           result = {
             ...result,
             valid: false,
@@ -936,7 +929,7 @@ export default {
         if (this.activeRequest?.id === requestId) {
           this.verification = {
             valid: false,
-            errors: [error?.message || 'Could not verify this request.'],
+            errors: [error?.message || t('treasury.errorVerify')],
             weight: 0,
             threshold: this.activeRequest.threshold,
             met: false,
@@ -956,8 +949,8 @@ export default {
       this.freshError = ''
       this.resetBroadcast()
       try {
-        if (!this.activeRequest) throw new Error('No treasury request is loaded.')
-        if (!this.verification?.met) throw new Error('Collect enough signatures before checking the fresh authority.')
+        if (!this.activeRequest) throw new Error(t('treasury.errorNoRequest'))
+        if (!this.verification?.met) throw new Error(t('treasury.errorCollectSignatures'))
         const fresh = await this.fetchFreshAccount(this.activeRequest.account)
         const freshAuthority = authorityFromAccount(fresh, this.activeRequest.keyType)
         const graph = await this.fetchDelegatedAccountAuthorities(
@@ -974,7 +967,7 @@ export default {
         const matches = authorityStillMatches(this.activeRequest, fresh)
         const errors = [...(prep.errors || [])]
         if (!matches) {
-          errors.push('The account authority changed since this treasury request was created. Create and sign a new request.')
+          errors.push(t('treasury.errorAuthorityChanged'))
         }
         if (graph.failures.length) {
           errors.push(delegatedAuthorityError(graph.failures))
@@ -989,7 +982,7 @@ export default {
         }
         return this.broadcastPrep
       } catch (error) {
-        this.freshError = error?.message || 'Could not check the fresh on-chain authority.'
+        this.freshError = error?.message || t('treasury.errorFreshCheck')
         return null
       } finally {
         this.checkingFresh = false
@@ -999,15 +992,15 @@ export default {
       this.broadcastError = ''
       this.broadcastResult = ''
       if (!this.activeRequest) {
-        this.broadcastError = 'No treasury request is loaded.'
+        this.broadcastError = t('treasury.errorNoRequest')
         return null
       }
       if (!this.broadcastConfirmed) {
-        this.broadcastError = 'Confirm that you reviewed the fresh authority, operations and expiry before broadcast.'
+        this.broadcastError = t('treasury.errorConfirmBroadcast')
         return null
       }
       if (!this.canBroadcast) {
-        this.broadcastError = 'Verify the threshold and check the fresh authority before broadcasting.'
+        this.broadcastError = t('treasury.errorVerifyBeforeBroadcast')
         return null
       }
       this.broadcasting = true
@@ -1039,9 +1032,9 @@ export default {
           requestId: request.id,
           requestDigest: request.digest
         }
-        if (!blockedPrep.ok) throw new Error(blockedPrep.errors[0] || 'This treasury request is not ready to broadcast.')
+        if (!blockedPrep.ok) throw new Error(blockedPrep.errors[0] || t('treasury.errorNotReadyBroadcast'))
         if (!prep.transaction || !prep.txId) {
-          throw new Error('The broadcast preparation did not produce a signed transaction.')
+          throw new Error(t('treasury.errorNoSignedTx'))
         }
 
         const gate = await guardDirectSigning(this, {
@@ -1050,7 +1043,7 @@ export default {
           operations: request.operations
         })
         if (!gate.ok) {
-          this.broadcastError = gate.error || 'Banksia Guard did not approve this broadcast.'
+          this.broadcastError = gate.error || t('treasury.errorGuardBlocked')
           return null
         }
 
@@ -1061,8 +1054,8 @@ export default {
           const landed = await lookupChainTransaction(prep.txId)
           if (landed) {
             this.broadcastConfirmed = false
-            this.broadcastResult = 'Transaction ' + prep.txId + ' is already on chain.'
-            this.$q?.notify?.({ type: 'positive', message: 'Treasury transaction is already on chain.' })
+            this.broadcastResult = t('treasury.resultAlreadyOnChain', { txId: prep.txId })
+            this.$q?.notify?.({ type: 'positive', message: t('treasury.notifyAlreadyOnChain') })
             return this.broadcastResult
           }
           throw error
@@ -1077,14 +1070,14 @@ export default {
           || Boolean(broadcastResponse && typeof broadcastResponse === 'object' && Object.keys(broadcastResponse).length > 0)
         const onChain = txId ? await lookupChainTransaction(txId) : null
         if (!resultConfirmed && !onChain) {
-          throw new Error('The node returned no transaction confirmation and the transaction was not found on chain. Check the chain before trying again.')
+          throw new Error(t('treasury.errorNotConfirmed'))
         }
         this.broadcastConfirmed = false
-        this.broadcastResult = 'Transaction broadcast as ' + txId + '.'
-        this.$q?.notify?.({ type: 'positive', message: 'Treasury transaction broadcast.' })
+        this.broadcastResult = t('treasury.resultBroadcast', { txId })
+        this.$q?.notify?.({ type: 'positive', message: t('treasury.notifyBroadcast') })
         return this.broadcastResult
       } catch (error) {
-        this.broadcastError = error?.message || 'Broadcast is not available for this request.'
+        this.broadcastError = error?.message || t('treasury.errorBroadcastUnavailable')
         return null
       } finally {
         this.broadcasting = false
@@ -1094,9 +1087,9 @@ export default {
       if (!this.portableCode) return
       try {
         await copyToClipboard(this.portableCode)
-        this.$q?.notify?.({ type: 'positive', message: 'Portable treasury code copied.' })
+        this.$q?.notify?.({ type: 'positive', message: t('treasury.notifyCodeCopied') })
       } catch {
-        this.$q?.notify?.({ type: 'negative', message: 'Could not copy the portable code.' })
+        this.$q?.notify?.({ type: 'negative', message: t('treasury.notifyCopyFailed') })
       }
     },
     downloadCode () {
@@ -1104,10 +1097,10 @@ export default {
       const filename = 'treasury-' + String(this.activeRequest.id).slice(0, 8) + '.hive-treasury.txt'
       const status = exportFile(filename, this.portableCode, 'text/plain')
       if (status !== true) {
-        this.$q?.notify?.({ type: 'negative', message: 'The browser could not download the treasury code.' })
+        this.$q?.notify?.({ type: 'negative', message: t('treasury.notifyDownloadFailed') })
         return
       }
-      this.$q?.notify?.({ type: 'positive', message: 'Treasury code downloaded.' })
+      this.$q?.notify?.({ type: 'positive', message: t('treasury.notifyDownloaded') })
     }
   }
 }

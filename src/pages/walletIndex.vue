@@ -2,53 +2,52 @@
   <q-page class="wallet-index-page">
     <div class="wallet-index-shell">
       <page-header
-        eyebrow="Wallet"
-        title="Your Hive wallet"
-        intro="Balances, history and transfers live on your Hive account. Banksia shows them and helps you approve each action — it never holds your funds or keys."
+        :eyebrow="$t('walletIndex.eyebrow')"
+        :title="$t('walletIndex.title')"
+        :intro="$t('walletIndex.intro')"
       />
 
       <div class="wallet-index-grid">
         <section class="wallet-index-card" aria-labelledby="wallet-index-mine">
           <q-icon name="account_balance_wallet" size="24px" class="wallet-index-card__icon" aria-hidden="true" />
-          <h2 id="wallet-index-mine" class="wallet-index-card__title">Open your wallet</h2>
+          <h2 id="wallet-index-mine" class="wallet-index-card__title">{{ $t('walletIndex.openYourWallet') }}</h2>
           <template v-if="signedInUser">
             <p class="wallet-index-card__copy">
-              You are signed in as <strong>@{{ signedInUser }}</strong>.
+              {{ $t('walletIndex.signedInAs', { account: '@' + signedInUser }) }}
             </p>
             <q-btn
               unelevated
               no-caps
               color="primary"
               icon="arrow_forward"
-              label="Open my wallet"
+              :label="$t('walletIndex.openMyWallet')"
               :to="'/@' + signedInUser + '/wallet'"
             />
           </template>
           <template v-else>
             <p class="wallet-index-card__copy">
-              Sign in with the button in the top bar to see your own balances and
-              approve transfers. Your keys stay with Keychain, HiveAuth or SmartLock.
+              {{ $t('walletIndex.guestCopy') }}
             </p>
             <div class="wallet-index-card__actions">
-              <q-btn no-caps unelevated color="primary" icon="login" label="Sign in" @click="openSignIn" />
-              <q-btn no-caps outline color="primary" icon="school" label="New to Hive?" to="/start" />
-              <q-btn no-caps flat color="primary" icon="person_add" label="Create an account" to="/join" />
+              <q-btn no-caps unelevated color="primary" icon="login" :label="$t('userLogin.signIn')" @click="openSignIn" />
+              <q-btn no-caps outline color="primary" icon="school" :label="$t('guest.title')" to="/start" />
+              <q-btn no-caps flat color="primary" icon="person_add" :label="$t('walletIndex.createAccount')" to="/join" />
             </div>
           </template>
         </section>
 
         <section class="wallet-index-card" aria-labelledby="wallet-index-lookup">
           <q-icon name="search" size="24px" class="wallet-index-card__icon" aria-hidden="true" />
-          <h2 id="wallet-index-lookup" class="wallet-index-card__title">Look up any account</h2>
+          <h2 id="wallet-index-lookup" class="wallet-index-card__title">{{ $t('walletIndex.lookupTitle') }}</h2>
           <p class="wallet-index-card__copy">
-            Public balances and history are visible without signing in.
+            {{ $t('walletIndex.lookupCopy') }}
           </p>
           <form class="wallet-index-form" @submit.prevent="openLookup">
             <q-input
               v-model="lookup"
               outlined
               dense
-              label="Hive username"
+              :label="$t('walletIndex.usernameLabel')"
               prefix="@"
               maxlength="16"
               autocapitalize="none"
@@ -58,43 +57,44 @@
               :error-message="lookupError"
               @update:model-value="lookupError = ''"
             />
-            <q-btn type="submit" no-caps unelevated color="primary" label="View wallet" :loading="checking" />
+            <q-btn type="submit" no-caps unelevated color="primary" :label="$t('walletIndex.viewWallet')" :loading="checking" />
           </form>
         </section>
       </div>
 
       <section class="wallet-index-about" aria-labelledby="wallet-index-what">
-        <h2 id="wallet-index-what" class="wallet-index-about__title">What you can do here</h2>
+        <h2 id="wallet-index-what" class="wallet-index-about__title">{{ $t('walletIndex.whatTitle') }}</h2>
         <div class="wallet-index-about__grid">
           <div>
-            <h3><q-icon name="send" size="17px" aria-hidden="true" /> Send and receive</h3>
-            <p>Send HIVE or HBD, review the amount and memo, then approve it in your wallet.</p>
+            <h3><q-icon name="send" size="17px" aria-hidden="true" /> {{ $t('walletIndex.sendReceive') }}</h3>
+            <p>{{ $t('walletIndex.sendReceiveCopy') }}</p>
           </div>
           <div>
-            <h3><q-icon name="bolt" size="17px" aria-hidden="true" /> Power up</h3>
-            <p>Lock HIVE as Hive Power for voting strength and a share of rewards, or power it down later.</p>
+            <h3><q-icon name="bolt" size="17px" aria-hidden="true" /> {{ $t('walletIndex.powerUp') }}</h3>
+            <p>{{ $t('walletIndex.powerUpCopy') }}</p>
           </div>
           <div>
-            <h3><q-icon name="savings" size="17px" aria-hidden="true" /> Savings</h3>
-            <p>Move HBD into savings for interest, or keep funds out of everyday spending.</p>
+            <h3><q-icon name="savings" size="17px" aria-hidden="true" /> {{ $t('walletIndex.savings') }}</h3>
+            <p>{{ $t('walletIndex.savingsCopy') }}</p>
           </div>
           <div>
-            <h3><q-icon name="toll" size="17px" aria-hidden="true" /> Tokens and Lightning</h3>
-            <p>See Hive-Engine tokens, recurring payments and Lightning balances beside your main funds.</p>
+            <h3><q-icon name="toll" size="17px" aria-hidden="true" /> {{ $t('walletIndex.tokensLightning') }}</h3>
+            <p>{{ $t('walletIndex.tokensLightningCopy') }}</p>
           </div>
         </div>
       </section>
 
       <p class="wallet-index-note">
         <q-icon name="verified_user" size="15px" aria-hidden="true" />
-        Never share your password or keys. No support person will ever ask for them.
-        <router-link to="/start#signing-in">How signing in works</router-link>
+        {{ $t('walletIndex.securityNote') }}
+        <router-link to="/start#signing-in">{{ $t('walletIndex.howSigningWorks') }}</router-link>
       </p>
     </div>
   </q-page>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import PageHeader from 'components/ui/PageHeader.vue'
@@ -118,8 +118,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Wallet — balances, history and transfers',
-      description: 'Open your Hive wallet or look up any account. See HIVE, Hive Power, HBD, savings, tokens and Lightning balances, then approve transfers with your own keys.',
+      title: t('walletIndex.metaTitle'),
+      description: t('walletIndex.metaDescription'),
       url: '/wallet'
     })
     if (this.signedInUser) {
@@ -134,7 +134,7 @@ export default {
       if (this.checking) return
       const username = String(this.lookup || '').trim().replace(/^@/, '').toLowerCase()
       if (!USERNAME_PATTERN.test(username)) {
-        this.lookupError = 'Enter a Hive username: 3–16 lowercase letters, numbers, dots or hyphens.'
+        this.lookupError = t('walletIndex.errorUsername')
         return
       }
       this.lookupError = ''
@@ -142,12 +142,12 @@ export default {
       try {
         const accounts = await this.$hive.api.getAccountsAsync([username])
         if (!Array.isArray(accounts) || accounts.length === 0) {
-          this.lookupError = 'No Hive account called @' + username + '. Check the spelling?'
+          this.lookupError = t('walletIndex.errorNotFound', { account: '@' + username })
           return
         }
         this.$router.push('/@' + username + '/wallet').catch(() => {})
       } catch {
-        this.lookupError = 'Could not check that account right now. Try again in a moment.'
+        this.lookupError = t('walletIndex.errorLookup')
       } finally {
         this.checking = false
       }

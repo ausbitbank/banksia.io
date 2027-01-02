@@ -2,48 +2,38 @@
   <q-page class="approvals-page">
     <div class="approvals-shell">
       <page-header
-        eyebrow="Security"
-        title="Passkey approvals & grants"
-        intro="Bind a reviewed transaction to a passkey-derived digest, and keep scoped signing grants as local, expiring consent records. Nothing on this page signs, queues or broadcasts a transaction."
+        :eyebrow="$t('passkeyApprovals.eyebrow')"
+        :title="$t('passkeyApprovals.title')"
+        :intro="$t('passkeyApprovals.intro')"
       />
 
       <section class="approvals-intro" aria-labelledby="approvals-binding-title">
-        <h2 id="approvals-binding-title" class="approvals-section__title">How digest binding works</h2>
+        <h2 id="approvals-binding-title" class="approvals-section__title">{{ $t('passkeyApprovals.howBindingTitle') }}</h2>
         <p>
-          An approval digest is SHA-256 over canonical JSON containing the account, role,
-          operations, origin, issue time and nonce. Object keys are sorted and undefined values
-          are dropped before hashing. Changing any operation, account, role, origin, timestamp
-          or nonce changes the digest, and the sealed envelope fails closed.
+          {{ $t('passkeyApprovals.bindingPoint1') }}
         </p>
         <p>
-          The digest seeds the HKDF salt that turns a passkey PRF output into an AES-GCM key,
-          while the authenticated additional data binds the account, role, digest, origin,
-          expiry, request id and credential id. Opening a token requires the passkey PRF output
-          and matching account, role and operations.
+          {{ $t('passkeyApprovals.bindingPoint2') }}
         </p>
         <p>
-          Scoped signing grants record prior consent only. <strong>Grants never auto-sign,
-          auto-queue or auto-broadcast anything.</strong> Every transaction still requires
-          explicit review and signing, and authority-changing operations are never covered by
-          a grant.
+          {{ $t('passkeyApprovals.bindingPoint3Lead') }}
+          <strong>{{ $t('passkeyApprovals.bindingPoint3Strong') }}</strong>
+          {{ $t('passkeyApprovals.bindingPoint3Tail') }}
         </p>
         <p class="approvals-note">
-          Passkey integration: <code>requestApprovalAssertion</code> requests a WebAuthn
-          assertion from a passkey PRF extension using a salt derived from this digest.
-          Banksia does not independently verify the WebAuthn assertion signature — it treats
-          the returned PRF output as the passkey secret and proves the seal by calling
-          <code>openApprovalWithPrf</code>, which fails closed unless the decrypted payload
-          matches the token metadata.
+          {{ $t('passkeyApprovals.integrationNoteLead') }}
+          <code>requestApprovalAssertion</code> {{ $t('passkeyApprovals.integrationNoteBody') }}
+          <code>openApprovalWithPrf</code>{{ $t('passkeyApprovals.integrationNoteTail') }}
         </p>
         <p class="approvals-note">
-          Envelope verification is structural only: it checks the token shape, digest binding,
-          expected origin and expiry without the PRF output, so it cannot authenticate the
-          sealed ciphertext. Use <strong>Open with passkey</strong> to prove the seal opens.
+          {{ $t('passkeyApprovals.structuralNoteLead') }}
+          <strong>{{ $t('passkeyApprovals.openWithPasskey') }}</strong>
+          {{ $t('passkeyApprovals.structuralNoteTail') }}
         </p>
       </section>
 
       <section class="approvals-section" aria-labelledby="approvals-grants-title">
-        <h2 id="approvals-grants-title" class="approvals-section__title">Scoped signing grants</h2>
+        <h2 id="approvals-grants-title" class="approvals-section__title">{{ $t('passkeyApprovals.grantsTitle') }}</h2>
         <q-card flat bordered class="approvals-card">
           <q-card-section>
             <div class="approvals-grid">
@@ -51,8 +41,8 @@
                 v-model.trim="grantForm.account"
                 dense
                 outlined
-                label="Account"
-                placeholder="alice"
+                :label="$t('passkeyApprovals.accountLabel')"
+                :placeholder="$t('passkeyApprovals.placeholderAccount')"
                 @blur="refreshGrants()"
               />
               <q-select
@@ -60,7 +50,7 @@
                 :options="grantKeyTypes"
                 dense
                 outlined
-                label="Role"
+                :label="$t('passkeyApprovals.roleLabel')"
                 emit-value
                 map-options
               />
@@ -68,22 +58,22 @@
                 v-model.trim="grantForm.origin"
                 dense
                 outlined
-                label="Origin"
+                :label="$t('passkeyApprovals.originLabel')"
                 placeholder="https://banksia.io"
               />
               <q-input
                 v-model.trim="grantForm.opsText"
                 dense
                 outlined
-                label="Allowed ops"
+                :label="$t('passkeyApprovals.allowedOpsLabel')"
                 placeholder="transfer, vote"
-                hint="Comma-separated Hive operation names"
+                :hint="$t('passkeyApprovals.allowedOpsHint')"
               />
               <q-input
                 v-model.trim="grantForm.asset"
                 dense
                 outlined
-                label="Max amount asset"
+                :label="$t('passkeyApprovals.maxAssetLabel')"
                 placeholder="HIVE"
               />
               <q-input
@@ -92,31 +82,31 @@
                 outlined
                 type="number"
                 min="0"
-                label="Max amount"
+                :label="$t('passkeyApprovals.maxAmountLabel')"
                 placeholder="10"
               />
               <q-input
                 v-model.trim="grantForm.counterpartiesText"
                 dense
                 outlined
-                label="Counterparty allowlist"
-                placeholder="bob, carol"
-                hint="Optional; empty allows any counterparty"
+                :label="$t('passkeyApprovals.counterpartyAllowlistLabel')"
+                :placeholder="$t('passkeyApprovals.placeholderCounterparties')"
+                :hint="$t('passkeyApprovals.counterpartyHint')"
               />
               <q-input
                 v-model="grantForm.expiresAt"
                 dense
                 outlined
                 type="datetime-local"
-                label="Expires at"
+                :label="$t('passkeyApprovals.expiresAtLabel')"
               />
             </div>
             <q-input
               v-model.trim="grantForm.note"
               dense
               outlined
-              label="Note"
-              placeholder="Monthly savings transfer"
+              :label="$t('passkeyApprovals.noteLabel')"
+              :placeholder="$t('passkeyApprovals.placeholderNote')"
               class="q-mt-sm"
             />
             <div class="approvals-actions">
@@ -124,7 +114,7 @@
                 no-caps
                 color="primary"
                 icon="add_moderator"
-                label="Create scoped grant"
+                :label="$t('passkeyApprovals.createGrantButton')"
                 @click="submitGrant"
               />
             </div>
@@ -135,7 +125,7 @@
 
         <div class="approvals-list-head">
           <h3 class="approvals-subtitle">
-            Grants for {{ grantsAccount ? '@' + grantsAccount : 'an account' }}
+            {{ grantsAccount ? $t('passkeyApprovals.grantsForAccount', { account: grantsAccount }) : $t('passkeyApprovals.grantsForAnAccount') }}
           </h3>
           <q-btn
             flat
@@ -143,15 +133,15 @@
             no-caps
             color="primary"
             icon="refresh"
-            label="Refresh"
+            :label="$t('passkeyApprovals.refreshButton')"
             @click="refreshGrants()"
           />
         </div>
         <p v-if="!grantsAccount" class="approvals-muted">
-          Enter an account above to list its scoped grants.
+          {{ $t('passkeyApprovals.enterAccountHint') }}
         </p>
         <p v-else-if="!grants.length" class="approvals-muted">
-          No scoped grants are stored for @{{ grantsAccount }}.
+          {{ $t('passkeyApprovals.noGrantsForAccount', { account: grantsAccount }) }}
         </p>
         <q-card
           v-for="grant in grants"
@@ -167,42 +157,41 @@
                 <span class="approvals-grant__origin">{{ grant.origin }}</span>
               </div>
               <q-badge
-                :color="grantStatus(grant) === 'Active' ? 'positive' : 'grey-7'"
-                :label="grantStatus(grant)"
+                :color="grantStatus(grant) === 'active' ? 'positive' : 'grey-7'"
+                :label="grantStatusLabel(grant)"
               />
             </div>
-            <p class="approvals-grant__line">Allowed ops: {{ grant.ops.join(', ') }}</p>
+            <p class="approvals-grant__line">{{ $t('passkeyApprovals.allowedOpsLine', { ops: grant.ops.join(', ') }) }}</p>
             <p class="approvals-grant__line">
-              Max amount: {{ grant.maxAmount ? grant.maxAmount.amount + ' ' + grant.maxAmount.asset : 'No value transfers' }}
+              {{ $t('passkeyApprovals.maxAmountLine', { amount: grant.maxAmount ? grant.maxAmount.amount + ' ' + grant.maxAmount.asset : $t('passkeyApprovals.noValueTransfers') }) }}
             </p>
             <p class="approvals-grant__line">
-              Counterparties: {{ grant.counterpartyAllowlist.length ? grant.counterpartyAllowlist.join(', ') : 'Any' }}
+              {{ $t('passkeyApprovals.counterpartiesLine', { counterparties: grant.counterpartyAllowlist.length ? grant.counterpartyAllowlist.join(', ') : $t('passkeyApprovals.anyCounterparty') }) }}
             </p>
             <p class="approvals-grant__line">
-              Expires: {{ formatTime(grant.expiresAt) }}<template v-if="grant.revokedAt"> · Revoked {{ formatTime(grant.revokedAt) }}</template>
+              {{ $t('passkeyApprovals.expiresLine', { time: formatTime(grant.expiresAt) }) }}<template v-if="grant.revokedAt"> {{ $t('passkeyApprovals.revokedSuffix', { time: formatTime(grant.revokedAt) }) }}</template>
             </p>
             <p v-if="grant.note" class="approvals-grant__note">{{ grant.note }}</p>
-            <div v-if="grantStatus(grant) === 'Active'" class="approvals-actions">
+            <div v-if="grantStatus(grant) === 'active'" class="approvals-actions">
               <q-btn
                 flat
                 dense
                 no-caps
                 color="negative"
                 icon="block"
-                label="Revoke grant"
+                :label="$t('passkeyApprovals.revokeGrantButton')"
                 @click="revokeGrant(grant)"
               />
             </div>
           </q-card-section>
         </q-card>
         <p class="approvals-muted">
-          Grants are stored locally under <code>{{ grantsStorageKey }}</code> and never trigger
-          signing or broadcasting.
+          {{ $t('passkeyApprovals.storageNoteLead') }} <code>{{ grantsStorageKey }}</code> {{ $t('passkeyApprovals.storageNoteTail') }}
         </p>
       </section>
 
       <section class="approvals-section" aria-labelledby="approvals-create-title">
-        <h2 id="approvals-create-title" class="approvals-section__title">Create an approval token</h2>
+        <h2 id="approvals-create-title" class="approvals-section__title">{{ $t('passkeyApprovals.createTokenTitle') }}</h2>
         <q-card flat bordered class="approvals-card">
           <q-card-section>
             <div class="approvals-grid">
@@ -210,15 +199,15 @@
                 v-model.trim="createForm.account"
                 dense
                 outlined
-                label="Account"
-                placeholder="alice"
+                :label="$t('passkeyApprovals.accountLabel')"
+                :placeholder="$t('passkeyApprovals.placeholderAccount')"
               />
               <q-select
                 v-model="createForm.keyType"
                 :options="approvalRoles"
                 dense
                 outlined
-                label="Role"
+                :label="$t('passkeyApprovals.roleLabel')"
                 emit-value
                 map-options
               />
@@ -226,7 +215,7 @@
                 v-model.trim="createForm.origin"
                 dense
                 outlined
-                label="Origin"
+                :label="$t('passkeyApprovals.originLabel')"
                 placeholder="https://banksia.io"
               />
               <q-input
@@ -235,7 +224,7 @@
                 min="1"
                 dense
                 outlined
-                label="Lifetime (minutes)"
+                :label="$t('passkeyApprovals.lifetimeLabel')"
               />
             </div>
             <q-input
@@ -243,7 +232,7 @@
               type="textarea"
               outlined
               autogrow
-              label="Approved operations (JSON)"
+              :label="$t('passkeyApprovals.approvedOpsLabel')"
               input-class="approvals-code"
               hint='[["transfer",{"from":"alice","to":"bob","amount":"1.000 HBD","memo":""}]]'
             />
@@ -252,19 +241,19 @@
                 no-caps
                 color="primary"
                 icon="enhanced_encryption"
-                label="Create and seal with passkey"
+                :label="$t('passkeyApprovals.createSealButton')"
                 @click="createApprovalToken"
               />
             </div>
             <p v-if="createError" class="approvals-error" role="alert">{{ createError }}</p>
             <p v-if="createNotice" class="approvals-success" role="status">{{ createNotice }}</p>
-            <pre v-if="createdTokenText" class="approvals-code approvals-token" aria-label="Sealed approval token JSON">{{ createdTokenText }}</pre>
+            <pre v-if="createdTokenText" class="approvals-code approvals-token" :aria-label="$t('passkeyApprovals.sealedTokenAria')">{{ createdTokenText }}</pre>
           </q-card-section>
         </q-card>
       </section>
 
       <section class="approvals-section" aria-labelledby="approvals-verify-title">
-        <h2 id="approvals-verify-title" class="approvals-section__title">Verify an approval token</h2>
+        <h2 id="approvals-verify-title" class="approvals-section__title">{{ $t('passkeyApprovals.verifyTokenTitle') }}</h2>
         <q-card flat bordered class="approvals-card">
           <q-card-section>
             <q-input
@@ -272,7 +261,7 @@
               type="textarea"
               outlined
               autogrow
-              label="Approval token (JSON)"
+              :label="$t('passkeyApprovals.approvalTokenLabel')"
               input-class="approvals-code"
             />
             <div class="approvals-grid approvals-grid--verify">
@@ -280,15 +269,15 @@
                 v-model.trim="verifyForm.account"
                 dense
                 outlined
-                label="Expected account"
-                placeholder="alice"
+                :label="$t('passkeyApprovals.expectedAccountLabel')"
+                :placeholder="$t('passkeyApprovals.placeholderAccount')"
               />
               <q-select
                 v-model="verifyForm.keyType"
                 :options="approvalRoles"
                 dense
                 outlined
-                label="Expected role"
+                :label="$t('passkeyApprovals.expectedRoleLabel')"
                 emit-value
                 map-options
               />
@@ -296,7 +285,7 @@
                 v-model.trim="verifyForm.origin"
                 dense
                 outlined
-                label="Expected origin"
+                :label="$t('passkeyApprovals.expectedOriginLabel')"
                 placeholder="https://banksia.io"
               />
             </div>
@@ -305,7 +294,7 @@
               type="textarea"
               outlined
               autogrow
-              label="Expected operations (JSON)"
+              :label="$t('passkeyApprovals.expectedOpsLabel')"
               input-class="approvals-code"
               hint='[["transfer",{"from":"alice","to":"bob","amount":"1.000 HBD","memo":""}]]'
             />
@@ -314,55 +303,51 @@
                 no-caps
                 color="primary"
                 icon="verified_user"
-                label="Verify structure"
+                :label="$t('passkeyApprovals.verifyStructureButton')"
                 @click="verifyToken"
               />
               <q-btn
                 no-caps
                 color="secondary"
                 icon="lock_open"
-                label="Open with passkey"
+                :label="$t('passkeyApprovals.openWithPasskey')"
                 @click="openTokenWithPasskey"
               />
             </div>
             <p v-if="verifyError" class="approvals-error" role="alert">{{ verifyError }}</p>
             <div v-if="verifyResult" class="approvals-result" role="status">
               <p class="approvals-success">
-                Envelope structure and metadata bindings match the expected account, role,
-                origin and operations. This is structural-only: the sealed ciphertext is not
-                authenticated until opened with the passkey. This check does not sign or
-                broadcast anything.
+                {{ $t('passkeyApprovals.verifySuccess') }}
               </p>
               <dl class="approvals-facts">
-                <dt>Account</dt>
+                <dt>{{ $t('passkeyApprovals.accountLabel') }}</dt>
                 <dd>@{{ verifyResult.account }} ({{ verifyResult.keyType }})</dd>
-                <dt>Digest</dt>
+                <dt>{{ $t('passkeyApprovals.digestLabel') }}</dt>
                 <dd><code>{{ verifyResult.digest }}</code></dd>
-                <dt>Expires</dt>
+                <dt>{{ $t('passkeyApprovals.expiresLabel') }}</dt>
                 <dd>{{ formatTime(verifyResult.expiresAt) }}</dd>
-                <dt>Origin</dt>
+                <dt>{{ $t('passkeyApprovals.originLabel') }}</dt>
                 <dd>{{ verifyResult.origin }}</dd>
-                <dt>Credential</dt>
+                <dt>{{ $t('passkeyApprovals.credentialLabel') }}</dt>
                 <dd><code>{{ verifyResult.credentialId }}</code></dd>
-                <dt>Sealed</dt>
-                <dd>{{ verifyResult.sealPresent ? 'Present (not authenticated until opened with passkey)' : 'Missing' }}</dd>
-                <dt>Grant match</dt>
+                <dt>{{ $t('passkeyApprovals.sealedLabel') }}</dt>
+                <dd>{{ verifyResult.sealPresent ? $t('passkeyApprovals.sealedPresent') : $t('passkeyApprovals.sealedMissing') }}</dd>
+                <dt>{{ $t('passkeyApprovals.grantMatchLabel') }}</dt>
                 <dd>
                   <template v-if="verifyResult.grantMatch && verifyResult.grantMatch.matched">
-                    Local grant {{ verifyResult.grantMatch.id }} covers these operations — explicit review and signing are still required.
+                    {{ $t('passkeyApprovals.grantCoversOperations', { id: verifyResult.grantMatch.id }) }}
                   </template>
                   <template v-else>
-                    No local scoped grant covers these operations.
+                    {{ $t('passkeyApprovals.noGrantCoversOperations') }}
                   </template>
                 </dd>
               </dl>
               <p v-if="verifyResult.grantMatch && verifyResult.grantMatch.matched" class="approvals-muted">
-                Match reasons: {{ verifyResult.grantMatch.reasons.join(' ') }}
+                {{ $t('passkeyApprovals.matchReasons', { reasons: verifyResult.grantMatch.reasons.join(' ') }) }}
               </p>
             </div>
             <p v-if="openedResult" class="approvals-success approvals-opened" role="status">
-              Passkey opened the seal: the PRF output decrypted the token and the sealed payload
-              matches its metadata. This still does not sign or broadcast anything.
+              {{ $t('passkeyApprovals.openedSuccess') }}
             </p>
           </q-card-section>
         </q-card>
@@ -373,6 +358,7 @@
 
 <script>
 import PageHeader from 'components/ui/PageHeader.vue'
+import { formatDate, t } from 'src/i18n'
 import {
   createApprovalRequest,
   createGrant,
@@ -494,19 +480,26 @@ export default {
         this.grants = listGrants(name)
       } catch (error) {
         this.grants = []
-        this.grantError = error?.message || 'The scoped grants could not be loaded.'
+        this.grantError = error?.message || t('passkeyApprovals.grantsLoadError')
       }
       return this.grants
     },
     grantStatus (grant) {
       if (!grant) return ''
-      if (grant.revokedAt !== null) return 'Revoked'
-      if (Date.now() >= grant.expiresAt) return 'Expired'
-      return 'Active'
+      if (grant.revokedAt !== null) return 'revoked'
+      if (Date.now() >= grant.expiresAt) return 'expired'
+      return 'active'
+    },
+    grantStatusLabel (grant) {
+      const status = this.grantStatus(grant)
+      if (status === 'revoked') return t('passkeyApprovals.statusRevoked')
+      if (status === 'expired') return t('passkeyApprovals.statusExpired')
+      if (status === 'active') return t('passkeyApprovals.statusActive')
+      return ''
     },
     formatTime (ms) {
       const date = new Date(ms)
-      return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
+      return Number.isNaN(date.getTime()) ? t('passkeyApprovals.timeUnknown') : formatDate(date)
     },
     submitGrant () {
       this.grantError = ''
@@ -516,7 +509,7 @@ export default {
           ? new Date(this.grantForm.expiresAt).getTime()
           : NaN
         if (!Number.isFinite(expiresAt)) {
-          throw new Error('Choose a valid expiry date and time.')
+          throw new Error(t('passkeyApprovals.expiryInvalid'))
         }
         const asset = String(this.grantForm.asset || '').trim()
         const amount = String(this.grantForm.amount || '').trim()
@@ -532,11 +525,11 @@ export default {
           note: this.grantForm.note
         })
         this.grantForm.account = grant.account
-        this.grantNotice = `Grant created for @${grant.account}. It records scoped consent only and never auto-signs or broadcasts.`
+        this.grantNotice = t('passkeyApprovals.grantCreated', { account: grant.account })
         this.refreshGrants(grant.account)
         return grant
       } catch (error) {
-        this.grantError = error?.message || 'The signing grant could not be created.'
+        this.grantError = error?.message || t('passkeyApprovals.grantCreateError')
         return null
       }
     },
@@ -546,23 +539,29 @@ export default {
       this.grantNotice = ''
       try {
         const updated = revokeSigningGrant(grant.account, grant.id)
-        this.grantNotice = `Grant ${grant.id} was revoked and can no longer match operations.`
+        this.grantNotice = t('passkeyApprovals.grantRevoked', { id: grant.id })
         this.refreshGrants(grant.account)
         return updated
       } catch (error) {
-        this.grantError = error?.message || 'The signing grant could not be revoked.'
+        this.grantError = error?.message || t('passkeyApprovals.grantRevokeError')
         return null
       }
     },
-    parseExpectedOperations (text, label = 'expected') {
+    parseExpectedOperations (text, kind = 'expected') {
+      const invalidKey = kind === 'approved'
+        ? 'passkeyApprovals.approvedOpsInvalidJson'
+        : 'passkeyApprovals.expectedOpsInvalidJson'
+      const emptyKey = kind === 'approved'
+        ? 'passkeyApprovals.approvedOpsNonEmpty'
+        : 'passkeyApprovals.expectedOpsNonEmpty'
       let operations
       try {
         operations = JSON.parse(text)
       } catch {
-        throw new Error(`The ${label} operations must be valid JSON.`)
+        throw new Error(t(invalidKey))
       }
       if (!Array.isArray(operations) || !operations.length) {
-        throw new Error(`The ${label} operations must be a non-empty JSON array of Hive operations.`)
+        throw new Error(t(emptyKey))
       }
       return operations
     },
@@ -576,7 +575,7 @@ export default {
         const operations = this.parseExpectedOperations(this.createForm.operationsText, 'approved')
         const ttlMinutes = Number(this.createForm.ttlMinutes)
         if (!Number.isFinite(ttlMinutes) || ttlMinutes <= 0) {
-          throw new Error('Enter a positive approval lifetime in minutes.')
+          throw new Error(t('passkeyApprovals.ttlPositive'))
         }
         const now = Date.now()
         const approval = await createApprovalRequest({
@@ -608,10 +607,10 @@ export default {
         })
         this.createdToken = token
         this.createdTokenText = JSON.stringify(token, null, 2)
-        this.createNotice = 'Approval sealed and opened with your passkey. The token below is bound to this account, role, operations and origin.'
+        this.createNotice = t('passkeyApprovals.sealedOpenedNotice')
         return token
       } catch (error) {
-        this.createError = error?.message || 'The passkey approval could not be created.'
+        this.createError = error?.message || t('passkeyApprovals.createApprovalError')
         return null
       }
     },
@@ -623,7 +622,7 @@ export default {
         try {
           token = JSON.parse(this.verifyForm.token)
         } catch {
-          throw new Error('Paste the approval token as valid JSON.')
+          throw new Error(t('passkeyApprovals.pasteTokenInvalid'))
         }
         const operations = this.parseExpectedOperations(this.verifyForm.operationsText)
         const result = await verifyApprovalEnvelope(token, {
@@ -652,7 +651,7 @@ export default {
         this.openedResult = opened
         return opened
       } catch (error) {
-        this.verifyError = error?.message || 'The approval token could not be opened with the passkey.'
+        this.verifyError = error?.message || t('passkeyApprovals.openApprovalError')
         return null
       }
     },
@@ -683,17 +682,9 @@ export default {
         try {
           token = JSON.parse(this.verifyForm.token)
         } catch {
-          throw new Error('Paste the approval token as valid JSON.')
+          throw new Error(t('passkeyApprovals.pasteTokenInvalid'))
         }
-        let operations
-        try {
-          operations = JSON.parse(this.verifyForm.operationsText)
-        } catch {
-          throw new Error('The expected operations must be valid JSON.')
-        }
-        if (!Array.isArray(operations) || !operations.length) {
-          throw new Error('The expected operations must be a non-empty JSON array of Hive operations.')
-        }
+        const operations = this.parseExpectedOperations(this.verifyForm.operationsText)
         const result = await verifyApprovalEnvelope(token, {
           account: this.verifyForm.account,
           keyType: this.verifyForm.keyType,
@@ -705,7 +696,7 @@ export default {
         this.verifyResult = { ...result, grantMatch }
         return this.verifyResult
       } catch (error) {
-        this.verifyError = error?.message || 'The approval token could not be verified.'
+        this.verifyError = error?.message || t('passkeyApprovals.verifyApprovalError')
         return null
       }
     }

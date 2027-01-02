@@ -1,4 +1,5 @@
 import DiffMatchPatch from 'diff-match-patch'
+import { t } from '../../i18n'
 import { loadCached } from '../cache'
 import { CACHE_TTL } from '../chain/chainCache'
 
@@ -364,10 +365,10 @@ export async function fetchPostRevisions (author, permlink, options = {}) {
 export function revisionHistoryErrorMessage (error) {
   const code = error && error.code
   if (code === 'reconstruction') {
-    return 'On-chain edits could not be reconstructed into a reliable revision. Banksia will not show a version that failed patch verification.'
+    return t('revisions.errorReconstruction')
   }
-  if (code === 'timeout') return 'The revision index took too long to respond. Try again.'
-  if (code === 'response') return 'The revision index returned an unexpected response. Try again.'
-  if (code === 'network') return 'Could not reach the revision index. Check your connection and try again.'
-  return 'Revision history is unavailable right now. Try again.'
+  if (code === 'timeout') return t('revisions.errorTimeout')
+  if (code === 'response') return t('revisions.errorResponse')
+  if (code === 'network') return t('revisions.errorNetwork')
+  return t('revisions.errorUnavailable')
 }

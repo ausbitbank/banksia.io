@@ -3,78 +3,78 @@
     <q-card-section>
       <div class="recovery-trustee__head">
         <div>
-          <div class="recovery-card__eyebrow">Trustee handoff</div>
-          <h2 class="recovery-card__title">{{ incoming ? 'Recovery request' : 'Ask your trustee to file a request' }}</h2>
+          <div class="recovery-card__eyebrow">{{ $t('trusteeRequestPanel.eyebrow') }}</div>
+          <h2 class="recovery-card__title">{{ $t(incoming ? 'trusteeRequestPanel.titleIncoming' : 'trusteeRequestPanel.titleCreate') }}</h2>
         </div>
-        <q-badge :color="isTrustee ? 'green-9' : 'blue-grey-8'" :label="isTrustee ? 'You are the trustee' : 'Public-key link'" />
+        <q-badge :color="isTrustee ? 'green-9' : 'blue-grey-8'" :label="$t(isTrustee ? 'trusteeRequestPanel.badgeTrustee' : 'trusteeRequestPanel.badgeLink')" />
       </div>
 
       <p class="recovery-trustee__copy">
-        A recovery request is filed by the listed recovery account with its active key. It expires after 24 hours. The trustee cannot complete recovery without you and a recent owner key.
+        {{ $t('trusteeRequestPanel.intro') }}
       </p>
 
       <div class="recovery-trustee__target">
         <div>
-          <span class="recovery-trustee__label">Account to recover</span>
+          <span class="recovery-trustee__label">{{ $t('trusteeRequestPanel.accountToRecover') }}</span>
           <strong>@{{ effectiveTarget || '—' }}</strong>
         </div>
         <div>
-          <span class="recovery-trustee__label">Trustee</span>
-          <strong>{{ effectiveRecovery ? '@' + effectiveRecovery : 'No recovery account set' }}</strong>
+          <span class="recovery-trustee__label">{{ $t('trusteeRequestPanel.trustee') }}</span>
+          <strong>{{ effectiveRecovery ? '@' + effectiveRecovery : $t('trusteeRequestPanel.noRecoveryAccount') }}</strong>
         </div>
       </div>
 
       <div v-if="incoming" class="recovery-trustee__incoming">
         <div class="recovery-trustee__section-head">
-          <h3>Request details</h3>
+          <h3>{{ $t('trusteeRequestPanel.requestDetails') }}</h3>
           <code v-if="code">{{ code }}</code>
         </div>
         <p class="recovery-trustee__hint">
-          Created {{ ageLabel }}. {{ expired ? 'This packet is older than the 24-hour request window; ask for a fresh one.' : 'File it promptly.' }}
+          {{ $t('trusteeRequestPanel.createdAge', { age: ageLabel }) }} {{ $t(expired ? 'trusteeRequestPanel.expiredNote' : 'trusteeRequestPanel.filePrompt') }}
         </p>
         <div class="recovery-trustee__authority">
-          <span>New owner authority</span>
+          <span>{{ $t('trusteeRequestPanel.newOwnerAuthority') }}</span>
           <strong>{{ authorityLabel(incoming.o) }}</strong>
           <code class="recovery-trustee__key">{{ ownerKeyLabel(incoming.o) }}</code>
         </div>
 
         <div class="recovery-trustee__proof" :class="'recovery-trustee__proof--' + proofState.state">
           <div class="recovery-trustee__proof-head">
-            <span>Owner-key proof</span>
+            <span>{{ $t('trusteeRequestPanel.ownerKeyProof') }}</span>
             <q-badge :color="proofStatusColor" :text-color="proofStatusColor === 'orange-9' ? 'black' : 'white'" :label="proofStatusLabel" />
           </div>
-          <p v-if="proofState.state === 'checking'">Verifying the signature against the current and recent owner authorities…</p>
+          <p v-if="proofState.state === 'checking'">{{ $t('trusteeRequestPanel.proofChecking') }}</p>
           <p v-else-if="proofState.state === 'verified'">
-            Signature verified against {{ proofState.label.toLowerCase() }}.
+            {{ $t('trusteeRequestPanel.proofVerified', { authority: proofState.label.toLowerCase() }) }}
             <code>{{ proofState.matchedKey }}</code>
           </p>
           <p v-else-if="proofState.state === 'invalid'">
-            The attached proof is invalid. Do not file this request until the account owner explains or supplies a fresh packet.
+            {{ $t('trusteeRequestPanel.proofInvalidIncoming') }}
           </p>
           <p v-else>
-            No owner-key proof is attached. Verify the person’s identity out-of-band and confirm they still hold a recent owner key before filing.
+            {{ $t('trusteeRequestPanel.proofMissingIncoming') }}
           </p>
         </div>
 
         <ul class="recovery-trustee__check">
-          <li>Verify the person’s identity out-of-band. The link proves only that someone chose this new owner key.</li>
-          <li>Read the comparison code back to them: <strong>{{ code }}</strong>.</li>
-          <li>Confirm they still hold a previous owner key from the last 30 days. Without it, the request cannot be completed.</li>
-          <li>Never ask for or accept a private key.</li>
+          <li>{{ $t('trusteeRequestPanel.checkIdentity') }}</li>
+          <li>{{ $t('trusteeRequestPanel.checkReadBack') }} <strong>{{ code }}</strong>.</li>
+          <li>{{ $t('trusteeRequestPanel.checkPreviousKey') }}</li>
+          <li>{{ $t('trusteeRequestPanel.checkNeverPrivate') }}</li>
         </ul>
       </div>
 
       <div v-else class="recovery-trustee__create">
         <div class="recovery-trustee__section-head">
-          <h3>New owner authority</h3>
-          <span>Public keys only</span>
+          <h3>{{ $t('trusteeRequestPanel.newOwnerAuthority') }}</h3>
+          <span>{{ $t('trusteeRequestPanel.publicKeysOnly') }}</span>
         </div>
         <p class="recovery-trustee__hint">
-          Add a new owner public key you control. Generate one in the key tools first if you do not have one.
+          {{ $t('trusteeRequestPanel.createHint') }}
         </p>
         <authority-editor
           :authority="newOwnerAuthority"
-          label="New owner authority"
+          :label="$t('trusteeRequestPanel.newOwnerAuthority')"
           :account-name="effectiveTarget"
           @update:authority="newOwnerAuthority = $event"
         />
@@ -82,37 +82,37 @@
           v-model.trim="note"
           dense
           outlined
-          label="Note for your trustee (optional)"
+          :label="$t('trusteeRequestPanel.noteLabel')"
           maxlength="160"
           class="recovery-trustee__note"
         />
         <div class="recovery-trustee__actions">
-          <q-btn no-caps outline color="primary" icon="link" label="Create request link" :loading="busy" @click="createLink" />
-          <q-btn v-if="link" no-caps unelevated color="primary" icon="content_copy" label="Copy link" @click="copy(link, 'Recovery link')" />
+          <q-btn no-caps outline color="primary" icon="link" :label="$t('trusteeRequestPanel.createLink')" :loading="busy" @click="createLink" />
+          <q-btn v-if="link" no-caps unelevated color="primary" icon="content_copy" :label="$t('trusteeRequestPanel.copyLink')" @click="copy(link, $t('trusteeRequestPanel.recoveryLink'))" />
         </div>
         <div v-if="error" class="recovery-trustee__error" role="alert">{{ error }}</div>
-        <q-input v-if="link" :model-value="link" readonly outlined dense label="Recovery request link" class="recovery-trustee__link" />
+        <q-input v-if="link" :model-value="link" readonly outlined dense :label="$t('trusteeRequestPanel.recoveryRequestLink')" class="recovery-trustee__link" />
         <div v-if="link && linkQr" class="recovery-trustee__qr">
-          <img :src="linkQr" alt="QR code for the recovery request link" width="128" height="128">
-          <span>Scan on the trustee's device. The QR is rendered locally and never sent to a QR service.</span>
+          <img :src="linkQr" :alt="$t('trusteeRequestPanel.qrAlt')" width="128" height="128">
+          <span>{{ $t('trusteeRequestPanel.qrHint') }}</span>
         </div>
         <div v-if="packet" class="recovery-trustee__meta">
-          <span>Comparison code <code>{{ code }}</code></span>
+          <span>{{ $t('trusteeRequestPanel.comparisonCode') }} <code>{{ code }}</code></span>
           <span>{{ ageLabel }}</span>
-          <q-btn flat dense no-caps color="primary" icon="download" label="Download packet" @click="downloadPacket" />
+          <q-btn flat dense no-caps color="primary" icon="download" :label="$t('trusteeRequestPanel.downloadPacket')" @click="downloadPacket" />
         </div>
 
         <div v-if="packet" class="recovery-trustee__proof">
           <div class="recovery-trustee__proof-head">
-            <span>Owner-key proof (recommended)</span>
+            <span>{{ $t('trusteeRequestPanel.ownerKeyProofRecommended') }}</span>
             <q-badge :color="proofStatusColor" :text-color="proofStatusColor === 'orange-9' ? 'black' : 'white'" :label="proofStatusLabel" />
           </div>
           <p class="recovery-trustee__hint">
-            Sign this exact challenge with a current or recent owner key in a tool you trust. The signature is public and lets the trustee verify key possession before filing.
+            {{ $t('trusteeRequestPanel.proofHint') }}
           </p>
           <div class="recovery-trustee__challenge">
             <code>{{ proofChallenge }}</code>
-            <q-btn flat dense no-caps color="primary" icon="content_copy" label="Copy challenge" @click="copy(proofChallenge, 'Owner-key challenge')" />
+            <q-btn flat dense no-caps color="primary" icon="content_copy" :label="$t('trusteeRequestPanel.copyChallenge')" @click="copy(proofChallenge, $t('trusteeRequestPanel.ownerKeyChallenge'))" />
           </div>
           <q-input
             v-model.trim="proofSignature"
@@ -120,19 +120,19 @@
             autogrow
             dense
             outlined
-            label="Owner-key signature (hex)"
-            placeholder="Paste the signature produced by your owner-key tool"
+            :label="$t('trusteeRequestPanel.signatureLabel')"
+            :placeholder="$t('trusteeRequestPanel.signaturePlaceholder')"
             class="recovery-trustee__proof-signature"
           />
           <div class="recovery-trustee__actions">
-            <q-btn no-caps unelevated color="primary" icon="verified_user" label="Attach proof and update link" :loading="busy" :disable="!proofSignature" @click="attachProof" />
-            <q-btn v-if="packet?.s" no-caps flat color="primary" icon="fact_check" label="Re-verify proof" :loading="proofBusy" @click="verifyProof" />
+            <q-btn no-caps unelevated color="primary" icon="verified_user" :label="$t('trusteeRequestPanel.attachProof')" :loading="busy" :disable="!proofSignature" @click="attachProof" />
+            <q-btn v-if="packet?.s" no-caps flat color="primary" icon="fact_check" :label="$t('trusteeRequestPanel.reverifyProof')" :loading="proofBusy" @click="verifyProof" />
           </div>
           <p v-if="proofState.state === 'verified'" class="recovery-trustee__proof-note recovery-trustee__proof-note--ok">
-            Verified against {{ proofState.label.toLowerCase() }}. The link now carries the proof.
+            {{ $t('trusteeRequestPanel.verifiedNote', { authority: proofState.label.toLowerCase() }) }}
           </p>
           <p v-else-if="proofState.state === 'invalid'" class="recovery-trustee__proof-note recovery-trustee__proof-note--bad">
-            That proof is invalid. Update the link before sending it.
+            {{ $t('trusteeRequestPanel.invalidNote') }}
           </p>
           <p v-else-if="error" class="recovery-trustee__proof-note recovery-trustee__proof-note--bad">
             {{ error }}
@@ -140,20 +140,20 @@
         </div>
 
         <p v-if="link" class="recovery-trustee__hint">
-          Send this link to @{{ effectiveRecovery || 'your trustee' }} through a channel you already trust. It contains no private keys, but it does contain your new public owner key.
+          {{ $t('trusteeRequestPanel.sendHint', { account: effectiveRecovery || $t('trusteeRequestPanel.yourTrustee') }) }}
         </p>
       </div>
 
       <div v-if="packet" class="recovery-trustee__file">
         <div class="recovery-trustee__section-head">
-          <h3>{{ isTrustee ? 'File the request' : 'Trustee action' }}</h3>
-          <span v-if="isTrustee">Active authority</span>
+          <h3>{{ $t(isTrustee ? 'trusteeRequestPanel.fileRequest' : 'trusteeRequestPanel.trusteeAction') }}</h3>
+          <span v-if="isTrustee">{{ $t('trusteeRequestPanel.activeAuthority') }}</span>
         </div>
         <p v-if="!signedIn" class="recovery-trustee__hint">
-          Sign in as @{{ effectiveRecovery || 'the recovery account' }} to file this request.
+          {{ $t('trusteeRequestPanel.signInToFile', { account: effectiveRecovery || $t('trusteeRequestPanel.theRecoveryAccount') }) }}
         </p>
         <p v-else-if="!isTrustee" class="recovery-trustee__hint">
-          You are signed in as @{{ signedIn }}, not the listed trustee. Open the link with the trustee account or copy it to them.
+          {{ $t('trusteeRequestPanel.notTrustee', { signedIn }) }}
         </p>
         <template v-else>
           <div class="recovery-trustee__actions">
@@ -162,7 +162,7 @@
               unelevated
               color="primary"
               icon="support_agent"
-              label="Queue recovery request"
+              :label="$t('trusteeRequestPanel.queueRequest')"
               :disable="expired || busy || proofState.state === 'invalid'"
               :loading="busy"
               @click="fileRequest"
@@ -173,7 +173,7 @@
               outline
               color="primary"
               icon="schedule"
-              label="Open signing queue"
+              :label="$t('trusteeRequestPanel.openQueue')"
               @click="openQueue"
             />
             <q-btn
@@ -182,19 +182,19 @@
               flat
               color="negative"
               icon="cancel"
-              label="Queue cancel current request"
+              :label="$t('trusteeRequestPanel.queueCancel')"
               :loading="busy"
               @click="cancelRequest"
             />
           </div>
           <p class="recovery-trustee__hint">
-            This adds `request_account_recovery` to your signing queue and opens it. Approve the transaction with the trustee’s active key; the request expires 24 hours after broadcast.
+            {{ $t('trusteeRequestPanel.fileHint') }}
           </p>
         </template>
       </div>
 
       <p class="recovery-trustee__note">
-        The trustee is a trust relationship, not a password reset. Choose someone you can reach, keep their details current, and never give them your keys.
+        {{ $t('trusteeRequestPanel.footnote') }}
       </p>
     </q-card-section>
   </q-card>
@@ -216,6 +216,7 @@ import {
 import { verifyRecoveryPacketProof } from 'src/services/recovery/recoveryPacketProof'
 import { describeAuthority } from 'src/services/account/accountRecovery'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
+import { t } from 'src/i18n'
 
 const EMPTY_AUTHORITY = { weight_threshold: 1, key_auths: [], account_auths: [] }
 
@@ -262,10 +263,10 @@ export default {
     ageLabel () {
       if (!this.packet) return ''
       const hours = recoveryPacketAgeHours(this.packet)
-      if (hours === null) return 'unknown age'
-      if (hours < 1) return 'less than an hour ago'
-      if (hours < 24) return Math.round(hours) + ' hours ago'
-      return Math.round(hours / 24) + ' days ago'
+      if (hours === null) return t('trusteeRequestPanel.unknownAge')
+      if (hours < 1) return t('trusteeRequestPanel.ageUnderHour')
+      if (hours < 24) return t('trusteeRequestPanel.ageHours', { count: Math.round(hours) })
+      return t('trusteeRequestPanel.ageDays', { count: Math.round(hours / 24) })
     },
     proofChallenge () {
       if (!this.packet) return ''
@@ -276,11 +277,11 @@ export default {
       }
     },
     proofStatusLabel () {
-      if (this.proofState.state === 'verified') return 'Owner-key proof verified'
-      if (this.proofState.state === 'invalid') return 'Owner-key proof invalid'
-      if (this.proofState.state === 'missing') return 'No owner-key proof'
-      if (this.proofState.state === 'checking') return 'Checking proof'
-      return 'Proof not attached'
+      if (this.proofState.state === 'verified') return t('trusteeRequestPanel.statusVerified')
+      if (this.proofState.state === 'invalid') return t('trusteeRequestPanel.statusInvalid')
+      if (this.proofState.state === 'missing') return t('trusteeRequestPanel.statusMissing')
+      if (this.proofState.state === 'checking') return t('trusteeRequestPanel.statusChecking')
+      return t('trusteeRequestPanel.statusNotAttached')
     },
     proofStatusColor () {
       if (this.proofState.state === 'verified') return 'green-9'
@@ -343,7 +344,7 @@ export default {
         this.proofState = { state: 'idle', reason: '', checked: 0, matchedKey: '', source: '', label: '' }
         await this.refreshDerived()
       } catch (error) {
-        this.error = error?.message || 'Could not create the recovery request link.'
+        this.error = error?.message || t('trusteeRequestPanel.createLinkError')
         this.packet = null
       } finally {
         this.busy = false
@@ -385,11 +386,11 @@ export default {
     async attachProof () {
       this.error = ''
       if (!this.packet) {
-        this.error = 'Create the recovery request link first.'
+        this.error = t('trusteeRequestPanel.errorCreateFirst')
         return
       }
       if (!this.proofSignature) {
-        this.error = 'Paste the owner-key signature first.'
+        this.error = t('trusteeRequestPanel.errorSignatureFirst')
         return
       }
       this.busy = true
@@ -411,8 +412,8 @@ export default {
         if (checked.state !== 'verified') {
           this.proofState = checked
           this.error = checked.reason === 'no-authority'
-            ? 'No key-based owner authority is available to verify this proof.'
-            : 'That signature does not match the current or a recent owner authority.'
+            ? t('trusteeRequestPanel.errorNoAuthority')
+            : t('trusteeRequestPanel.errorSignatureMismatch')
           return
         }
         this.packet = next
@@ -420,11 +421,11 @@ export default {
         await this.refreshDerived()
         this.$q.notify({
           type: 'positive',
-          message: 'Owner-key proof attached.',
-          caption: 'The recovery link now carries a verifiable signature over the request.'
+          message: t('trusteeRequestPanel.proofAttached'),
+          caption: t('trusteeRequestPanel.proofAttachedCaption')
         })
       } catch (error) {
-        this.error = error?.message || 'Could not attach the owner-key proof.'
+        this.error = error?.message || t('trusteeRequestPanel.attachError')
       } finally {
         this.busy = false
       }
@@ -432,7 +433,7 @@ export default {
     async fileRequest () {
       if (!this.packet) return
       if (this.proofState.state === 'invalid') {
-        this.error = 'The attached owner-key proof is invalid. Resolve it before filing.'
+        this.error = t('trusteeRequestPanel.errorInvalidProofFile')
         return
       }
       this.error = ''
@@ -448,11 +449,11 @@ export default {
         openSigningQueue()
         this.$q.notify({
           type: 'positive',
-          message: 'Recovery request queued.',
-          caption: 'Review the transaction in the signing queue and approve it in your wallet. It expires 24 hours after broadcast.'
+          message: t('trusteeRequestPanel.queued'),
+          caption: t('trusteeRequestPanel.queuedCaption')
         })
       } catch (error) {
-        this.error = error?.message || 'Could not build the recovery request.'
+        this.error = error?.message || t('trusteeRequestPanel.buildRequestError')
       } finally {
         this.busy = false
       }
@@ -468,16 +469,16 @@ export default {
         this.$hiveStore.addToQueue([this.signedIn, 'active', operation])
         this.queued = true
         openSigningQueue()
-        this.$q.notify({ type: 'positive', message: 'Recovery request cancellation queued.' })
+        this.$q.notify({ type: 'positive', message: t('trusteeRequestPanel.cancelQueued') })
       } catch (error) {
-        this.error = error?.message || 'Could not build the cancellation.'
+        this.error = error?.message || t('trusteeRequestPanel.buildCancelError')
       } finally {
         this.busy = false
       }
     },
     copy (value, label) {
       copyToClipboard(String(value || ''))
-      this.$q.notify({ type: 'positive', message: label + ' copied.' })
+      this.$q.notify({ type: 'positive', message: t('trusteeRequestPanel.copied', { label }) })
     },
     openQueue () {
       openSigningQueue()
@@ -501,14 +502,14 @@ export default {
       if (!this.packet) return
       const name = 'recovery-request-' + this.effectiveTarget + '.json'
       const status = exportFile(name, JSON.stringify(this.packet, null, 2), 'application/json')
-      if (status !== true) this.error = 'The browser could not download the packet.'
+      if (status !== true) this.error = t('trusteeRequestPanel.downloadError')
     },
     authorityLabel (authority) {
       return describeAuthority(authority).summary
     },
     ownerKeyLabel (authority) {
       const key = authority?.key_auths?.[0]?.[0]
-      return key ? 'Key ' + key : 'Account-based authority'
+      return key ? t('trusteeRequestPanel.keyPrefix', { key }) : t('trusteeRequestPanel.accountAuthority')
     }
   }
 }

@@ -2,16 +2,16 @@
   <div class="dw-gov">
     <q-card-section class="dw-gov__head">
       <div>
-        <div class="dw-gov__eyebrow">DHF</div>
-        <h2 class="dw-gov__title">Governance watch</h2>
+        <div class="dw-gov__eyebrow">{{ $t('widgetGovernanceWatch.eyebrow') }}</div>
+        <h2 class="dw-gov__title">{{ $t('widgetGovernanceWatch.title') }}</h2>
       </div>
       <q-btn
         flat
         round
         dense
         icon="refresh"
-        aria-label="Refresh governance data"
-        title="Refresh governance data"
+        :aria-label="$t('widgetGovernanceWatch.refreshAria')"
+        :title="$t('widgetGovernanceWatch.refreshAria')"
         :loading="loading"
         @click="refresh"
       />
@@ -22,7 +22,7 @@
     <dashboard-widget-state
       v-else-if="state === 'error'"
       state="error"
-      :error="loadError || 'Governance data is unavailable right now.'"
+      :error="loadError || $t('widgetGovernanceWatch.errorUnavailable')"
       @retry="refresh"
     />
 
@@ -34,126 +34,125 @@
 
       <q-card-section v-if="!summary.hasProposals" class="home-panel__state">
         <q-icon name="account_balance" size="22px" aria-hidden="true" />
-        <span>No DHF proposals are available right now.</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="refresh" />
+        <span>{{ $t('widgetGovernanceWatch.noProposals') }}</span>
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="refresh" />
       </q-card-section>
 
       <template v-else>
         <q-card-section class="dw-gov__body">
-          <section v-if="showBudget" class="dw-gov__budget" aria-label="DHF daily budget">
+          <section v-if="showBudget" class="dw-gov__budget" :aria-label="$t('widgetGovernanceWatch.budgetAria')">
             <div class="dw-gov__budget-top">
               <div>
-                <span class="dw-gov__label">Daily budget</span>
+                <span class="dw-gov__label">{{ $t('widgetGovernanceWatch.dailyBudget') }}</span>
                 <span class="dw-gov__big">
                   {{ summary.hasFund ? formatHbd(summary.dailyBudget) : '—' }}<small v-if="summary.hasFund"> HBD</small>
                 </span>
               </div>
               <div class="dw-gov__budget-committed">
-                <span class="dw-gov__label">Committed</span>
-                <span class="dw-gov__value">{{ formatHbd(summary.dailyCommitted) }} HBD/day</span>
+                <span class="dw-gov__label">{{ $t('widgetGovernanceWatch.committed') }}</span>
+                <span class="dw-gov__value">{{ formatHbd(summary.dailyCommitted) }} {{ $t('widgetGovernanceWatch.perDay') }}</span>
               </div>
             </div>
             <dl class="dw-gov__facts">
               <div>
-                <dt>30-day projection</dt>
+                <dt>{{ $t('widgetGovernanceWatch.projection30') }}</dt>
                 <dd>{{ formatHbd(summary.projected30Days) }} HBD</dd>
               </div>
               <div>
-                <dt title="Daily budget minus funded commitments">Daily headroom</dt>
+                <dt :title="$t('widgetGovernanceWatch.dailyHeadroomTitle')">{{ $t('widgetGovernanceWatch.dailyHeadroom') }}</dt>
                 <dd>{{ summary.hasFund ? formatHbd(summary.dailyGap) + ' HBD' : '—' }}</dd>
               </div>
               <div>
-                <dt>Unfunded requests</dt>
-                <dd>{{ formatHbd(summary.dailyUnfunded) }} HBD/day</dd>
+                <dt>{{ $t('widgetGovernanceWatch.unfundedRequests') }}</dt>
+                <dd>{{ formatHbd(summary.dailyUnfunded) }} {{ $t('widgetGovernanceWatch.perDay') }}</dd>
               </div>
               <div>
-                <dt>Return threshold</dt>
+                <dt>{{ $t('widgetGovernanceWatch.returnThreshold') }}</dt>
                 <dd>{{ formatHbd(summary.returnHp) }} HP</dd>
               </div>
             </dl>
           </section>
 
-          <dl class="dw-gov__counts" aria-label="Proposal counts">
+          <dl class="dw-gov__counts" :aria-label="$t('widgetGovernanceWatch.countsAria')">
             <div>
-              <dt>Active</dt>
+              <dt>{{ $t('widgetGovernanceWatch.active') }}</dt>
               <dd>{{ summary.activeCount }}</dd>
             </div>
             <div>
-              <dt>Funded</dt>
+              <dt>{{ $t('widgetGovernanceWatch.funded') }}</dt>
               <dd class="is-good">{{ summary.fundedCount }}</dd>
             </div>
             <div>
-              <dt>Unfunded</dt>
+              <dt>{{ $t('widgetGovernanceWatch.unfunded') }}</dt>
               <dd>{{ summary.unfundedCount }}</dd>
             </div>
           </dl>
 
           <p v-if="summary.outlierCount" class="dw-gov__note">
-            {{ summary.outlierCount }} active request{{ summary.outlierCount === 1 ? '' : 's' }}
-            ask for implausible daily pay and are excluded from the funding totals.
+            {{ $t('widgetGovernanceWatch.outlierNote', { count: summary.outlierCount }) }}
           </p>
 
           <section class="dw-gov__section" aria-labelledby="dw-gov-expiring">
             <div class="dw-gov__section-head">
-              <h3 id="dw-gov-expiring" class="dw-gov__section-title">Ending soon</h3>
-              <span class="dw-gov__section-count">{{ summary.expiringSoonCount }} within 30 days</span>
+              <h3 id="dw-gov-expiring" class="dw-gov__section-title">{{ $t('widgetGovernanceWatch.endingSoon') }}</h3>
+              <span class="dw-gov__section-count">{{ $t('widgetGovernanceWatch.endingSoonCount', { count: summary.expiringSoonCount }) }}</span>
             </div>
             <ul v-if="summary.expiring.length" class="dw-gov__list">
               <li v-for="row in summary.expiring" :key="row.id" class="dw-gov__row">
                 <router-link :to="row.url" class="dw-gov__subject">{{ row.subject }}</router-link>
                 <span class="dw-gov__badge" :class="row.funded ? 'is-good' : 'is-muted'">
-                  {{ row.funded ? 'Funded' : 'Below return' }}
+                  {{ row.funded ? $t('widgetGovernanceWatch.funded') : $t('widgetGovernanceWatch.belowReturn') }}
                 </span>
                 <span class="dw-gov__row-meta">
-                  {{ row.daysLeft === 0 ? 'Ends today' : row.daysLeft + 'd left' }}
-                  · <template v-if="row.outlier">Outlier request</template><template v-else>{{ formatHbd(row.dailyPayHbd) }} HBD/day</template>
-                  <span v-if="row.voted" class="dw-gov__voted">· Voted</span>
+                  {{ row.daysLeft === 0 ? $t('widgetGovernanceWatch.endsToday') : $t('widgetGovernanceWatch.daysLeft', { days: row.daysLeft }) }}
+                  · <template v-if="row.outlier">{{ $t('widgetGovernanceWatch.outlierRequest') }}</template><template v-else>{{ formatHbd(row.dailyPayHbd) }} {{ $t('widgetGovernanceWatch.perDay') }}</template>
+                  <span v-if="row.voted" class="dw-gov__voted">· {{ $t('widgetGovernanceWatch.voted') }}</span>
                 </span>
               </li>
             </ul>
-            <p v-else class="dw-gov__note">No active proposals end in the next 30 days.</p>
+            <p v-else class="dw-gov__note">{{ $t('widgetGovernanceWatch.noEndingSoon') }}</p>
           </section>
 
           <section v-if="watchlist.length" class="dw-gov__section" aria-labelledby="dw-gov-watchlist">
             <div class="dw-gov__section-head">
-              <h3 id="dw-gov-watchlist" class="dw-gov__section-title">Watchlist</h3>
-              <span class="dw-gov__section-count">{{ summary.watchlist.length }} tracked</span>
+              <h3 id="dw-gov-watchlist" class="dw-gov__section-title">{{ $t('widgetGovernanceWatch.watchlist') }}</h3>
+              <span class="dw-gov__section-count">{{ $t('widgetGovernanceWatch.trackedCount', { count: summary.watchlist.length }) }}</span>
             </div>
             <ul v-if="summary.watchlist.length" class="dw-gov__list">
               <li v-for="row in summary.watchlist" :key="row.id" class="dw-gov__row">
                 <router-link :to="row.url" class="dw-gov__subject">{{ row.subject }}</router-link>
                 <span class="dw-gov__badge" :class="row.funded ? 'is-good' : 'is-muted'">
-                  {{ row.funded ? 'Funded' : 'Below return' }}
+                  {{ row.funded ? $t('widgetGovernanceWatch.funded') : $t('widgetGovernanceWatch.belowReturn') }}
                 </span>
                 <span class="dw-gov__row-meta">
-                  <template v-if="row.phase === 'expired'">Ended</template>
-                  <template v-else-if="row.daysLeft === 0">Ends today</template>
-                  <template v-else>{{ row.daysLeft }}d left</template>
-                  · <template v-if="row.outlier">Outlier request</template><template v-else>{{ formatHbd(row.dailyPayHbd) }} HBD/day</template>
-                  <span v-if="row.voted" class="dw-gov__voted">· Voted</span>
+                  <template v-if="row.phase === 'expired'">{{ $t('widgetGovernanceWatch.ended') }}</template>
+                  <template v-else-if="row.daysLeft === 0">{{ $t('widgetGovernanceWatch.endsToday') }}</template>
+                  <template v-else>{{ $t('widgetGovernanceWatch.daysLeft', { days: row.daysLeft }) }}</template>
+                  · <template v-if="row.outlier">{{ $t('widgetGovernanceWatch.outlierRequest') }}</template><template v-else>{{ formatHbd(row.dailyPayHbd) }} {{ $t('widgetGovernanceWatch.perDay') }}</template>
+                  <span v-if="row.voted" class="dw-gov__voted">· {{ $t('widgetGovernanceWatch.voted') }}</span>
                 </span>
               </li>
             </ul>
-            <p v-else class="dw-gov__note">None of the watched proposals are listed anymore.</p>
+            <p v-else class="dw-gov__note">{{ $t('widgetGovernanceWatch.watchlistEmpty') }}</p>
           </section>
 
           <div v-if="showVoteExpiry && signedIn" class="dw-gov__vote" :class="{ 'is-warn': summary.voteExpiry.expiring }" role="status">
             <q-icon name="how_to_vote" size="18px" aria-hidden="true" />
             <div class="dw-gov__vote-copy">
               <span v-if="summary.voteExpiry.available">{{ summary.voteExpiry.label }}</span>
-              <span v-else>Vote expiry is unavailable right now.</span>
+              <span v-else>{{ $t('widgetGovernanceWatch.voteExpiryUnavailable') }}</span>
               <span class="dw-gov__vote-links">
-                <router-link to="/proposals">Review proposals</router-link>
-                <router-link to="/witnesses">Review witnesses</router-link>
+                <router-link to="/proposals">{{ $t('widgetGovernanceWatch.reviewProposals') }}</router-link>
+                <router-link to="/witnesses">{{ $t('widgetGovernanceWatch.reviewWitnesses') }}</router-link>
               </span>
             </div>
           </div>
         </q-card-section>
 
         <q-card-section class="home-panel__footer dw-gov__footer">
-          <router-link to="/proposals">Proposals</router-link>
-          <router-link to="/witnesses">Witnesses</router-link>
-          <q-btn flat dense no-caps size="sm" color="primary" icon="refresh" label="Refresh" :loading="loading" @click="refresh" />
+          <router-link to="/proposals">{{ $t('nav.links.proposals.title') }}</router-link>
+          <router-link to="/witnesses">{{ $t('nav.links.witnesses.title') }}</router-link>
+          <q-btn flat dense no-caps size="sm" color="primary" icon="refresh" :label="$t('widgetGovernanceWatch.refresh')" :loading="loading" @click="refresh" />
         </q-card-section>
       </template>
     </template>
@@ -487,6 +486,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { fetchAccount, fetchGlobalProps } from 'src/services/chain/chainData'
 import { formatHbd, getVoterVoteIds, listProposals } from 'src/services/proposals'
@@ -585,12 +585,12 @@ export default {
         this.proposals = Array.isArray(proposalsResult.value) ? proposalsResult.value : []
         this.loaded = true
         if (failures) {
-          this.loadError = 'Some governance data could not be refreshed — showing the last available values.'
+          this.loadError = t('widgetGovernanceWatch.partialRefreshFailed')
         }
       } else if (this.loaded) {
-        this.loadError = 'Refresh failed — showing the last good numbers.'
+        this.loadError = t('widgetGovernanceWatch.refreshFailed')
       } else {
-        this.loadError = 'DHF proposals are unavailable right now.'
+        this.loadError = t('widgetGovernanceWatch.proposalsUnavailable')
       }
 
       if (fundResult.status === 'fulfilled') this.fund = fundResult.value || null

@@ -33,15 +33,17 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'RouteLoadingPreview',
   props: {
-    label: { type: String, default: 'Loading page…' },
-    slowLabel: { type: String, default: 'Still loading — checking your connection…' },
+    label: { type: String, default: () => t('routeLoadingPreview.loading') },
+    slowLabel: { type: String, default: () => t('routeLoadingPreview.slow') },
     slowAfter: { type: Number, default: 3000 },
     failed: { type: Boolean, default: false },
-    errorLabel: { type: String, default: "We couldn't load this page." },
-    retryLabel: { type: String, default: 'Try again' }
+    errorLabel: { type: String, default: () => t('routeLoadingPreview.error') },
+    retryLabel: { type: String, default: () => t('common.retry') }
   },
   emits: ['retry'],
   data () {

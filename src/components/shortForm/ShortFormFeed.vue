@@ -4,17 +4,14 @@
       <div>
         <div class="home-eyebrow">
           <q-icon name="bolt" size="14px" aria-hidden="true" />
-          Hive microblogs
+          {{ $t('shortFormFeed.eyebrow') }}
         </div>
-        <h1 id="sff-title" class="page-title">Short posts</h1>
-        <p class="sff-sub">
-          One feed across Snaps, Waves, Threads, D.Buzz and Moments. Following stays chronological;
-          Discover ranks and diversifies. Repeated posts are collapsed and you can mute an app or author in one click.
-        </p>
+        <h1 id="sff-title" class="page-title">{{ $t('shortFormFeed.title') }}</h1>
+        <p class="sff-sub">{{ $t('shortFormFeed.sub') }}</p>
       </div>
       <div class="sff-head__actions">
-        <q-btn flat dense no-caps icon="tune" label="Filters" @click="settingsOpen = true" />
-        <q-btn flat dense no-caps icon="refresh" label="Refresh" :loading="loading" @click="refresh" />
+        <q-btn flat dense no-caps icon="tune" :label="$t('shortFormFeed.filters')" @click="settingsOpen = true" />
+        <q-btn flat dense no-caps icon="refresh" :label="$t('shortFormFeed.refresh')" :loading="loading" @click="refresh" />
       </div>
     </header>
 
@@ -26,7 +23,7 @@
         dense
         toggle-color="primary"
         :options="modeOptions"
-        aria-label="Choose the short-post feed"
+        :aria-label="$t('shortFormFeed.feedModeAria')"
         @update:model-value="onModeChange"
       />
       <div class="sff-toolbar__right">
@@ -38,9 +35,9 @@
           dense
           toggle-color="primary"
           :options="sortOptions"
-          aria-label="Sort Discover"
+          :aria-label="$t('shortFormFeed.sortAria')"
         />
-        <q-btn-dropdown flat dense no-caps icon="filter_alt" label="Formats">
+        <q-btn-dropdown flat dense no-caps icon="filter_alt" :label="$t('shortFormFeed.formats')">
           <q-list dense class="sff-format-menu">
             <q-item v-for="profile in formats" :key="profile.id" tag="label" clickable>
               <q-item-section side top>
@@ -62,20 +59,20 @@
 
     <div v-if="mode === 'following' && !loggedInUser" class="sff-note">
       <q-icon name="lock" size="18px" aria-hidden="true" />
-      <span>Log in with Keychain or SmartLock to see posts from accounts you follow.</span>
-      <q-btn flat dense no-caps color="primary" label="Browse Discover" @click="onModeChange('discover')" />
+      <span>{{ $t('shortFormFeed.loginNote') }}</span>
+      <q-btn flat dense no-caps color="primary" :label="$t('shortFormFeed.browseDiscover')" @click="onModeChange('discover')" />
     </div>
     <div v-else-if="mode === 'following' && followsLoaded && !follows.length" class="sff-note">
       <q-icon name="person_add" size="18px" aria-hidden="true" />
-      <span>Follow a few accounts and their short posts will collect here.</span>
-      <q-btn flat dense no-caps color="primary" label="Browse Discover" @click="onModeChange('discover')" />
+      <span>{{ $t('shortFormFeed.followPrompt') }}</span>
+      <q-btn flat dense no-caps color="primary" :label="$t('shortFormFeed.browseDiscover')" @click="onModeChange('discover')" />
     </div>
 
     <data-notice
       v-if="error"
       variant="error"
       :message="error"
-      action-label="Retry"
+      :action-label="$t('shortFormFeed.retry')"
       @action="loadPool(true)"
     />
 
@@ -109,8 +106,8 @@
         </ol>
 
         <section v-if="showCircle" class="sff-circle" aria-labelledby="sff-circle-title">
-          <h2 id="sff-circle-title" class="sff-circle__title">Popular with your circle</h2>
-          <p class="sff-circle__sub">Accounts you follow liked or reblogged these. Following is still sparse, so this fills the gap.</p>
+          <h2 id="sff-circle-title" class="sff-circle__title">{{ $t('shortFormFeed.circleTitle') }}</h2>
+          <p class="sff-circle__sub">{{ $t('shortFormFeed.circleSub') }}</p>
           <ol class="sff-list">
             <li v-for="item in circleItems" :key="item._key" class="sff-list__item">
               <short-form-card
@@ -138,8 +135,8 @@
         <q-icon name="forum" size="28px" aria-hidden="true" />
         <p>{{ emptyMessage }}</p>
         <div class="sff-empty__actions">
-          <q-btn v-if="!poolDone" flat no-caps color="primary" label="Load more" @click="loadPool(false)" />
-          <q-btn v-if="mode === 'following'" flat no-caps color="primary" label="Browse Discover" @click="onModeChange('discover')" />
+          <q-btn v-if="!poolDone" flat no-caps color="primary" :label="$t('shortFormFeed.loadMore')" @click="loadPool(false)" />
+          <q-btn v-if="mode === 'following'" flat no-caps color="primary" :label="$t('shortFormFeed.browseDiscover')" @click="onModeChange('discover')" />
         </div>
       </div>
     </template>
@@ -150,7 +147,7 @@
         dense
         no-caps
         icon="visibility_off"
-        :label="hiddenEntries.length + ' hidden — review'"
+        :label="$t('shortFormFeed.hiddenReview', { count: hiddenEntries.length })"
         @click="hiddenOpen = true"
       />
     </div>
@@ -159,25 +156,25 @@
       <q-card class="sff-dialog">
         <q-card-section class="sff-dialog__head">
           <div>
-            <div class="text-h6">Feed filters</div>
-            <p class="sff-dialog__hint">These stay on this device. Following only applies explicit mutes; Discover also uses the game-app filter.</p>
+            <div class="text-h6">{{ $t('shortFormFeed.filtersTitle') }}</div>
+            <p class="sff-dialog__hint">{{ $t('shortFormFeed.filtersHint') }}</p>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close filters" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('shortFormFeed.closeFiltersAria')" v-close-popup />
         </q-card-section>
         <q-card-section class="sff-dialog__body">
           <q-toggle
             v-model="prefs.hideSeen"
-            label="Hide posts I have already opened"
+            :label="$t('shortFormFeed.hideSeen')"
             @update:model-value="savePrefs"
           />
           <q-toggle
             v-model="prefs.hideGameApps"
-            label="Hide game and quest apps in Discover"
+            :label="$t('shortFormFeed.hideGameApps')"
             @update:model-value="savePrefs"
           />
 
           <div class="sff-field">
-            <div class="sff-field__label">Formats</div>
+            <div class="sff-field__label">{{ $t('shortFormFeed.formats') }}</div>
             <div class="sff-chips">
               <q-chip
                 v-for="profile in formats"
@@ -190,12 +187,12 @@
                 {{ profile.label }}
               </q-chip>
             </div>
-            <div class="sff-field__hint">No selection means every format.</div>
+            <div class="sff-field__hint">{{ $t('shortFormFeed.formatsHint') }}</div>
           </div>
 
           <div class="sff-field">
-            <div class="sff-field__label">Muted authors</div>
-            <div v-if="!prefs.mutedAuthors.length" class="sff-field__hint">None yet. Use a card's menu to mute an author.</div>
+            <div class="sff-field__label">{{ $t('shortFormFeed.mutedAuthors') }}</div>
+            <div v-if="!prefs.mutedAuthors.length" class="sff-field__hint">{{ $t('shortFormFeed.mutedAuthorsEmpty') }}</div>
             <div v-else class="sff-chips">
               <q-chip v-for="name in prefs.mutedAuthors" :key="name" removable @remove="removeMutedAuthor(name)">
                 @{{ name }}
@@ -204,8 +201,8 @@
           </div>
 
           <div class="sff-field">
-            <div class="sff-field__label">Muted apps</div>
-            <div v-if="!prefs.mutedApps.length" class="sff-field__hint">None yet.</div>
+            <div class="sff-field__label">{{ $t('shortFormFeed.mutedApps') }}</div>
+            <div v-if="!prefs.mutedApps.length" class="sff-field__hint">{{ $t('shortFormFeed.noneYet') }}</div>
             <div v-else class="sff-chips">
               <q-chip v-for="name in prefs.mutedApps" :key="name" removable @remove="removeMutedApp(name)">
                 {{ appLabel(name) }}
@@ -214,21 +211,21 @@
           </div>
 
           <div class="sff-field">
-            <div class="sff-field__label">Muted words and hashtags</div>
+            <div class="sff-field__label">{{ $t('shortFormFeed.mutedWords') }}</div>
             <div class="sff-keyword">
               <q-input
                 v-model="keywordDraft"
                 dense
                 outlined
-                placeholder="e.g. giveaway"
-                aria-label="Word or hashtag to mute"
+                :placeholder="$t('shortFormFeed.keywordPlaceholder')"
+                :aria-label="$t('shortFormFeed.keywordAria')"
                 @keyup.enter="addKeywordFromDraft"
               />
               <q-btn
                 unelevated
                 no-caps
                 color="primary"
-                label="Add"
+                :label="$t('common.add')"
                 :disable="!keywordDraft.trim()"
                 @click="addKeywordFromDraft"
               />
@@ -241,8 +238,8 @@
           </div>
 
           <div class="sff-dialog__actions">
-            <q-btn flat no-caps label="Reset filters" @click="resetFilters" />
-            <q-btn unelevated no-caps color="primary" label="Done" v-close-popup />
+            <q-btn flat no-caps :label="$t('shortFormFeed.resetFilters')" @click="resetFilters" />
+            <q-btn unelevated no-caps color="primary" :label="$t('shortFormFeed.done')" v-close-popup />
           </div>
         </q-card-section>
       </q-card>
@@ -252,13 +249,13 @@
       <q-card class="sff-dialog">
         <q-card-section class="sff-dialog__head">
           <div>
-            <div class="text-h6">Hidden posts</div>
-            <p class="sff-dialog__hint">{{ hiddenEntries.length }} items filtered out. Nothing is deleted, and you can restore any of them.</p>
+            <div class="text-h6">{{ $t('shortFormFeed.hiddenTitle') }}</div>
+            <p class="sff-dialog__hint">{{ $t('shortFormFeed.hiddenHint', { count: hiddenEntries.length }) }}</p>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close hidden posts" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('shortFormFeed.closeHiddenAria')" v-close-popup />
         </q-card-section>
         <q-card-section class="sff-dialog__body sff-hidden-list">
-          <div v-if="!hiddenEntries.length" class="sff-field__hint">Nothing hidden right now.</div>
+          <div v-if="!hiddenEntries.length" class="sff-field__hint">{{ $t('shortFormFeed.nothingHidden') }}</div>
           <article
             v-for="entry in visibleHiddenEntries"
             :key="entry.post._key + ':' + entry.reason"
@@ -268,14 +265,14 @@
               <span>@{{ entry.post.author }}</span>
               <span class="sff-hidden-item__reason">{{ hiddenReasonLabel(entry.reason) }}</span>
             </div>
-            <p class="sff-hidden-item__body">{{ hiddenPreview(entry.post) || '(media post)' }}</p>
+            <p class="sff-hidden-item__body">{{ hiddenPreview(entry.post) || $t('shortFormFeed.mediaPost') }}</p>
             <div class="sff-hidden-item__actions">
-              <q-btn v-if="canRestore(entry)" flat dense no-caps size="sm" label="Restore" @click="restoreHidden(entry)" />
-              <q-btn v-if="entry.reason === 'muted-keyword'" flat dense no-caps size="sm" label="Edit filters" @click="openFiltersFromHidden" />
+              <q-btn v-if="canRestore(entry)" flat dense no-caps size="sm" :label="$t('shortFormFeed.restore')" @click="restoreHidden(entry)" />
+              <q-btn v-if="entry.reason === 'muted-keyword'" flat dense no-caps size="sm" :label="$t('shortFormFeed.editFilters')" @click="openFiltersFromHidden" />
             </div>
           </article>
           <p v-if="hiddenEntries.length > visibleHiddenEntries.length" class="sff-field__hint">
-            Showing the first 60. Clear a filter to see the rest.
+            {{ $t('shortFormFeed.hiddenLimitNote') }}
           </p>
         </q-card-section>
       </q-card>
@@ -376,14 +373,14 @@ export default {
     },
     modeOptions () {
       return [
-        { label: 'Following', value: 'following' },
-        { label: 'Discover', value: 'discover' }
+        { label: this.$t('shortFormFeed.modeFollowing'), value: 'following' },
+        { label: this.$t('shortFormFeed.modeDiscover'), value: 'discover' }
       ]
     },
     sortOptions () {
       return [
-        { label: 'Best', value: 'best' },
-        { label: 'Newest', value: 'new' }
+        { label: this.$t('shortFormFeed.sortBest'), value: 'best' },
+        { label: this.$t('shortFormFeed.sortNewest'), value: 'new' }
       ]
     },
     selectedFormats () {
@@ -446,24 +443,24 @@ export default {
     },
     emptyMessage () {
       if (this.mode === 'following' && !this.loggedInUser) {
-        return 'Log in to build a feed from accounts you follow.'
+        return this.$t('shortFormFeed.emptyLogin')
       }
       if (this.mode === 'following' && !this.followsLoaded) {
-        return 'Loading the accounts you follow…'
+        return this.$t('shortFormFeed.emptyLoadingFollows')
       }
       if (this.mode === 'following' && this.followsLoaded && !this.follows.length) {
-        return 'You are not following anyone yet.'
+        return this.$t('shortFormFeed.emptyNoFollows')
       }
       if (this.mode === 'following') {
-        return 'No recent short posts from the accounts you follow. Load more, or try Discover.'
+        return this.$t('shortFormFeed.emptyNoRecent')
       }
-      return 'No posts match these filters. Clear a mute or refresh the pool.'
+      return this.$t('shortFormFeed.emptyNoMatches')
     },
     doneMessage () {
       if (this.mode === 'following' && this.followsLoaded && !this.follows.length) {
-        return 'Follow accounts to fill this feed.'
+        return this.$t('shortFormFeed.doneNoFollows')
       }
-      return "You're all caught up."
+      return this.$t('shortFormFeed.doneAllCaughtUp')
     }
   },
   watch: {
@@ -565,13 +562,13 @@ export default {
             return format ? format.label : entry.format
           })
           if (!this.pool.length) {
-            this.error = 'Could not load ' + labels.join(', ') + '.'
+            this.error = this.$t('shortFormFeed.loadFormatsError', { formats: labels.join(', ') })
           } else {
-            this.$q.notify({ type: 'warning', message: 'Some formats did not load: ' + labels.join(', ') })
+            this.$q.notify({ type: 'warning', message: this.$t('shortFormFeed.someFormatsFailed', { formats: labels.join(', ') }) })
           }
         }
       } catch (error) {
-        this.error = error?.message || 'Could not load the short-post pool.'
+        this.error = error?.message || this.$t('shortFormFeed.poolLoadError')
       } finally {
         this.loading = false
         this.loadingMore = false
@@ -663,13 +660,13 @@ export default {
       this.$q.notify({
         type: 'positive',
         message,
-        actions: [{ label: 'Undo', color: 'white', handler: undo }]
+        actions: [{ label: this.$t('shortFormFeed.undo'), color: 'white', handler: undo }]
       })
     },
     onMuteAuthor (author) {
       this.prefs = muteAuthorPref(this.prefs, author)
       this.savePrefs()
-      this.notifyUndo('Muted @' + author, () => {
+      this.notifyUndo(this.$t('shortFormFeed.mutedAuthorNotice', { author }), () => {
         this.prefs = unmuteAuthor(this.prefs, author)
         this.savePrefs()
       })
@@ -677,7 +674,7 @@ export default {
     onMuteApp (appId) {
       this.prefs = muteAppPref(this.prefs, appId)
       this.savePrefs()
-      this.notifyUndo('Muted ' + this.appLabel(appId), () => {
+      this.notifyUndo(this.$t('shortFormFeed.mutedAppNotice', { app: this.appLabel(appId) }), () => {
         this.prefs = unmuteApp(this.prefs, appId)
         this.savePrefs()
       })
@@ -685,7 +682,7 @@ export default {
     onHide (post) {
       this.prefs = hidePostPref(this.prefs, post)
       this.savePrefs()
-      this.notifyUndo('Post hidden', () => {
+      this.notifyUndo(this.$t('shortFormFeed.postHidden'), () => {
         this.prefs = unhidePost(this.prefs, post)
         this.savePrefs()
       })
@@ -721,15 +718,16 @@ export default {
       this.savePrefs()
     },
     hiddenReasonLabel (reason) {
-      return {
-        hidden: 'You hid it',
-        'muted-author': 'Muted author',
-        'muted-app': 'Muted app',
-        'muted-keyword': 'Muted word',
-        seen: 'Already opened',
-        duplicate: 'Duplicate',
-        'game-app': 'Game app filter'
-      }[reason] || 'Filtered'
+      const keys = {
+        hidden: 'shortFormFeed.reasonHidden',
+        'muted-author': 'shortFormFeed.reasonMutedAuthor',
+        'muted-app': 'shortFormFeed.reasonMutedApp',
+        'muted-keyword': 'shortFormFeed.reasonMutedKeyword',
+        seen: 'shortFormFeed.reasonSeen',
+        duplicate: 'shortFormFeed.reasonDuplicate',
+        'game-app': 'shortFormFeed.reasonGameApp'
+      }
+      return this.$t(keys[reason] || 'shortFormFeed.reasonFiltered')
     },
     hiddenPreview (post) {
       return shortPreview(post && post.body, 120)

@@ -6,57 +6,57 @@
       no-caps
       size="sm"
       icon="notifications_none"
-      label="Alert"
-      :aria-label="alerts.length ? alerts.length + ' market alerts' : 'Add a market alert'"
+      :label="$t('marketPriceAlert.label')"
+      :aria-label="alerts.length ? $t('marketPriceAlert.alertsAria', { count: alerts.length }) : $t('marketPriceAlert.addAria')"
     >
       <q-badge v-if="alerts.length" color="primary" text-color="black" floating>{{ alerts.length }}</q-badge>
       <q-menu anchor="bottom right" self="top right" class="price-alert__menu-card">
         <div class="price-alert__menu">
           <div class="price-alert__head">
-            <span>Market alert</span>
-            <span class="price-alert__latest">Last {{ formatPrice(latest) }}</span>
+            <span>{{ $t('marketPriceAlert.heading') }}</span>
+            <span class="price-alert__latest">{{ $t('marketPriceAlert.latest', { price: formatPrice(latest) }) }}</span>
           </div>
 
-          <div class="price-alert__types" role="group" aria-label="Alert type">
-            <button type="button" :class="{ 'is-active': type === 'price' }" :aria-pressed="type === 'price'" @click="type = 'price'">Price</button>
-            <button type="button" :class="{ 'is-active': type === 'imbalance' }" :aria-pressed="type === 'imbalance'" @click="type = 'imbalance'">Depth</button>
-            <button type="button" :class="{ 'is-active': type === 'wall' }" :aria-pressed="type === 'wall'" @click="type = 'wall'">Wall</button>
+          <div class="price-alert__types" role="group" :aria-label="$t('marketPriceAlert.alertType')">
+            <button type="button" :class="{ 'is-active': type === 'price' }" :aria-pressed="type === 'price'" @click="type = 'price'">{{ $t('tokenPage.price') }}</button>
+            <button type="button" :class="{ 'is-active': type === 'imbalance' }" :aria-pressed="type === 'imbalance'" @click="type = 'imbalance'">{{ $t('skinStudio.depth') }}</button>
+            <button type="button" :class="{ 'is-active': type === 'wall' }" :aria-pressed="type === 'wall'" @click="type = 'wall'">{{ $t('marketPriceAlert.typeWall') }}</button>
           </div>
 
           <form class="price-alert__form" @submit.prevent="add">
             <template v-if="type === 'price'">
-              <div class="price-alert__direction" role="group" aria-label="Price alert direction">
-                <button type="button" :class="{ 'is-active': direction === 'above' }" :aria-pressed="direction === 'above'" @click="direction = 'above'">Above</button>
-                <button type="button" :class="{ 'is-active': direction === 'below' }" :aria-pressed="direction === 'below'" @click="direction = 'below'">Below</button>
+              <div class="price-alert__direction" role="group" :aria-label="$t('marketPriceAlert.priceDirectionAria')">
+                <button type="button" :class="{ 'is-active': direction === 'above' }" :aria-pressed="direction === 'above'" @click="direction = 'above'">{{ $t('recipesPage.above') }}</button>
+                <button type="button" :class="{ 'is-active': direction === 'below' }" :aria-pressed="direction === 'below'" @click="direction = 'below'">{{ $t('recipesPage.below') }}</button>
               </div>
               <label class="price-alert__field">
-                <span>Price (HBD per HIVE)</span>
+                <span>{{ $t('marketPriceAlert.priceLabel') }}</span>
                 <input v-model="price" type="text" inputmode="decimal" placeholder="0.000000">
               </label>
             </template>
 
             <template v-else-if="type === 'imbalance'">
-              <div class="price-alert__direction" role="group" aria-label="Depth alert direction">
-                <button type="button" :class="{ 'is-active': imbalanceDirection === 'bid' }" :aria-pressed="imbalanceDirection === 'bid'" @click="imbalanceDirection = 'bid'">Bids dominate</button>
-                <button type="button" :class="{ 'is-active': imbalanceDirection === 'ask' }" :aria-pressed="imbalanceDirection === 'ask'" @click="imbalanceDirection = 'ask'">Asks dominate</button>
+              <div class="price-alert__direction" role="group" :aria-label="$t('marketPriceAlert.depthDirectionAria')">
+                <button type="button" :class="{ 'is-active': imbalanceDirection === 'bid' }" :aria-pressed="imbalanceDirection === 'bid'" @click="imbalanceDirection = 'bid'">{{ $t('marketPriceAlert.bidsDominate') }}</button>
+                <button type="button" :class="{ 'is-active': imbalanceDirection === 'ask' }" :aria-pressed="imbalanceDirection === 'ask'" @click="imbalanceDirection = 'ask'">{{ $t('marketPriceAlert.asksDominate') }}</button>
               </div>
               <label class="price-alert__field">
-                <span>Imbalance at least (%)</span>
+                <span>{{ $t('marketPriceAlert.imbalanceLabel') }}</span>
                 <input v-model="threshold" type="text" inputmode="decimal" placeholder="30">
               </label>
-              <p class="price-alert__hint">Measured inside ±2% of the mid.</p>
+              <p class="price-alert__hint">{{ $t('marketPriceAlert.imbalanceHint') }}</p>
             </template>
 
             <template v-else>
-              <div class="price-alert__direction" role="group" aria-label="Wall alert direction">
-                <button type="button" :class="{ 'is-active': wallDirection === 'appear' }" :aria-pressed="wallDirection === 'appear'" @click="wallDirection = 'appear'">Appears</button>
-                <button type="button" :class="{ 'is-active': wallDirection === 'disappear' }" :aria-pressed="wallDirection === 'disappear'" @click="wallDirection = 'disappear'">Disappears</button>
+              <div class="price-alert__direction" role="group" :aria-label="$t('marketPriceAlert.wallDirectionAria')">
+                <button type="button" :class="{ 'is-active': wallDirection === 'appear' }" :aria-pressed="wallDirection === 'appear'" @click="wallDirection = 'appear'">{{ $t('marketPriceAlert.appears') }}</button>
+                <button type="button" :class="{ 'is-active': wallDirection === 'disappear' }" :aria-pressed="wallDirection === 'disappear'" @click="wallDirection = 'disappear'">{{ $t('marketPriceAlert.disappears') }}</button>
               </div>
               <label class="price-alert__field">
-                <span>Level size at least (HIVE)</span>
+                <span>{{ $t('marketPriceAlert.levelSizeLabel') }}</span>
                 <input v-model="wallSize" type="text" inputmode="decimal" placeholder="10000">
               </label>
-              <p class="price-alert__hint">One order inside ±2% of the mid.</p>
+              <p class="price-alert__hint">{{ $t('marketPriceAlert.wallHint') }}</p>
             </template>
 
             <q-btn
@@ -65,7 +65,7 @@
               unelevated
               color="primary"
               text-color="black"
-              label="Add alert"
+              :label="$t('marketPriceAlert.addAlert')"
               :disable="!canAdd"
             />
           </form>
@@ -73,10 +73,10 @@
           <ul v-if="alerts.length" class="price-alert__list">
             <li v-for="alert in alerts" :key="alert.id">
               <span>{{ alertLabel(alert) }}</span>
-              <button type="button" :aria-label="'Remove ' + alertLabel(alert)" @click="remove(alert.id)">×</button>
+              <button type="button" :aria-label="$t('marketPriceAlert.removeAria', { label: alertLabel(alert) })" @click="remove(alert.id)">×</button>
             </li>
           </ul>
-          <p v-else class="price-alert__empty">Alerts are checked while this page is open.</p>
+          <p v-else class="price-alert__empty">{{ $t('marketPriceAlert.empty') }}</p>
         </div>
       </q-menu>
     </q-btn>

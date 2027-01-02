@@ -3,6 +3,8 @@
 // Keeping this in one place avoids the shop, cart, checkout and orders pages
 // describing the same subscription differently.
 
+import { t } from '../../i18n'
+
 function positiveNumber (value) {
   const number = Number(value)
   return Number.isFinite(number) && number > 0 ? number : 0
@@ -17,19 +19,17 @@ export function formatRecurrence (hours) {
   if (!value) return ''
   const days = value / 24
   if (Math.abs(days - Math.round(days)) < 1e-9) {
-    const whole = Math.round(days)
-    return whole + (whole === 1 ? ' day' : ' days')
+    return t('shopFormat.days', { count: Math.round(days) })
   }
   if (Math.abs(value - Math.round(value)) < 1e-9 && value < 48) {
-    const whole = Math.round(value)
-    return whole + (whole === 1 ? ' hour' : ' hours')
+    return t('shopFormat.hours', { count: Math.round(value) })
   }
-  return days.toFixed(1) + ' days'
+  return t('shopFormat.days', { count: Number(days.toFixed(1)) })
 }
 
 export function recurrenceLabel (hours) {
   const label = formatRecurrence(hours)
-  return label ? 'every ' + label : ''
+  return label ? t('shopFormat.every', { recurrence: label }) : ''
 }
 
 /** Max total commitment for a scheduled transfer, e.g. `300.000 HBD`. */

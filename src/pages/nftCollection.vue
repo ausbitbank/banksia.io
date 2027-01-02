@@ -2,7 +2,7 @@
   <q-page class="nft-col-page">
     <div class="nft-col-shell">
       <page-header
-        eyebrow="Hive NFT collection"
+        :eyebrow="$t('nftCollection.eyebrow')"
         :title="displayTitle"
         :intro="pageIntro"
       >
@@ -15,11 +15,11 @@
                 v-if="loadedBreakdown.total"
                 class="nft-col-identity__breakdown"
                 role="group"
-                aria-label="Breakdown of loaded instances"
+                :aria-label="$t('nftCollection.breakdownAria')"
               >
                 <span class="nft-col-identity__snapshot">
-                  Loaded snapshot · {{ loadedBreakdown.total }} instance{{ loadedBreakdown.total === 1 ? '' : 's' }}
-                  (not collection totals)
+                  {{ $t('nftCollection.loadedSnapshot', { count: loadedBreakdown.total }) }}
+                  {{ $t('nftCollection.loadedSnapshotNote') }}
                 </span>
                 <span
                   v-for="item in loadedBreakdown.types"
@@ -46,7 +46,7 @@
             flat
             color="primary"
             icon="arrow_back"
-            label="All collections"
+            :label="$t('nftCollection.allCollections')"
             to="/nfts"
           />
           <q-btn
@@ -54,7 +54,7 @@
             outline
             color="primary"
             icon="refresh"
-            label="Refresh"
+            :label="$t('nftCollection.refresh')"
             :loading="loading || metadataLoading"
             @click="refresh"
           />
@@ -64,29 +64,29 @@
       <div v-if="sync" class="nft-sync" role="status">
         <q-icon name="sync" size="16px" aria-hidden="true" />
         <span>
-          Indexed by the Hive NFT tracker ·
+          {{ $t('nftCollection.syncIndexedBy') }}
           <template v-if="syncBlockNum">
-            last indexed block
+            {{ $t('nftCollection.syncLastBlock') }}
             <router-link :to="'/b/' + syncBlockNum" class="nft-link">
               #{{ formatBlock(syncBlockNum) }}
             </router-link>
           </template>
           <template v-else>
-            last indexed block #{{ sync.last_block_num }}
+            {{ $t('nftCollection.syncLastBlockPlain', { block: sync.last_block_num }) }}
           </template>
-          <template v-if="syncTimeLabel"> at {{ syncTimeLabel }}</template>
+          <template v-if="syncTimeLabel"> {{ $t('nftCollection.syncAt', { time: syncTimeLabel }) }}</template>
         </span>
       </div>
 
-      <section class="nft-col-meta" aria-label="Collection metadata">
+      <section class="nft-col-meta" :aria-label="$t('nftCollection.metadataAria')">
         <q-card v-if="metadata" flat bordered class="nft-meta-card">
           <q-card-section class="nft-meta-grid">
             <div class="nft-meta-item">
-              <span class="nft-meta-label">Name</span>
-              <span class="nft-meta-value">{{ metadataName || 'No display name' }}</span>
+              <span class="nft-meta-label">{{ $t('nftCollection.metaName') }}</span>
+              <span class="nft-meta-value">{{ metadataName || $t('nftCollection.noDisplayName') }}</span>
             </div>
             <div class="nft-meta-item">
-              <span class="nft-meta-label">Creator</span>
+              <span class="nft-meta-label">{{ $t('nftCollection.metaCreator') }}</span>
               <span class="nft-meta-value">
                 <router-link
                   :to="accountPath(metadataCreator || creator)"
@@ -97,13 +97,13 @@
               </span>
             </div>
             <div class="nft-meta-item">
-              <span class="nft-meta-label">Symbol</span>
+              <span class="nft-meta-label">{{ $t('nftCollection.metaSymbol') }}</span>
               <span class="nft-meta-value">
                 <code class="nft-meta-code">{{ metadataSymbol || symbol }}</code>
               </span>
             </div>
             <div class="nft-meta-item">
-              <span class="nft-meta-label">Owner</span>
+              <span class="nft-meta-label">{{ $t('nftCollection.metaOwner') }}</span>
               <span class="nft-meta-value">
                 <router-link
                   v-if="metadataOwner"
@@ -112,15 +112,15 @@
                 >
                   @{{ metadataOwner }}
                 </router-link>
-                <span v-else class="nft-meta-muted">Unavailable</span>
+                <span v-else class="nft-meta-muted">{{ $t('nftCollection.unavailable') }}</span>
               </span>
             </div>
             <div class="nft-meta-item">
-              <span class="nft-meta-label">Updated</span>
+              <span class="nft-meta-label">{{ $t('nftCollection.metaUpdated') }}</span>
               <span class="nft-meta-value">{{ metadataUpdatedLabel }}</span>
             </div>
             <div class="nft-meta-item nft-meta-item--wide">
-              <span class="nft-meta-label">Authorized issuers ({{ metadataIssuers.length }})</span>
+              <span class="nft-meta-label">{{ $t('nftCollection.metaIssuers', { count: metadataIssuers.length }) }}</span>
               <span v-if="metadataIssuers.length" class="nft-meta-issuers">
                 <router-link
                   v-for="(issuer, index) in metadataIssuers"
@@ -131,7 +131,7 @@
                   @{{ issuer }}
                 </router-link>
               </span>
-              <span v-else class="nft-meta-value nft-meta-muted">None listed</span>
+              <span v-else class="nft-meta-value nft-meta-muted">{{ $t('nftCollection.noneListed') }}</span>
             </div>
           </q-card-section>
         </q-card>
@@ -140,7 +140,7 @@
           v-else-if="metadataLoading"
           class="nft-meta-loading"
           role="status"
-          aria-label="Loading collection metadata"
+          :aria-label="$t('nftCollection.loadingMetadata')"
         >
           <q-skeleton type="text" width="32%" />
           <q-skeleton type="text" width="58%" />
@@ -150,16 +150,14 @@
           <template #avatar>
             <q-icon name="info" aria-hidden="true" />
           </template>
-          Collection metadata could not be resolved: {{ metadataError }}. Instance data below is still read
-          from the tracker.
+          {{ $t('nftCollection.metadataErrorBanner', { error: metadataError }) }}
         </q-banner>
 
         <q-banner v-else-if="metadataMissing" rounded class="nft-meta-notice" role="status">
           <template #avatar>
             <q-icon name="info" aria-hidden="true" />
           </template>
-          No type metadata was found for {{ creator }}/{{ symbol }}{{ metadataComplete ? ' in the tracker type list' : ' in the loaded type pages' }}. The tracker
-          exposes no collection-detail endpoint, so metadata may be missing even when instances exist below.
+          {{ $t('nftCollection.missingBanner', { collection: creator + '/' + symbol, where: metadataComplete ? $t('nftCollection.missingInTracker') : $t('nftCollection.missingInLoaded') }) }}
         </q-banner>
       </section>
 
@@ -172,9 +170,9 @@
               outlined
               clearable
               class="nft-filter__input"
-              label="Tag filter"
+              :label="$t('nftCollection.tagFilter')"
               placeholder="hero,wolf|rare"
-              aria-label="Filter instances by tags"
+              :aria-label="$t('nftCollection.tagFilterAria')"
               @keyup.enter="applyTagFilter"
             >
               <template #prepend>
@@ -187,7 +185,7 @@
                 unelevated
                 color="primary"
                 icon="filter_alt"
-                label="Apply"
+                :label="$t('nftCollection.apply')"
                 :disable="loading || loadingMore"
                 @click="applyTagFilter"
               />
@@ -196,7 +194,7 @@
                 flat
                 color="primary"
                 icon="clear"
-                label="Clear"
+                :label="$t('nftCollection.clear')"
                 :disable="!appliedTag && !hasTagInput"
                 @click="clearTagFilter"
               />
@@ -205,18 +203,16 @@
               v-model="hideBurned"
               dense
               color="primary"
-              label="Hide burned"
+              :label="$t('nftCollection.hideBurned')"
               class="nft-filter__toggle"
             />
           </div>
           <p class="nft-filter__hint">
-            Comma means AND and pipe means OR: <code>hero,wolf</code> requires both tags, while
-            <code>hero|wolf</code> matches either. Tags are case-sensitive (at most 4 tags, each up to 8
-            characters) and are filtered by the tracker. Applying or clearing resets paging to the first page.
-            <template v-if="appliedTag"> Active filter: <code>{{ appliedTag }}</code>.</template>
+            {{ $t('nftCollection.filterHintLead') }} <code>hero,wolf</code> {{ $t('nftCollection.filterHintRequires') }}
+            <code>hero|wolf</code> {{ $t('nftCollection.filterHintTail') }}
+            <template v-if="appliedTag"> {{ $t('nftCollection.activeFilter') }} <code>{{ appliedTag }}</code>.</template>
             <template v-if="hideBurned && burnedLoadedCount">
-              Hiding {{ burnedLoadedCount }} burned row{{ burnedLoadedCount === 1 ? '' : 's' }} among the
-              {{ instances.length }} loaded.
+              {{ $t('nftCollection.hidingBurned', { count: burnedLoadedCount, loaded: instances.length }) }}
             </template>
           </p>
         </q-card-section>
@@ -225,16 +221,15 @@
       <section class="nft-instances" aria-labelledby="nft-instances-title">
         <div class="nft-instances__head">
           <div>
-            <div class="home-eyebrow">Instances</div>
-            <h2 id="nft-instances-title" class="nft-instances__title">Indexed instances</h2>
+            <div class="home-eyebrow">{{ $t('nftCollection.instancesEyebrow') }}</div>
+            <h2 id="nft-instances-title" class="nft-instances__title">{{ $t('nftCollection.instancesTitle') }}</h2>
           </div>
           <span class="nft-instances__summary">
             <template v-if="instances.length">
-              Showing {{ visibleInstances.length }} of {{ instances.length }} loaded
-              instance{{ instances.length === 1 ? '' : 's' }}<template v-if="hideBurned && burnedLoadedCount"> ({{ burnedLoadedCount }} burned hidden)</template>.
+              {{ $t('nftCollection.showingInstances', { visible: visibleInstances.length, loaded: instances.length, count: instances.length }) }}<template v-if="hideBurned && burnedLoadedCount"> {{ $t('nftCollection.burnedHidden', { count: burnedLoadedCount }) }}</template>.
             </template>
             <template v-else>
-              The tracker exposes no total-count endpoint; instances load 24 at a time.
+              {{ $t('nftCollection.noTotalEndpoint') }}
             </template>
           </span>
         </div>
@@ -243,13 +238,13 @@
           <template #avatar>
             <q-icon name="error_outline" aria-hidden="true" />
           </template>
-          Could not load instances: {{ error }}
+          {{ $t('nftCollection.loadInstancesError', { error }) }}
           <template #action>
             <q-btn
               flat
               no-caps
               color="primary"
-              label="Retry"
+              :label="$t('nftCollection.retry')"
               :loading="loading"
               @click="refresh"
             />
@@ -259,7 +254,7 @@
         <skeleton
           v-else-if="loading && !instances.length"
           :rows="5"
-          label="Loading NFT instances"
+          :label="$t('nftCollection.loadingInstances')"
         />
 
         <empty-state
@@ -283,7 +278,7 @@
           </div>
           <div class="nft-more">
             <div v-if="loadMoreError" class="nft-inline-error" role="alert">
-              Could not load more instances: {{ loadMoreError }}
+              {{ $t('nftCollection.loadMoreError', { error: loadMoreError }) }}
             </div>
             <q-btn
               v-if="hasMore && !pageCapReached"
@@ -291,26 +286,23 @@
               outline
               color="primary"
               icon="expand_more"
-              :label="loadMoreError ? 'Retry loading more' : 'Load more instances'"
+              :label="loadMoreError ? $t('nftCollection.retryLoadMore') : $t('nftCollection.loadMoreInstances')"
               :loading="loadingMore"
               :disable="loadingMore"
               @click="loadInstances({ reset: false })"
             />
             <p v-if="pageCapReached" class="nft-note">
-              Paging is capped at {{ capPages }} pages ({{ capRows }} loaded rows) at a time. More instances
-              may be indexed by the tracker; refresh or use the tag filter to narrow the list.
+              {{ $t('nftCollection.pageCapNote', { pages: capPages, rows: capRows }) }}
             </p>
             <p v-else-if="!hasMore && !loadMoreError" class="nft-note">
-              All instances returned by the tracker for this query have been loaded.
+              {{ $t('nftCollection.allLoadedNote') }}
             </p>
           </div>
         </template>
       </section>
 
       <p class="nft-note nft-note--footer">
-        Rows are indexed by the HAF Hive NFT tracker. A burned token remains in the tracker with the literal
-        holder "null"; soulbound tokens cannot be transferred and the flag is irreversible. No supply totals or
-        transfer history are shown.
+        {{ $t('nftCollection.footerNote') }}
       </p>
     </div>
   </q-page>
@@ -329,6 +321,7 @@ import { fetchAllNftTypes } from 'src/services/hive/nftHoldings'
 import { fetchNftInstances, fetchNftSyncStatus } from 'src/services/hive/nftTracker'
 import { nftTypePath } from 'src/services/hive/nftProtocol'
 import { summarizeNftAttributes } from 'src/services/hive/nftAttributes'
+import { formatNumber, t } from 'src/i18n'
 
 const PAGE_SIZE = 24
 const MAX_PAGES = 20
@@ -393,11 +386,13 @@ export default {
     displayTitle () {
       if (this.metadataName) return this.metadataName
       if (this.creator && this.symbol) return this.creator + '/' + this.symbol
-      return 'NFT collection'
+      return t('nftCollection.titleFallback')
     },
     pageIntro () {
-      const label = this.creator && this.symbol ? this.creator + '/' + this.symbol : 'this collection'
-      return 'Instances of ' + label + ' indexed by the HAF Hive NFT tracker. Read-only view of holder, tags, soulbound and burned state, and instance data. No transfers, marketplace activity or supply totals.'
+      const label = this.creator && this.symbol
+        ? this.creator + '/' + this.symbol
+        : t('nftCollection.thisCollection')
+      return t('nftCollection.pageIntro', { label })
     },
     metadataCreator () {
       return textValue(this.metadata?.creator)
@@ -417,7 +412,7 @@ export default {
       return list.map(value => textValue(value)).filter(Boolean)
     },
     metadataUpdatedLabel () {
-      return formatUtc(this.metadata?.updated_at) || 'unavailable'
+      return formatUtc(this.metadata?.updated_at) || t('nftCollection.updatedUnavailable')
     },
     collectionContext () {
       return {
@@ -447,24 +442,23 @@ export default {
       return this.instances.filter((instance) => !isBurnedInstance(instance))
     },
     emptyTitle () {
-      if (this.instances.length && this.hideBurned) return 'All loaded instances are burned'
-      return this.appliedTag ? 'No instances match the tag filter' : 'No instances found'
+      if (this.instances.length && this.hideBurned) return t('nftCollection.emptyBurnedTitle')
+      return this.appliedTag ? t('nftCollection.emptyTagTitle') : t('nftCollection.emptyTitle')
     },
     emptyMessage () {
       if (this.instances.length && this.hideBurned) {
-        return 'The ' + this.instances.length + ' loaded row' + (this.instances.length === 1 ? ' is' : 's are') +
-          ' burned (holder "null"). Turn off Hide burned to see them.'
+        return t('nftCollection.emptyBurnedMessage', { count: this.instances.length })
       }
       const label = this.creator + '/' + this.symbol
       if (this.appliedTag) {
-        return 'The Hive NFT tracker returned no instances for ' + label + ' with tag filter "' +
-          this.appliedTag + '". Unknown tags and unknown collections both return an empty list.'
+        return t('nftCollection.emptyTagMessage', { collection: label, tags: this.appliedTag })
       }
-      return 'The Hive NFT tracker returned no instances for ' + label +
-        '. Unknown collections also return an empty list, so check the creator and symbol.'
+      return t('nftCollection.emptyCollectionMessage', { collection: label })
     },
     emptyActionLabel () {
-      return this.instances.length && this.hideBurned ? 'Show burned' : 'Refresh'
+      return this.instances.length && this.hideBurned
+        ? t('nftCollection.showBurned')
+        : t('nftCollection.refresh')
     },
     emptyActionIcon () {
       return this.instances.length && this.hideBurned ? 'visibility' : 'refresh'
@@ -509,13 +503,13 @@ export default {
       return '/@' + encodeURIComponent(String(account ?? ''))
     },
     formatBlock (num) {
-      return Number(num).toLocaleString('en-US')
+      return formatNumber(Number(num))
     },
     updatePageMeta () {
       if (!this.creator || !this.symbol) {
         setPageMeta({
-          title: 'NFT collection — Hive NFT tracker',
-          description: 'Browse instances of a native Hive NFT collection indexed by the HAF Hive NFT tracker. Read-only instance data with holder, tags, soulbound and burned state.',
+          title: t('nftCollection.metaFallbackTitle'),
+          description: t('nftCollection.metaFallbackDescription'),
           url: '/nfts'
         })
         return
@@ -524,8 +518,8 @@ export default {
         ? this.metadataName + ' · ' + this.creator + '/' + this.symbol
         : this.creator + '/' + this.symbol
       setPageMeta({
-        title: label + ' — NFT collection on the Hive NFT tracker',
-        description: 'Browse instances of ' + label + ' indexed by the HAF Hive NFT tracker: holder, tags, soulbound and burned state, and instance data. Read-only; no supply totals are claimed.',
+        title: t('nftCollection.metaTitle', { label }),
+        description: t('nftCollection.metaDescription', { label }),
         url: nftTypePath(this.creator, this.symbol)
       })
     },
@@ -562,7 +556,7 @@ export default {
         this.metadataLoading = false
         this.loading = false
         this.hasMore = false
-        this.error = 'Missing collection creator or symbol in the route.'
+        this.error = t('nftCollection.missingRoute')
         return
       }
 
@@ -602,7 +596,7 @@ export default {
         this.metadata = null
         this.metadataMissing = false
         this.metadataComplete = false
-        this.metadataError = result.error || 'Tracker request failed'
+        this.metadataError = result.error || t('nftCollection.trackerRequestFailed')
         return
       }
 
@@ -620,8 +614,8 @@ export default {
         this.metadataError = result.complete
           ? ''
           : (result.error
-              ? 'The tracker type list was incomplete: ' + result.error
-              : 'Collection metadata was not found in the loaded type pages.')
+              ? t('nftCollection.trackerListIncomplete', { error: result.error })
+              : t('nftCollection.metadataNotFound'))
       }
       this.updatePageMeta()
     },
@@ -665,7 +659,7 @@ export default {
       else this.loadingMore = false
 
       if (!result.ok) {
-        const message = result.error || 'Tracker request failed'
+        const message = result.error || t('nftCollection.trackerRequestFailed')
         if (reset) this.error = message
         else this.loadMoreError = message
         return
@@ -687,7 +681,7 @@ export default {
 
       if (repeatedCursor) {
         this.hasMore = false
-        this.loadMoreError = 'The tracker repeated the last page cursor, so loading stopped.'
+        this.loadMoreError = t('nftCollection.repeatedCursor')
       } else {
         this.hasMore = fullPage && hasCursor
       }

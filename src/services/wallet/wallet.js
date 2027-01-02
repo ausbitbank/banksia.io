@@ -15,19 +15,20 @@ import {
   isKeepsatsCustomJson,
   parseKeepsatsCustomJson
 } from '../keepsats'
+import { t } from '../../i18n'
 
 export const WALLET_ACTIVITY_CATEGORIES = [
-  { value: 'all', label: 'All activity' },
-  { value: 'transfers', label: 'Transfers' },
-  { value: 'recurring', label: 'Recurring' },
-  { value: 'lightning', label: 'Lightning' },
-  { value: 'staking', label: 'Power up' },
-  { value: 'unstaking', label: 'Power down' },
-  { value: 'savings', label: 'Savings' },
-  { value: 'market', label: 'Market orders' },
-  { value: 'conversions', label: 'Conversions' },
-  { value: 'rewards', label: 'Rewards' },
-  { value: 'interest', label: 'Interest' }
+  { value: 'all', get label () { return t('wallet.categories.all') } },
+  { value: 'transfers', get label () { return t('widgetAccountVitals.budgetTransfers') } },
+  { value: 'recurring', get label () { return t('walletRecurring.eyebrow') } },
+  { value: 'lightning', get label () { return t('nav.links.lightning.title') } },
+  { value: 'staking', get label () { return t('queue.op.powerUp') } },
+  { value: 'unstaking', get label () { return t('queue.op.powerDown') } },
+  { value: 'savings', get label () { return t('walletPage.savingsBadge') } },
+  { value: 'market', get label () { return t('wallet.categories.marketOrders') } },
+  { value: 'conversions', get label () { return t('widgetWalletActions.conversions') } },
+  { value: 'rewards', get label () { return t('withdrawRoutes.rewardsEyebrow') } },
+  { value: 'interest', get label () { return t('wallet.categories.interest') } }
 ]
 
 const CATEGORY_TYPES = {
@@ -334,7 +335,7 @@ export function walletOperationView (entry, { username, toHive } = {}) {
     case 'transfer': {
       const incoming = data.to === username
       const v4vapp = isV4vappTransfer(data)
-      view.label = incoming ? 'Received' : 'Sent'
+      view.label = incoming ? t('votesPage.received') : t('queue.status.sent')
       view.counterparty = incoming ? data.from : data.to
       view.parts = [part(data.amount, incoming ? '+' : '-')]
       view.memo = typeof data.memo === 'string' ? data.memo : ''
@@ -347,10 +348,10 @@ export function walletOperationView (entry, { username, toHive } = {}) {
         view.memo = cleanV4vappMemo(data.memo)
         view.lightning = parsed
         if (incoming) {
-          view.label = parsed?.kind === 'deposit' ? 'Keepsats deposit' : 'Lightning received'
+          view.label = parsed?.kind === 'deposit' ? t('wallet.op.keepsatsDeposit') : t('wallet.op.lightningReceived')
           view.tone = 'in'
         } else {
-          view.label = parsed?.kind === 'deposit' ? 'Keepsats deposit' : 'Lightning payment'
+          view.label = parsed?.kind === 'deposit' ? t('wallet.op.keepsatsDeposit') : t('wallet.op.lightningPayment')
           view.tone = 'out'
         }
       }
@@ -362,10 +363,10 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       view.counterparty = incoming ? data.from : data.to
       view.memo = typeof data.memo === 'string' ? data.memo : ''
       if (amount === 0) {
-        view.label = 'Recurring payment cancelled'
+        view.label = t('wallet.op.recurringCancelled')
         view.tone = 'neutral'
       } else {
-        view.label = incoming ? 'Recurring payment scheduled in' : 'Recurring payment scheduled'
+        view.label = incoming ? t('wallet.op.recurringScheduledIn') : t('wallet.op.recurringScheduled')
         view.parts = [part(data.amount, incoming ? '+' : '-')]
         view.tone = incoming ? 'in' : 'out'
       }
@@ -373,7 +374,7 @@ export function walletOperationView (entry, { username, toHive } = {}) {
     }
     case 'fill_recurrent_transfer': {
       const incoming = data.to === username
-      view.label = incoming ? 'Recurring payment received' : 'Recurring payment sent'
+      view.label = incoming ? t('wallet.op.recurringReceived') : t('wallet.op.recurringSent')
       view.counterparty = incoming ? data.from : data.to
       view.parts = [part(data.amount, incoming ? '+' : '-')]
       view.memo = typeof data.memo === 'string' ? data.memo : ''
@@ -381,7 +382,7 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       break
     }
     case 'failed_recurrent_transfer': {
-      view.label = 'Recurring payment failed'
+      view.label = t('wallet.op.recurringFailed')
       view.counterparty = data.to
       view.memo = typeof data.memo === 'string' ? data.memo : ''
       view.tone = 'neutral'
@@ -390,19 +391,19 @@ export function walletOperationView (entry, { username, toHive } = {}) {
     case 'custom_json': {
       const keepsats = parseKeepsatsCustomJson(data)
       if (!keepsats) {
-        view.label = (data.id || 'custom') + ' app action'
+        view.label = t('wallet.op.appAction', { id: data.id || 'custom' })
         break
       }
       const amount = Number(keepsats.sats)
       view.icon = 'bolt'
       view.lightning = keepsats
-      view.label = describeKeepsatsCustomJson(data) || 'Keepsats action'
+      view.label = describeKeepsatsCustomJson(data) || t('queue.summary.keepsatsAction')
       view.counterparty = direction === 'in' ? keepsats.from : keepsats.to
       if (Number.isFinite(amount) && amount > 0) {
         view.parts = [part(amount.toLocaleString('en-US') + ' sats', direction === 'in' ? '+' : direction === 'out' ? '-' : 'none')]
       }
       if (/^lnbc[0-9a-z]+$/i.test(keepsats.memo)) {
-        view.memo = 'Lightning invoice · instructions are public on chain'
+        view.memo = t('wallet.op.lightningInvoiceMemo')
       } else {
         view.memo = keepsats.invoiceMessage || keepsats.memo
       }
@@ -410,7 +411,7 @@ export function walletOperationView (entry, { username, toHive } = {}) {
     }
     case 'transfer_to_vesting': {
       const incoming = data.to === username
-      view.label = incoming ? 'Powered up' : 'Powered up for'
+      view.label = incoming ? t('wallet.op.poweredUp') : t('wallet.op.poweredUpFor')
       view.counterparty = incoming ? null : data.to
       view.parts = [part(data.amount, incoming ? '+' : '-')]
       view.tone = incoming ? 'in' : 'out'
@@ -418,71 +419,71 @@ export function walletOperationView (entry, { username, toHive } = {}) {
     }
     case 'withdraw_vesting': {
       if (data.vesting_shares === '0.000000 VESTS') {
-        view.label = 'Cancelled power down'
+        view.label = t('wallet.op.cancelledPowerDown')
         view.tone = 'neutral'
       } else {
-        view.label = 'Power down started'
+        view.label = t('wallet.op.powerDownStarted')
         view.parts = [part(hiveText(data.vesting_shares, toHive), '-')]
         view.tone = 'out'
       }
       break
     }
     case 'fill_vesting_withdraw':
-      view.label = 'Power down payment'
+      view.label = t('wallet.op.powerDownPayment')
       view.parts = [part(data.deposited, '+')]
       view.tone = 'in'
       break
     case 'interest':
-      view.label = 'HBD savings interest'
+      view.label = t('wallet.op.savingsInterest')
       view.counterparty = data.owner
       view.parts = [part(data.interest, '+')]
       view.tone = 'in'
       break
     case 'transfer_to_savings':
-      view.label = 'Deposited to savings'
+      view.label = t('wallet.op.depositedToSavings')
       view.counterparty = data.to !== username ? data.to : null
       view.parts = [part(data.amount, '-')]
       view.memo = typeof data.memo === 'string' ? data.memo : ''
       view.tone = 'out'
       break
     case 'transfer_from_savings':
-      view.label = 'Savings withdrawal started'
+      view.label = t('wallet.op.savingsWithdrawalStarted')
       view.counterparty = data.to !== username ? data.to : null
       view.parts = [part(data.amount, 'none')]
       view.memo = typeof data.memo === 'string' ? data.memo : ''
       view.tone = 'neutral'
       break
     case 'fill_transfer_from_savings':
-      view.label = 'Savings withdrawal received'
+      view.label = t('wallet.op.savingsWithdrawalReceived')
       view.counterparty = data.to !== username ? data.to : null
       view.parts = [part(data.amount, '+')]
       view.tone = 'in'
       break
     case 'cancel_transfer_from_savings':
-      view.label = 'Savings withdrawal cancelled'
+      view.label = t('wallet.op.savingsWithdrawalCancelled')
       view.counterparty = data.from !== username ? data.from : null
       view.tone = 'neutral'
       break
     case 'fill_convert_request':
-      view.label = 'Conversion completed'
+      view.label = t('wallet.op.conversionCompleted')
       view.counterparty = data.owner
       view.parts = [part(data.amount_in, '-'), part(data.amount_out, '+')]
       view.tone = 'in'
       break
     case 'convert':
-      view.label = 'Conversion started'
+      view.label = t('wallet.op.conversionStarted')
       view.counterparty = data.owner
       view.parts = [part(data.amount, 'none')]
       view.tone = 'neutral'
       break
     case 'collateralized_convert':
-      view.label = 'Collateralized conversion started'
+      view.label = t('wallet.op.collateralizedConversionStarted')
       view.counterparty = data.owner
       view.parts = [part(data.amount, 'none')]
       view.tone = 'neutral'
       break
     case 'fill_order': {
-      view.label = 'Order filled'
+      view.label = t('wallet.op.orderFilled')
       view.counterparty = data.open_owner !== username ? data.open_owner : data.current_owner
       view.parts = data.open_owner === username
         ? [part(data.open_pays, '-'), part(data.current_pays, '+')]
@@ -491,7 +492,7 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       break
     }
     case 'claim_reward_balance': {
-      view.label = 'Claimed rewards'
+      view.label = t('wallet.op.claimedRewards')
       view.counterparty = data.account
       view.parts = []
       if (data.reward_hive && data.reward_hive !== '0.000 HIVE') view.parts.push(part(data.reward_hive, '+'))
@@ -501,7 +502,7 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       break
     }
     case 'liquidity_reward':
-      view.label = 'Liquidity reward'
+      view.label = t('wallet.op.liquidityReward')
       view.counterparty = data.owner
       view.parts = [part(data.payout, '+')]
       view.tone = 'in'
@@ -509,15 +510,15 @@ export function walletOperationView (entry, { username, toHive } = {}) {
     case 'curation_reward': {
       const author = data.author || data.comment_author || ''
       const permlink = data.permlink || data.comment_permlink || ''
-      view.label = 'Curation reward'
+      view.label = t('wallet.op.curationReward')
       view.counterparty = author || null
       view.parts = [part(hiveText(data.reward, toHive).replace('HIVE', 'HP'), '+')]
-      view.memo = author && permlink ? 'For ' + author + '/' + permlink : ''
+      view.memo = author && permlink ? t('wallet.op.forAuthorPermlink', { author, permlink }) : ''
       view.tone = 'in'
       break
     }
     case 'author_reward': {
-      view.label = 'Author reward'
+      view.label = t('wallet.op.authorReward')
       view.counterparty = data.author || null
       view.parts = []
       if (data.hive_payout && data.hive_payout !== '0.000 HIVE') view.parts.push(part(data.hive_payout, '+'))
@@ -525,14 +526,14 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       if (data.vesting_payout && data.vesting_payout !== '0.000000 VESTS') {
         view.parts.push(part(hiveText(data.vesting_payout, toHive).replace('HIVE', 'HP'), '+'))
       }
-      view.memo = data.permlink ? 'For ' + (data.author || username) + '/' + data.permlink : ''
+      view.memo = data.permlink ? t('wallet.op.forAuthorPermlink', { author: data.author || username, permlink: data.permlink }) : ''
       view.tone = 'in'
       break
     }
     case 'comment_benefactor_reward': {
       const author = data.author || data.comment_author || ''
       const permlink = data.permlink || data.comment_permlink || ''
-      view.label = 'Benefactor reward'
+      view.label = t('wallet.op.benefactorReward')
       view.counterparty = author || null
       view.parts = []
       if (data.hive_payout && data.hive_payout !== '0.000 HIVE') view.parts.push(part(data.hive_payout, '+'))
@@ -540,7 +541,7 @@ export function walletOperationView (entry, { username, toHive } = {}) {
       if (data.vesting_payout && data.vesting_payout !== '0.000000 VESTS') {
         view.parts.push(part(hiveText(data.vesting_payout, toHive).replace('HIVE', 'HP'), '+'))
       }
-      view.memo = author && permlink ? 'For ' + author + '/' + permlink : ''
+      view.memo = author && permlink ? t('wallet.op.forAuthorPermlink', { author, permlink }) : ''
       view.tone = 'in'
       break
     }

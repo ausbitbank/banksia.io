@@ -5,27 +5,26 @@
         <div class="net-head__text">
           <div class="net-eyebrow">
             <span class="home-live-dot" :class="{ 'is-live': !loading && propsReady }" aria-hidden="true"></span>
-            Hive network
+            {{ $t('healthPage.eyebrow') }}
           </div>
-          <h1 class="net-head__title">Network health</h1>
+          <h1 class="net-head__title">{{ $t('healthPage.title') }}</h1>
           <p class="net-intro">
-            Witness participation, HBD backing, chain version, median price, resource pool
-            and API latency in one live view.
+            {{ $t('healthPage.intro') }}
           </p>
         </div>
         <div class="net-actions">
-          <q-btn no-caps outline color="primary" icon="how_to_vote" label="Witnesses" to="/witnesses" />
-          <q-btn no-caps outline color="primary" icon="dns" label="API nodes" to="/nodes" />
-          <q-btn flat round dense icon="refresh" aria-label="Refresh network health" title="Refresh network health" :loading="loading" @click="refresh" />
+          <q-btn no-caps outline color="primary" icon="how_to_vote" :label="$t('healthPage.witnesses')" to="/witnesses" />
+          <q-btn no-caps outline color="primary" icon="dns" :label="$t('healthPage.apiNodes')" to="/nodes" />
+          <q-btn flat round dense icon="refresh" :aria-label="$t('healthPage.refreshAria')" :title="$t('healthPage.refreshAria')" :loading="loading" @click="refresh" />
         </div>
       </header>
 
       <div v-if="staleAt" class="health-notice">
         <data-notice
           variant="stale"
-          :message="offline ? 'Offline — showing the saved network snapshot.' : 'Some health checks failed — showing saved values.'"
+          :message="offline ? $t('healthPage.offlineSnapshot') : $t('healthPage.partialSnapshot')"
           :updated-at="staleAt"
-          action-label="Retry"
+          :action-label="$t('healthPage.retry')"
           @action="load"
         />
       </div>
@@ -39,7 +38,7 @@
       <q-card v-else-if="loadError && !propsReady" flat bordered class="net-state net-state--error">
         <q-icon name="error_outline" size="2em" aria-hidden="true" />
         <div>{{ loadError }}</div>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('healthPage.retry')" @click="load" />
       </q-card>
 
       <template v-else>
@@ -54,7 +53,7 @@
             <div class="health-banner__text">
               <h2 class="health-banner__title">{{ overallStatusLabel(overall) }}</h2>
               <p v-if="alerts.length">{{ alerts.join(' · ') }}</p>
-              <p v-else>All tracked network health checks are inside their normal ranges.</p>
+              <p v-else>{{ $t('healthPage.allHealthy') }}</p>
             </div>
             <span class="health-banner__time">
               <q-icon name="schedule" size="14px" aria-hidden="true" />
@@ -66,34 +65,34 @@
         <section class="net-section" aria-labelledby="network-overview-title">
           <div class="net-section__head">
             <div>
-              <h2 id="network-overview-title" class="net-section__title">Network overview</h2>
-              <span class="net-section__hint">Consensus, HBD backing, price and chain software</span>
+              <h2 id="network-overview-title" class="net-section__title">{{ $t('healthPage.overviewTitle') }}</h2>
+              <span class="net-section__hint">{{ $t('healthPage.overviewHint') }}</span>
             </div>
           </div>
 
           <div class="net-stat-grid">
             <health-stat-card
-              label="Witness participation"
+              :label="$t('healthPage.witnessParticipation')"
               :value="formatPercent(participation, { digits: 1 })"
               icon="how_to_vote"
               :status-label="participationStat.label"
               :status-color="participationStat.color"
               :progress="participation / 100"
-              :aria-label="'Witness participation ' + formatPercent(participation, { digits: 1 })"
+              :aria-label="$t('healthPage.witnessParticipationAria', { percent: formatPercent(participation, { digits: 1 }) })"
               :hint="participationHint"
             />
             <health-stat-card
-              label="HBD debt ratio"
+              :label="$t('healthPage.hbdDebtRatio')"
               :value="debt.ratio === null ? '—' : formatPercent(debt.ratio, { digits: 2 })"
               icon="account_balance"
               :status-label="debt.status.label"
               :status-color="debt.status.color"
               :progress="debt.ratio === null ? null : debt.ratio / debt.hardLimit"
-              :aria-label="'HBD debt ratio ' + (debt.ratio === null ? 'unavailable' : formatPercent(debt.ratio, { digits: 2 }))"
+              :aria-label="debt.ratio === null ? $t('healthPage.hbdDebtRatioAriaUnavailable') : $t('healthPage.hbdDebtRatioAria', { value: formatPercent(debt.ratio, { digits: 2 }) })"
               :hint="debtHint"
             />
             <health-stat-card
-              label="HIVE median price"
+              :label="$t('healthPage.hiveMedianPrice')"
               :value="witnessMedian.label"
               icon="price_change"
               :status-label="priceStatus.label"
@@ -101,27 +100,27 @@
               :hint="medianHint"
             />
             <health-stat-card
-              label="Resource pool"
+              :label="$t('healthPage.resourcePool')"
               :value="formatCount(pool.vestingFundHive, 0)"
               unit="HIVE"
               icon="savings"
               :hint="poolHint"
             />
             <health-stat-card
-              label="Hardfork status"
+              :label="$t('healthPage.hardforkStatus')"
               :value="'v' + (versions.consensusVersion || '—')"
               icon="upgrade"
-              :status-label="versions.requiredWitnesses ? versions.requiredWitnesses + ' required' : ''"
+              :status-label="versions.requiredWitnesses ? $t('healthPage.requiredWitnesses', { count: versions.requiredWitnesses }) : ''"
               status-color="green"
-              :hint="'Consensus version · blockchain HF ' + (versions.hardforkVersion || '—')"
+              :hint="$t('healthPage.consensusVersionHint', { version: versions.hardforkVersion || '—' })"
             />
             <health-stat-card
-              label="Chain version"
+              :label="$t('healthPage.chainVersion')"
               :value="'v' + (versions.blockchainVersion || '—')"
               icon="memory"
               :status-label="versionDriftLabel"
               :status-color="versionDrift ? 'orange' : 'green'"
-              :hint="'Node API reports this build · median props v' + (versions.consensusVersion || '—')"
+              :hint="$t('healthPage.nodeBuildHint', { version: versions.consensusVersion || '—' })"
             />
           </div>
         </section>
@@ -129,12 +128,12 @@
         <section class="net-section" aria-labelledby="witness-participation-title">
           <div class="net-section__head">
             <div>
-              <h2 id="witness-participation-title" class="net-section__title">Witness participation</h2>
+              <h2 id="witness-participation-title" class="net-section__title">{{ $t('healthPage.witnessParticipation') }}</h2>
               <span class="net-section__hint">
-                Scheduled round of {{ scheduledWitnesses.length }} witnesses · {{ witnessSummary.warning + witnessSummary.critical }} health warnings
+                {{ $t('healthPage.scheduledRound', { count: scheduledWitnesses.length, warnings: witnessSummary.warning + witnessSummary.critical }) }}
               </span>
             </div>
-            <router-link to="/witnesses" class="health-link">Open full witness directory</router-link>
+            <router-link to="/witnesses" class="health-link">{{ $t('healthPage.openWitnessDirectory') }}</router-link>
           </div>
 
           <witness-health-list :rows="witnessRows" :global-props="globalProps" />
@@ -143,56 +142,56 @@
         <section class="net-section" aria-labelledby="chain-state-title">
           <div class="net-section__head">
             <div>
-              <h2 id="chain-state-title" class="net-section__title">Chain state</h2>
-              <span class="net-section__hint">Live values from condenser global properties and chain config</span>
+              <h2 id="chain-state-title" class="net-section__title">{{ $t('healthPage.chainState') }}</h2>
+              <span class="net-section__hint">{{ $t('healthPage.chainStateHint') }}</span>
             </div>
-            <span v-if="headBlock" class="health-link health-link--plain">Head {{ formatCount(headBlock) }}</span>
+            <span v-if="headBlock" class="health-link health-link--plain">{{ $t('healthPage.headBlockShort', { block: formatCount(headBlock) }) }}</span>
           </div>
 
           <q-card flat bordered class="health-chain">
             <dl class="health-chain__facts">
               <div>
-                <dt>Head block</dt>
+                <dt>{{ $t('healthPage.headBlock') }}</dt>
                 <dd>
                   <router-link :to="'/b/' + headBlock">{{ formatCount(headBlock) }}</router-link>
                 </dd>
               </div>
               <div>
-                <dt>Last irreversible</dt>
+                <dt>{{ $t('healthPage.lastIrreversible') }}</dt>
                 <dd>
                   <router-link :to="'/b/' + irreversible">{{ formatCount(irreversible) }}</router-link>
-                  <small v-if="headBehind">{{ headBehind }} behind head</small>
+                  <small v-if="headBehind">{{ $t('healthPage.behindHead', { count: headBehind }) }}</small>
                 </dd>
               </div>
               <div>
-                <dt>Accounts</dt>
+                <dt>{{ $t('healthPage.accounts') }}</dt>
                 <dd>{{ formatCount(accountCount) }}</dd>
               </div>
               <div>
-                <dt>HBD print rate</dt>
+                <dt>{{ $t('healthPage.hbdPrintRate') }}</dt>
                 <dd>{{ formatPercent(printRate, { digits: 2 }) }}</dd>
               </div>
               <div>
-                <dt>HBD savings APR</dt>
+                <dt>{{ $t('healthPage.hbdSavingsApr') }}</dt>
                 <dd>{{ formatPercent(interestRate, { digits: 2 }) }}</dd>
               </div>
               <div>
-                <dt>Block interval</dt>
-                <dd>{{ versions.blockInterval }} s</dd>
+                <dt>{{ $t('healthPage.blockInterval') }}</dt>
+                <dd>{{ $t('healthPage.blockIntervalValue', { seconds: versions.blockInterval }) }}</dd>
               </div>
               <div>
-                <dt>Median range</dt>
+                <dt>{{ $t('healthPage.medianRangeLabel') }}</dt>
                 <dd>{{ medianRange }}</dd>
               </div>
               <div>
-                <dt>Witness votes</dt>
-                <dd>{{ witnessSummary.ok }} healthy · {{ witnessSummary.critical }} critical</dd>
+                <dt>{{ $t('healthPage.witnessVotes') }}</dt>
+                <dd>{{ $t('healthPage.witnessVotesValue', { healthy: witnessSummary.ok, critical: witnessSummary.critical }) }}</dd>
               </div>
             </dl>
 
             <div class="health-chain__blocks">
-              <span class="net-eyebrow">Latest irreversible blocks</span>
-              <nav class="health-chain__block-links" aria-label="Latest irreversible blocks">
+              <span class="net-eyebrow">{{ $t('healthPage.latestIrreversibleBlocks') }}</span>
+              <nav class="health-chain__block-links" :aria-label="$t('healthPage.latestIrreversibleBlocks')">
                 <router-link v-for="block in latestBlocks" :key="block" :to="'/b/' + block">{{ formatCount(block) }}</router-link>
               </nav>
             </div>
@@ -202,8 +201,8 @@
         <section class="net-section" aria-labelledby="api-latency-title">
           <div class="net-section__head">
             <div>
-              <h2 id="api-latency-title" class="net-section__title">API latency</h2>
-              <span class="net-section__hint">Healthy node count, fastest response and head lag</span>
+              <h2 id="api-latency-title" class="net-section__title">{{ $t('healthPage.apiLatency') }}</h2>
+              <span class="net-section__hint">{{ $t('healthPage.apiLatencyHint') }}</span>
             </div>
           </div>
           <health-node-summary ref="nodeSummary" @summary="nodeSummary = $event" />
@@ -212,9 +211,9 @@
         <section class="net-section" aria-labelledby="lightning-bridge-title">
           <div class="net-section__head">
             <div>
-              <h2 id="lightning-bridge-title" class="net-section__title">Lightning bridge</h2>
+              <h2 id="lightning-bridge-title" class="net-section__title">{{ $t('healthPage.lightningBridge') }}</h2>
               <span class="net-section__hint">
-                Advisory third-party status from api.v4v.app · not part of the Hive consensus checks
+                {{ $t('healthPage.lightningBridgeHint') }}
               </span>
             </div>
             <q-btn
@@ -223,7 +222,7 @@
               no-caps
               color="primary"
               icon="refresh"
-              label="Check bridge"
+              :label="$t('healthPage.checkBridge')"
               :loading="bridgeLoading"
               @click="loadBridge(true)"
             />
@@ -244,11 +243,11 @@
 
             <dl v-if="bridge" class="health-bridge__facts">
               <div>
-                <dt>API version</dt>
+                <dt>{{ $t('healthPage.bridgeApiVersion') }}</dt>
                 <dd>{{ bridge.version || '—' }}</dd>
               </div>
               <div>
-                <dt>Bridge message</dt>
+                <dt>{{ $t('healthPage.bridgeMessage') }}</dt>
                 <dd>{{ bridge.message || '—' }}</dd>
               </div>
               <div>
@@ -256,15 +255,15 @@
                 <dd>{{ bridgeLndLabel }}</dd>
               </div>
               <div>
-                <dt>Conversion fee</dt>
+                <dt>{{ $t('healthPage.bridgeConversionFee') }}</dt>
                 <dd>{{ bridgeFeeLabel }}</dd>
               </div>
               <div>
-                <dt>Invoice range</dt>
+                <dt>{{ $t('healthPage.bridgeInvoiceRange') }}</dt>
                 <dd>{{ bridgeRangeLabel }}</dd>
               </div>
               <div>
-                <dt>Price quote</dt>
+                <dt>{{ $t('healthPage.bridgePriceQuote') }}</dt>
                 <dd>{{ bridgeQuoteLabel }}</dd>
               </div>
             </dl>
@@ -590,6 +589,7 @@ import {
   versionStatus
 } from 'src/services/network'
 import { hbdCondition } from 'src/services/hbdPeg'
+import { formatDate, formatNumber, t } from 'src/i18n'
 import {
   SCHEDULED_WITNESSES,
   aggregateWitnessHealth,
@@ -661,7 +661,7 @@ export default {
     },
     participationHint () {
       const count = Number(this.globalProps?.participation_count) || 0
-      return count.toLocaleString('en-US') + ' of the last 128 blocks carry witness signatures · 21 scheduled seats'
+      return t('healthPage.participationHint', { count: formatNumber(count) })
     },
     median () {
       return medianPrice(this.medianHistory)
@@ -672,8 +672,11 @@ export default {
       return medianPrice({ current_median_history: price })
     },
     medianHint () {
-      if (!this.witnessMedian.hiveUsd) return 'Witness median unavailable'
-      return '$' + this.witnessMedian.hiveUsd.toFixed(4) + ' witness median · chain median ' + this.median.label
+      if (!this.witnessMedian.hiveUsd) return t('healthPage.witnessMedianUnavailable')
+      return t('healthPage.medianHint', {
+        price: this.witnessMedian.hiveUsd.toFixed(4),
+        chain: this.median.label
+      })
     },
     medianRange () {
       const history = this.feedHistory
@@ -697,30 +700,36 @@ export default {
         hiveAsHbd: debt.hiveAsHbdAtWitness,
         ratio: debt.marketRatio,
         status: this.condition.haircutActive
-          ? { key: 'critical', label: 'Haircut active', color: 'negative' }
+          ? { key: 'critical', label: t('healthPage.haircutActive'), color: 'negative' }
           : debt.marketStatus,
         hardLimit: debt.hardLimit,
         softLimit: debt.softLimit
       }
     },
     debtHint () {
-      return 'Treasury-excluded HBD ' + formatCount(this.debt.hbd, 0) + ' against ' +
-        formatCount(this.debt.hiveAsHbd, 0) + ' HBD of HIVE value at the witness median · 20% soft / 30% hard limit'
+      return t('healthPage.debtHint', {
+        hbd: formatCount(this.debt.hbd, 0),
+        hive: formatCount(this.debt.hiveAsHbd, 0)
+      })
     },
     priceStatus () {
-      if (!this.witnessMedian.hiveUsd) return { label: 'Unavailable', color: 'grey' }
-      if (this.condition.haircutActive) return { label: 'Haircut active', color: 'negative' }
+      if (!this.witnessMedian.hiveUsd) return { label: t('healthPage.unavailable'), color: 'grey' }
+      if (this.condition.haircutActive) return { label: t('healthPage.haircutActive'), color: 'negative' }
       return this.debt.ratio !== null && this.debt.ratio >= 20
-        ? { label: 'Debt pressure', color: 'orange' }
-        : { label: 'Peg feed live', color: 'green' }
+        ? { label: t('healthPage.debtPressure'), color: 'orange' }
+        : { label: t('healthPage.pegFeedLive'), color: 'green' }
     },
     pool () {
       return resourcePool(this.globalProps, this.schedule)
     },
     poolHint () {
-      return formatCount(this.pool.vestingShares / 1e9, 1) + 'B VESTS · ' +
-        formatCount(this.pool.hpPerMvest, 0) + ' HP per 1M VESTS' +
-        (this.pool.subsidyPool ? ' · subsidy pool ' + formatCount(this.pool.subsidyPool.pool, 0) : '')
+      const base = t('healthPage.poolHint', {
+        vests: formatCount(this.pool.vestingShares / 1e9, 1),
+        hp: formatCount(this.pool.hpPerMvest, 0)
+      })
+      return this.pool.subsidyPool
+        ? base + ' · ' + t('healthPage.subsidyPool', { amount: formatCount(this.pool.subsidyPool.pool, 0) })
+        : base
     },
     versions () {
       return chainVersions(this.config, this.schedule?.majority_version, this.hardforkVersion)
@@ -729,8 +738,8 @@ export default {
       return versionStatus(this.versions.blockchainVersion, this.versions.consensusVersion) === 'mismatch'
     },
     versionDriftLabel () {
-      if (!this.versions.blockchainVersion || !this.versions.consensusVersion) return 'Unknown'
-      return this.versionDrift ? 'Drift' : 'Matches'
+      if (!this.versions.blockchainVersion || !this.versions.consensusVersion) return t('healthPage.versionUnknown')
+      return this.versionDrift ? t('healthPage.versionDrift') : t('healthPage.versionMatches')
     },
     scheduledWitnesses () {
       return Array.isArray(this.schedule?.current_shuffled_witnesses) ? this.schedule.current_shuffled_witnesses : []
@@ -764,7 +773,7 @@ export default {
           rank,
           scheduled: true,
           votesHp: formatHp(witnessVotesHp(witness.votes, this.globalProps)),
-          missed: Number(witness.total_missed || 0).toLocaleString('en-US'),
+          missed: formatNumber(Number(witness.total_missed || 0)),
           feedAge: relativeTime(witness.last_hbd_exchange_update),
           health,
           status: witnessStatus(health),
@@ -804,57 +813,67 @@ export default {
     alerts () {
       const list = []
       if (this.participationStat.key === 'warning' || this.participationStat.key === 'critical') {
-        list.push('Witness participation is ' + formatPercent(this.participation, { digits: 1 }))
+        list.push(t('healthPage.alertParticipation', {
+          percent: formatPercent(this.participation, { digits: 1 })
+        }))
       }
       if (this.debt.ratio !== null && this.debt.status.key !== 'ok') {
-        list.push('HBD debt ratio is ' + formatPercent(this.debt.ratio, { digits: 2 }) + ' (' + this.debt.status.label.toLowerCase() + ')')
+        list.push(t('healthPage.alertDebtRatio', {
+          ratio: formatPercent(this.debt.ratio, { digits: 2 }),
+          status: this.debt.status.label.toLowerCase()
+        }))
       }
       if (this.witnessSummary.critical) {
-        list.push(this.witnessSummary.critical + ' witness' + (this.witnessSummary.critical === 1 ? '' : 'es') + ' with critical health warnings')
+        list.push(t('healthPage.alertWitnessCritical', { count: this.witnessSummary.critical }))
       } else if (this.witnessSummary.warning) {
-        list.push(this.witnessSummary.warning + ' witness' + (this.witnessSummary.warning === 1 ? '' : 'es') + ' with health warnings')
+        list.push(t('healthPage.alertWitnessWarning', { count: this.witnessSummary.warning }))
       }
       if (this.nodeSummary?.unreachableCount) {
-        list.push(this.nodeSummary.unreachableCount + ' API node' + (this.nodeSummary.unreachableCount === 1 ? '' : 's') + ' unreachable')
+        list.push(t('healthPage.alertNodesUnreachable', { count: this.nodeSummary.unreachableCount }))
       }
       if (this.versionDrift) {
-        list.push('Node build v' + this.versions.blockchainVersion + ' differs from consensus v' + this.versions.consensusVersion)
+        list.push(t('healthPage.alertVersionDrift', {
+          node: this.versions.blockchainVersion,
+          consensus: this.versions.consensusVersion
+        }))
       }
       return list
     },
     lastUpdatedLabel () {
-      if (!this.lastUpdated) return 'Not updated yet'
-      return 'Updated ' + new Date(this.lastUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      if (!this.lastUpdated) return t('healthPage.notUpdated')
+      return t('healthPage.updatedAt', {
+        time: formatDate(this.lastUpdated, { hour: '2-digit', minute: '2-digit' })
+      })
     },
     bridgeStateLabel () {
-      if (this.bridgeState === BRIDGE_STATES.AVAILABLE) return 'Bridge reachable'
-      if (this.bridgeState === BRIDGE_STATES.DEGRADED) return 'Bridge degraded'
-      if (this.bridgeState === BRIDGE_STATES.OFFLINE) return 'You are offline'
-      if (this.bridgeState === BRIDGE_STATES.TIMEOUT) return 'Bridge not responding'
-      if (this.bridgeState === BRIDGE_STATES.BLOCKED) return 'Blocked by the browser'
-      if (this.bridgeState === BRIDGE_STATES.UNAUTHORIZED) return 'Sign-in required'
-      return 'Not checked yet'
+      if (this.bridgeState === BRIDGE_STATES.AVAILABLE) return t('healthPage.bridgeReachable')
+      if (this.bridgeState === BRIDGE_STATES.DEGRADED) return t('healthPage.bridgeDegraded')
+      if (this.bridgeState === BRIDGE_STATES.OFFLINE) return t('healthPage.bridgeOffline')
+      if (this.bridgeState === BRIDGE_STATES.TIMEOUT) return t('healthPage.bridgeTimeout')
+      if (this.bridgeState === BRIDGE_STATES.BLOCKED) return t('healthPage.bridgeBlocked')
+      if (this.bridgeState === BRIDGE_STATES.UNAUTHORIZED) return t('healthPage.bridgeUnauthorized')
+      return t('healthPage.bridgeUnknown')
     },
     bridgeStateNote () {
       if (this.bridgeState === BRIDGE_STATES.AVAILABLE) {
-        return 'The browser can read the bridge API and the live fee configuration.'
+        return t('healthPage.bridgeNoteAvailable')
       }
       if (this.bridgeState === BRIDGE_STATES.DEGRADED) {
-        return 'The bridge answered with a rate limit or server error. Existing invoices and on-chain transfers are unaffected.'
+        return t('healthPage.bridgeNoteDegraded')
       }
       if (this.bridgeState === BRIDGE_STATES.OFFLINE) {
-        return 'This browser is offline. Bridge status will refresh when the connection returns.'
+        return t('healthPage.bridgeNoteOffline')
       }
       if (this.bridgeState === BRIDGE_STATES.TIMEOUT) {
-        return 'The bridge did not answer within eight seconds. This is advisory only; Lightning payments may still settle.'
+        return t('healthPage.bridgeNoteTimeout')
       }
       if (this.bridgeState === BRIDGE_STATES.BLOCKED) {
-        return 'The API was blocked before it answered, usually by an extension, VPN or intermediary. It is not a Hive consensus problem.'
+        return t('healthPage.bridgeNoteBlocked')
       }
       if (this.bridgeState === BRIDGE_STATES.UNAUTHORIZED) {
-        return 'The bridge is reachable but requires a signed-in session for that request.'
+        return t('healthPage.bridgeNoteUnauthorized')
       }
-      return 'Run a check to read the bridge version, LND state and live fee limits.'
+      return t('healthPage.bridgeNoteUnknown')
     },
     bridgeIcon () {
       if (this.bridgeState === BRIDGE_STATES.AVAILABLE) return 'check_circle'
@@ -871,26 +890,32 @@ export default {
     },
     bridgeCheckedLabel () {
       if (!this.bridgeCheckedAt) return ''
-      return 'Checked ' + new Date(this.bridgeCheckedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      return t('healthPage.bridgeCheckedAt', {
+        time: formatDate(this.bridgeCheckedAt, { hour: '2-digit', minute: '2-digit' })
+      })
     },
     bridgeEmptyLabel () {
       if (this.bridgeState === BRIDGE_STATES.UNKNOWN) {
-        return this.bridgeError || 'The bridge has not been checked yet.'
+        return this.bridgeError || t('healthPage.bridgeNotChecked')
       }
-      return 'Live version, LND and fee values will appear when the bridge answers.'
+      return t('healthPage.bridgeValuesPending')
     },
     bridgeFeeLabel () {
       const policy = this.bridge ? bridgeFeePolicy(this.bridge) : null
       if (!policy) return '—'
       const percentLabel = (Math.round(policy.percent * 1000) / 10) + '%'
-      const fixedLabel = Number(policy.fixed).toLocaleString('en-US') + ' sats'
+      const fixedLabel = t('healthPage.feeFixedSats', {
+        amount: formatNumber(Number(policy.fixed))
+      })
       return percentLabel + ' + ' + fixedLabel
     },
     bridgeRangeLabel () {
       const policy = this.bridge ? bridgeFeePolicy(this.bridge) : null
       if (!policy) return '—'
-      return Number(policy.minSats).toLocaleString('en-US') + ' – ' +
-        Number(policy.maxSats).toLocaleString('en-US') + ' sats'
+      return t('healthPage.feeRangeSats', {
+        min: formatNumber(Number(policy.minSats)),
+        max: formatNumber(Number(policy.maxSats))
+      })
     },
     bridgeLndLabel () {
       const connection = this.bridge?.lnd_connection
@@ -903,14 +928,16 @@ export default {
       if (!config) return '—'
       const age = Number(config.quote_age_s)
       const stale = config.stale === true
-      if (!Number.isFinite(age)) return stale ? 'Stale' : '—'
-      return Math.round(age) + 's old' + (stale ? ' · stale' : ' · fresh')
+      if (!Number.isFinite(age)) return stale ? t('healthPage.stale') : '—'
+      return stale
+        ? t('healthPage.quoteAgeStale', { seconds: Math.round(age) })
+        : t('healthPage.quoteAgeFresh', { seconds: Math.round(age) })
     }
   },
   mounted () {
     setPageMeta({
-      title: 'Hive network health — participation, HBD debt and API latency',
-      description: 'Live Hive network health: witness participation, HBD debt ratio, resource pool, median price, hardfork and chain version plus API node latency.',
+      title: t('healthPage.metaTitle'),
+      description: t('healthPage.metaDescription'),
       url: '/health'
     })
     this.load()
@@ -978,12 +1005,12 @@ export default {
         } else if (this.restoreSnapshot()) {
           this.loadError = ''
         } else {
-          this.loadError = 'The chain did not return global properties. Please retry.'
+          this.loadError = t('healthPage.loadErrorProps')
         }
       } catch {
         if (!this.restoreSnapshot()) {
-          this.loadError = 'Could not load network health. Please retry.'
-          this.$q.notify({ type: 'negative', message: 'Failed to load network health' })
+          this.loadError = t('healthPage.loadError')
+          this.$q.notify({ type: 'negative', message: t('healthPage.loadNotify') })
         }
       } finally {
         this.loading = false

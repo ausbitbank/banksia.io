@@ -14,6 +14,8 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'Skeleton',
   props: {
@@ -23,7 +25,7 @@ export default {
     side: { type: Boolean, default: true },
     titleWidth: { type: String, default: '52%' },
     lineWidth: { type: String, default: '34%' },
-    label: { type: String, default: 'Loading content' }
+    label: { type: String, default: () => t('skeleton.label') }
   }
 }
 </script>

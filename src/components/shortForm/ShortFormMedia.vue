@@ -34,6 +34,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { shortFormImageUrl } from 'src/services/imageProxy'
 
 export default {
@@ -57,11 +58,12 @@ export default {
   methods: {
     linkAttrs (item) {
       if (this.linked) return {}
+      const kind = item.kind === 'video' ? t('shortFormMedia.video') : t('shortFormMedia.image')
       return {
         href: item.url,
         target: '_blank',
         rel: 'noopener noreferrer',
-        'aria-label': 'Open ' + item.kind + ' in a new tab'
+        'aria-label': t('shortFormMedia.openInNewTab', { kind })
       }
     },
     proxied (item) {
@@ -81,9 +83,15 @@ export default {
       return { aspectRatio: String(ratio) }
     },
     altFor (item) {
-      const who = this.author ? '@' + this.author + "'s " : ''
-      if (item.count > 1) return who + 'image ' + (item.position + 1) + ' of ' + item.count
-      return who + 'image'
+      const position = item.position + 1
+      if (item.count > 1) {
+        return this.author
+          ? t('shortFormMedia.authorImageOf', { author: this.author, position, count: item.count })
+          : t('shortFormMedia.imageOf', { position, count: item.count })
+      }
+      return this.author
+        ? t('shortFormMedia.authorImage', { author: this.author })
+        : t('shortFormMedia.image')
     }
   }
 }

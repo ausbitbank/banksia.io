@@ -183,6 +183,7 @@
 <script>
 import { communityInsights, fetchCommunityInsightData } from 'src/services/community/community'
 import { communityModerationContext } from 'src/services/community/communityModeration'
+import { formatNumber } from 'src/i18n'
 
 export default {
   name: 'CommunityInsights',
@@ -235,12 +236,12 @@ export default {
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     },
     formatHbd (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '0 HBD'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' HBD'
+      return formatNumber(number, { maximumFractionDigits: 2 }) + ' HBD'
     },
     formatPercent (value) {
       const number = Number(value)

@@ -13,9 +13,9 @@
           <div>
             <div class="home-eyebrow">
               <span class="home-live-dot is-live" aria-hidden="true"></span>
-              Inbox
+              {{ t('notifications.inbox') }}
             </div>
-            <h2 class="home-panel__title">Notifications</h2>
+            <h2 class="home-panel__title">{{ t('notifications.title') }}</h2>
           </div>
           <div class="home-panel__actions">
             <q-btn
@@ -24,10 +24,10 @@
               no-caps
               color="green"
               :icon="markQueued ? 'schedule' : 'done_all'"
-              :label="markQueued ? 'Queued' : 'Mark read'"
+              :label="markQueued ? t('notifications.queued') : t('notifications.markRead')"
               :disable="unreadNotificationCount === 0 || markQueued"
-              aria-label="Mark all notifications as read"
-              title="Mark all notifications as read"
+              :aria-label="t('notifications.markAllReadLabel')"
+              :title="t('notifications.markAllReadLabel')"
               @click="markNotificationsRead"
             />
             <q-btn
@@ -37,8 +37,8 @@
               icon="refresh"
               color="primary"
               :loading="loading"
-              aria-label="Refresh notifications"
-              title="Refresh notifications"
+              :aria-label="t('notifications.refreshLabel')"
+              :title="t('notifications.refreshLabel')"
               @click="refreshOnOpen"
             />
           </div>
@@ -53,11 +53,11 @@
             emit-value
             map-options
             options-dense
-            label="Filter"
-            aria-label="Filter notifications"
+            :label="t('notifications.filterLabel')"
+            :aria-label="t('notifications.filterLabel')"
             class="notifications-filter"
           />
-          <q-toggle v-model="unreadOnly" dense label="Unread only" class="notifications-unread" />
+          <q-toggle v-model="unreadOnly" dense :label="t('notifications.unreadOnly')" class="notifications-unread" />
         </div>
 
         <q-separator />
@@ -65,7 +65,7 @@
         <div v-if="loadError && notifications.length === 0" class="notifications-state notifications-state--error" role="status">
           <q-icon name="warning" size="20px" aria-hidden="true" />
           <span>{{ loadError }}</span>
-          <q-btn flat dense no-caps color="primary" label="Retry" @click="refreshOnOpen" />
+          <q-btn flat dense no-caps color="primary" :label="t('common.retry')" @click="refreshOnOpen" />
         </div>
 
         <div v-else-if="loading && notifications.length === 0" class="notifications-skeleton">
@@ -81,13 +81,13 @@
         <q-scroll-area v-else class="notifications-scroll" :thumb-style="{ width: '5px', borderRadius: '5px', opacity: 0.25, backgroundColor: 'var(--c-link)' }">
           <div v-if="filteredNotifications.length === 0" class="notifications-state">
             <q-icon name="notifications_none" size="26px" color="grey" aria-hidden="true" />
-            <span v-if="unreadOnly">No unread notifications.</span>
-            <span v-else-if="filter !== 'all'">No notifications match this filter.</span>
-            <span v-else>No notifications yet. Votes, replies, mentions and follows will show here.</span>
-            <router-link v-if="!unreadOnly && filter === 'all'" to="/created" class="home-panel__link">Find posts to follow</router-link>
+            <span v-if="unreadOnly">{{ t('notifications.emptyUnread') }}</span>
+            <span v-else-if="filter !== 'all'">{{ t('notifications.emptyFilter') }}</span>
+            <span v-else>{{ t('notifications.empty') }}</span>
+            <router-link v-if="!unreadOnly && filter === 'all'" to="/created" class="home-panel__link">{{ t('notifications.findPosts') }}</router-link>
           </div>
 
-          <q-list v-else separator role="group" aria-label="Notifications">
+          <q-list v-else separator role="group" :aria-label="t('notifications.title')">
             <q-item
               v-for="notification in filteredNotifications"
               :key="notification.id"
@@ -101,7 +101,7 @@
                   <q-img
                     v-if="actorFor(notification)"
                     :src="avatarUrl(actorFor(notification))"
-                    :alt="'Avatar of @' + actorFor(notification)"
+                    :alt="t('notifications.avatarAlt', { user: actorFor(notification) })"
                   />
                   <q-icon v-else name="notifications" size="18px" aria-hidden="true" />
                 </q-avatar>
@@ -109,7 +109,7 @@
 
               <q-item-section>
                 <div class="notification-row__message">
-                  <q-badge v-if="unreadIds.has(notification.id)" color="primary" class="notification-row__dot" aria-label="Unread" />
+                  <q-badge v-if="unreadIds.has(notification.id)" color="primary" class="notification-row__dot" :aria-label="t('notifications.unreadBadge')" />
                   {{ plainMessage(notification.msg) }}
                 </div>
                 <div class="notification-row__meta">
@@ -124,8 +124,8 @@
                   name="circle"
                   :size="scoreSize(notification.score)"
                   :color="scoreColor(notification.score)"
-                  :aria-label="'Score ' + notification.score"
-                  :title="'Score ' + notification.score"
+                  :aria-label="t('notifications.score', { score: notification.score })"
+                  :title="t('notifications.score', { score: notification.score })"
                 />
               </q-item-section>
             </q-item>
@@ -134,7 +134,7 @@
           <div v-if="loadMoreError" class="notifications-state notifications-state--error" role="status">
             <q-icon name="warning" size="20px" aria-hidden="true" />
             <span>{{ loadMoreError }}</span>
-            <q-btn flat dense no-caps color="primary" label="Retry" @click="loadMore" />
+            <q-btn flat dense no-caps color="primary" :label="t('common.retry')" @click="loadMore" />
           </div>
 
           <infinite-scroll
@@ -146,15 +146,15 @@
             @load="loadMore"
           >
             <template #done>
-              <span class="notifications-end">End of notifications</span>
+              <span class="notifications-end">{{ t('notifications.end') }}</span>
             </template>
           </infinite-scroll>
         </q-scroll-area>
 
         <q-card-section class="home-panel__footer">
-          <span>{{ unreadNotificationCount }} unread · {{ notifications.length }} loaded</span>
-          <span v-if="markQueued" class="notifications-queued">Mark-read queued</span>
-          <span v-else>Updates every 60 seconds</span>
+          <span>{{ t('notifications.unreadLoaded', { unread: unreadNotificationCount, loaded: notifications.length }) }}</span>
+          <span v-if="markQueued" class="notifications-queued">{{ t('notifications.markQueued') }}</span>
+          <span v-else>{{ t('notifications.pollNote') }}</span>
         </q-card-section>
       </q-card>
     </q-popup-proxy>
@@ -176,6 +176,7 @@ import {
 } from 'src/services/notifications'
 import { QUEUE_STATUS } from 'src/services/queue/queue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { formatRelativeTime, t } from 'src/i18n'
 
 export default {
   name: 'notifications',
@@ -218,7 +219,10 @@ export default {
       return this.$hiveStore.user.notificationsLastRead || null
     },
     filterOptions () {
-      return NOTIFICATION_FILTERS
+      return NOTIFICATION_FILTERS.map(item => ({
+        value: item.value,
+        label: t(item.labelKey)
+      }))
     },
     unreadIds () {
       return unreadNotificationIds(this.notifications, this.lastReadAt, this.unreadNotificationCount)
@@ -232,7 +236,9 @@ export default {
     },
     notificationButtonLabel () {
       const count = this.unreadNotificationCount
-      return count > 0 ? count + ' unread notification' + (count === 1 ? '' : 's') : 'Notifications'
+      return count > 0
+        ? t('notifications.unreadButton', { count })
+        : t('notifications.title')
     }
   },
   watch: {
@@ -272,6 +278,9 @@ export default {
     this.stopPolling()
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     openInbox () {
       this.$refs.popup?.show?.()
     },
@@ -318,7 +327,9 @@ export default {
       return notificationTypeLabel(notification)
     },
     timeAgo (value) {
-      return value ? dayjs.utc(value).fromNow() : '—'
+      if (!value) return '—'
+      const date = dayjs.utc(value)
+      return date.isValid() ? formatRelativeTime(date.toDate()) : '—'
     },
     scoreColor (score) {
       const value = parseInt(score, 10)
@@ -396,8 +407,8 @@ export default {
       } catch (error) {
         if (this.loggedInUser !== account) return
         console.error('Failed to load notifications', error)
-        if (reset) this.loadError = 'Notifications could not be loaded. Try again in a moment.'
-        else this.loadMoreError = 'Older notifications could not be loaded.'
+        if (reset) this.loadError = t('notifications.loadError')
+        else this.loadMoreError = t('notifications.loadMoreError')
       } finally {
         if (this.loggedInUser === account) {
           this.loading = false
@@ -435,7 +446,7 @@ export default {
       this.markQueuedItem = queued || item
       this.markQueued = true
       this.$q.notify({
-        message: 'Mark-all-read queued with posting authority. It applies when the queue broadcasts it.',
+        message: t('notifications.markQueuedToast'),
         color: 'orange',
         icon: 'schedule',
         position: 'top'

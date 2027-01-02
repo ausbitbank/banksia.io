@@ -2,19 +2,16 @@
   <q-page class="proposals-page">
     <div class="proposals-wrap">
       <header class="proposals-header">
-        <h1 class="page-title">Decentralized Hive Fund</h1>
+        <h1 class="page-title">{{ $t('proposals.pageTitle') }}</h1>
         <p class="page-intro">
-          Hive's shared community fund, decided by stakeholder votes. Each proposal
-          asks for daily HBD (paid in HIVE under the DHF haircut); proposals above the “return proposal” line are in line
-          for payment from <router-link to="/@hive.fund">@hive.fund</router-link>.
-          Funding can change during a window, so the amount actually paid can be
-          less than the request.
+          {{ $t('proposals.introBefore') }}
+          <router-link to="/@hive.fund">@hive.fund</router-link>{{ $t('proposals.introAfter') }}
         </p>
       </header>
 
-      <section class="funding-stats" aria-label="DHF funding summary">
+      <section class="funding-stats" :aria-label="$t('proposals.fundingSummaryAria')">
         <div class="funding-stat">
-          <div class="funding-stat__label">Paid to projects</div>
+          <div class="funding-stat__label">{{ $t('proposals.paidToProjects') }}</div>
           <div class="funding-stat__value">
               {{ ledgerReady ? formatCompactHbd(ledger.totals.grantsHbd) : '—' }} <span>HBD</span>
               <template v-if="ledgerReady && ledger.totals.grantsHive > 0">
@@ -22,40 +19,40 @@
               </template>
           </div>
           <div class="funding-stat__hint">
-            <template v-if="ledgerReady">{{ ledger.totals.fundedProposals }} funded proposals since {{ ledgerStartYear }}</template>
-            <template v-else>Ledger snapshot unavailable</template>
+            <template v-if="ledgerReady">{{ $t('proposals.fundedSince', { count: ledger.totals.fundedProposals, year: ledgerStartYear }) }}</template>
+            <template v-else>{{ $t('proposals.ledgerUnavailable') }}</template>
           </div>
         </div>
         <div class="funding-stat">
-          <div class="funding-stat__label">Daily grants</div>
+          <div class="funding-stat__label">{{ $t('proposals.dailyGrants') }}</div>
           <div class="funding-stat__value">
             {{ loading ? '—' : formatHbd(summary.dailyFunded) }} <span>HBD</span>
             <template v-if="summary.dailyFundedHive > 0">+ {{ formatHbd(summary.dailyFundedHive) }} <span>HIVE</span></template>
           </div>
-          <div class="funding-stat__hint">Across active funded grants</div>
+          <div class="funding-stat__hint">{{ $t('proposals.acrossActiveGrants') }}</div>
           <div class="funding-stat__bar" aria-hidden="true">
             <span class="funding-stat__bar-fill" :style="{ width: grantUtilization + '%' }" />
           </div>
           <div class="funding-stat__hint">
-            {{ grantUtilizationLabel }} of the {{ formatHbd(summary.maxDailyBudget) }} HBD daily cap; the rest returns to @hive.fund
+            {{ $t('proposals.utilizationHint', { percent: grantUtilizationLabel, cap: formatHbd(summary.maxDailyBudget) }) }}
           </div>
         </div>
         <div class="funding-stat">
-          <div class="funding-stat__label">Fund balance</div>
+          <div class="funding-stat__label">{{ $t('proposals.fundBalance') }}</div>
           <div class="funding-stat__value">{{ fundAccountReady ? formatHbd(summary.totalBudget) : '—' }} <span>HBD</span></div>
-          <div class="funding-stat__hint">HBD held by @hive.fund · 1% daily cap</div>
+          <div class="funding-stat__hint">{{ $t('proposals.fundBalanceHint') }}</div>
         </div>
         <div class="funding-stat">
-          <div class="funding-stat__label">Stabilizer</div>
+          <div class="funding-stat__label">{{ $t('proposals.stabilizer') }}</div>
           <div class="funding-stat__value">{{ loading ? '—' : formatHbd(summary.hbdStabilizerDaily) }} <span>HBD/day</span></div>
           <div class="funding-stat__hint">
             <template v-if="ledgerReady">
               {{ formatCompactHbd(ledger.totals.stabilizerHbd) }} HBD
               <template v-if="ledger.totals.stabilizerHive > 0">+ {{ formatCompactHbd(ledger.totals.stabilizerHive) }} HIVE</template>
-              returned since {{ ledgerStartYear }} ·
-              <router-link to="/hbdstabilizer">net position</router-link>
+              {{ $t('proposals.returnedSince', { year: ledgerStartYear }) }}
+              <router-link to="/hbdstabilizer">{{ $t('proposals.netPosition') }}</router-link>
             </template>
-            <template v-else>Daily HBD to @hbdstabilizer</template>
+            <template v-else>{{ $t('proposals.dailyToStabilizer') }}</template>
           </div>
         </div>
       </section>
@@ -63,19 +60,19 @@
       <div v-if="ledgerReady" class="proposals-ledger-note">
         <q-icon name="database" size="14px" aria-hidden="true" />
         <span>
-          Actual ledger snapshot {{ ledgerGeneratedLabel }} ·
+          {{ $t('proposals.ledgerSnapshot', { label: ledgerGeneratedLabel }) }} ·
           {{ formatCompactHbd(ledger.totals.grantsHbd) }} HBD
           <template v-if="ledger.totals.grantsHive > 0">+ {{ formatCompactHbd(ledger.totals.grantsHive) }} HIVE</template>
-          paid to projects ·
-          {{ formatCompactHbd(ledger.totals.stabilizerHbd) }} HBD allocated to the stabilizer ·
-          Data: <a :href="ledgerCredit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
-          by <router-link to="/@mahdiyari">@mahdiyari</router-link> ·
-          <router-link :to="{ path: '/proposals', query: { search: 'mahdiyari' } }">See DHF proposals</router-link>
+          {{ $t('proposals.ledgerPaidToProjects') }} ·
+          {{ $t('proposals.ledgerAllocatedStabilizer', { amount: formatCompactHbd(ledger.totals.stabilizerHbd) }) }} ·
+          {{ $t('proposals.ledgerData') }} <a :href="ledgerCredit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
+          {{ $t('proposals.ledgerBy') }} <router-link to="/@mahdiyari">@mahdiyari</router-link> ·
+          <router-link :to="{ path: '/proposals', query: { search: 'mahdiyari' } }">{{ $t('proposals.seeDhfProposals') }}</router-link>
         </span>
       </div>
       <div v-else-if="ledgerError" class="proposals-ledger-note proposals-ledger-note--warning">
         <q-icon name="info_outline" size="14px" aria-hidden="true" />
-        <span>{{ ledgerError }} Per-proposal amounts fall back to labelled projections.</span>
+        <span>{{ ledgerError }} {{ $t('proposals.ledgerFallback') }}</span>
       </div>
 
       <div class="proposals-viewbar">
@@ -88,22 +85,22 @@
           text-color="blue-grey-3"
           :options="viewOptions"
           class="proposals-viewbar__toggle"
-          aria-label="Switch between proposals and insights"
+          :aria-label="$t('proposals.viewToggleAria')"
         />
         <span class="proposals-viewbar__hint">
-          <template v-if="view === 'proposals'">Browse live proposals, support levels and voting.</template>
-          <template v-else>Actual payouts, annual spend and current commitments.</template>
+          <template v-if="view === 'proposals'">{{ $t('proposals.viewProposalsHint') }}</template>
+          <template v-else>{{ $t('proposals.viewInsightsHint') }}</template>
         </span>
       </div>
 
       <q-card v-if="view === 'insights' && loading" flat bordered class="proposals-state">
-        <q-spinner-puff color="primary" size="2.4em" aria-label="Loading DHF insights" />
-        <div class="q-mt-sm text-caption">Loading DHF insights…</div>
+        <q-spinner-puff color="primary" size="2.4em" :aria-label="$t('proposals.loadingInsightsAria')" />
+        <div class="q-mt-sm text-caption">{{ $t('proposals.loadingInsights') }}</div>
       </q-card>
       <q-card v-else-if="view === 'insights' && loadError" flat bordered class="proposals-state proposals-state--error">
         <q-icon name="error_outline" size="2em" color="orange" aria-hidden="true" />
         <div class="q-mt-sm">{{ loadError }}</div>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" class="q-mt-sm" @click="load" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('proposals.retry')" class="q-mt-sm" @click="load" />
       </q-card>
 
       <proposal-analytics
@@ -120,14 +117,12 @@
       />
 
       <template v-if="view === 'proposals'">
-      <section v-if="!loading && !loadError && proposals.length" class="proposals-governance" aria-label="Governance renewal and threshold snapshot">
+      <section v-if="!loading && !loadError && proposals.length" class="proposals-governance" :aria-label="$t('proposals.governanceAria')">
         <div class="proposals-snapshot">
           <div class="proposals-snapshot__head">
             <div>
-              <h2 class="section-title">Threshold gap snapshot</h2>
-              <p class="proposal-section__note">
-                Current support in HP, the gap to the return proposal, and what your signed-in vote would change.
-              </p>
+              <h2 class="section-title">{{ $t('proposals.thresholdSnapshotTitle') }}</h2>
+              <p class="proposal-section__note">{{ $t('proposals.thresholdSnapshotNote') }}</p>
             </div>
             <q-select
               v-model="selectedSnapshotId"
@@ -137,8 +132,8 @@
               map-options
               :options="snapshotOptions"
               class="proposals-snapshot__select"
-              label="Proposal"
-              aria-label="Choose a proposal for the threshold gap snapshot"
+              :label="$t('proposals.proposalLabel')"
+              :aria-label="$t('proposals.proposalSelectAria')"
             />
           </div>
           <proposal-threshold-panel
@@ -169,13 +164,13 @@
           active-color="primary"
           indicator-color="primary"
           mobile-arrows
-          aria-label="Filter proposals"
+          :aria-label="$t('proposals.filterAria')"
         >
-          <q-tab name="all" label="All" />
-          <q-tab name="active" label="Active" />
-          <q-tab name="upcoming" label="Upcoming" />
-          <q-tab name="expired" label="Expired" />
-          <q-tab v-if="loggedInUser" name="voted" label="Voted" />
+          <q-tab name="all" :label="$t('proposals.tabAll')" />
+          <q-tab name="active" :label="$t('proposals.tabActive')" />
+          <q-tab name="upcoming" :label="$t('proposals.tabUpcoming')" />
+          <q-tab name="expired" :label="$t('proposals.tabExpired')" />
+          <q-tab v-if="loggedInUser" name="voted" :label="$t('proposals.tabVoted')" />
         </q-tabs>
 
         <q-card-section class="q-pt-none">
@@ -188,7 +183,7 @@
                 map-options
                 outlined
                 dense
-                label="Sort proposals"
+                :label="$t('proposals.sortLabel')"
                 options-dense
               />
             </div>
@@ -198,8 +193,8 @@
                 outlined
                 dense
                 clearable
-                label="Search subject, creator, receiver, id or permlink"
-                aria-label="Search subject, creator, receiver, id or permlink"
+                :label="$t('proposals.searchLabel')"
+                :aria-label="$t('proposals.searchLabel')"
               >
                 <template #prepend>
                   <q-icon name="search" aria-hidden="true" />
@@ -210,7 +205,7 @@
         </q-card-section>
       </q-card>
 
-      <div v-if="receiver || category" class="proposals-filters" role="group" aria-label="Active proposal filters">
+      <div v-if="receiver || category" class="proposals-filters" role="group" :aria-label="$t('proposals.activeFiltersAria')">
         <q-chip
           v-if="receiver"
           removable
@@ -220,7 +215,7 @@
           icon="person"
           @remove="clearReceiverFilter"
         >
-          Receiver: @{{ receiver }}
+          {{ $t('proposals.receiverChip', { receiver }) }}
         </q-chip>
         <q-chip
           v-if="category"
@@ -231,33 +226,33 @@
           icon="sell"
           @remove="clearCategoryFilter"
         >
-          Category: {{ category }}
+          {{ $t('proposals.categoryChip', { category }) }}
         </q-chip>
-        <q-btn flat dense no-caps color="primary" icon="clear_all" label="Clear filters" @click="clearFilters" />
+        <q-btn flat dense no-caps color="primary" icon="clear_all" :label="$t('proposals.clearFilters')" @click="clearFilters" />
       </div>
 
       <div class="proposals-count" aria-live="polite">
         <template v-if="!loading && !loadError">
-          {{ renderedProposalCount }} of {{ visibleProposals.length }} matching proposals shown
-          <span v-if="returnProposalVotes > 0 && hpReady"> · Return proposal threshold ≈ {{ formatHp(returnVotesHp) }} HP</span>
+          {{ $t('proposals.showingCount', { shown: renderedProposalCount, total: visibleProposals.length }) }}
+          <span v-if="returnProposalVotes > 0 && hpReady">{{ $t('proposals.returnThreshold', { hp: formatHp(returnVotesHp) }) }}</span>
         </template>
       </div>
 
       <div v-if="loading" class="proposals-state">
-        <q-spinner-puff color="primary" size="2.4em" aria-label="Loading proposals" />
-        <div class="q-mt-sm text-caption">Loading proposals…</div>
+        <q-spinner-puff color="primary" size="2.4em" :aria-label="$t('proposals.loadingProposalsAria')" />
+        <div class="q-mt-sm text-caption">{{ $t('proposals.loadingProposals') }}</div>
       </div>
 
       <q-card v-else-if="loadError" flat bordered class="proposals-state proposals-state--error">
         <q-icon name="error_outline" size="2em" color="orange" aria-hidden="true" />
         <div class="q-mt-sm">{{ loadError }}</div>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" class="q-mt-sm" @click="load" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('proposals.retry')" class="q-mt-sm" @click="load" />
       </q-card>
 
       <q-card v-else-if="visibleProposals.length === 0" flat bordered class="proposals-state">
         <q-icon name="search_off" size="2em" color="grey" aria-hidden="true" />
         <div class="q-mt-sm">
-          {{ tab === 'voted' ? 'You have not voted for any proposals yet.' : 'No proposals match the current tab and search.' }}
+          {{ tab === 'voted' ? $t('proposals.noVotedProposals') : $t('proposals.noMatchingProposals') }}
         </div>
         <q-btn
           v-if="search || tab !== 'all'"
@@ -266,7 +261,7 @@
           no-caps
           color="primary"
           icon="clear"
-          label="Clear filters"
+          :label="$t('proposals.clearFilters')"
           class="q-mt-sm"
           @click="clearFilters"
         />
@@ -274,10 +269,10 @@
 
       <template v-else>
         <section v-if="fundedProposals.length" class="proposal-section" aria-labelledby="funded-heading">
-          <h2 id="funded-heading" class="section-title proposal-section__title">Funded proposals</h2>
+          <h2 id="funded-heading" class="section-title proposal-section__title">{{ $t('proposals.fundedTitle') }}</h2>
           <p class="proposal-section__note">
-            At or above the return proposal — these are currently in line for DHF funding.
-            <span v-if="returnProposalVotes > 0">The return proposal is included as the funding threshold.</span>
+            {{ $t('proposals.fundedNote') }}
+            <span v-if="returnProposalVotes > 0">{{ $t('proposals.fundedReturnNote') }}</span>
           </p>
           <div class="proposal-grid">
             <proposal-card
@@ -293,10 +288,8 @@
         </section>
 
         <section v-if="otherProposals.length" class="proposal-section" aria-labelledby="other-heading">
-          <h2 id="other-heading" class="section-title proposal-section__title">Other proposals</h2>
-          <p class="proposal-section__note">
-            Below the return proposal — not currently funded.
-          </p>
+          <h2 id="other-heading" class="section-title proposal-section__title">{{ $t('proposals.otherTitle') }}</h2>
+          <p class="proposal-section__note">{{ $t('proposals.otherNote') }}</p>
           <div class="proposal-grid">
             <proposal-card
               v-for="proposal in otherProposals"
@@ -311,10 +304,8 @@
         </section>
 
         <section v-if="expiredProposals.length" class="proposal-section" aria-labelledby="expired-heading">
-          <h2 id="expired-heading" class="section-title proposal-section__title">Expired proposals</h2>
-          <p class="proposal-section__note">
-            Payment windows that have ended. They are kept for historical reference.
-          </p>
+          <h2 id="expired-heading" class="section-title proposal-section__title">{{ $t('proposals.expiredTitle') }}</h2>
+          <p class="proposal-section__note">{{ $t('proposals.expiredNote') }}</p>
           <infinite-scroll
             :can-load="tab === 'expired' && expiredLimit < expiredProposals.length"
             @load="expiredLimit += 24"
@@ -337,7 +328,7 @@
               no-caps
               color="primary"
               icon="history"
-              :label="'View all ' + expiredProposals.length + ' expired proposals'"
+              :label="$t('proposals.viewAllExpired', { count: expiredProposals.length })"
               @click="tab = 'expired'"
             />
           </div>
@@ -356,6 +347,7 @@ import ProposalThresholdPanel from 'components/governance/ProposalThresholdPanel
 import GovernanceRenewalCenter from 'components/governance/GovernanceRenewalCenter.vue'
 import GovernanceJournal from 'components/governance/GovernanceJournal.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 import {
   listProposals,
   getVoterVoteIds,
@@ -410,16 +402,16 @@ export default {
       expiredLimit: 24,
       loadToken: 0,
       sortOptions: [
-        { label: 'Most votes', value: 'votes' },
-        { label: 'Highest daily pay', value: 'daily' },
-        { label: 'Largest request', value: 'request' },
-        { label: 'Most paid', value: 'paid' },
-        { label: 'Newest', value: 'newest' },
-        { label: 'Ending soon', value: 'ending' }
+        { label: t('proposals.sortMostVotes'), value: 'votes' },
+        { label: t('proposals.sortHighestDaily'), value: 'daily' },
+        { label: t('proposals.sortLargestRequest'), value: 'request' },
+        { label: t('proposals.sortMostPaid'), value: 'paid' },
+        { label: t('proposals.sortNewest'), value: 'newest' },
+        { label: t('proposals.sortEndingSoon'), value: 'ending' }
       ],
       viewOptions: [
-        { label: 'Proposals', value: 'proposals' },
-        { label: 'Insights', value: 'insights' }
+        { label: t('proposals.viewProposals'), value: 'proposals' },
+        { label: t('proposals.viewInsights'), value: 'insights' }
       ],
       queryTimer: null
     }
@@ -452,7 +444,7 @@ export default {
         const subject = String(proposal.subject || '').trim()
         const short = subject.length > 64 ? subject.slice(0, 61) + '…' : subject
         return {
-          label: (id === 0 ? 'Return proposal' : '#' + id + ' — ' + short),
+          label: (id === 0 ? t('proposals.returnProposal') : t('proposals.numberedProposal', { id, subject: short })),
           value: id
         }
       })
@@ -507,7 +499,7 @@ export default {
       return String(this.ledger?.period?.from || '2020').slice(0, 4)
     },
     ledgerGeneratedLabel () {
-      return ledgerSnapshotLabel(this.ledger) || 'unknown'
+      return ledgerSnapshotLabel(this.ledger) || t('proposals.unknown')
     },
     ledgerDataThrough () {
       return this.ledger?.dataThrough || this.ledger?.watermark?.paidAt || this.ledger?.generatedAt || ''
@@ -624,8 +616,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Hive proposals — Decentralized Hive Fund',
-      description: 'Browse Decentralized Hive Fund (DHF) proposals: requested daily funding, votes, funding status, payment projections and the return proposal on the Hive blockchain.',
+      title: t('proposals.metaTitle'),
+      description: t('proposals.metaDescription'),
       url: this.$route.path
     })
 
@@ -651,7 +643,7 @@ export default {
       if (ledger) {
         this.ledger = ledger
       } else {
-        this.ledgerError = 'The DHF ledger snapshot could not be loaded. Lifetime totals and actual paid amounts are unavailable.'
+        this.ledgerError = t('proposals.ledgerError')
       }
       this.ledgerLoading = false
     },
@@ -709,8 +701,8 @@ export default {
         this.voterVotesFor = username || null
       } catch {
         if (token !== this.loadToken) return
-        this.loadError = 'Failed to load proposals. Please try again.'
-        this.$q.notify({ type: 'negative', message: 'Failed to load proposals' })
+        this.loadError = t('proposals.loadError')
+        this.$q.notify({ type: 'negative', message: t('proposals.loadErrorToast') })
       } finally {
         if (token === this.loadToken) this.loading = false
       }
@@ -738,7 +730,7 @@ export default {
       this.votedIds = next
     },
     onRenewalQueued () {
-      this.$q.notify({ type: 'info', message: 'Renewal added to the signing queue. Nothing is broadcast until you sign.' })
+      this.$q.notify({ type: 'info', message: t('proposals.renewalQueued') })
     },
     clearFilters () {
       this.tab = 'all'

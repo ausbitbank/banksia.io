@@ -344,7 +344,7 @@ policy, and [`SECURITY.md`](SECURITY.md) for the private reporting process.
 | Content | `@ecency/render-helper` and `dompurify` for sanitized post/community HTML |
 | Local security | Web Crypto PBKDF2-SHA256 (600,000 rounds) + AES-256-GCM for SmartLock, with a legacy SJCL decrypt path; `bs58` for the stored envelope |
 | On-device tools | Transformers.js/ONNX Runtime, Harper and the Pocket TTS engines; opt-in, hash-verified and never loaded until used |
-| Interface language | A dependency-free 16-locale layer with `Intl` plural, number, date and relative-time formatting |
+| Interface language | A dependency-free 16-locale layer with `Intl` plural, number, date and relative-time formatting; see the [translation guide](docs/TRANSLATIONS.md) |
 | Utilities | `dayjs`, `linkify-it`, `uqr`, `vue-json-pretty` and `fflate` for dates, links, QR codes, raw JSON and compressed metadata |
 | Data | Hive JSON-RPC, Hive bridge/Hivemind, Hive-Engine RPC, Magi GraphQL/API, HiveSense, CoinGecko and v4v.app |
 | Tests | Vitest for unit tests; Playwright + axe-core in Chromium for the fast functional loop and the full release gate; optional Obscura lane |

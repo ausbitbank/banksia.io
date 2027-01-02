@@ -1,17 +1,17 @@
 <template>
-  <q-dialog :model-value="modelValue" @update:model-value="onDialog" aria-label="Offline reading view">
+  <q-dialog :model-value="modelValue" @update:model-value="onDialog" :aria-label="$t('offlineReader.dialogAria')">
     <q-card class="offline-reader" role="document">
       <q-card-section class="offline-reader__head">
-        <div class="home-eyebrow">Offline copy</div>
+        <div class="home-eyebrow">{{ $t('offlineReader.eyebrow') }}</div>
         <div class="offline-reader__heading">
-          <h2 class="offline-reader__title">{{ record?.title || 'Untitled post' }}</h2>
+          <h2 class="offline-reader__title">{{ record?.title || $t('offlineReader.untitled') }}</h2>
           <q-btn
             flat
             dense
             round
             icon="close"
-            aria-label="Close offline reading view"
-            title="Close"
+            :aria-label="$t('offlineReader.closeAria')"
+            :title="$t('common.close')"
             @click="close"
           />
         </div>
@@ -22,15 +22,15 @@
             <span>{{ record.community }}</span>
           </template>
           <span aria-hidden="true">·</span>
-          <span>saved {{ savedLabel }}</span>
+          <span>{{ $t('offlineReader.saved', { time: savedLabel }) }}</span>
           <template v-if="refreshedLabel">
             <span aria-hidden="true">·</span>
-            <span>refreshed {{ refreshedLabel }}</span>
+            <span>{{ $t('offlineReader.refreshed', { time: refreshedLabel }) }}</span>
           </template>
         </div>
         <p class="offline-reader__notice">
           <q-icon name="offline_pin" size="16px" aria-hidden="true" />
-          Read from the copy saved on this device. Images, videos and embedded media need a connection.
+          {{ $t('offlineReader.notice') }}
         </p>
       </q-card-section>
 
@@ -39,7 +39,7 @@
       <q-card-section
         class="offline-reader__body"
         tabindex="0"
-        aria-label="Saved post content"
+        :aria-label="$t('offlineReader.contentAria')"
       >
         <div
           v-if="record"
@@ -47,14 +47,14 @@
           dir="auto"
           v-html="renderedHtml"
         />
-        <p v-else class="offline-reader__missing">This offline copy is no longer available.</p>
+        <p v-else class="offline-reader__missing">{{ $t('offlineReader.missing') }}</p>
       </q-card-section>
 
       <q-separator />
 
       <q-card-actions align="right" class="offline-reader__actions">
         <slot name="actions" :record="record" />
-        <q-btn flat no-caps label="Close" @click="close" />
+        <q-btn flat no-caps :label="$t('common.close')" @click="close" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -62,6 +62,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { t } from 'src/i18n'
 import { sanitizeRichHtml } from 'src/utils/safeRichHtml'
 import { trustedHtml } from 'src/utils/trustedHtml'
 
@@ -78,7 +79,7 @@ export default {
       return trustedHtml(sanitizeRichHtml(html))
     },
     savedLabel () {
-      return this.record?.savedAt ? dayjs(this.record.savedAt).fromNow() : 'recently'
+      return this.record?.savedAt ? dayjs(this.record.savedAt).fromNow() : t('offlineReader.recently')
     },
     refreshedLabel () {
       const record = this.record

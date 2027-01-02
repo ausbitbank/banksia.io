@@ -8,6 +8,8 @@
 // The skin rule is deliberately fail-closed: if identity, reputation or the
 // viewer's mute state cannot be proven, a custom skin does not apply.
 
+import { t } from '../../i18n'
+
 export const MODERATION_PRESETS = ['open', 'balanced', 'strict', 'follow-only', 'custom']
 
 export const SKIN_DECISION = {
@@ -122,64 +124,67 @@ function decision (code, allowed, { author, reputation, owners = [], followed = 
     case SKIN_DECISION.VIEWER_SHOW:
       return {
         ...base,
-        label: 'Skin shown by your local override',
+        label: t('moderationPolicy.viewerShow'),
         overrides: ['clear-override', 'manage']
       }
     case SKIN_DECISION.FOLLOWED_OVERRIDE:
       return {
         ...base,
         label: owners.length
-          ? 'Skin shown because you follow @' + author + '; they are on @' + owners[0] + "'s mute list"
-          : 'Skin shown because you follow @' + author,
+          ? t('moderationPolicy.followedOverrideOwners', { author, owner: owners[0] })
+          : t('moderationPolicy.followedOverride', { author }),
         conflict: owners.length ? { kind: 'follow-vs-mutelist', owners } : null,
         overrides: ['hide-author', 'manage']
       }
     case SKIN_DECISION.VIEWER_HIDE:
       return {
         ...base,
-        label: 'Skin hidden by you',
+        label: t('moderationPolicy.viewerHide'),
         overrides: ['show-author', 'manage']
       }
     case SKIN_DECISION.PERSONAL_MUTE:
       return {
         ...base,
-        label: 'Skin hidden: you mute @' + author,
+        label: t('moderationPolicy.personalMute', { author }),
         overrides: ['show-author', 'manage']
       }
     case SKIN_DECISION.NEGATIVE_REPUTATION:
       return {
         ...base,
-        label: 'Skin hidden: @' + author + ' has negative reputation',
+        label: t('moderationPolicy.negativeReputation', { author }),
         overrides: ['show-author', 'followed-override', 'manage']
       }
     case SKIN_DECISION.REPUTATION_UNAVAILABLE:
       return {
         ...base,
-        label: 'Skin hidden: @' + author + "'s reputation could not be checked",
+        label: t('moderationPolicy.reputationUnavailable', { author }),
         overrides: ['show-author', 'manage']
       }
     case SKIN_DECISION.FOLLOWED_MUTE_LIST:
       return {
         ...base,
-        label: 'Skin hidden: @' + author + ' is on @' + (owners[0] || 'a list') + "'s mute list",
+        label: t('moderationPolicy.followedMuteList', {
+          author,
+          owner: owners[0] || t('moderationPolicy.aList')
+        }),
         overrides: ['show-author', 'followed-override', 'manage']
       }
     case SKIN_DECISION.LIST_TRUNCATED:
       return {
         ...base,
-        label: 'Skin hidden: some mute list entries could not be indexed',
+        label: t('moderationPolicy.listTruncated'),
         overrides: ['show-author', 'followed-override', 'manage']
       }
     case SKIN_DECISION.CONTEXT_UNAVAILABLE:
       return {
         ...base,
-        label: 'Skin hidden: moderation lists could not be checked',
+        label: t('moderationPolicy.contextUnavailable'),
         overrides: ['show-author', 'manage']
       }
     case SKIN_DECISION.AUTHOR_UNAVAILABLE:
       return {
         ...base,
-        label: 'Skin hidden: the author could not be verified',
+        label: t('moderationPolicy.authorUnavailable'),
         overrides: ['show-author', 'manage']
       }
     default:
@@ -276,8 +281,8 @@ export function decideSkin ({
       truncatedMuteLists.map(item => normalizeName(item.owner)).filter(Boolean)
     )]
     const detail = truncatedOwners.length === 1
-      ? '@' + truncatedOwners[0] + "'s mute list is only partly indexed."
-      : truncatedOwners.length + ' mute lists you follow are only partly indexed.'
+      ? t('moderationPolicy.truncatedListOwner', { owner: truncatedOwners[0] })
+      : t('moderationPolicy.truncatedLists', { count: truncatedOwners.length })
     if (rules.followedMuteListOverride && followed) {
       return decision(SKIN_DECISION.FOLLOWED_OVERRIDE, true, {
         ...base,
@@ -296,8 +301,8 @@ export function decideSkin ({
   // still allow the skin; otherwise we cannot prove the author is not on it.
   if (listErrors > 0) {
     const detail = listErrors === 1
-      ? 'One mute list you follow could not be loaded.'
-      : listErrors + ' mute lists you follow could not be loaded.'
+      ? t('moderationPolicy.listLoadErrorOne')
+      : t('moderationPolicy.listLoadErrors', { count: listErrors })
     if (rules.followedMuteListOverride && followed) {
       return decision(SKIN_DECISION.FOLLOWED_OVERRIDE, true, { ...base, detail })
     }

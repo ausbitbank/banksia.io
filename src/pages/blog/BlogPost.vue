@@ -19,7 +19,7 @@
             <time :datetime="post.created">{{ dateLabel }}</time>
             <template v-if="showReadingTime">
               <span aria-hidden="true"> · </span>
-              {{ readingMinutes }} min read
+              {{ $t('blogPost.minRead', { count: readingMinutes }) }}
             </template>
           </span>
         </div>
@@ -81,13 +81,13 @@
     <PollCard v-if="isPoll" :post="post" :metadata="postMeta" anchor-id="post-poll" />
 
     <footer class="blog-post__foot">
-      <nav v-if="neighbors.previous || neighbors.next" class="blog-post__neighbors" aria-label="Post navigation">
+      <nav v-if="neighbors.previous || neighbors.next" class="blog-post__neighbors" :aria-label="$t('blogPost.postNavAria')">
         <router-link
           v-if="neighbors.previous"
           :to="postPathFor(neighbors.previous)"
           class="blog-post__neighbor"
         >
-          <span class="blog-post__neighbor-label">← Newer post</span>
+          <span class="blog-post__neighbor-label">{{ $t('blogPost.newerPost') }}</span>
           <span class="blog-post__neighbor-title">{{ postTitleOf(neighbors.previous) }}</span>
         </router-link>
         <router-link
@@ -95,21 +95,21 @@
           :to="postPathFor(neighbors.next)"
           class="blog-post__neighbor blog-post__neighbor--next"
         >
-          <span class="blog-post__neighbor-label">Older post →</span>
+          <span class="blog-post__neighbor-label">{{ $t('blogPost.olderPost') }}</span>
           <span class="blog-post__neighbor-title">{{ postTitleOf(neighbors.next) }}</span>
         </router-link>
       </nav>
 
-      <ul v-if="showTags && tags.length" class="blog-post__tags" aria-label="Tags">
+      <ul v-if="showTags && tags.length" class="blog-post__tags" :aria-label="$t('blogPost.tagsAria')">
         <li v-for="tag in tags" :key="tag">#{{ tag }}</li>
       </ul>
 
       <div class="blog-post__actions">
-        <a :href="apexPostUrl" class="blog-post__action blog-post__action--primary">Read on Banksia</a>
-        <a :href="apexTipUrl" class="blog-post__action">Tip with Lightning</a>
-        <a :href="apexPostUrl + '#comments'" class="blog-post__action">Comment on Hive</a>
+        <a :href="apexPostUrl" class="blog-post__action blog-post__action--primary">{{ $t('blogPost.readOnBanksia') }}</a>
+        <a :href="apexTipUrl" class="blog-post__action">{{ $t('blogPost.tipWithLightning') }}</a>
+        <a :href="apexPostUrl + '#comments'" class="blog-post__action">{{ $t('blogPost.commentOnHive') }}</a>
         <button type="button" class="blog-post__action blog-post__action--button" @click="sharePost">
-          Share
+          {{ $t('blogPost.share') }}
         </button>
         <reader-tools
           class="blog-post__action blog-post__action--button"
@@ -120,10 +120,10 @@
       </div>
       <p v-if="shareMessage" class="blog-post__share-status" role="status">{{ shareMessage }}</p>
 
-      <p v-if="showPayout && payout" class="blog-post__payout">Hive payout: {{ payout }}</p>
+      <p v-if="showPayout && payout" class="blog-post__payout">{{ $t('blogPost.payoutLabel', { payout }) }}</p>
 
       <section v-if="relatedPosts.length" class="blog-post__related" aria-labelledby="blog-post-related-title">
-        <h2 id="blog-post-related-title" class="blog-post__related-title">Related posts</h2>
+        <h2 id="blog-post-related-title" class="blog-post__related-title">{{ $t('blogPost.relatedPosts') }}</h2>
         <ul class="blog-post__related-list">
           <li v-for="item in relatedPosts" :key="postKeyFor(item)" class="blog-post__related-item">
             <router-link :to="postPathFor(item)" class="blog-post__related-link">
@@ -143,11 +143,11 @@
   </div>
 
   <div v-else class="blog-post-state" role="alert">
-    <h1 class="blog-post-state__title">Post not found</h1>
-    <p>This post is not part of @{{ accountName }}'s blog, or it is no longer available on Hive.</p>
+    <h1 class="blog-post-state__title">{{ $t('blogPost.postNotFound') }}</h1>
+    <p>{{ $t('blogPost.notFoundBody', { account: accountName }) }}</p>
     <div class="blog-post-state__actions">
-      <router-link to="/" class="blog-post-state__link">Back to the blog</router-link>
-      <a :href="blog.apexUrl + '/search'" class="blog-post-state__link">Search Banksia</a>
+      <router-link to="/" class="blog-post-state__link">{{ $t('blogPost.backToBlog') }}</router-link>
+      <a :href="blog.apexUrl + '/search'" class="blog-post-state__link">{{ $t('blogPost.searchBanksia') }}</a>
     </div>
   </div>
 </template>
@@ -605,6 +605,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 import { openLogin } from 'src/utils/openLogin'
 import { useBlogStore } from 'src/stores/blog'
 import { useHiveStore } from 'src/stores/hive'
@@ -870,7 +871,7 @@ export default {
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         try {
           await navigator.share({ title: this.title, url })
-          this.setShareMessage('Shared.')
+          this.setShareMessage(t('blogPost.shared'))
           return
         } catch (error) {
           if (error && error.name === 'AbortError') return
@@ -878,7 +879,7 @@ export default {
       }
       try {
         await navigator.clipboard.writeText(url)
-        this.setShareMessage('Link copied.')
+        this.setShareMessage(t('blogPost.linkCopied'))
       } catch {
         this.setShareMessage(url)
       }
@@ -965,7 +966,7 @@ export default {
       this.vaultPlans = vaultPlanList(settings)
       const ref = metadata.product || settings.product
       if (!ref || typeof ref !== 'string' || !ref.includes('/')) {
-        this.vaultPlanError = 'The membership plan could not be loaded.'
+        this.vaultPlanError = t('blogPost.planLoadError')
       } else {
         const [productAuthor, productPermlink] = ref.split('/')
         try {
@@ -978,7 +979,7 @@ export default {
           this.vaultPlan = plan
         } catch {
           if (requestId === this.requestId) {
-            this.vaultPlanError = 'The membership plan could not be loaded.'
+            this.vaultPlanError = t('blogPost.planLoadError')
           }
         }
       }
@@ -997,7 +998,7 @@ export default {
         if (!vault) {
           this.vaultStateData = {
             status: 'owner-locked',
-            message: 'Unlock your vault in the dashboard to preview the members-only section of your own post.'
+            message: t('blogPost.ownerLockedMessage')
           }
           return
         }
@@ -1076,7 +1077,7 @@ export default {
         const store = useVaultStore()
         this.vaultStoreRef = store
         const reader = await store.ensureReaderKey(this.blogAccountName, { account: this.readerAccount })
-        if (!reader || !reader.publicKeyB64) throw new Error('A reader key could not be created on this device.')
+        if (!reader || !reader.publicKeyB64) throw new Error(t('blogPost.readerKeyError'))
         const result = await requestReaderDevice({
           account: this.readerAccount,
           blog: this.blogAccountName,
@@ -1088,23 +1089,23 @@ export default {
           this.$hiveStore.addToQueue([this.readerAccount, 'posting', result.operation])
           this.$q.notify({
             type: 'info',
-            message: 'Device request queued. Approve it in your signing queue; @' + this.blogAccountName + ' will then grant access.'
+            message: t('blogPost.deviceQueued', { blog: this.blogAccountName })
           })
         } else {
-          this.$q.notify({ type: 'info', message: 'This device is already registered. Checking for the grant…' })
+          this.$q.notify({ type: 'info', message: t('blogPost.deviceRegistered') })
         }
         await store.unlockPost({ ...args, force: true, poll: true, device: true })
         this.vaultStateData = store.postState(this.blogAccountName, this.post.permlink)
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error && error.message ? error.message : 'This device could not be added.'
+          message: error && error.message ? error.message : t('blogPost.deviceAddFailed')
         })
       }
     },
     async onVaultRestore () {
       if (!this.readerAccount) {
-        this.$q.notify({ type: 'info', message: 'Sign in with the Hive account you subscribed with to restore access.' })
+        this.$q.notify({ type: 'info', message: t('blogPost.signInToRestore') })
         openLogin()
         return
       }
@@ -1127,7 +1128,7 @@ export default {
     },
     async onVaultUnlockReader () {
       if (!this.readerAccount) {
-        this.$q.notify({ type: 'info', message: 'Sign in with the Hive account you subscribed with to unlock this device key.' })
+        this.$q.notify({ type: 'info', message: t('blogPost.signInToUnlock') })
         openLogin()
         return
       }
@@ -1135,7 +1136,7 @@ export default {
       const args = this.vaultUnlockArguments()
       if (!args) return
       const previous = this.vaultStateData
-      this.vaultStateData = { ...(previous || {}), status: 'reader-unlocking', message: 'Waiting for your passkey…' }
+      this.vaultStateData = { ...(previous || {}), status: 'reader-unlocking', message: t('blogPost.waitingPasskey') }
       let store
       try {
         const module = await import('src/stores/vault')
@@ -1145,7 +1146,7 @@ export default {
         await store.unlockPost({ ...args, force: true }).catch(() => {})
         this.vaultStateData = store.postState(this.blogAccountName, this.post.permlink)
       } catch (error) {
-        const message = error && error.message ? error.message : 'Could not unlock this device key with a passkey.'
+        const message = error && error.message ? error.message : t('blogPost.unlockFailed')
         this.vaultStateData = { ...(previous || {}), status: 'reader-locked', message }
         this.$q.notify({ type: 'negative', message })
         if (store) this.vaultStoreRef = store
@@ -1153,11 +1154,11 @@ export default {
     },
     updateNotFoundMeta () {
       if (typeof window === 'undefined') return
-      const site = this.blogTitle || (this.accountName ? '@' + this.accountName : 'Banksia blog')
-      const blogName = this.accountName ? '@' + this.accountName + "'s blog" : 'this blog'
+      const site = this.blogTitle || (this.accountName ? '@' + this.accountName : t('blogPost.blogFallback'))
+      const blogName = this.accountName ? t('blogPost.blogName', { account: this.accountName }) : t('blogPost.thisBlog')
       setPageMeta({
-        title: 'Post not found — ' + site,
-        description: 'This post is not part of ' + blogName + ', or it is no longer available on Hive.',
+        title: t('blogPost.notFoundMetaTitle', { site }),
+        description: t('blogPost.notFoundMetaDescription', { blog: blogName }),
         url: this.$route.path,
         type: 'website',
         baseUrl: window.location.origin,

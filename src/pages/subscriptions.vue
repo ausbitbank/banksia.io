@@ -1,35 +1,32 @@
 <template>
   <q-page class="subs-page">
     <div class="subs-shell">
-      <nav class="subs-crumb" aria-label="Breadcrumb">
+      <nav class="subs-crumb" :aria-label="$t('subscriptionsPage.breadcrumbAria')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Subscriptions</span>
+        <span>{{ $t('subscriptionsPage.title') }}</span>
       </nav>
 
       <header class="subs-head">
         <p class="subs-kicker">Banksia Vault</p>
-        <h1 class="subs-title">Subscriptions{{ subject ? ' — @' + subject : '' }}</h1>
+        <h1 class="subs-title">{{ subject ? $t('subscriptionsPage.titleWithSubject', { subject }) : $t('subscriptionsPage.title') }}</h1>
         <p class="subs-muted">
-          Memberships are direct HBD payments to the creator. This page reads
-          public Hive history; it never holds funds and never sees a private key.
-          Banksia takes no platform cut and cannot reverse a payment. Cancelling
-          queues an active-key recurring transfer for your wallet approval.
+          {{ $t('subscriptionsPage.intro') }}
         </p>
       </header>
 
       <div v-if="!subject" class="subs-state">
         <q-icon name="login" size="28px" />
-        <h2>Sign in to see your subscriptions</h2>
-        <p>Sign in with the account that pays for your memberships, or open a read-only view from a creator's cancel link.</p>
+        <h2>{{ $t('subscriptionsPage.signInTitle') }}</h2>
+        <p>{{ $t('subscriptionsPage.signInBody') }}</p>
         <div class="subs-actions">
-          <q-btn unelevated no-caps color="primary" label="Sign in" @click="signIn" />
-          <q-btn outline no-caps color="primary" label="Create a free Hive account" to="/join" />
-          <q-btn flat no-caps label="Browse blogs" to="/blogs" />
+          <q-btn unelevated no-caps color="primary" :label="$t('userLogin.signIn')" @click="signIn" />
+          <q-btn outline no-caps color="primary" :label="$t('subscriptionsPage.createAccount')" to="/join" />
+          <q-btn flat no-caps :label="$t('subscriptionsPage.browseBlogs')" to="/blogs" />
         </div>
       </div>
 
-      <div v-else-if="loading" class="subs-grid" role="status" aria-busy="true" aria-label="Loading subscriptions">
+      <div v-else-if="loading" class="subs-grid" role="status" aria-busy="true" :aria-label="$t('subscriptionsPage.loadingAria')">
         <q-card v-for="n in 3" :key="n" flat bordered class="subs-card">
           <q-card-section>
             <q-skeleton type="rect" height="18px" width="45%" />
@@ -39,15 +36,15 @@
       </div>
 
       <div v-else-if="error" class="subs-state" role="alert">
-        <h2>Subscriptions unavailable</h2>
+        <h2>{{ $t('subscriptionsPage.unavailable') }}</h2>
         <p>{{ error }}</p>
-        <q-btn outline no-caps color="primary" label="Try again" @click="load" />
+        <q-btn outline no-caps color="primary" :label="$t('common.retry')" @click="load" />
       </div>
 
       <template v-else>
         <q-banner v-if="readonly" rounded class="subs-banner">
           <template #avatar><q-icon name="visibility" /></template>
-          Read-only view of @{{ subject }}. Sign in as that account to cancel a payment or manage device keys.
+          {{ $t('subscriptionsPage.readonlyBanner', { account: subject }) }}
         </q-banner>
 
         <q-banner v-if="notice" rounded class="subs-banner subs-banner--ok" aria-live="polite">
@@ -62,33 +59,29 @@
         <q-banner v-if="renewalsSoon.length" rounded class="subs-banner subs-banner--warning" role="status">
           <template #avatar><q-icon name="schedule" /></template>
           <template v-if="renewalsSoon.length === 1">
-            Your access to @{{ renewalsSoon[0].author }} ends
-            {{ dateWithRelative(renewalsSoon[0].accessUntil) }}. Renew from the
-            plan below to keep reading.
+            {{ $t('subscriptionsPage.renewalSoonOne', { author: renewalsSoon[0].author, date: dateWithRelative(renewalsSoon[0].accessUntil) }) }}
           </template>
           <template v-else>
-            {{ renewalsSoon.length }} memberships end within 7 days. Renew from
-            the plans below to keep reading.
+            {{ $t('subscriptionsPage.renewalSoonMany', { count: renewalsSoon.length }) }}
           </template>
         </q-banner>
 
         <q-banner v-if="historyTruncated" rounded class="subs-banner subs-banner--warning" role="status">
           <template #avatar><q-icon name="history" /></template>
-          Only the most recent {{ tidyNumber(historyScanned) }} history rows were
-          scanned, so older memberships and payments may not appear here.
-          <router-link :to="'/@' + subject + '/transfers'">Open the full transfer history</router-link>.
+          {{ $t('subscriptionsPage.historyTruncated', { count: tidyNumber(historyScanned) }) }}
+          <router-link :to="'/@' + subject + '/transfers'">{{ $t('subscriptionsPage.openTransferHistory') }}</router-link>.
         </q-banner>
 
         <section aria-labelledby="subs-memberships-title">
-          <h2 id="subs-memberships-title" class="subs-section-title">Memberships</h2>
+          <h2 id="subs-memberships-title" class="subs-section-title">{{ $t('subscriptionsPage.memberships') }}</h2>
 
           <div v-if="!plans.length" class="subs-state subs-state--compact">
-            <h3>No memberships yet</h3>
-            <p>Open a blog you enjoy and choose <strong>Become a member</strong>. After the first payment, your access and its end date appear here.</p>
-            <p>Paid from another device? Import its encrypted recovery file under <strong>Devices and recovery</strong> below.</p>
+            <h3>{{ $t('subscriptionsPage.noMemberships') }}</h3>
+            <p>{{ $t('subscriptionsPage.noMembershipsHint', { action: $t('subscriptionsPage.becomeMember') }) }}</p>
+            <p>{{ $t('subscriptionsPage.otherDeviceHint', { section: $t('subscriptionsPage.devicesAndRecovery') }) }}</p>
             <div class="subs-actions">
-              <q-btn outline no-caps color="primary" label="Find a blog to support" to="/blogs" />
-              <q-btn flat no-caps label="Check order history" to="/orders" />
+              <q-btn outline no-caps color="primary" :label="$t('subscriptionsPage.findBlog')" to="/blogs" />
+              <q-btn flat no-caps :label="$t('subscriptionsPage.checkOrders')" to="/orders" />
             </div>
           </div>
 
@@ -99,10 +92,10 @@
                   <div class="subs-item-head">
                     <div>
                       <h3 class="subs-item-title">
-                        <router-link :to="'/@' + plan.author">{{ plan.title || '@' + plan.author + ' membership' }}</router-link>
+                        <router-link :to="'/@' + plan.author">{{ plan.title || $t('subscriptionsPage.membershipName', { author: plan.author }) }}</router-link>
                       </h3>
                       <p class="subs-muted">
-                        @{{ plan.author }} · {{ plan.amount }} every {{ plan.recurrenceLabel || 'month' }}
+                        {{ $t('subscriptionsPage.planAmountLine', { author: plan.author, amount: plan.amount, period: plan.recurrenceLabel || $t('subscriptionsPage.month') }) }}
                       </p>
                     </div>
                     <span class="subs-pill" :class="'subs-pill--' + plan.status">{{ plan.statusLabel }}</span>
@@ -118,19 +111,19 @@
                   </p>
 
                   <dl class="subs-facts">
-                    <div><dt>Next payment</dt><dd>{{ dateWithRelative(plan.nextPayment) }}</dd></div>
-                    <div><dt>Access until</dt><dd>{{ dateWithRelative(plan.accessUntil) }}</dd></div>
-                    <div><dt>Payments left</dt><dd>{{ plan.remainingExecutions === null ? '—' : plan.remainingExecutions }}</dd></div>
-                    <div><dt>Last payment</dt><dd>{{ plan.lastPayment ? shortDate(plan.lastPayment) : '—' }}</dd></div>
+                    <div><dt>{{ $t('subscriptionsPage.nextPayment') }}</dt><dd>{{ dateWithRelative(plan.nextPayment) }}</dd></div>
+                    <div><dt>{{ $t('subscriptionsPage.accessUntil') }}</dt><dd>{{ dateWithRelative(plan.accessUntil) }}</dd></div>
+                    <div><dt>{{ $t('subscriptionsPage.paymentsLeft') }}</dt><dd>{{ plan.remainingExecutions === null ? '—' : plan.remainingExecutions }}</dd></div>
+                    <div><dt>{{ $t('subscriptionsPage.lastPayment') }}</dt><dd>{{ plan.lastPayment ? shortDate(plan.lastPayment) : '—' }}</dd></div>
                   </dl>
 
                   <p v-if="plan.lastTxid" class="subs-tx">
-                    Last transaction
+                    {{ $t('subscriptionsPage.lastTransaction') }}
                     <router-link :to="'/tx/' + plan.lastTxid">{{ plan.lastTxid }}</router-link>
                   </p>
                   <p v-else-if="plan.lastTxBlock" class="subs-tx">
-                    Last payment included in
-                    <router-link :to="'/b/' + plan.lastTxBlock">block {{ tidyNumber(plan.lastTxBlock) }}</router-link>
+                    {{ $t('subscriptionsPage.lastPaymentIncluded') }}
+                    <router-link :to="'/b/' + plan.lastTxBlock">{{ $t('subscriptionsPage.blockLink', { block: tidyNumber(plan.lastTxBlock) }) }}</router-link>
                   </p>
 
                   <div class="subs-actions">
@@ -147,7 +140,7 @@
                       outline
                       no-caps
                       color="warning"
-                      label="Cancel"
+                      :label="$t('common.cancel')"
                       @click="confirmCancel(plan)"
                     />
                     <q-btn
@@ -155,17 +148,17 @@
                       outline
                       no-caps
                       color="primary"
-                      label="Use this device"
+                      :label="$t('subscriptionsPage.useThisDevice')"
                       :loading="busy === 'device'"
                       @click="useDevice(plan)"
                     />
-                    <q-btn flat no-caps color="primary" label="Restore access" :to="'/@' + plan.author + '/' + plan.permlink" />
+                    <q-btn flat no-caps color="primary" :label="$t('subscriptionsPage.restoreAccess')" :to="'/@' + plan.author + '/' + plan.permlink" />
                     <q-btn
                       v-if="plan.nextPayment || plan.accessUntil"
                       flat
                       no-caps
                       icon="event"
-                      label="Add reminder"
+                      :label="$t('subscriptionsPage.addReminder')"
                       @click="downloadReminder(plan)"
                     />
                   </div>
@@ -176,20 +169,20 @@
         </section>
 
         <section aria-labelledby="subs-history-title">
-          <h2 id="subs-history-title" class="subs-section-title">Payment history</h2>
+          <h2 id="subs-history-title" class="subs-section-title">{{ $t('subscriptionsPage.paymentHistory') }}</h2>
           <q-card flat bordered class="subs-card">
             <q-card-section>
-              <div class="subs-table-wrap" role="region" aria-label="Payment history" tabindex="0">
+              <div class="subs-table-wrap" role="region" :aria-label="$t('subscriptionsPage.paymentHistory')" tabindex="0">
                 <table class="subs-table">
-                  <caption class="subs-visually-hidden">Vault payment history for @{{ subject }}</caption>
+                  <caption class="subs-visually-hidden">{{ $t('subscriptionsPage.paymentHistoryCaption', { account: subject }) }}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Date</th>
-                      <th scope="col">Creator</th>
-                      <th scope="col">Amount</th>
-                      <th scope="col">Transaction</th>
-                      <th scope="col">Status</th>
-                      <th scope="col">Receipt</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colDate') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colCreator') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colAmount') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colTransaction') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colStatus') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colReceipt') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -199,7 +192,7 @@
                       <td>{{ payment.amount }}</td>
                       <td>
                         <router-link v-if="payment.txid" :to="'/tx/' + payment.txid">{{ shortTx(payment.txid) }}</router-link>
-                        <router-link v-else-if="payment.block" :to="'/b/' + payment.block">block {{ tidyNumber(payment.block) }}</router-link>
+                        <router-link v-else-if="payment.block" :to="'/b/' + payment.block">{{ $t('subscriptionsPage.blockLink', { block: tidyNumber(payment.block) }) }}</router-link>
                         <span v-else>—</span>
                       </td>
                       <td>{{ payment.statusLabel }}</td>
@@ -209,14 +202,14 @@
                           dense
                           no-caps
                           size="sm"
-                          label="Download"
-                          :aria-label="'Download receipt for ' + payment.amount"
+                          :label="$t('subscriptionsPage.download')"
+                          :aria-label="$t('subscriptionsPage.downloadReceiptAria', { amount: payment.amount })"
                           @click="downloadReceipt(payment)"
                         />
                       </td>
                     </tr>
                     <tr v-if="!payments.length">
-                      <td colspan="6" class="subs-empty">No Vault payments found in the last 1,000 history rows.</td>
+                      <td colspan="6" class="subs-empty">{{ $t('subscriptionsPage.noPayments') }}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -226,39 +219,26 @@
         </section>
 
         <section aria-labelledby="subs-keys-title">
-          <h2 id="subs-keys-title" class="subs-section-title">Devices and recovery</h2>
+          <h2 id="subs-keys-title" class="subs-section-title">{{ $t('subscriptionsPage.devicesAndRecovery') }}</h2>
           <q-card flat bordered class="subs-card">
             <q-card-section>
               <p class="subs-muted">
-                Each Hive account on this device holds its own private key for a
-                blog, so subscriptions stay separate. The key never leaves this
-                browser and is never displayed here. Export an encrypted recovery
-                file before changing devices. A new device key can be added
-                without losing access: the old key keeps working until you finish
-                the rotation and the creator has issued the new one. You can also
-                protect a device key with a passkey: the private key is then only
-                decrypted after a passkey tap, and recovery export asks for the
-                passkey again. To move a key to another device, use local QR
-                pairing: the key is encrypted for the receiving device and
-                wrapped with a new passkey there.
+                {{ $t('subscriptionsPage.devicesIntro') }}
               </p>
               <p v-if="readerKeyError" class="subs-error" role="alert">{{ readerKeyError }}</p>
               <div v-else-if="!readerKeys.length" class="subs-muted">
-                No reader keys on this device yet. A key is created when you
-                subscribe on this device; on another device, subscribe again,
-                receive a key by QR pairing, or import its encrypted recovery
-                file below.
+                {{ $t('subscriptionsPage.noReaderKeys') }}
               </div>
-              <div v-else class="subs-table-wrap" role="region" aria-label="Reader keys on this device" tabindex="0">
+              <div v-else class="subs-table-wrap" role="region" :aria-label="$t('subscriptionsPage.readerKeysRegionAria')" tabindex="0">
                 <table class="subs-table">
-                  <caption class="subs-visually-hidden">Reader keys stored on this device</caption>
+                  <caption class="subs-visually-hidden">{{ $t('subscriptionsPage.readerKeysCaption') }}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Blog</th>
-                      <th scope="col">Account</th>
-                      <th scope="col">Device key</th>
-                      <th scope="col">Created</th>
-                      <th scope="col">Actions</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colBlog') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colAccount') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colDeviceKey') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colCreated') }}</th>
+                      <th scope="col">{{ $t('subscriptionsPage.colActions') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -267,10 +247,10 @@
                       <td>{{ key.account ? '@' + key.account : '—' }}</td>
                       <td>
                         <code>{{ shortKey(key.rkt) }}</code>
-                        <span v-if="key.pendingRkt" class="subs-pill subs-pill--active subs-key-pill">New key waiting</span>
-                        <span v-else-if="key.previousRkt" class="subs-pill subs-pill--expired subs-key-pill">Old key cleanup</span>
-                        <span v-if="key.hasPasskey" class="subs-pill subs-pill--active subs-key-pill">Passkey protected</span>
-                        <span v-if="key.hasPasskey && !key.unlocked" class="subs-pill subs-pill--expired subs-key-pill">Locked</span>
+                        <span v-if="key.pendingRkt" class="subs-pill subs-pill--active subs-key-pill">{{ $t('subscriptionsPage.keyPending') }}</span>
+                        <span v-else-if="key.previousRkt" class="subs-pill subs-pill--expired subs-key-pill">{{ $t('subscriptionsPage.keyCleanup') }}</span>
+                        <span v-if="key.hasPasskey" class="subs-pill subs-pill--active subs-key-pill">{{ $t('subscriptionsPage.keyPasskeyProtected') }}</span>
+                        <span v-if="key.hasPasskey && !key.unlocked" class="subs-pill subs-pill--expired subs-key-pill">{{ $t('subscriptionsPage.keyLocked') }}</span>
                       </td>
                       <td>{{ key.created ? shortDate(key.created) : '—' }}</td>
                       <td>
@@ -283,7 +263,7 @@
                               no-caps
                               size="sm"
                               color="primary"
-                              label="Unlock with passkey"
+                              :label="$t('subscriptionsPage.unlockWithPasskey')"
                               :disable="readonly"
                               :loading="busy === 'passkey'"
                               @click="unlockReaderPasskey(key)"
@@ -294,7 +274,7 @@
                               dense
                               no-caps
                               size="sm"
-                              label="Lock"
+                              :label="$t('subscriptionsPage.lock')"
                               :disable="readonly"
                               @click="lockReaderPasskey(key)"
                             />
@@ -306,7 +286,7 @@
                             no-caps
                             size="sm"
                             color="primary"
-                            label="Add passkey"
+                            :label="$t('subscriptionsPage.addPasskey')"
                             :disable="readonly"
                             :loading="busy === 'passkey'"
                             @click="addReaderPasskey(key)"
@@ -317,7 +297,7 @@
                             dense
                             no-caps
                             size="sm"
-                            label="Remove passkey"
+                            :label="$t('subscriptionsPage.removePasskey')"
                             :disable="readonly || busy === 'passkey'"
                           >
                             <q-list dense>
@@ -340,11 +320,11 @@
                             size="sm"
                             color="primary"
                             icon="qr_code_2"
-                            label="Transfer to device"
+                            :label="$t('subscriptionsPage.transferToDevice')"
                             :disable="readonly || busy === 'pairing'"
                             @click="openReaderTransfer(key)"
                           />
-                          <q-btn flat dense no-caps size="sm" label="Export recovery" :disable="readonly" @click="exportRecovery(key)" />
+                          <q-btn flat dense no-caps size="sm" :label="$t('subscriptionsPage.exportRecovery')" :disable="readonly" @click="exportRecovery(key)" />
                           <q-btn
                             v-if="key.own && !key.pendingRkt && !key.previousRkt && !key.hasPasskey"
                             flat
@@ -352,7 +332,7 @@
                             no-caps
                             size="sm"
                             color="primary"
-                            label="Start rotation"
+                            :label="$t('subscriptionsPage.startRotation')"
                             :disable="readonly"
                             :loading="busy === 'rotate'"
                             @click="confirmStartRotation(key)"
@@ -364,7 +344,7 @@
                               no-caps
                               size="sm"
                               color="primary"
-                              label="Finish rotation"
+                              :label="$t('subscriptionsPage.finishRotation')"
                               :disable="readonly"
                               :loading="busy === 'rotate'"
                               @click="confirmFinishRotation(key)"
@@ -375,7 +355,7 @@
                               no-caps
                               size="sm"
                               color="warning"
-                              label="Cancel rotation"
+                              :label="$t('subscriptionsPage.cancelRotation')"
                               :disable="readonly"
                               :loading="busy === 'rotate'"
                               @click="confirmCancelRotation(key)"
@@ -388,7 +368,7 @@
                             no-caps
                             size="sm"
                             color="warning"
-                            label="Remove old key"
+                            :label="$t('subscriptionsPage.removeOldKey')"
                             :disable="readonly"
                             :loading="busy === 'rotate'"
                             @click="confirmRemovePreviousKey(key)"
@@ -400,7 +380,7 @@
                             no-caps
                             size="sm"
                             color="warning"
-                            label="Remove from account"
+                            :label="$t('subscriptionsPage.removeFromAccount')"
                             :disable="readonly"
                             @click="confirmRemoveAccountKey(key)"
                           />
@@ -411,7 +391,7 @@
                             no-caps
                             size="sm"
                             color="warning"
-                            label="Forget on this device"
+                            :label="$t('subscriptionsPage.forgetOnDevice')"
                             :disable="readonly"
                             @click="confirmForget(key)"
                           />
@@ -423,22 +403,19 @@
               </div>
 
               <div class="subs-import">
-                <label class="subs-import-label" for="subs-recovery-file">Import recovery</label>
+                <label class="subs-import-label" for="subs-recovery-file">{{ $t('subscriptionsPage.importRecovery') }}</label>
                 <input id="subs-recovery-file" type="file" accept="application/json,.json" :disabled="readonly" @change="pickRecoveryFile" />
-                <q-btn outline no-caps color="primary" label="Import recovery" :disable="readonly || !recoveryFile" :loading="busy === 'import'" @click="importRecovery" />
+                <q-btn outline no-caps color="primary" :label="$t('subscriptionsPage.importRecovery')" :disable="readonly || !recoveryFile" :loading="busy === 'import'" @click="importRecovery" />
               </div>
 
               <div class="subs-import subs-pairing">
                 <div class="subs-pairing__copy">
-                  <div class="subs-import-label">Pair a device</div>
+                  <div class="subs-import-label">{{ $t('subscriptionsPage.pairDevice') }}</div>
                   <p class="subs-muted subs-muted--small">
-                    Receive a reader key from another device with local QR
-                    pairing. The key is encrypted for this device and wrapped
-                    with a new passkey.
+                    {{ $t('subscriptionsPage.pairIntro') }}
                   </p>
                   <p v-if="!passkeySupported" class="subs-muted subs-muted--small">
-                    This browser does not support passkeys. Use the encrypted
-                    recovery file to move a reader key instead.
+                    {{ $t('subscriptionsPage.passkeysUnsupported') }}
                   </p>
                 </div>
                 <q-btn
@@ -446,18 +423,14 @@
                   no-caps
                   color="primary"
                   icon="qr_code_2"
-                  label="Receive reader key"
+                  :label="$t('subscriptionsPage.receiveReaderKey')"
                   :disable="readonly || !passkeySupported || !loggedInUser"
                   :loading="busy === 'pairing'"
                   @click="openReaderReceive"
                 />
               </div>
               <p class="subs-muted subs-muted--small">
-                Losing a reader key means the creator has to re-issue access. Keep
-                the recovery file somewhere safe. Rotation keeps the current key
-                active until the creator has issued the new one, so you can start
-                a rotation without losing access. Remove passkey protection before
-                rotating a key; you can add it again after the new key is active.
+                {{ $t('subscriptionsPage.readerKeyWarning') }}
               </p>
             </q-card-section>
           </q-card>
@@ -829,6 +802,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate, formatNumber, t } from 'src/i18n'
 import { openLogin } from 'src/utils/openLogin'
 import { isPasskeySupported } from 'src/services/passkeyPrf'
 import { normalizePairingContext } from 'src/services/devicePairing'
@@ -867,14 +841,16 @@ function utcDayIndex (ms) {
   return Math.floor(ms / DAY_MS)
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-/** Short UTC date, e.g. `28 Dec 2026`; '' when absent or invalid. */
+/** Short UTC date; '' when absent or invalid. */
 export function membershipDay (value) {
   const ms = timestampMs(value)
   if (!ms) return ''
-  const date = new Date(ms)
-  return date.getUTCDate() + ' ' + MONTHS[date.getUTCMonth()] + ' ' + date.getUTCFullYear()
+  return formatDate(new Date(ms), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  })
 }
 
 /** Whole calendar days from `now` to `value`; null when absent. */
@@ -889,11 +865,11 @@ export function dayOffset (value, now = Date.now()) {
 export function relativeDayLabel (value, now = Date.now()) {
   const offset = dayOffset(value, now)
   if (offset === null) return ''
-  if (offset === 0) return 'today'
-  if (offset === 1) return 'tomorrow'
-  if (offset === -1) return 'yesterday'
-  if (offset > 1) return 'in ' + offset + ' days'
-  return Math.abs(offset) + ' days ago'
+  if (offset === 0) return t('subscriptionsPage.relativeToday')
+  if (offset === 1) return t('subscriptionsPage.relativeTomorrow')
+  if (offset === -1) return t('subscriptionsPage.relativeYesterday')
+  if (offset > 1) return t('subscriptionsPage.relativeInDays', { count: offset })
+  return t('subscriptionsPage.relativeDaysAgo', { count: Math.abs(offset) })
 }
 
 /**
@@ -921,25 +897,33 @@ export function membershipSummary (plan, now = Date.now()) {
     (accessMs > 0 && accessMs <= nowMs && !open)
 
   if (ended) {
+    const noteParts = []
+    if (status === 'canceled') noteParts.push(t('subscriptionsPage.canceledNote'))
+    noteParts.push(accessMs
+      ? t('subscriptionsPage.accessEndedNote', { relative: accessRelative, date: accessDay })
+      : t('subscriptionsPage.paidAccessEndedNote'))
+    noteParts.push(t(status === 'canceled' ? 'subscriptionsPage.rejoinKeepReading' : 'subscriptionsPage.renewKeepReading'))
     return {
       tone: 'ended',
-      title: 'Membership ended',
-      note: (status === 'canceled' ? 'You canceled this membership. ' : '') +
-        (accessMs ? 'Access ended ' + accessRelative + ' (' + accessDay + '). ' : 'Your paid access has ended. ') +
-        (status === 'canceled' ? 'Rejoin to keep reading.' : 'Renew to keep reading.'),
+      title: t('subscriptionsPage.membershipEnded'),
+      note: noteParts.join(' '),
       renew: true,
-      renewLabel: status === 'canceled' ? 'Rejoin membership' : 'Renew membership'
+      renewLabel: t(status === 'canceled' ? 'subscriptionsPage.rejoinMembership' : 'subscriptionsPage.renewMembership')
     }
   }
 
   if (status === 'canceled') {
+    const noteParts = []
+    if (accessMs) {
+      noteParts.push(t('subscriptionsPage.accessEndsNote', { relative: accessRelative, date: accessDay }))
+    }
+    noteParts.push(t('subscriptionsPage.rejoinKeepMembership'))
     return {
       tone: 'warning',
-      title: 'Canceled',
-      note: (accessMs ? 'Access ends ' + accessRelative + ' (' + accessDay + '). ' : '') +
-        'Rejoin to keep your membership.',
+      title: t('subscriptionsPage.statusCanceled'),
+      note: noteParts.join(' '),
       renew: true,
-      renewLabel: 'Rejoin membership'
+      renewLabel: t('subscriptionsPage.rejoinMembership')
     }
   }
 
@@ -947,10 +931,10 @@ export function membershipSummary (plan, now = Date.now()) {
     if (accessMs && accessMs <= nowMs) {
       return {
         tone: 'warning',
-        title: 'Renewing — access paused',
+        title: t('subscriptionsPage.renewingPaused'),
         note: renewDay
-          ? 'Access has ended and the next payment is due ' + renewRelative + ' (' + renewDay + '). Access returns once it is paid.'
-          : 'Access has ended while the recurring payment stays open. Access returns once the next payment is paid.',
+          ? t('subscriptionsPage.accessEndedNextDue', { relative: renewRelative, date: renewDay })
+          : t('subscriptionsPage.accessEndedRecurringOpen'),
         renew: false,
         renewLabel: ''
       }
@@ -959,11 +943,11 @@ export function membershipSummary (plan, now = Date.now()) {
     return {
       tone: soon ? 'warning' : 'active',
       title: soon
-        ? (renewDay ? 'Renews soon — ' + renewDay : 'Renews soon')
-        : (renewDay ? 'Renews on ' + renewDay : 'Renews automatically'),
+        ? (renewDay ? t('subscriptionsPage.renewsSoonOn', { date: renewDay }) : t('subscriptionsPage.renewsSoon'))
+        : (renewDay ? t('subscriptionsPage.renewsOn', { date: renewDay }) : t('subscriptionsPage.renewsAutomatically')),
       note: soon
-        ? 'The next recurring payment is due ' + (renewRelative || 'soon') + '; access continues while it stays open.'
-        : 'Your recurring payment keeps access open.',
+        ? t('subscriptionsPage.nextPaymentDueNote', { relative: renewRelative || t('subscriptionsPage.relativeSoon') })
+        : t('subscriptionsPage.recurringKeepsAccess'),
       renew: false,
       renewLabel: ''
     }
@@ -972,8 +956,8 @@ export function membershipSummary (plan, now = Date.now()) {
   if (accessOffset === null) {
     return {
       tone: 'active',
-      title: 'Active',
-      note: 'No renewal is scheduled.',
+      title: t('subscriptionsPage.statusActive'),
+      note: t('subscriptionsPage.noRenewalScheduled'),
       renew: false,
       renewLabel: ''
     }
@@ -982,17 +966,17 @@ export function membershipSummary (plan, now = Date.now()) {
   if (accessOffset <= 7) {
     return {
       tone: 'warning',
-      title: 'Ends soon',
-      note: 'Access ends ' + accessRelative + ' (' + accessDay + '). No renewal is scheduled.',
+      title: t('subscriptionsPage.endsSoon'),
+      note: t('subscriptionsPage.accessEndsNoRenewal', { relative: accessRelative, date: accessDay }),
       renew: true,
-      renewLabel: 'Renew membership'
+      renewLabel: t('subscriptionsPage.renewMembership')
     }
   }
 
   return {
     tone: 'active',
-    title: 'Access ends ' + accessDay,
-    note: 'No renewal is scheduled.',
+    title: t('subscriptionsPage.accessEndsOn', { date: accessDay }),
+    note: t('subscriptionsPage.noRenewalScheduled'),
     renew: false,
     renewLabel: ''
   }
@@ -1130,7 +1114,9 @@ export function readerPlans (history, openTransfers, account, now = Date.now()) 
         ? Math.max(0, Math.trunc(Number(openRow.remaining_executions)))
         : null,
       status,
-      statusLabel: status === 'active' ? 'Active' : status === 'canceled' ? 'Canceled' : 'Expired'
+      statusLabel: status === 'active'
+        ? t('subscriptionsPage.statusActive')
+        : status === 'canceled' ? t('subscriptionsPage.statusCanceled') : t('subscriptionsPage.statusExpired')
     })
   }
   return rows.sort((a, b) => {
@@ -1153,8 +1139,12 @@ export function readerPayments (history, account) {
     const label = productLabel(memo)
     const amount = parseVaultAmount(body.amount)
     if (!label || !amount) continue
-    let statusLabel = 'Paid'
-    if (name === 'recurrent_transfer') statusLabel = amount.number === 0 ? 'Canceled' : 'Plan started'
+    let statusLabel = t('subscriptionsPage.paymentStatusPaid')
+    if (name === 'recurrent_transfer') {
+      statusLabel = amount.number === 0
+        ? t('subscriptionsPage.statusCanceled')
+        : t('subscriptionsPage.paymentStatusPlanStarted')
+    }
     payments.push({
       key: (record.txid || String(record.index)) + ':' + payments.length,
       timestamp: record.timestamp,
@@ -1269,7 +1259,7 @@ export default {
         this.plans = readerPlans(history, openTransfers, this.subject, Date.now())
         this.payments = readerPayments(history, this.subject)
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The subscription history could not be loaded.'
+        this.error = error && error.message ? error.message : t('subscriptionsPage.loadError')
       } finally {
         this.loading = false
       }
@@ -1286,25 +1276,27 @@ export default {
     },
     confirmCancel (plan) {
       if (this.readonly) return
+      const date = plan.accessUntil
+        ? this.shortDate(plan.accessUntil)
+        : t('subscriptionsPage.paidPeriodEnd')
       this.$q.dialog({
-        title: 'Cancel @' + plan.author + ' membership?',
-        message: 'This queues a zero-amount recurrent_transfer for the open plan' +
-          (plan.pairId ? ' (pair ' + plan.pairId + ')' : '') +
-          '. Access continues until the current grant expires on ' +
-          (plan.accessUntil ? this.shortDate(plan.accessUntil) : 'the end of the paid period') + '.',
+        title: t('subscriptionsPage.cancelDialogTitle', { author: plan.author }),
+        message: plan.pairId
+          ? t('subscriptionsPage.cancelDialogMessageWithPair', { pair: plan.pairId, date })
+          : t('subscriptionsPage.cancelDialogMessage', { date }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Queue cancel', color: 'warning', unelevated: true, noCaps: true }
+        ok: { label: t('subscriptionsPage.queueCancel'), color: 'warning', unelevated: true, noCaps: true }
       }).onOk(() => this.queueCancel(plan))
     },
     queueCancel (plan) {
       this.actionError = ''
       if (!this.subject || this.subject !== this.loggedInUser) {
-        this.actionError = 'Only the signed-in account can cancel its own membership.'
+        this.actionError = t('subscriptionsPage.errorCancelOwn')
         return
       }
       if (!plan || !plan.hasOpenTransfer) {
-        this.actionError = 'There is no open recurring transfer to cancel. Access ends when the paid period expires.'
+        this.actionError = t('subscriptionsPage.errorNoOpenTransfer')
         return
       }
       const operation = buildCancelOperation({
@@ -1317,11 +1309,11 @@ export default {
         pairId: plan.pairId
       })
       if (!operation) {
-        this.actionError = 'The cancel operation could not be built. Check the original payment memo.'
+        this.actionError = t('subscriptionsPage.errorCancelBuild')
         return
       }
       this.$hiveStore.addToQueue([this.subject, 'active', operation])
-      this.notice = 'Cancel queued. Approve it in your wallet; access continues until the current grant expires.'
+      this.notice = t('subscriptionsPage.noticeCancelQueued')
     },
     async loadReaderKeys () {
       this.readerKeyError = ''
@@ -1331,13 +1323,13 @@ export default {
         const path = '../services/vault/vaultReaderKey.js'
         const loader = modules[path]
         if (!loader) {
-          this.readerKeyError = 'Reader key management is not available in this build.'
+          this.readerKeyError = t('subscriptionsPage.errorReaderKeyUnavailable')
           return
         }
         const module = await loader()
         this.readerKeyModule = module
         if (typeof module.listReaderKeys !== 'function') {
-          this.readerKeyError = 'Reader key management is not available in this build.'
+          this.readerKeyError = t('subscriptionsPage.errorReaderKeyUnavailable')
           return
         }
         const list = await module.listReaderKeys()
@@ -1350,7 +1342,7 @@ export default {
                 .filter(slot => slot && typeof slot.credentialId === 'string' && slot.credentialId)
                 .map(slot => ({
                   credentialId: slot.credentialId,
-                  label: typeof slot.label === 'string' && slot.label.trim() ? slot.label : 'Passkey',
+                  label: typeof slot.label === 'string' && slot.label.trim() ? slot.label : t('subscriptionsPage.passkeyLabel'),
                   createdAt: Number(slot.createdAt) || 0
                 }))
               : []
@@ -1371,7 +1363,7 @@ export default {
           })
           .filter(item => item.blog || item.rkt)
       } catch {
-        this.readerKeyError = 'Reader keys could not be listed on this device.'
+        this.readerKeyError = t('subscriptionsPage.errorListReaderKeys')
       }
     },
     hasLocalDeviceKey (plan) {
@@ -1385,12 +1377,11 @@ export default {
     confirmStartRotation (key) {
       if (this.readonly || !key) return
       this.$q.dialog({
-        title: 'Create a new device key?',
-        message: 'Banksia will create a second reader key for @' + key.blog +
-          ' and register it alongside your current key. Your current key keeps working until you finish the rotation. After the creator has issued the new key, choose Finish rotation.',
+        title: t('subscriptionsPage.startRotationTitle'),
+        message: t('subscriptionsPage.startRotationMessage', { blog: key.blog }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Create new key', color: 'primary', unelevated: true, noCaps: true }
+        ok: { label: t('subscriptionsPage.createNewKey'), color: 'primary', unelevated: true, noCaps: true }
       }).onOk(() => this.startRotation(key))
     },
     async startRotation (key) {
@@ -1398,7 +1389,7 @@ export default {
       this.notice = ''
       const module = this.readerKeyModule
       if (!module || typeof module.createPendingReaderKey !== 'function') {
-        this.actionError = 'Reader key rotation is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorRotationUnavailable')
         return
       }
       this.busy = 'rotate'
@@ -1415,11 +1406,9 @@ export default {
         if (!result.ok) throw new Error(result.error)
         if (result.changed && result.operation) {
           this.$hiveStore.addToQueue([this.subject, 'posting', result.operation])
-          this.notice = 'New device key registered for @' + key.blog +
-            '. Approve it in your signing queue; your current key keeps working. After the creator issues the new key, choose Finish rotation.'
+          this.notice = t('subscriptionsPage.noticeNewKeyQueued', { blog: key.blog })
         } else {
-          this.notice = 'The new device key is already registered for @' + key.blog +
-            '. After the creator issues it, choose Finish rotation.'
+          this.notice = t('subscriptionsPage.noticeNewKeyRegistered', { blog: key.blog })
         }
         await this.loadReaderKeys()
       } catch (error) {
@@ -1431,7 +1420,7 @@ export default {
             // harmless if it cannot be discarded because it was never active.
           }
         }
-        this.actionError = error && error.message ? error.message : 'The new device key could not be created.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorNewKeyFailed')
       } finally {
         this.busy = ''
       }
@@ -1439,12 +1428,11 @@ export default {
     confirmFinishRotation (key) {
       if (this.readonly || !key) return
       this.$q.dialog({
-        title: 'Activate the new device key?',
-        message: 'Banksia will check that the creator has issued the new key for @' + key.blog +
-          '. If it has, the new key becomes active and Banksia queues removal of the old key. Your old grant stays valid until it expires.',
+        title: t('subscriptionsPage.finishRotationTitle'),
+        message: t('subscriptionsPage.finishRotationMessage', { blog: key.blog }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Finish rotation', color: 'primary', unelevated: true, noCaps: true }
+        ok: { label: t('subscriptionsPage.finishRotation'), color: 'primary', unelevated: true, noCaps: true }
       }).onOk(() => this.finishRotation(key))
     },
     async pendingGrant (key, pending) {
@@ -1464,22 +1452,22 @@ export default {
       })
     },
     grantCheckMessage (key, result) {
-      const blog = key && key.blog ? '@' + key.blog : 'this blog'
+      const blog = key && key.blog ? '@' + key.blog : t('subscriptionsPage.thisBlog')
       switch (result && result.reason) {
         case 'account':
-          return 'The account for ' + blog + ' could not be loaded.'
+          return t('subscriptionsPage.grantAccount', { blog })
         case 'disabled':
-          return 'Vault is not enabled for ' + blog + '.'
+          return t('subscriptionsPage.grantDisabled', { blog })
         case 'signature':
-          return 'The bulletin signature for ' + blog + ' could not be verified.'
+          return t('subscriptionsPage.grantSignature', { blog })
         case 'bulletin':
-          return 'The bulletin for ' + blog + ' could not be loaded yet. Try again in a moment.'
+          return t('subscriptionsPage.grantBulletin', { blog })
         case 'no-grant':
-          return 'The creator has not issued the new device key yet. Keep using your current key and try again after the next grant.'
+          return t('subscriptionsPage.grantNotIssued')
         case 'expired':
-          return 'The new device key grant has expired. Renew or ask the creator to issue a fresh grant, then try again.'
+          return t('subscriptionsPage.grantExpired')
         default:
-          return 'The new device key could not be checked yet. Try again in a moment.'
+          return t('subscriptionsPage.grantDefault')
       }
     },
     async finishRotation (key) {
@@ -1487,13 +1475,13 @@ export default {
       this.notice = ''
       const module = this.readerKeyModule
       if (!module || typeof module.getPendingReaderKey !== 'function' || typeof module.promotePendingReaderKey !== 'function') {
-        this.actionError = 'Reader key rotation is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorRotationUnavailable')
         return
       }
       this.busy = 'rotate'
       try {
         const pending = await module.getPendingReaderKey(key.blog, key.account || '')
-        if (!pending) throw new Error('There is no pending device key to finish.')
+        if (!pending) throw new Error(t('subscriptionsPage.errorNoPendingKey'))
         const { requestReaderDevice, requestReaderDeviceRemoval } = await import('src/services/vault/vaultDevices')
         const registration = await requestReaderDevice({
           account: this.subject,
@@ -1504,7 +1492,7 @@ export default {
         if (!registration.ok) throw new Error(registration.error)
         if (registration.changed && registration.operation) {
           this.$hiveStore.addToQueue([this.subject, 'posting', registration.operation])
-          this.notice = 'The new device key was not registered yet, so its registration is queued again. Approve it in your signing queue, then choose Finish rotation again.'
+          this.notice = t('subscriptionsPage.noticeRegistrationQueued')
           await this.loadReaderKeys()
           return
         }
@@ -1516,7 +1504,7 @@ export default {
         const old = await module.getReaderKey(key.blog, key.account || '')
         const oldKey = old && old.publicKeyB64 ? old.publicKeyB64 : ''
         await module.promotePendingReaderKey(key.blog, key.account || '')
-        let removalNotice = 'New key active.'
+        let removalNotice = t('subscriptionsPage.noticeNewKeyActive')
         if (oldKey && oldKey !== pending.publicKeyB64) {
           try {
             const removal = await requestReaderDeviceRemoval({
@@ -1526,21 +1514,21 @@ export default {
               fetchAccount
             })
             if (!removal.ok) {
-              removalNotice = 'New key active. The old key could not be removed from your account; use Remove old key to retry.'
+              removalNotice = t('subscriptionsPage.noticeNewKeyOldRemovalFailed')
             } else if (removal.changed && removal.operation) {
               this.$hiveStore.addToQueue([this.subject, 'posting', removal.operation])
-              removalNotice = 'New key active. Old key removal queued; approve it in your signing queue.'
+              removalNotice = t('subscriptionsPage.noticeNewKeyOldRemovalQueued')
             } else {
-              removalNotice = 'New key active. The old key was already absent from your account.'
+              removalNotice = t('subscriptionsPage.noticeNewKeyOldAbsent')
             }
           } catch {
-            removalNotice = 'New key active. The old key could not be removed from your account; use Remove old key to retry.'
+            removalNotice = t('subscriptionsPage.noticeNewKeyOldRemovalFailed')
           }
         }
         this.notice = removalNotice
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The new device key could not be activated.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorNewKeyActivate')
       } finally {
         this.busy = ''
       }
@@ -1548,12 +1536,11 @@ export default {
     confirmCancelRotation (key) {
       if (this.readonly || !key) return
       this.$q.dialog({
-        title: 'Cancel the new device key?',
-        message: 'The pending key for @' + key.blog +
-          ' will be discarded and removed from your account metadata. Your current key stays active and unchanged.',
+        title: t('subscriptionsPage.cancelRotationTitle'),
+        message: t('subscriptionsPage.cancelRotationMessage', { blog: key.blog }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Cancel rotation', color: 'warning', unelevated: true, noCaps: true }
+        ok: { label: t('subscriptionsPage.cancelRotation'), color: 'warning', unelevated: true, noCaps: true }
       }).onOk(() => this.cancelRotation(key))
     },
     async cancelRotation (key) {
@@ -1561,7 +1548,7 @@ export default {
       this.notice = ''
       const module = this.readerKeyModule
       if (!module || typeof module.discardPendingReaderKey !== 'function') {
-        this.actionError = 'Reader key rotation is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorRotationUnavailable')
         return
       }
       this.busy = 'rotate'
@@ -1590,11 +1577,11 @@ export default {
         }
         await module.discardPendingReaderKey(key.blog, key.account || '')
         this.notice = removalQueued
-          ? 'Pending key discarded. Its removal from the account is queued; your current key is unchanged.'
-          : 'Pending key discarded. Your current key is unchanged.'
+          ? t('subscriptionsPage.noticePendingDiscardedQueued')
+          : t('subscriptionsPage.noticePendingDiscarded')
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The pending device key could not be cancelled.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorPendingCancel')
       } finally {
         this.busy = ''
       }
@@ -1602,12 +1589,11 @@ export default {
     confirmRemovePreviousKey (key) {
       if (this.readonly || !key) return
       this.$q.dialog({
-        title: 'Remove the old device key?',
-        message: 'Banksia will remove the previous key for @' + key.blog +
-          ' from your account metadata. If it is already gone, the local cleanup record is cleared.',
+        title: t('subscriptionsPage.removeOldKeyTitle'),
+        message: t('subscriptionsPage.removeOldKeyMessage', { blog: key.blog }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Remove old key', color: 'warning', unelevated: true, noCaps: true }
+        ok: { label: t('subscriptionsPage.removeOldKey'), color: 'warning', unelevated: true, noCaps: true }
       }).onOk(() => this.removePreviousAccountKey(key))
     },
     async removePreviousAccountKey (key) {
@@ -1615,14 +1601,14 @@ export default {
       this.notice = ''
       const module = this.readerKeyModule
       if (!module || typeof module.getReaderKey !== 'function' || typeof module.clearPreviousReaderKey !== 'function') {
-        this.actionError = 'Reader key cleanup is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorReaderKeyCleanupUnavailable')
         return
       }
       this.busy = 'rotate'
       try {
         const record = await module.getReaderKey(key.blog, key.account || '')
         const previous = record && record.previous
-        if (!previous || !previous.publicKeyB64) throw new Error('There is no previous device key to remove.')
+        if (!previous || !previous.publicKeyB64) throw new Error(t('subscriptionsPage.errorNoPreviousKey'))
         const { requestReaderDeviceRemoval } = await import('src/services/vault/vaultDevices')
         const result = await requestReaderDeviceRemoval({
           account: this.subject,
@@ -1633,15 +1619,14 @@ export default {
         if (!result.ok) throw new Error(result.error)
         if (result.changed && result.operation) {
           this.$hiveStore.addToQueue([this.subject, 'posting', result.operation])
-          this.notice = 'Old key removal queued for @' + key.blog +
-            '. Approve it in your signing queue, then choose Remove old key again to clear the local cleanup record.'
+          this.notice = t('subscriptionsPage.noticeOldKeyRemovalQueued', { blog: key.blog })
         } else {
           await module.clearPreviousReaderKey(key.blog, key.account || '')
-          this.notice = 'The old key is no longer registered and its local cleanup record was cleared.'
+          this.notice = t('subscriptionsPage.noticeOldKeyCleared')
         }
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The old device key could not be removed.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorOldKeyRemove')
       } finally {
         this.busy = ''
       }
@@ -1652,13 +1637,13 @@ export default {
       if (this.readonly || !plan || !this.subject) return
       const module = this.readerKeyModule
       if (!module || typeof module.ensureReaderKey !== 'function') {
-        this.actionError = 'Reader key management is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorReaderKeyUnavailable')
         return
       }
       this.busy = 'device'
       try {
         const key = await module.ensureReaderKey(plan.author, { account: this.subject })
-        if (!key || !key.publicKeyB64) throw new Error('A reader key could not be created on this device.')
+        if (!key || !key.publicKeyB64) throw new Error(t('subscriptionsPage.errorReaderKeyCreate'))
         const { requestReaderDevice } = await import('src/services/vault/vaultDevices')
         const result = await requestReaderDevice({
           account: this.subject,
@@ -1669,13 +1654,13 @@ export default {
         if (!result.ok) throw new Error(result.error)
         if (result.changed && result.operation) {
           this.$hiveStore.addToQueue([this.subject, 'posting', result.operation])
-          this.notice = 'Device request queued for @' + plan.author + '. Approve it in your signing queue; the creator will then grant this device.'
+          this.notice = t('subscriptionsPage.noticeDeviceRequestQueued', { blog: plan.author })
         } else {
-          this.notice = 'This device is already registered for @' + plan.author + '. Open the post; it will unlock once the creator has issued the grant.'
+          this.notice = t('subscriptionsPage.noticeDeviceAlreadyRegistered', { blog: plan.author })
         }
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'This device could not be added.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorDeviceAdd')
       } finally {
         this.busy = ''
       }
@@ -1694,7 +1679,7 @@ export default {
     async openReaderReceive () {
       this.actionError = ''
       if (!this.passkeySupported) {
-        this.$q.notify({ type: 'warning', message: 'This browser does not support passkeys.' })
+        this.$q.notify({ type: 'warning', message: t('subscriptionsPage.notifyPasskeysUnsupported') })
         return
       }
       if (!this.loggedInUser) {
@@ -1703,25 +1688,25 @@ export default {
       }
       try {
         const rawBlog = await this.promptPairingValue(
-          'Receive a reader key',
-          'Enter the creator blog account whose reader key you want to receive on this device.',
-          'Blog account'
+          t('subscriptionsPage.receiveReaderKeyTitle'),
+          t('subscriptionsPage.receiveReaderKeyPrompt'),
+          t('subscriptionsPage.blogAccountLabel')
         )
         const context = normalizePairingContext('vault', {
           blog: rawBlog,
           account: this.loggedInUser
         })
         if (this.readerKeys.some(key => key.blog === context.blog && (key.account || '') === context.account)) {
-          this.$q.notify({ type: 'warning', message: 'A reader key for @' + context.blog + ' is already on this device. Forget it before receiving another.' })
+          this.$q.notify({ type: 'warning', message: t('subscriptionsPage.errorReaderKeyExists', { blog: context.blog }) })
           return
         }
         this.pairingMode = 'target'
         this.pairingContext = context
-        this.pairingTitle = 'Receive reader key for @' + context.blog
+        this.pairingTitle = t('subscriptionsPage.pairingTitleReceive', { blog: context.blog })
         this.pairingOpen = true
       } catch (error) {
         if (error?.message === 'Cancelled by user.') return
-        this.$q.notify({ type: 'negative', message: error?.message || 'The pairing could not be started.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('subscriptionsPage.errorPairingStart') })
       }
     },
     openReaderTransfer (key) {
@@ -1729,13 +1714,13 @@ export default {
       const blog = key.blog || this.subject
       const account = key.account || this.subject
       if (!blog || !account) {
-        this.$q.notify({ type: 'warning', message: 'This reader key has no blog or reader account to pair.' })
+        this.$q.notify({ type: 'warning', message: t('subscriptionsPage.errorNoPairingAccount') })
         return
       }
       const launch = () => {
         this.pairingMode = 'source'
         this.pairingContext = { blog, account }
-        this.pairingTitle = 'Transfer reader key for @' + blog
+        this.pairingTitle = t('subscriptionsPage.pairingTitleTransfer', { blog })
         this.pairingOpen = true
       }
       if (key.hasPasskey) {
@@ -1743,24 +1728,24 @@ export default {
         return
       }
       this.$q.dialog({
-        title: 'Transfer an unprotected reader key?',
-        message: 'This reader key is not protected by a passkey. Anyone with access to this device can transfer it. Add a passkey first when possible, or continue only if you trust both devices.',
+        title: t('subscriptionsPage.transferUnprotectedTitle'),
+        message: t('subscriptionsPage.transferUnprotectedMessage'),
         cancel: true,
         persistent: true,
-        ok: { label: 'Continue', color: 'primary', unelevated: true, noCaps: true }
+        ok: { label: t('subscriptionsPage.continueLabel'), color: 'primary', unelevated: true, noCaps: true }
       }).onOk(launch)
     },
     async completeReaderPairing (payload) {
       const module = this.readerKeyModule
       const fn = module && module.importReaderKeyTransfer
       if (typeof fn !== 'function') {
-        throw new Error('Reader key transfer is not available in this build.')
+        throw new Error(t('subscriptionsPage.errorTransferUnavailable'))
       }
       const account = this.pairingContext.account || this.loggedInUser
-      await fn(payload, { account, label: 'Passkey 1' })
+      await fn(payload, { account, label: t('subscriptionsPage.passkeyNumber', { number: 1 }) })
       await this.loadReaderKeys()
       const blog = payload?.blog || this.pairingContext.blog
-      const message = 'Reader key for @' + blog + ' received and protected with a new passkey.'
+      const message = t('subscriptionsPage.noticeKeyReceived', { blog })
       this.notice = message
       this.$q.notify({ type: 'positive', message })
       return message
@@ -1769,7 +1754,7 @@ export default {
       const module = this.readerKeyModule
       const fn = module && module.exportReaderKeyForTransfer
       if (typeof fn !== 'function') {
-        throw new Error('Reader key transfer is not available in this build.')
+        throw new Error(t('subscriptionsPage.errorTransferUnavailable'))
       }
       const context = request?.c || {}
       return fn(context.blog || this.pairingContext.blog, {
@@ -1793,21 +1778,23 @@ export default {
       const module = this.readerKeyModule
       const fn = module && module.enrollReaderKeyPasskey
       if (typeof fn !== 'function') {
-        this.actionError = 'Passkey settings are not available in this build.'
+        this.actionError = t('subscriptionsPage.errorPasskeySettingsUnavailable')
         return
       }
       this.busy = 'passkey'
       try {
         const blog = key.blog || this.subject
         const account = key.account || this.subject || ''
-        const label = 'Passkey ' + ((key.passkeySlots && key.passkeySlots.length) + 1)
+        const label = t('subscriptionsPage.passkeyNumber', {
+          number: (key.passkeySlots && key.passkeySlots.length) + 1
+        })
         await fn(blog, { account, label })
         this.notice = key.hasPasskey
-          ? 'New passkey added for @' + blog + '.'
-          : 'Reader key protected with a passkey for @' + blog + '.'
+          ? t('subscriptionsPage.noticePasskeyAdded', { blog })
+          : t('subscriptionsPage.noticePasskeyProtected', { blog })
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The passkey could not be added.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorPasskeyAdd')
       } finally {
         this.busy = ''
       }
@@ -1818,7 +1805,7 @@ export default {
       const module = this.readerKeyModule
       const fn = module && module.unlockReaderKeyWithPasskey
       if (typeof fn !== 'function') {
-        this.actionError = 'Passkey unlock is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorPasskeyUnlockUnavailable')
         return
       }
       this.busy = 'passkey'
@@ -1826,10 +1813,10 @@ export default {
         const blog = key.blog || this.subject
         const account = key.account || this.subject || ''
         await fn(blog, { account })
-        this.notice = 'Reader key unlocked for this page session.'
+        this.notice = t('subscriptionsPage.noticeKeyUnlocked')
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The reader key could not be unlocked with a passkey.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorPasskeyUnlock')
       } finally {
         this.busy = ''
       }
@@ -1840,17 +1827,17 @@ export default {
       const module = this.readerKeyModule
       const fn = module && module.lockReaderKey
       if (typeof fn !== 'function') {
-        this.actionError = 'Reader key locking is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorKeyLockUnavailable')
         return
       }
       try {
         const blog = key.blog || this.subject
         const account = key.account || this.subject || ''
         await fn(blog, account)
-        this.notice = 'Reader key locked for this page session.'
+        this.notice = t('subscriptionsPage.noticeKeyLocked')
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The reader key could not be locked.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorKeyLock')
       }
     },
     async removeReaderPasskey (key, slot) {
@@ -1859,7 +1846,7 @@ export default {
       const module = this.readerKeyModule
       const fn = module && module.removeReaderKeyPasskey
       if (typeof fn !== 'function') {
-        this.actionError = 'Passkey settings are not available in this build.'
+        this.actionError = t('subscriptionsPage.errorPasskeySettingsUnavailable')
         return
       }
       this.busy = 'passkey'
@@ -1868,11 +1855,11 @@ export default {
         const account = key.account || this.subject || ''
         const result = await fn(blog, slot.credentialId, { account })
         this.notice = result && result.remaining
-          ? 'Passkey removed for @' + blog + '.'
-          : 'Passkey removed. The reader key is no longer passkey-protected.'
+          ? t('subscriptionsPage.noticePasskeyRemoved', { blog })
+          : t('subscriptionsPage.noticePasskeyRemovedUnprotected')
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The passkey could not be removed.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorPasskeyRemove')
       } finally {
         this.busy = ''
       }
@@ -1882,19 +1869,22 @@ export default {
       const module = this.readerKeyModule
       const fn = module && (module.exportReaderKeyRecovery || module.exportReaderRecovery || module.exportRecovery)
       if (typeof fn !== 'function') {
-        this.actionError = 'Recovery export is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorRecoveryExportUnavailable')
         return
       }
-      const passphrase = await this.promptPassphrase('Export reader recovery', 'Choose a passphrase for the encrypted recovery file.')
+      const passphrase = await this.promptPassphrase(
+        t('subscriptionsPage.exportRecoveryTitle'),
+        t('subscriptionsPage.exportRecoveryPrompt')
+      )
       if (!passphrase) return
       this.busy = 'export'
       try {
         const blog = key.blog || this.subject
         const data = await fn(blog, passphrase, { account: key.account || this.subject })
         download('banksia-vault-recovery-' + blog + '.json', JSON.stringify(data, null, 2))
-        this.notice = 'Encrypted reader recovery downloaded.'
+        this.notice = t('subscriptionsPage.noticeRecoveryExported')
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The recovery file could not be exported.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorRecoveryExport')
       } finally {
         this.busy = ''
       }
@@ -1909,10 +1899,13 @@ export default {
       const module = this.readerKeyModule
       const fn = module && (module.importReaderKeyRecovery || module.importReaderRecovery || module.importRecovery)
       if (typeof fn !== 'function') {
-        this.actionError = 'Recovery import is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorRecoveryImportUnavailable')
         return
       }
-      const passphrase = await this.promptPassphrase('Import reader recovery', 'Enter the passphrase for the encrypted recovery file.')
+      const passphrase = await this.promptPassphrase(
+        t('subscriptionsPage.importRecoveryTitle'),
+        t('subscriptionsPage.importRecoveryPrompt')
+      )
       if (!passphrase) return
       this.busy = 'import'
       try {
@@ -1922,24 +1915,30 @@ export default {
         // recovery file is never filed under the reader's own account name.
         const record = await fn('', text, passphrase)
         this.recoveryFile = null
-        this.notice = 'Reader recovery imported for @' + ((record && record.blog) || this.subject) + '.'
+        this.notice = t('subscriptionsPage.noticeRecoveryImported', {
+          account: (record && record.blog) || this.subject
+        })
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The recovery file could not be imported.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorRecoveryImport')
       } finally {
         this.busy = ''
       }
     },
     confirmForget (key) {
       if (this.readonly) return
+      const target = key.account
+        ? t('subscriptionsPage.forgetKeyTargetAccountBlog', {
+            account: key.account,
+            blog: key.blog || this.subject
+          })
+        : t('subscriptionsPage.forgetKeyTargetBlog', { blog: key.blog || this.subject })
       this.$q.dialog({
-        title: 'Forget this device key?',
-        message: 'The private key for ' +
-          (key.account ? '@' + key.account + ' on @' + (key.blog || this.subject) : '@' + (key.blog || this.subject)) +
-          ' will be removed from this browser. Restore it from a recovery file or ask the creator to re-issue a grant.',
+        title: t('subscriptionsPage.forgetKeyTitle'),
+        message: t('subscriptionsPage.forgetKeyMessage', { target }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Forget key', color: 'warning', unelevated: true, noCaps: true }
+        ok: { label: t('subscriptionsPage.forgetKeyOk'), color: 'warning', unelevated: true, noCaps: true }
       }).onOk(() => this.forgetKey(key))
     },
     async forgetKey (key) {
@@ -1947,26 +1946,25 @@ export default {
       const module = this.readerKeyModule
       const fn = module && (module.forgetReaderKey || module.forgetDeviceKey || module.removeReaderKey)
       if (typeof fn !== 'function') {
-        this.actionError = 'Forgetting a device key is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorForgetUnavailable')
         return
       }
       try {
         await fn(key.blog || this.subject, key.account || '')
-        this.notice = 'Reader key removed from this device.'
+        this.notice = t('subscriptionsPage.noticeKeyForgotten')
         await this.loadReaderKeys()
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The device key could not be removed.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorDeviceKeyRemove')
       }
     },
     confirmRemoveAccountKey (key) {
       if (this.readonly || !key.own) return
       this.$q.dialog({
-        title: 'Remove this key from your account?',
-        message: 'The creator will stop wrapping new grants to this key for @' + (key.blog || this.subject) +
-          '. Access continues until the current grant expires. The private key stays on this device until you also forget it.',
+        title: t('subscriptionsPage.removeAccountKeyTitle'),
+        message: t('subscriptionsPage.removeAccountKeyMessage', { blog: key.blog || this.subject }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Remove account key', color: 'warning', unelevated: true, noCaps: true }
+        ok: { label: t('subscriptionsPage.removeAccountKeyOk'), color: 'warning', unelevated: true, noCaps: true }
       }).onOk(() => this.removeAccountKey(key))
     },
     async removeAccountKey (key) {
@@ -1975,13 +1973,13 @@ export default {
       const module = this.readerKeyModule
       const getKey = module && module.getReaderKey
       if (typeof getKey !== 'function') {
-        this.actionError = 'Reader key management is not available in this build.'
+        this.actionError = t('subscriptionsPage.errorReaderKeyUnavailable')
         return
       }
       this.busy = 'device'
       try {
         const record = await getKey(key.blog, key.account)
-        if (!record || !record.publicKeyB64) throw new Error('The reader key could not be read on this device.')
+        if (!record || !record.publicKeyB64) throw new Error(t('subscriptionsPage.errorKeyRead'))
         const { requestReaderDeviceRemoval } = await import('src/services/vault/vaultDevices')
         const result = await requestReaderDeviceRemoval({
           account: this.subject,
@@ -1992,18 +1990,18 @@ export default {
         if (!result.ok) throw new Error(result.error)
         if (result.changed && result.operation) {
           this.$hiveStore.addToQueue([this.subject, 'posting', result.operation])
-          this.notice = 'Device removal queued for @' + key.blog + '. Approve it in your signing queue; the creator will stop wrapping this key after the current grant expires.'
+          this.notice = t('subscriptionsPage.noticeDeviceRemovalQueued', { blog: key.blog })
         } else {
-          this.notice = 'That key was not registered in the account metadata.'
+          this.notice = t('subscriptionsPage.noticeKeyNotRegistered')
         }
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The account key could not be removed.'
+        this.actionError = error && error.message ? error.message : t('subscriptionsPage.errorAccountKeyRemove')
       } finally {
         this.busy = ''
       }
     },
     shortKey (value) {
-      if (!value) return 'unknown'
+      if (!value) return t('subscriptionsPage.unknown')
       return value.length > 10 ? value.slice(0, 6) + '…' + value.slice(-4) : value
     },
     shortTx (value) {
@@ -2011,7 +2009,7 @@ export default {
     },
     tidyNumber (value) {
       const number = Number(value)
-      return Number.isFinite(number) ? number.toLocaleString('en-US') : ''
+      return Number.isFinite(number) ? formatNumber(number) : ''
     },
     summaryFor (plan) {
       if (!plan || !plan.product) return null
@@ -2036,7 +2034,7 @@ export default {
         product: payment.product
       })
       download(receiptFileName(payment), html, 'text/html;charset=utf-8')
-      this.notice = 'Receipt downloaded for @' + payment.author + '.'
+      this.notice = t('subscriptionsPage.noticeReceiptDownloaded', { author: payment.author })
     },
     downloadReminder (plan) {
       this.actionError = ''
@@ -2049,7 +2047,7 @@ export default {
         accessUntil: plan.accessUntil
       })
       if (!text) {
-        this.actionError = 'No renewal or access-end date is available for this plan.'
+        this.actionError = t('subscriptionsPage.errorNoReminderDate')
         return
       }
       const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' })
@@ -2061,7 +2059,7 @@ export default {
       anchor.click()
       anchor.remove()
       setTimeout(() => URL.revokeObjectURL(url), 0)
-      this.notice = 'Calendar reminder downloaded for @' + plan.author + '.'
+      this.notice = t('subscriptionsPage.noticeReminderDownloaded', { author: plan.author })
     },
     renewLocation (plan) {
       if (!plan || !plan.author) return ''
@@ -2075,8 +2073,8 @@ export default {
     },
     updateMeta () {
       setPageMeta({
-        title: 'Subscriptions — Banksia Vault',
-        description: 'Manage Banksia Vault memberships, payments and reader keys.',
+        title: t('subscriptionsPage.metaTitle'),
+        description: t('subscriptionsPage.metaDescription'),
         url: '/subscriptions',
         type: 'website',
         noindex: true

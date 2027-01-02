@@ -6,12 +6,13 @@
 
 import { parseTimestampMs } from 'src/utils/primitives'
 
+import { t } from '../i18n'
 import { operationLabel, operationSummary } from './queue/queue'
 
 export const OPERATION_FILTERS = [
   {
     value: 'transfers',
-    label: 'Transfers & staking',
+    get label () { return t('operationsFeed.filter.transfers') },
     types: [
       'transfer', 'transfer_to_vesting', 'withdraw_vesting', 'transfer_to_savings',
       'transfer_from_savings', 'cancel_transfer_from_savings', 'fill_transfer_from_savings',
@@ -20,7 +21,7 @@ export const OPERATION_FILTERS = [
   },
   {
     value: 'market',
-    label: 'Market & rewards',
+    get label () { return t('operationsFeed.filter.market') },
     types: [
       'limit_order_create', 'limit_order_create2', 'limit_order_cancel', 'fill_order',
       'convert', 'collateralized_convert', 'claim_reward_balance'
@@ -28,34 +29,34 @@ export const OPERATION_FILTERS = [
   },
   {
     value: 'witness',
-    label: 'Witness',
+    get label () { return t('userLogin.witness') },
     types: ['witness_update', 'witness_set_properties', 'feed_publish', 'account_witness_vote', 'account_witness_proxy']
   },
   {
     value: 'votes',
-    label: 'Votes',
+    get label () { return t('notifications.filter.votes') },
     types: ['vote']
   },
   {
     value: 'comments',
-    label: 'Posts & comments',
+    get label () { return t('wrappedRhythmChart.legendWriting') },
     types: ['comment', 'delete_comment']
   },
   {
     value: 'custom',
-    label: 'App actions',
+    get label () { return t('operationsFeed.filter.apps') },
     types: ['custom_json']
   },
   {
     value: 'governance',
-    label: 'Governance',
+    get label () { return t('homeWitnessCard.eyebrow') },
     types: ['update_proposal_votes', 'update_proposal', 'proposal_create', 'proposal_delete']
   }
 ]
 
 export const OPERATION_FILTER_CHOICES = OPERATION_FILTERS.map(entry => ({
   value: entry.value,
-  label: entry.label
+  get label () { return entry.label }
 }))
 
 const TYPE_TO_FILTER = new Map()
@@ -125,7 +126,7 @@ export function latestOperations (entries, { limit = 8 } = {}) {
 /** Human label for the active filters, shown in the widget header. */
 export function filterLabel (filters = []) {
   const selected = (Array.isArray(filters) ? filters : []).filter(Boolean)
-  if (!selected.length || selected.includes('all')) return 'All operations'
+  if (!selected.length || selected.includes('all')) return t('operationsFeed.filter.all')
   return OPERATION_FILTERS
     .filter(entry => selected.includes(entry.value))
     .map(entry => entry.label)

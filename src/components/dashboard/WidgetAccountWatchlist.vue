@@ -2,8 +2,8 @@
   <div class="dw-watch">
     <q-card-section class="home-panel__head dw-watch__head">
       <div>
-        <div class="home-eyebrow">Watchlist</div>
-        <h2 class="home-panel__title">Accounts</h2>
+        <div class="home-eyebrow">{{ $t('widgetAccountWatchlist.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('widgetAccountWatchlist.title') }}</h2>
       </div>
       <span v-if="names.length" class="dw-watch__count">
         {{ summary.found }} / {{ names.length }}
@@ -15,7 +15,7 @@
     <dashboard-widget-state
       v-else-if="state === 'error'"
       state="error"
-      :error="loadError || 'The watchlist accounts are unavailable right now.'"
+      :error="loadError || $t('widgetAccountWatchlist.errorUnavailable')"
       @retry="refresh"
     />
 
@@ -28,36 +28,36 @@
       <q-card-section v-if="authoritySummary?.hasChanges" class="dw-watch__authority" role="status">
         <div class="dw-watch__authority-head">
           <q-icon name="gpp_maybe" size="16px" aria-hidden="true" />
-          <strong>Authority change on a watched account</strong>
+          <strong>{{ $t('widgetAccountWatchlist.authorityTitle') }}</strong>
         </div>
         <ul class="dw-watch__authority-list">
           <li v-for="row in authoritySummary.changes" :key="row.account">
             <router-link :to="'/recovery/@' + row.account">@{{ row.account }}</router-link>
-            <span>{{ row.labels.join(', ') }} changed</span>
+            <span>{{ $t('widgetAccountWatchlist.authorityChanged', { labels: row.labels.join(', ') }) }}</span>
             <q-btn
               flat
               dense
               no-caps
               size="sm"
               color="primary"
-              :label="'I reviewed it'"
+              :label="$t('widgetAccountWatchlist.reviewed')"
               @click.stop="acknowledge(row.account)"
             />
           </li>
         </ul>
-        <p>Compared with a local snapshot of public data. Nothing was sent to a server.</p>
+        <p>{{ $t('widgetAccountWatchlist.authorityNote') }}</p>
       </q-card-section>
 
       <q-card-section v-if="!names.length" class="home-panel__state">
         <q-icon name="person_search" size="24px" aria-hidden="true" />
-        <span>Add accounts in widget settings.</span>
-        <router-link to="/search" class="home-panel__link">Find accounts</router-link>
+        <span>{{ $t('widgetAccountWatchlist.addAccounts') }}</span>
+        <router-link to="/search" class="home-panel__link">{{ $t('widgetAccountWatchlist.findAccounts') }}</router-link>
       </q-card-section>
 
       <q-card-section v-else-if="!summary.hasData" class="home-panel__state">
         <q-icon name="search_off" size="24px" aria-hidden="true" />
-        <span>No accounts on this list were found.</span>
-        <router-link to="/search" class="home-panel__link">Find accounts</router-link>
+        <span>{{ $t('widgetAccountWatchlist.noneFound') }}</span>
+        <router-link to="/search" class="home-panel__link">{{ $t('widgetAccountWatchlist.findAccounts') }}</router-link>
       </q-card-section>
 
       <q-card-section v-else class="dw-watch__body">
@@ -77,7 +77,7 @@
               <span class="dw-watch__ident">
                 <span class="dw-watch__line">
                   <span class="dw-watch__name">@{{ row.name }}</span>
-                  <span class="dw-watch__rep" title="Reputation">{{ row.reputation }}</span>
+                  <span class="dw-watch__rep" :title="$t('widgetAccountWatchlist.reputation')">{{ row.reputation }}</span>
                 </span>
                 <span class="dw-watch__meta">
                   <span class="dw-watch__hp">{{ row.hpLabel }} HP</span>
@@ -86,7 +86,7 @@
                     <span>{{ row.hbdLabel }} HBD</span>
                   </template>
                   <span v-if="row.postCount" class="dw-watch__posts">
-                    {{ formatCount(row.postCount) }} posts
+                    {{ $t('widgetAccountWatchlist.posts', { count: formatCount(row.postCount) }) }}
                   </span>
                 </span>
               </span>
@@ -95,12 +95,12 @@
         </ul>
 
         <p v-if="summary.missing" class="dw-watch__note">
-          {{ summary.missing }} account{{ summary.missing === 1 ? '' : 's' }} not found.
+          {{ $t('widgetAccountWatchlist.accountsMissing', { count: summary.missing }) }}
         </p>
       </q-card-section>
 
       <q-card-section class="home-panel__footer dw-watch__footer">
-        <router-link to="/search">Find accounts</router-link>
+        <router-link to="/search">{{ $t('widgetAccountWatchlist.findAccounts') }}</router-link>
         <q-btn
           flat
           dense
@@ -108,7 +108,7 @@
           size="sm"
           color="primary"
           icon="refresh"
-          label="Refresh"
+          :label="$t('widgetAccountWatchlist.refresh')"
           :loading="loading"
           @click="refresh"
         />
@@ -334,6 +334,7 @@ import {
 } from 'src/services/watchlistAuthority'
 import { formatCount } from 'src/services/network'
 import { FALLBACK_AVATAR } from 'src/utils/avatar'
+import { t } from 'src/i18n'
 
 const MAX_ACCOUNTS = 20
 
@@ -455,8 +456,8 @@ export default {
       } else {
         console.error('Failed to load watchlist accounts', accountsResult.reason)
         this.loadError = this.loaded
-          ? 'Accounts are unavailable right now — showing the last values.'
-          : 'Accounts are unavailable right now.'
+          ? t('widgetAccountWatchlist.unavailableStale')
+          : t('widgetAccountWatchlist.unavailable')
       }
 
       if (propsResult.status === 'fulfilled') {
@@ -464,7 +465,7 @@ export default {
       } else {
         console.error('Failed to load global properties for the watchlist', propsResult.reason)
         if (!this.loadError) {
-          this.loadError = 'Hive Power is unavailable right now — balances are still shown.'
+          this.loadError = t('widgetAccountWatchlist.hpUnavailable')
         }
       }
 

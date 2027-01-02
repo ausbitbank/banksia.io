@@ -1,0 +1,40 @@
+/* Localizes the static offline pages from the saved app locale or browser language. */
+(function () {
+  var HTML_LANG = {"en":"en","es":"es","fr":"fr","de":"de","pt":"pt-BR","ja":"ja","ko":"ko","zh":"zh-Hans","ru":"ru","uk":"uk","tr":"tr","id":"id","it":"it","nl":"nl","pl":"pl","vi":"vi"}
+  var ALIASES = {"en":"en","es":"es","fr":"fr","de":"de","pt":"pt","ja":"ja","ko":"ko","zh":"zh","ru":"ru","uk":"uk","tr":"tr","id":"id","in":"id","it":"it","nl":"nl","pl":"pl","vi":"vi"}
+  var UNSIMPLIFIED_CHINESE = ['zh-hant', 'zh-tw', 'zh-hk', 'zh-mo']
+  var KEY = 'banksia_locale'
+  function supportedLocale (value) {
+    var tag = String(value || '').trim().toLowerCase().replace(/_/g, '-')
+    if (!tag) return ''
+    if (UNSIMPLIFIED_CHINESE.indexOf(tag) !== -1 || tag.indexOf('zh-hant') === 0 || tag.indexOf('zh-tw') === 0 || tag.indexOf('zh-hk') === 0 || tag.indexOf('zh-mo') === 0) return 'en'
+    if (ALIASES[tag]) return ALIASES[tag]
+    var base = tag.split('-')[0]
+    return ALIASES[base] || ''
+  }
+  function pickLocale () {
+    try {
+      var stored = window.localStorage.getItem(KEY)
+      if (stored) return supportedLocale(stored) || 'en'
+    } catch (error) {}
+    var languages = window.navigator && window.navigator.languages && window.navigator.languages.length ? window.navigator.languages : [window.navigator && window.navigator.language]
+    for (var i = 0; i < languages.length; i++) {
+      var resolved = supportedLocale(languages[i])
+      if (resolved) return resolved
+    }
+    return 'en'
+  }
+  var MESSAGES = {"en":{"offline.title":"You are offline", "offline.description":"The explorer shell is cached, but live chain data needs a connection. Reconnect and try again.", "offline.retry":"Retry", "offline.browse":"Browse posts", "offline.fallbackTitle":"Offline", "offline.fallbackDescription":"Banksia could not load this page. Reconnect and try again."},"es":{"offline.title":"Estás sin conexión", "offline.description":"La interfaz del explorador está en caché, pero los datos en vivo de la cadena necesitan conexión. Reconéctate e inténtalo de nuevo.", "offline.retry":"Reintentar", "offline.browse":"Explorar publicaciones", "offline.fallbackTitle":"Sin conexión", "offline.fallbackDescription":"Banksia no pudo cargar esta página. Reconéctate e inténtalo de nuevo."},"fr":{"offline.title":"Vous êtes hors ligne", "offline.description":"L'interface de l'explorateur est en cache, mais les données en direct de la chaîne nécessitent une connexion. Reconnectez-vous et réessayez.", "offline.retry":"Réessayer", "offline.browse":"Parcourir les publications", "offline.fallbackTitle":"Hors ligne", "offline.fallbackDescription":"Banksia n'a pas pu charger cette page. Reconnectez-vous et réessayez."},"de":{"offline.title":"Du bist offline", "offline.description":"Die Explorer-Hülle ist zwischengespeichert, aber Live-Chain-Daten benötigen eine Verbindung. Verbinde dich erneut und versuche es noch einmal.", "offline.retry":"Erneut versuchen", "offline.browse":"Beiträge durchsuchen", "offline.fallbackTitle":"Offline", "offline.fallbackDescription":"Banksia konnte diese Seite nicht laden. Verbinde dich erneut und versuche es noch einmal."},"pt":{"offline.title":"Você está offline", "offline.description":"A estrutura do explorador está em cache, mas os dados em tempo real da blockchain exigem uma conexão. Reconecte-se e tente novamente.", "offline.retry":"Tentar novamente", "offline.browse":"Explorar publicações", "offline.fallbackTitle":"Offline", "offline.fallbackDescription":"O Banksia não conseguiu carregar esta página. Reconecte-se e tente novamente."},"ja":{"offline.title":"オフラインです", "offline.description":"エクスプローラーのシェルはキャッシュされていますが、チェーンのライブデータには接続が必要です。再接続して再試行してください。", "offline.retry":"再試行", "offline.browse":"投稿を見る", "offline.fallbackTitle":"オフライン", "offline.fallbackDescription":"Banksia はこのページを読み込めませんでした。再接続して再試行してください。"},"ko":{"offline.title":"오프라인 상태입니다", "offline.description":"탐색기 셸은 캐시되어 있지만 실시간 체인 데이터에는 연결이 필요합니다. 다시 연결한 후 시도하세요.", "offline.retry":"다시 시도", "offline.browse":"게시물 둘러보기", "offline.fallbackTitle":"오프라인", "offline.fallbackDescription":"Banksia에서 이 페이지를 불러올 수 없습니다. 다시 연결한 후 시도하세요."},"zh":{"offline.title":"您已离线", "offline.description":"浏览器外壳已缓存，但实时链上数据需要网络连接。请重新连接后再试。", "offline.retry":"重试", "offline.browse":"浏览帖子", "offline.fallbackTitle":"离线", "offline.fallbackDescription":"Banksia 无法加载此页面。请重新连接后再试。"},"ru":{"offline.title":"Вы не в сети", "offline.description":"Оболочка обозревателя кэширована, но для данных цепи в реальном времени нужно подключение. Подключитесь снова и попробуйте ещё раз.", "offline.retry":"Повторить", "offline.browse":"Просмотреть посты", "offline.fallbackTitle":"Не в сети", "offline.fallbackDescription":"Banksia не удалось загрузить эту страницу. Подключитесь снова и попробуйте ещё раз."},"uk":{"offline.title":"Ви офлайн", "offline.description":"Оболонку оглядача збережено в кеші, але для живих даних ланцюга потрібне з’єднання. Відновіть з’єднання та спробуйте ще раз.", "offline.retry":"Повторити", "offline.browse":"Переглянути публікації", "offline.fallbackTitle":"Офлайн", "offline.fallbackDescription":"Banksia не вдалося завантажити цю сторінку. Відновіть з’єднання та спробуйте ще раз."},"tr":{"offline.title":"Çevrimdışısınız", "offline.description":"Gezgin kabuğu önbellekte, ancak canlı zincir verileri için bağlantı gerekir. Yeniden bağlanıp tekrar deneyin.", "offline.retry":"Tekrar dene", "offline.browse":"Gönderilere göz at", "offline.fallbackTitle":"Çevrimdışı", "offline.fallbackDescription":"Banksia bu sayfayı yükleyemedi. Yeniden bağlanıp tekrar deneyin."},"id":{"offline.title":"Anda sedang offline", "offline.description":"Cangkang penjelajah sudah di-cache, tetapi data chain langsung memerlukan koneksi. Sambungkan kembali dan coba lagi.", "offline.retry":"Coba lagi", "offline.browse":"Jelajahi postingan", "offline.fallbackTitle":"Offline", "offline.fallbackDescription":"Banksia tidak dapat memuat halaman ini. Sambungkan kembali dan coba lagi."},"it":{"offline.title":"Sei offline", "offline.description":"La shell dell'esploratore è in cache, ma i dati in tempo reale della catena richiedono una connessione. Riconnettiti e riprova.", "offline.retry":"Riprova", "offline.browse":"Sfoglia i post", "offline.fallbackTitle":"Offline", "offline.fallbackDescription":"Banksia non è riuscita a caricare questa pagina. Riconnettiti e riprova."},"nl":{"offline.title":"Je bent offline", "offline.description":"De shell van de verkenner is gecachet, maar live ketendata vereist een verbinding. Maak opnieuw verbinding en probeer het opnieuw.", "offline.retry":"Opnieuw proberen", "offline.browse":"Posts bekijken", "offline.fallbackTitle":"Offline", "offline.fallbackDescription":"Banksia kon deze pagina niet laden. Maak opnieuw verbinding en probeer het opnieuw."},"pl":{"offline.title":"Jesteś offline", "offline.description":"Powłoka eksploratora jest zapisana w pamięci podręcznej, ale dane łańcucha na żywo wymagają połączenia. Połącz się ponownie i spróbuj jeszcze raz.", "offline.retry":"Spróbuj ponownie", "offline.browse":"Przeglądaj posty", "offline.fallbackTitle":"Offline", "offline.fallbackDescription":"Banksia nie mogła wczytać tej strony. Połącz się ponownie i spróbuj jeszcze raz."},"vi":{"offline.title":"Bạn đang ngoại tuyến", "offline.description":"Khung trình khám phá đã được lưu trong bộ nhớ đệm, nhưng dữ liệu chuỗi trực tiếp cần kết nối. Hãy kết nối lại và thử lại.", "offline.retry":"Thử lại", "offline.browse":"Duyệt bài viết", "offline.fallbackTitle":"Ngoại tuyến", "offline.fallbackDescription":"Banksia không thể tải trang này. Hãy kết nối lại và thử lại."}}
+  function apply () {
+    var locale = pickLocale()
+    var dict = MESSAGES[locale] || MESSAGES.en
+    document.documentElement.lang = HTML_LANG[locale] || 'en'
+    var nodes = document.querySelectorAll('[data-i18n]')
+    for (var i = 0; i < nodes.length; i++) {
+      var key = nodes[i].getAttribute('data-i18n')
+      if (dict[key] !== undefined) nodes[i].textContent = dict[key]
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply)
+  else apply()
+})()

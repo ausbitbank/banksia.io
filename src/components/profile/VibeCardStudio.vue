@@ -4,29 +4,28 @@
       <div>
         <div class="vibe-card__eyebrow">
           <q-icon name="auto_awesome" size="15px" aria-hidden="true" />
-          Shareable profile card
+          {{ $t('vibeCardStudio.eyebrow') }}
         </div>
-        <h2 id="vibe-card-title" class="vibe-card__title">@{{ name }}’s vibe card</h2>
+        <h2 id="vibe-card-title" class="vibe-card__title">{{ $t('vibeCardStudio.title', { name }) }}</h2>
         <p v-if="!compact" class="vibe-card__intro">
-          Join date, follow counts, badges and three posts, rendered in your browser.
-          One click makes a PNG for X, Bluesky, Mastodon or Discord.
+          {{ $t('vibeCardStudio.intro') }}
         </p>
       </div>
       <router-link v-if="name" :to="profilePath" class="vibe-card__link">
-        Open full card
+        {{ $t('vibeCardStudio.openFullCard') }}
         <q-icon name="arrow_forward" size="15px" aria-hidden="true" />
       </router-link>
     </div>
 
     <div v-if="loading" class="vibe-card__state" role="status">
       <q-spinner-puff size="1.5em" color="primary" />
-      <span>Reading @{{ name }}’s Hive identity…</span>
+      <span>{{ $t('vibeCardStudio.loading', { name }) }}</span>
     </div>
 
     <div v-else-if="error" class="vibe-card__state vibe-card__state--error" role="alert">
       <q-icon name="warning_amber" size="1.4em" aria-hidden="true" />
       <span>{{ error }}</span>
-      <q-btn flat dense no-caps color="primary" label="Try again" @click="load(true)" />
+      <q-btn flat dense no-caps color="primary" :label="$t('common.retry')" @click="load(true)" />
     </div>
 
     <template v-else-if="model">
@@ -55,6 +54,7 @@
 
 <script>
 import { BASE_URL } from 'src/config/brand'
+import { t } from 'src/i18n'
 import { buildVibeCardModel, drawVibeCard, fetchVibeCardInputs, renderVibeCardBlob } from 'src/services/vibeCard'
 import ShareCardActions from 'components/share/ShareCardActions.vue'
 
@@ -95,21 +95,31 @@ export default {
       return this.name ? BASE_URL + '/@' + this.name + '/vibe' : BASE_URL
     },
     shareTitle () {
-      return this.name ? '@' + this.name + '’s Hive vibe card' : 'A Hive vibe card'
+      return this.name
+        ? t('vibeCardStudio.shareTitleName', { name: this.name })
+        : t('vibeCardStudio.shareTitleDefault')
     },
     shareText () {
       if (!this.model) return ''
       const followers = this.model.followers === null
         ? ''
-        : ' · ' + this.model.followersLabel + ' followers'
-      return '@' + this.model.author + '’s Hive vibe card — ' +
-        this.model.age + followers + '. ' + this.model.stillHere + '.'
+        : t('vibeCardStudio.followersSuffix', { followers: this.model.followersLabel })
+      return t('vibeCardStudio.shareText', {
+        author: this.model.author,
+        age: this.model.age,
+        followers,
+        stillHere: this.model.stillHere
+      })
     },
     canvasLabel () {
-      if (!this.model) return 'Profile vibe card'
-      return 'Vibe card for @' + this.model.author + ': ' + this.model.age +
-        ', ' + this.model.followersLabel + ' followers, ' +
-        this.model.followingLabel + ' following, ' + this.model.stillHere + '.'
+      if (!this.model) return t('vibeCardStudio.profileCardLabel')
+      return t('vibeCardStudio.canvasLabel', {
+        author: this.model.author,
+        age: this.model.age,
+        followers: this.model.followersLabel,
+        following: this.model.followingLabel,
+        stillHere: this.model.stillHere
+      })
     },
     filename () {
       return 'banksia-vibe-' + (this.name || 'hive') + '.png'
@@ -150,7 +160,7 @@ export default {
         this.renderCard()
       } catch (error) {
         if (token !== this.requestToken) return
-        this.error = error?.message || 'Could not build this vibe card.'
+        this.error = error?.message || t('vibeCardStudio.buildFailed')
       } finally {
         if (token === this.requestToken) this.loading = false
       }
@@ -163,7 +173,7 @@ export default {
       drawVibeCard(ctx, this.model)
     },
     getBlob () {
-      if (!this.model) return Promise.reject(new Error('The vibe card is not ready yet.'))
+      if (!this.model) return Promise.reject(new Error(t('vibeCardStudio.notReady')))
       return renderVibeCardBlob(this.model)
     }
   }

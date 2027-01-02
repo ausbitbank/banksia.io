@@ -1,6 +1,6 @@
 # Banksia roadmap
 
-Last updated: 2026-12-31
+Last updated: 2027-01-02
 
 Active roadmap: current state, priorities and open work. Delivered work and
 verification records live in [`docs/workstreams/`](workstreams/README.md); that
@@ -11,7 +11,7 @@ index is the canonical implementation history.
 | Surface | State |
 | --- | --- |
 | **Apex SPA** | Live at <https://banksia.io> from `master`. <https://hive.ausbit.dev> permanently redirects to the apex; canonical, sitemap and robots entries are apex-only. |
-| **Production build** | Last recorded production build: `20261222T122425Z-8592a4ab91cc` from merge `8592a4ab` (2026-12-22), including the W224–W229 product waves; the apex nginx vhost was synced with the W224–W229 route locations in PR #391. `master` has merged work through 2026-12-31 beyond that build (decode sync, Hive NFT explorer, full-year ledger history, embeds sidecar deployment wiring, Guard discoverability, route loading previews and PeakD spoiler rendering); no newer production build is recorded. Next free workstream: **W233**. |
+| **Production build** | Last recorded production build: `20261222T122425Z-8592a4ab91cc` from merge `8592a4ab` (2026-12-22), including the W224–W229 product waves; the apex nginx vhost was synced with the W224–W229 route locations in PR #391. `master` has merged work through 2026-12-31 beyond that build (decode sync, Hive NFT explorer, full-year ledger history, embeds sidecar deployment wiring, Guard discoverability, route loading previews and PeakD spoiler rendering); no newer production build is recorded. Next free workstream: **W234**. |
 | **Account blogs** | Live on `*.banksia.io`. Read-only, posting-key metadata, with RSS/sitemap/robots/OG served by the origin metadata service. |
 | **Custom domains** | HAProxy SNI split plus Caddy on-demand TLS is live. The monthly `@banksia-io` plan is active on `blog.ausbit.dev` through 2026-12-30; the annual plan (30 HBD, 12-month prepaid) is deployed and listed active on chain, and `/domains` exposes both payment actions. An end-to-end annual payment smoke is not recorded. |
 | **Banksia Vault** | Members-only posts, up to three membership levels (W206), per-tier encrypted sections (W207) and per-tier relay bundles are live. The creator dashboard shows MRR, active members, next renewal and per-level breakdown. |
@@ -38,11 +38,12 @@ index is the canonical implementation history.
 - **W228 Automation and open web:** `src/services/automation/recipes.js`, `src/services/automation/recipeRuntime.js` (price/manual triggers, lazy boot), `src/services/actions/actionLinks.js`, `src/services/query/queryStudio.js`, `deploy/query-gateway/server.mjs`.
 - **W229 Self-hosting:** `deploy/home/banksia-home.mjs` CLI and runbook.
 
-### Feature waves W230–W232
+### Feature waves W230–W233
 
 - **W230 Hive NFT explorer:** `src/services/hive/nftProtocol.js`, `nftTracker.js` and `nftHoldings.js`, pages `nfts`, `nftCollection` and `accountNfts`, block/transaction/node/wallet/account wiring, nginx locations and unit tests; shipped on `master`, no live deployment smoke recorded.
 - **W231 Full-year ledger history:** `src/services/account/accountHistory.js` and `src/services/prices.js` with full-year scan, historical USD pricing with HBD peg fallback, Basis ledger mapping and the Basis UI; shipped on `master`, no live deployment smoke recorded.
 - **W232 Discoverability and UI polish:** Guard discoverability and fail-closed fixes, route loading previews and progressive surfaces, explicit community error/retry states, and PeakD spoiler rendering in `src/utils/postDetails.js`; shipped on `master`, no live deployment smoke recorded.
+- **W233 First-class i18n across the app:** `src/i18n/index.js`, `src/i18n/quasar.js`, `src/boot/i18n.js` and `scripts/check-i18n.mjs`; all 16 catalogs at 15,950 keys; Quasar language packs, document `lang`/`dir`, cross-tab locale sync, locale-aware formatting, complete Vue copy coverage, service strings, offline/boot fallbacks, wallet tax/cost-basis/treasury messages, and locale-independent treasury preflight de-duplication; implemented with lint, full unit suite (5317 passed), build and onboarding E2E coverage, no live deployment smoke recorded; editorial tone/terminology review (2,492 catalog corrections), translation guide in `docs/TRANSLATIONS.md`; native-speaker proofreading, RTL/locale-prefixed routes and plural E2E remain.
 - **Embeds deployment wiring:** the W227 embeds sidecar deployment script and nginx locations landed 2026-12-31; no live deployment smoke is recorded.
 
 ## Priorities
@@ -112,6 +113,7 @@ Shipped: creator dashboard metrics (MRR, active members, next renewal and per-le
 - Moderation remains optional: on-chain list creation and cross-account aggregate signals/labelers; reuse the existing explainability and override pattern.
 - KE accountability ratio (W65): validate the data source, history truncation and failure modes or drop the widget. It is contextual and explicitly not a score.
 - `W178` polish: URL state for orders tabs and wallet activity filters (community header subscriber/activity error and retry states shipped in W232).
+- **W233 i18n follow-up:** native-speaker proofreading for idiom and domain tone after the 2027-01-02 editorial tone/terminology review; add coverage guards and dedicated E2E/component tests for plural, RTL and offline fallback rendering; keep the contributor workflow in `docs/TRANSLATIONS.md` current; defer locale-prefixed routes/RTL locale as tracked in W233.
 
 ### Product-wave follow-ups — W224–W229
 

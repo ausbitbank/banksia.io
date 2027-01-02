@@ -4,6 +4,7 @@
 // safety and alert state without mounting Vue or touching the network. Reads
 // stay in `chainData.js`; queue builders stay beside the operation they create.
 
+import { t } from '../../i18n'
 import {
   CONSENSUS_WITNESSES,
   DISABLED_SIGNING_KEY,
@@ -105,55 +106,55 @@ export function witnessPropsComparison (witnessProps, medianProps) {
   const medianFee = feeValue(median.account_creation_fee)
   rows.push({
     key: 'account_creation_fee',
-    label: 'Account creation fee',
+    label: t('witnessControl.accountCreationFee'),
     value: props.account_creation_fee || '—',
     median: median.account_creation_fee || '—',
     status: propsStatus(fee, medianFee),
-    detail: fee === medianFee ? 'Aligned' : 'Differs from the median'
+    detail: fee === medianFee ? t('witnessControl.aligned') : t('witnessControl.differsMedian')
   })
 
   const blockSize = numberOr(props.maximum_block_size)
   const medianBlockSize = numberOr(median.maximum_block_size)
   rows.push({
     key: 'maximum_block_size',
-    label: 'Maximum block size',
+    label: t('witnessControl.maximumBlockSize'),
     value: blockSize.toLocaleString('en-US') + ' B',
     median: medianBlockSize.toLocaleString('en-US') + ' B',
     status: propsStatus(blockSize, medianBlockSize),
-    detail: blockSize === medianBlockSize ? 'Aligned' : 'Differs from the median'
+    detail: blockSize === medianBlockSize ? t('witnessControl.aligned') : t('witnessControl.differsMedian')
   })
 
   const interest = numberOr(props.hbd_interest_rate)
   const medianInterest = numberOr(median.hbd_interest_rate)
   rows.push({
     key: 'hbd_interest_rate',
-    label: 'HBD savings interest',
+    label: t('witnessControl.hbdSavingsInterest'),
     value: (interest / 100).toFixed(2) + '%',
     median: (medianInterest / 100).toFixed(2) + '%',
     status: propsStatus(interest, medianInterest),
-    detail: interest === medianInterest ? 'Aligned' : 'Differs from the median'
+    detail: interest === medianInterest ? t('witnessControl.aligned') : t('witnessControl.differsMedian')
   })
 
   const budget = numberOr(props.account_subsidy_budget)
   const medianBudget = numberOr(median.account_subsidy_budget)
   rows.push({
     key: 'account_subsidy_budget',
-    label: 'Account subsidy budget',
+    label: t('witnessControl.accountSubsidyBudget'),
     value: budget.toLocaleString('en-US'),
     median: medianBudget.toLocaleString('en-US'),
     status: propsStatus(budget, medianBudget),
-    detail: budget === medianBudget ? 'Aligned' : 'Differs from the median'
+    detail: budget === medianBudget ? t('witnessControl.aligned') : t('witnessControl.differsMedian')
   })
 
   const decay = numberOr(props.account_subsidy_decay)
   const medianDecay = numberOr(median.account_subsidy_decay)
   rows.push({
     key: 'account_subsidy_decay',
-    label: 'Account subsidy decay',
+    label: t('witnessControl.accountSubsidyDecay'),
     value: decay.toLocaleString('en-US'),
     median: medianDecay.toLocaleString('en-US'),
     status: propsStatus(decay, medianDecay),
-    detail: decay === medianDecay ? 'Aligned' : 'Differs from the median'
+    detail: decay === medianDecay ? t('witnessControl.aligned') : t('witnessControl.differsMedian')
   })
 
   return {
@@ -189,13 +190,13 @@ function formatFormValue (key, value) {
 }
 
 const FORM_LABELS = {
-  url: 'Witness URL',
-  signingKey: 'Public signing key',
-  accountCreationFee: 'Account creation fee',
-  maximumBlockSize: 'Maximum block size',
-  hbdInterestPercent: 'HBD savings interest',
-  subsidyBudget: 'Account subsidy budget',
-  subsidyDecay: 'Account subsidy decay'
+  get url () { return t('witnessPublic.witnessUrl') },
+  get signingKey () { return t('witnessSigningKeyDialog.publicKeyLabel') },
+  get accountCreationFee () { return t('witnessControl.accountCreationFee') },
+  get maximumBlockSize () { return t('witnessControl.maximumBlockSize') },
+  get hbdInterestPercent () { return t('witnessControl.hbdSavingsInterest') },
+  get subsidyBudget () { return t('witnessControl.accountSubsidyBudget') },
+  get subsidyDecay () { return t('witnessControl.accountSubsidyDecay') }
 }
 
 /** Only the fields that will actually change, for the preview card. */
@@ -248,8 +249,8 @@ export function signingKeySafety ({ witness, account, witnesses } = {}) {
     findings.push({
       id: 'signing-disabled',
       severity: 'critical',
-      label: 'Signing disabled',
-      detail: 'The on-chain signing key is the null key, so this witness cannot sign blocks.',
+      label: t('witnessPublic.statusSigningDisabled'),
+      detail: t('witnessControl.signingDisabledDetail'),
       icon: 'key_off'
     })
     return findings
@@ -260,8 +261,8 @@ export function signingKeySafety ({ witness, account, witnesses } = {}) {
     findings.push({
       id: 'account-key-reuse',
       severity: 'critical',
-      label: 'Signing key reused',
-      detail: 'The block signing key is also an account authority. A block signing key must be independent.',
+      label: t('witnessControl.signingKeyReused'),
+      detail: t('witnessControl.signingKeyReusedDetail'),
       icon: 'no_encryption'
     })
   }
@@ -271,8 +272,10 @@ export function signingKeySafety ({ witness, account, witnesses } = {}) {
     findings.push({
       id: 'witness-key-reuse',
       severity: 'critical',
-      label: 'Shared witness key',
-      detail: 'Another witness publishes the same signing key: ' + reusedBy.map(name => '@' + name).join(', ') + '.',
+      label: t('witnessControl.sharedWitnessKey'),
+      detail: t('witnessControl.sharedWitnessKeyDetail', {
+        accounts: reusedBy.map(name => '@' + name).join(', ')
+      }),
       icon: 'warning'
     })
   }
@@ -284,12 +287,19 @@ export function governanceExpiry (account, now = Date.now()) {
   const raw = account?.governance_vote_expiration_ts
   const parsed = Date.parse(String(raw || ''))
   if (!Number.isFinite(parsed) || parsed <= 0) {
-    return { available: false, expiresAt: null, daysLeft: null, expiring: false, label: 'No expiry reported' }
+    return {
+      available: false,
+      expiresAt: null,
+      daysLeft: null,
+      expiring: false,
+      label: t('witnessControl.noExpiryReported')
+    }
   }
   const daysLeft = (parsed - Number(now)) / (24 * 60 * 60 * 1000)
   const expiring = daysLeft <= 30
-  let label = 'Expires in ' + Math.ceil(daysLeft) + ' days'
-  if (daysLeft <= 0) label = 'Expired'
+  const days = Math.ceil(daysLeft)
+  let label = t('witnessControl.expiresInDays', { count: days })
+  if (daysLeft <= 0) label = t('blogVault.expired')
   return { available: true, expiresAt: parsed, daysLeft, expiring, label }
 }
 
@@ -309,11 +319,17 @@ export function witnessVersionStatus ({ runningVersion, majorityVersion, hardfor
     consensusVersion: consensus,
     aligned,
     hardforkAligned,
-    label: aligned ? 'Aligned' : 'Behind majority',
+    label: aligned ? t('witnessControl.aligned') : t('witnessControl.versionBehind'),
     color: aligned ? 'green' : 'orange',
     detail: aligned
-      ? 'Running v' + (runningVersion || '?') + ' matches consensus v' + (consensus || '?') + '.'
-      : 'Running v' + (runningVersion || '?') + ' while the schedule majority is v' + (consensus || '?') + '.'
+      ? t('witnessControl.versionMatchesDetail', {
+          running: runningVersion || '?',
+          consensus: consensus || '?'
+        })
+      : t('witnessControl.versionBehindDetail', {
+          running: runningVersion || '?',
+          consensus: consensus || '?'
+        })
   }
 }
 
@@ -378,17 +394,19 @@ export function witnessProductionSummary ({
   const nextShuffle = Number(schedule?.next_shuffle_block_num) || 0
   const roundSize = Number(schedule?.num_scheduled_witnesses) || 21
 
-  let status = { key: 'signing', label: 'Signing', color: 'green' }
-  if (disabled) status = { key: 'disabled', label: 'Disabled', color: 'negative' }
-  else if (isScheduled === false) status = { key: 'standby', label: 'Not scheduled', color: 'grey' }
-  else if (gap > 60) status = { key: 'missed', label: 'Missed slot', color: 'orange' }
+  let status = { key: 'signing', label: t('witnessPublic.signing'), color: 'green' }
+  if (disabled) status = { key: 'disabled', label: t('witnessPublic.signingDisabled'), color: 'negative' }
+  else if (isScheduled === false) status = { key: 'standby', label: t('witnessControl.notScheduled'), color: 'grey' }
+  else if (gap > 60) status = { key: 'missed', label: t('witnessControl.missedSlot'), color: 'orange' }
 
   return {
     head,
     lastConfirmed,
     lastConfirmedLabel: lastConfirmed ? lastConfirmed.toLocaleString('en-US') : '—',
     gap,
-    gapLabel: gap ? gap.toLocaleString('en-US') + ' blocks behind head' : 'At head',
+    gapLabel: gap
+      ? t('witnessControl.blocksBehindHead', { count: gap, gap: gap.toLocaleString('en-US') })
+      : t('witnessControl.atHead'),
     disabled,
     scheduled: isScheduled,
     status,
@@ -404,7 +422,7 @@ export function witnessProductionSummary ({
     rewardsPerHour: recentEvents.length / observedHours,
     hpPerHour: recentHp / observedHours,
     lastRewardAt: lastReward?.at || 0,
-    lastRewardLabel: lastReward ? relativeTime(lastReward.at, now) : 'never',
+    lastRewardLabel: lastReward ? relativeTime(lastReward.at, now) : t('recipesPage.never'),
     recentSignings: events.slice(-8).reverse().map(event => ({
       ...event,
       label: event.timestamp ? relativeTime(event.timestamp, now) : ''
@@ -452,8 +470,8 @@ export function witnessAlerts ({
     add({
       id: 'feed-missing',
       severity: 'warning',
-      label: 'No price feed',
-      detail: 'Publish a HBD/HIVE price feed so voters and the chain can use it.',
+      label: t('witnessControl.noPriceFeed'),
+      detail: t('witnessControl.noPriceFeedDetail'),
       icon: 'price_change',
       action: 'feed'
     })
@@ -461,8 +479,12 @@ export function witnessAlerts ({
     add({
       id: 'feed-due',
       severity: feed.ageHours > 48 ? 'critical' : 'warning',
-      label: 'Price feed due',
-      detail: 'The feed was last published ' + relativeTime(feed.updatedAt, now) + '; your target is every ' + feedTargetHours + ' hours.',
+      label: t('witnessControl.priceFeedDue'),
+      detail: t('witnessControl.priceFeedDueDetail', {
+        count: feedTargetHours,
+        when: relativeTime(feed.updatedAt, now),
+        hours: feedTargetHours
+      }),
       icon: 'schedule',
       action: 'feed'
     })
@@ -472,8 +494,8 @@ export function witnessAlerts ({
     add({
       id: 'feed-deviation',
       severity: 'warning',
-      label: 'Feed off median',
-      detail: 'Your feed is ' + feed.deviationLabel + ' from the current median. Check the price source before the next publish.',
+      label: t('witnessControl.feedOffMedian'),
+      detail: t('witnessControl.feedOffMedianDetail', { deviation: feed.deviationLabel }),
       icon: 'price_change',
       action: 'feed'
     })
@@ -483,8 +505,11 @@ export function witnessAlerts ({
     add({
       id: 'missed-slot',
       severity: 'warning',
-      label: 'Missed signing slot',
-      detail: 'Last confirmed block is ' + production.gap.toLocaleString('en-US') + ' blocks behind head. Check the node and signing key.',
+      label: t('witnessControl.missedSigningSlot'),
+      detail: t('witnessControl.missedSigningSlotDetail', {
+        count: production.gap,
+        gap: production.gap.toLocaleString('en-US')
+      }),
       icon: 'block',
       action: 'production'
     })
@@ -499,7 +524,7 @@ export function witnessAlerts ({
     add({
       id: 'version-mismatch',
       severity: 'warning',
-      label: 'Version behind majority',
+      label: t('witnessControl.versionBehind'),
       detail: version.detail,
       icon: 'system_update',
       action: 'operations'
@@ -510,8 +535,8 @@ export function witnessAlerts ({
     add({
       id: 'rank-unavailable',
       severity: 'info',
-      label: 'Rank unavailable',
-      detail: 'The ranked witness list could not be loaded, so rank, cutoff and buffer checks are skipped.',
+      label: t('witnessControl.rankUnavailable'),
+      detail: t('witnessControl.rankUnavailableDetail'),
       icon: 'leaderboard',
       action: 'rank'
     })
@@ -522,10 +547,12 @@ export function witnessAlerts ({
       add({
         id: 'outside-top-20',
         severity: 'warning',
-        label: 'Outside the elected set',
+        label: t('witnessControl.outsideElectedSet'),
         detail: rankInfo.gapHp > 0
-          ? 'You are ' + Math.round(rankInfo.gapHp).toLocaleString('en-US') + ' HP below the #20 cutoff.'
-          : 'You are currently outside the top 20.',
+          ? t('witnessControl.outsideElectedDetail', {
+              gap: Math.round(rankInfo.gapHp).toLocaleString('en-US')
+            })
+          : t('witnessControl.outsideElectedNoGap'),
         icon: 'trending_up',
         action: 'rank'
       })
@@ -533,8 +560,10 @@ export function witnessAlerts ({
       add({
         id: 'thin-rank-buffer',
         severity: 'info',
-        label: 'Thin rank buffer',
-        detail: 'Only ' + Math.round(rankInfo.bufferHp).toLocaleString('en-US') + ' HP separates you from the #20 cutoff.',
+        label: t('witnessControl.thinRankBuffer'),
+        detail: t('witnessControl.thinRankBufferDetail', {
+          buffer: Math.round(rankInfo.bufferHp).toLocaleString('en-US')
+        }),
         icon: 'trending_down',
         action: 'rank'
       })
@@ -545,8 +574,8 @@ export function witnessAlerts ({
     add({
       id: 'governance-expiry',
       severity: governance.daysLeft <= 0 ? 'warning' : 'info',
-      label: 'Governance votes expiring',
-      detail: governance.label + '. Refresh your witness and DHF votes before they expire.',
+      label: t('witnessControl.governanceVotesExpiring'),
+      detail: t('witnessControl.governanceVotesExpiringDetail', { status: governance.label }),
       icon: 'how_to_vote',
       action: 'governance'
     })
@@ -556,8 +585,8 @@ export function witnessAlerts ({
     add({
       id: 'low-rc',
       severity: 'warning',
-      label: 'Low resource credits',
-      detail: 'There may not be enough RC for another feed publish. Top up Hive Power or wait for regeneration.',
+      label: t('witnessControl.lowResourceCredits'),
+      detail: t('witnessControl.lowResourceCreditsDetail'),
       icon: 'bolt',
       action: 'security'
     })

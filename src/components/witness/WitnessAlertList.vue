@@ -3,8 +3,8 @@
     <q-card-section class="witness-alerts__body">
       <div class="witness-alerts__head">
         <div>
-          <div class="witness-alerts__eyebrow">Needs attention</div>
-          <h2 class="witness-alerts__title">{{ alerts.length }} check{{ alerts.length === 1 ? '' : 's' }} to review</h2>
+          <div class="witness-alerts__eyebrow">{{ $t('witnessAlertList.eyebrow') }}</div>
+          <h2 class="witness-alerts__title">{{ $t('witnessAlertList.checksToReview', { count: alerts.length }) }}</h2>
         </div>
         <q-badge :color="badgeColor" :text-color="badgeTextColor">{{ summaryLabel }}</q-badge>
       </div>
@@ -40,8 +40,8 @@
     <q-card-section class="witness-alerts__clear">
       <q-icon name="check_circle" color="green" size="22px" aria-hidden="true" />
       <div>
-        <strong>All tracked checks are clear</strong>
-        <span>Signing, feed, version, rank and resource credits look healthy.</span>
+        <strong>{{ $t('witnessAlertList.allClearTitle') }}</strong>
+        <span>{{ $t('witnessAlertList.allClearBody') }}</span>
       </div>
     </q-card-section>
   </q-card>
@@ -174,13 +174,15 @@
 </style>
 
 <script>
-const ACTION_LABELS = {
-  feed: 'Fix feed',
-  production: 'Inspect',
-  rank: 'View rank',
-  security: 'Review',
-  governance: 'Review',
-  operations: 'Upgrade'
+import { t } from 'src/i18n'
+
+const ACTION_LABEL_KEYS = {
+  feed: 'witnessAlertList.actionFixFeed',
+  production: 'witnessAlertList.actionInspect',
+  rank: 'witnessAlertList.actionViewRank',
+  security: 'witnessAlertList.actionReview',
+  governance: 'witnessAlertList.actionReview',
+  operations: 'witnessAlertList.actionUpgrade'
 }
 
 export default {
@@ -201,14 +203,14 @@ export default {
     summaryLabel () {
       const critical = this.alerts.filter(alert => alert.severity === 'critical').length
       const warning = this.alerts.filter(alert => alert.severity === 'warning').length
-      if (critical) return critical + ' critical'
-      if (warning) return warning + ' warning' + (warning === 1 ? '' : 's')
-      return this.alerts.length + ' note' + (this.alerts.length === 1 ? '' : 's')
+      if (critical) return t('witnessAlertList.criticalCount', { count: critical })
+      if (warning) return t('witnessAlertList.warningCount', { count: warning })
+      return t('witnessAlertList.noteCount', { count: this.alerts.length })
     }
   },
   methods: {
     actionLabel (action) {
-      return ACTION_LABELS[action] || 'Open'
+      return t(ACTION_LABEL_KEYS[action] || 'witnessAlertList.actionOpen')
     }
   }
 }

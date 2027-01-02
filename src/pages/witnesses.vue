@@ -31,24 +31,24 @@
         @clear="clearFilters"
       />
 
-      <nav class="witness-jump" aria-label="Witness page sections">
-        <a href="#witness-directory">Directory</a>
-        <a href="#witness-analytics">Governance analytics</a>
-        <a href="#witness-voter-segments">Voter segments</a>
-        <a href="#witness-renewals">Ballot renewals</a>
-        <a href="#witness-compare">Compare ballots</a>
-        <a href="#witness-journal">Local journal</a>
-        <a href="#witness-calculator">Vote weight calculator</a>
+      <nav class="witness-jump" :aria-label="$t('witnessesPage.pageSections')">
+        <a href="#witness-directory">{{ $t('witnessesPage.navDirectory') }}</a>
+        <a href="#witness-analytics">{{ $t('witnessesPage.navAnalytics') }}</a>
+        <a href="#witness-voter-segments">{{ $t('witnessesPage.navVoterSegments') }}</a>
+        <a href="#witness-renewals">{{ $t('witnessesPage.navRenewals') }}</a>
+        <a href="#witness-compare">{{ $t('witnessesPage.navCompare') }}</a>
+        <a href="#witness-journal">{{ $t('witnessesPage.navJournal') }}</a>
+        <a href="#witness-calculator">{{ $t('witnessesPage.navCalculator') }}</a>
       </nav>
 
       <section id="witness-directory" class="net-section" aria-labelledby="witness-list-title">
         <div class="net-section__head">
           <div>
             <h2 id="witness-list-title" class="net-section__title">
-              {{ myVotesOnly ? 'My witness votes' : 'Witness directory' }}
+              {{ myVotesOnly ? $t('witnessesPage.myVotesTitle') : $t('witnessesPage.directoryTitle') }}
             </h2>
             <span class="net-section__hint">
-              Ranked by community approval. Health checks show missed blocks, price feeds, signing keys and software versions.
+              {{ $t('witnessesPage.directoryHint') }}
             </span>
           </div>
           <q-btn
@@ -58,7 +58,7 @@
             no-caps
             color="primary"
             icon="tune"
-            label="Edit witness settings"
+            :label="$t('witnessesPage.editSettings')"
             to="/witness"
           />
         </div>
@@ -76,15 +76,15 @@
         <q-card v-else-if="loadError" flat bordered class="net-state net-state--error">
           <q-icon name="error_outline" size="2em" aria-hidden="true" />
           <div>{{ loadError }}</div>
-          <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadWitnesses" />
+          <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="loadWitnesses" />
         </q-card>
 
         <q-card v-else-if="!filteredWitnesses.length" flat bordered class="net-state">
           <q-icon name="search_off" size="2em" color="grey" aria-hidden="true" />
-          <div v-if="myVotesOnly && !votedNames.size">You have not voted for any witnesses yet.</div>
-          <div v-else-if="warningsOnly">No witnesses match the current health filter.</div>
-          <div v-else>No witnesses match “{{ search }}”.</div>
-          <q-btn flat dense no-caps color="primary" icon="clear" label="Clear filters" @click="clearFilters" />
+          <div v-if="myVotesOnly && !votedNames.size">{{ $t('witnessesPage.noVotesYet') }}</div>
+          <div v-else-if="warningsOnly">{{ $t('witnessesPage.noHealthMatch') }}</div>
+          <div v-else>{{ $t('witnessesPage.noMatch', { search }) }}</div>
+          <q-btn flat dense no-caps color="primary" icon="clear" :label="$t('witnessesPage.clearFilters')" @click="clearFilters" />
         </q-card>
 
         <q-card v-else flat bordered class="witness-list-card">
@@ -109,13 +109,13 @@
             />
           </ul>
           <div v-if="visibleWitnesses.length < filteredWitnesses.length" class="witness-list__more">
-            <span>Showing {{ visibleWitnesses.length }} of {{ filteredWitnesses.length }} witnesses</span>
+            <span>{{ $t('witnessesPage.showingCount', { visible: visibleWitnesses.length, total: filteredWitnesses.length }) }}</span>
             <q-btn
               outline
               no-caps
               color="primary"
               icon="expand_more"
-              :label="'Show ' + Math.min(pageSize, filteredWitnesses.length - visibleWitnesses.length) + ' more'"
+              :label="$t('witnessesPage.showMore', { count: Math.min(pageSize, filteredWitnesses.length - visibleWitnesses.length) })"
               @click="showMoreWitnesses"
             />
           </div>
@@ -132,8 +132,8 @@
       <section id="witness-renewals" class="net-section" aria-labelledby="witness-renewals-title">
         <div class="net-section__head">
           <div>
-            <h2 id="witness-renewals-title" class="net-section__title">Governance renewal center</h2>
-            <span class="net-section__hint">Renew witness and proposal ballots before Hive expires them. Every renewal is an explicit queued operation.</span>
+            <h2 id="witness-renewals-title" class="net-section__title">{{ $t('witnessesPage.renewalCenterTitle') }}</h2>
+            <span class="net-section__hint">{{ $t('witnessesPage.renewalCenterHint') }}</span>
           </div>
         </div>
         <governance-renewal-center
@@ -147,8 +147,8 @@
       <section id="witness-compare" class="net-section" aria-labelledby="witness-compare-title">
         <div class="net-section__head">
           <div>
-            <h2 id="witness-compare-title" class="net-section__title">Compare witness ballots</h2>
-            <span class="net-section__hint">See shared choices, differences and health warnings against top-20 consensus or another account.</span>
+            <h2 id="witness-compare-title" class="net-section__title">{{ $t('witnessesPage.compareTitle') }}</h2>
+            <span class="net-section__hint">{{ $t('witnessesPage.compareHint') }}</span>
           </div>
         </div>
         <witness-ballot-compare
@@ -166,8 +166,8 @@
       <section id="witness-journal" class="net-section" aria-labelledby="witness-journal-title">
         <div class="net-section__head">
           <div>
-            <h2 id="witness-journal-title" class="net-section__title">Governance journal</h2>
-            <span class="net-section__hint">Opt-in local history of queued governance actions with private notes and JSON/CSV export.</span>
+            <h2 id="witness-journal-title" class="net-section__title">{{ $t('witnessesPage.journalTitle') }}</h2>
+            <span class="net-section__hint">{{ $t('witnessesPage.journalHint') }}</span>
           </div>
         </div>
         <governance-journal :account="loggedInUser || account" />
@@ -176,8 +176,8 @@
       <section id="witness-calculator" class="net-section" aria-labelledby="witness-calculator-title">
         <div class="net-section__head">
           <div>
-            <h2 id="witness-calculator-title" class="net-section__title">Vote weight calculator</h2>
-            <span class="net-section__hint">Estimate your influence before you queue a vote.</span>
+            <h2 id="witness-calculator-title" class="net-section__title">{{ $t('witnessesPage.calculatorTitle') }}</h2>
+            <span class="net-section__hint">{{ $t('witnessesPage.calculatorHint') }}</span>
           </div>
         </div>
         <witness-vote-calculator
@@ -192,17 +192,16 @@
     <q-dialog v-model="proxyDialog">
       <q-card class="witness-proxy-dialog">
         <q-card-section>
-          <h2 class="text-h6 q-my-none">Voting proxy</h2>
+          <h2 class="text-h6 q-my-none">{{ $t('witnessesPage.proxyTitle') }}</h2>
           <p class="witness-proxy-dialog__intro">
-            A proxy votes for witnesses and proposals on your behalf with its own stake.
-            Setting a proxy replaces your direct witness votes until you clear it.
+            {{ $t('witnessesPage.proxyIntro') }}
           </p>
           <q-input
             v-model="newProxy"
             outlined
             dense
-            label="Proxy account"
-            hint="3–16 lowercase letters, numbers, dots or hyphens"
+            :label="$t('witnessesPage.proxyAccountLabel')"
+            :hint="$t('witnessesPage.proxyAccountHint')"
             :error="Boolean(proxyError)"
             :error-message="proxyError"
             autofocus
@@ -213,13 +212,13 @@
             </template>
           </q-input>
           <div class="witness-proxy-dialog__authority">
-            <q-badge color="orange-9" text-color="black">active</q-badge>
-            <span>Setting or clearing a proxy requires your active key.</span>
+            <q-badge color="orange-9" text-color="black">{{ $t('witnessesPage.proxyActiveBadge') }}</q-badge>
+            <span>{{ $t('witnessesPage.proxyAuthorityHint') }}</span>
           </div>
 
           <div v-if="newProxy" class="witness-proxy-preview">
             <div class="witness-proxy-preview__head">
-              <span>Public ballot preview</span>
+              <span>{{ $t('witnessesPage.previewTitle') }}</span>
               <q-btn
                 flat
                 dense
@@ -227,7 +226,7 @@
                 size="sm"
                 color="primary"
                 icon="search"
-                label="Preview ballots"
+                :label="$t('witnessesPage.previewButton')"
                 :loading="proxyPreviewLoading"
                 @click="previewProxyBallot"
               />
@@ -237,36 +236,34 @@
             </div>
             <div v-else-if="proxyPreview" class="witness-proxy-preview__body" role="status">
               <p class="witness-proxy-preview__line">
-                <strong>Witness ballot:</strong>
+                <strong>{{ $t('witnessesPage.witnessBallotLabel') }}</strong>
                 <template v-if="proxyPreview.witness.available">
-                  {{ proxyPreview.witness.total }} vote{{ proxyPreview.witness.total === 1 ? '' : 's' }},
-                  {{ proxyPreview.witness.overlap.length }} shared with your ballot,
-                  {{ proxyPreview.witness.onlyProxy.length }} new.
+                  {{ $t('witnessesPage.previewWitnessSummary', { count: proxyPreview.witness.total, overlap: proxyPreview.witness.overlap.length, onlyProxy: proxyPreview.witness.onlyProxy.length }) }}
                   <template v-if="proxyPreview.witness.dormant.length">
-                    {{ proxyPreview.witness.dormant.length }} dormant or unavailable witness vote{{ proxyPreview.witness.dormant.length === 1 ? '' : 's' }} ({{ proxyPreview.witness.dormant.map(item => '@' + item.name).join(', ') }}).
+                    {{ $t('witnessesPage.previewWitnessDormant', { count: proxyPreview.witness.dormant.length, names: proxyPreview.witness.dormant.map(item => '@' + item.name).join(', ') }) }}
                   </template>
                 </template>
                 <template v-else>
-                  Witness ballot unavailable (no witness directory was loaded).
+                  {{ $t('witnessesPage.previewWitnessUnavailable') }}
                 </template>
               </p>
               <p class="witness-proxy-preview__line">
-                <strong>Proposal ballot:</strong>
+                <strong>{{ $t('witnessesPage.proposalBallotLabel') }}</strong>
                 <template v-if="proxyPreview.proposals.available">
-                  {{ proxyPreview.proposals.total }} vote{{ proxyPreview.proposals.total === 1 ? '' : 's' }},
+                  {{ $t('witnessesPage.previewProposalTotal', { count: proxyPreview.proposals.total }) }}
                   <template v-if="proxyPreview.proposals.listAvailable">
-                    {{ proxyPreview.proposals.overlap.length }} shared with your ballot,
-                    {{ proxyPreview.proposals.onlyProxy.length }} new.
+                    {{ $t('witnessesPage.previewProposalSummary', { overlap: proxyPreview.proposals.overlap.length, onlyProxy: proxyPreview.proposals.onlyProxy.length }) }}
                     <template v-if="proxyPreview.proposals.dormant.length">
-                      {{ proxyPreview.proposals.dormant.length }} dormant vote{{ proxyPreview.proposals.dormant.length === 1 ? '' : 's' }}.
+                      {{ $t('witnessesPage.previewProposalDormant', { count: proxyPreview.proposals.dormant.length }) }}
                     </template>
                   </template>
                   <template v-else>
-                    proposal list unavailable, so overlap and dormant votes could not be checked.
+                    {{ $t('witnessesPage.previewProposalPartial') }}
                   </template>
                 </template>
                 <template v-else>
-                  Proposal ballot unavailable{{ proxyPreview.proposals.reason ? ': ' + proxyPreview.proposals.reason : '.' }}
+                  <template v-if="proxyPreview.proposals.reason">{{ $t('witnessesPage.previewProposalUnavailableReason', { reason: proxyPreview.proposals.reason }) }}</template>
+                  <template v-else>{{ $t('witnessesPage.previewProposalUnavailable') }}</template>
                 </template>
               </p>
               <ul v-if="proxyPreview.warnings.length" class="witness-proxy-preview__warnings">
@@ -275,20 +272,20 @@
               <q-checkbox
                 v-model="proxyConfirm"
                 dense
-                :label="'I reviewed @' + proxyPreview.proxy + '\'s public ballots and want to set it as my proxy'"
+                :label="$t('witnessesPage.proxyConfirmLabel', { proxy: proxyPreview.proxy })"
               />
               <p class="witness-proxy-preview__hint">
-                A proxy votes with its own stake and replaces your direct witness and proposal votes until you clear it.
+                {{ $t('witnessesPage.proxyConfirmHint') }}
               </p>
             </div>
             <div v-else class="witness-proxy-preview__notice">
-              Fetch @{{ newProxy.replace(/^@/, '') }}'s public witness and proposal ballots before setting the proxy.
+              {{ $t('witnessesPage.proxyFetchHint', { proxy: newProxy.replace(/^@/, '') }) }}
             </div>
           </div>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn v-if="votingProxy" flat no-caps color="red" icon="link_off" label="Clear proxy" @click="setProxy('')" />
-          <q-btn flat no-caps label="Cancel" v-close-popup />
+          <q-btn v-if="votingProxy" flat no-caps color="red" icon="link_off" :label="$t('witnessesPage.clearProxy')" @click="setProxy('')" />
+          <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup />
           <q-btn
             no-caps
             color="primary"
@@ -459,6 +456,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import WitnessHeader from 'components/witness/WitnessHeader.vue'
 import WitnessFilters from 'components/witness/WitnessFilters.vue'
 import WitnessRow from 'components/witness/WitnessRow.vue'
@@ -605,8 +603,8 @@ export default {
       return Boolean(this.proxyPreview && this.proxyPreview.proxy === name)
     },
     proxyActionLabel () {
-      if (!this.newProxy) return this.votingProxy ? 'Save' : 'Save'
-      return this.proxyPreviewReady ? 'Confirm proxy' : 'Preview ballots first'
+      if (!this.newProxy) return t('common.save')
+      return this.proxyPreviewReady ? t('witnessesPage.confirmProxy') : t('witnessesPage.previewFirst')
     },
     proxyActionDisabled () {
       if (this.proxyError) return true
@@ -659,8 +657,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Hive witnesses — ranks, votes, health and vote weight',
-      description: 'Browse Hive witnesses: approval ranks, missed blocks, price feeds, signing status, version health, proxies and vote-weight calculations.',
+      title: t('witnessesPage.metaTitle'),
+      description: t('witnessesPage.metaDescription'),
       url: '/witnesses'
     })
     this.loadGovernanceBallots()
@@ -707,8 +705,8 @@ export default {
         await this.loadVotingAccounts()
         await this.ensureVotedWitnesses()
       } catch {
-        this.loadError = 'Could not load the witness directory. Please try again.'
-        this.$q.notify({ type: 'negative', message: 'Failed to load witnesses' })
+        this.loadError = t('witnessesPage.loadError')
+        this.$q.notify({ type: 'negative', message: t('witnessesPage.loadFailed') })
       } finally {
         this.loading = false
       }
@@ -742,17 +740,17 @@ export default {
     },
     toggleVote (witness) {
       if (!this.loggedInUser) {
-        this.$q.notify({ type: 'warning', message: 'Log in via the account menu to vote for witnesses.' })
+        this.$q.notify({ type: 'warning', message: t('witnessesPage.loginToVote') })
         return
       }
       if (this.votingProxy) {
-        this.$q.notify({ type: 'warning', message: 'Your votes are controlled by proxy @' + this.votingProxy + '. Clear the proxy first.' })
+        this.$q.notify({ type: 'warning', message: t('witnessesPage.votesControlledByProxy', { proxy: this.votingProxy }) })
         return
       }
 
       const approve = !this.votedNames.has(witness.owner)
       if (approve && this.votedNames.size >= MAX_WITNESS_VOTES) {
-        this.$q.notify({ type: 'negative', message: 'You already use all 30 witness votes. Unvote a witness first.' })
+        this.$q.notify({ type: 'negative', message: t('witnessesPage.voteLimitReached') })
         return
       }
 
@@ -763,13 +761,17 @@ export default {
       this.optimisticVotes = next
       recordQueuedAction(this.loggedInUser, {
         type: 'witness-vote',
-        summary: (approve ? 'Witness vote queued for @' : 'Witness unvote queued for @') + witness.owner,
+        summary: approve
+          ? t('witnessesPage.voteQueuedSummary', { account: witness.owner })
+          : t('witnessesPage.unvoteQueuedSummary', { account: witness.owner }),
         meta: { witness: witness.owner, approve }
       })
 
       this.$q.notify({
         type: approve ? 'positive' : 'info',
-        message: (approve ? 'Vote for @' : 'Unvote for @') + witness.owner + ' queued. Requires your active key.'
+        message: approve
+          ? t('witnessesPage.voteQueuedToast', { account: witness.owner })
+          : t('witnessesPage.unvoteQueuedToast', { account: witness.owner })
       })
     },
     openProxy () {
@@ -799,7 +801,7 @@ export default {
         ])
         if (String(this.newProxy || '').trim().replace(/^@/, '').toLowerCase() !== name) return
         if (!proxyAccount) {
-          this.proxyPreviewError = '@' + name + ' was not found, so its public ballots are unavailable.'
+          this.proxyPreviewError = t('witnessesPage.proxyNotFound', { name })
           return
         }
         this.proxyPreview = analyzeProxyBallots({
@@ -817,7 +819,7 @@ export default {
           }
         })
       } catch {
-        this.proxyPreviewError = 'Could not load @' + name + '\'s public ballots. Try again.'
+        this.proxyPreviewError = t('witnessesPage.proxyLoadError', { name })
       } finally {
         this.proxyPreviewLoading = false
       }
@@ -836,7 +838,7 @@ export default {
           return
         }
         if (!this.proxyConfirm) {
-          this.$q.notify({ type: 'warning', message: 'Review the proxy ballot preview and tick the confirmation box first.' })
+          this.$q.notify({ type: 'warning', message: t('witnessesPage.proxyReviewRequired') })
           return
         }
       }
@@ -851,14 +853,16 @@ export default {
       this.proxyError = ''
       recordQueuedAction(this.loggedInUser, {
         type: 'proxy-change',
-        summary: result.value ? 'Proxy set to @' + result.value : 'Voting proxy cleared',
+        summary: result.value
+          ? t('witnessesPage.proxySetSummary', { account: result.value })
+          : t('witnessesPage.proxyClearedSummary'),
         meta: { proxy: result.value }
       })
       this.$q.notify({
         type: result.value ? 'positive' : 'info',
         message: result.value
-          ? 'Proxy @' + result.value + ' queued. Requires your active key.'
-          : 'Proxy removal queued. Requires your active key.'
+          ? t('witnessesPage.proxyQueuedToast', { account: result.value })
+          : t('witnessesPage.proxyRemovalQueuedToast')
       })
     },
     onCompareQueued ({ owners }) {
@@ -868,7 +872,7 @@ export default {
       this.optimisticVotes = next
     },
     onRenewalQueued () {
-      this.$q.notify({ type: 'info', message: 'Renewal added to the signing queue. Nothing is broadcast until you sign.' })
+      this.$q.notify({ type: 'info', message: t('witnessesPage.renewalQueuedToast') })
     },
     clearFilters () {
       this.search = ''

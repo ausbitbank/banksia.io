@@ -2,9 +2,9 @@
   <q-page class="nft-page">
     <div class="nft-shell">
       <page-header
-        eyebrow="Hive NFT tracker"
-        title="NFT collections"
-        intro="Browse collections registered with the native Hive NFT protocol (custom_json id 'NFT') and indexed by the HAF Hive NFT tracker. This directory is read-only: it shows indexed collection metadata, not transfers, marketplace activity or supply totals."
+        :eyebrow="$t('nfts.eyebrow')"
+        :title="$t('nfts.title')"
+        :intro="$t('nfts.intro')"
       >
         <template #actions>
           <q-btn
@@ -12,7 +12,7 @@
             outline
             color="primary"
             icon="refresh"
-            label="Refresh"
+            :label="$t('nfts.refresh')"
             :loading="loading || loadingMore"
             @click="refresh"
           />
@@ -22,17 +22,17 @@
       <div v-if="sync" class="nft-sync" role="status">
         <q-icon name="sync" size="16px" aria-hidden="true" />
         <span>
-          Indexed by the Hive NFT tracker ·
+          {{ $t('nfts.indexedBy') }}
           <template v-if="syncBlockNum">
-            last indexed block
+            {{ $t('nfts.lastIndexedBlock') }}
             <router-link :to="'/b/' + syncBlockNum" class="nft-link">
               #{{ formatBlock(syncBlockNum) }}
             </router-link>
           </template>
           <template v-else>
-            last indexed block #{{ sync.last_block_num }}
+            {{ $t('nfts.lastIndexedBlockPlain', { block: sync.last_block_num }) }}
           </template>
-          <template v-if="syncTimeLabel"> at {{ syncTimeLabel }}</template>
+          <template v-if="syncTimeLabel"> {{ $t('nfts.atTime', { time: syncTimeLabel }) }}</template>
         </span>
       </div>
 
@@ -45,9 +45,9 @@
             clearable
             debounce="150"
             class="nft-toolbar__search"
-            label="Filter loaded collections"
-            placeholder="creator, symbol or name"
-            aria-label="Filter loaded NFT collections"
+            :label="$t('nfts.filterLabel')"
+            :placeholder="$t('nfts.filterPlaceholder')"
+            :aria-label="$t('nfts.filterAria')"
           >
             <template #prepend>
               <q-icon name="search" size="18px" aria-hidden="true" />
@@ -55,12 +55,12 @@
           </q-input>
           <span class="nft-toolbar__hint">
             <template v-if="searchQuery">
-              Showing {{ filteredTypes.length }} of {{ types.length }} loaded collection{{ types.length === 1 ? '' : 's' }}.
+              {{ $t('nfts.showingFiltered', { count: types.length, filtered: filteredTypes.length }) }}
             </template>
             <template v-else>
-              {{ types.length }} collection{{ types.length === 1 ? '' : 's' }} loaded so far.
+              {{ $t('nfts.collectionsLoaded', { count: types.length }) }}
             </template>
-            Filtering happens on this device over loaded collections; it does not query the tracker.
+            {{ $t('nfts.filteringHint') }}
           </span>
         </q-card-section>
       </q-card>
@@ -69,13 +69,13 @@
         <template #avatar>
           <q-icon name="error_outline" aria-hidden="true" />
         </template>
-        Could not load NFT collections: {{ error }}
+        {{ $t('nfts.loadError', { error }) }}
         <template #action>
           <q-btn
             flat
             no-caps
             color="primary"
-            label="Retry"
+            :label="$t('common.retry')"
             :loading="loading"
             @click="refresh"
           />
@@ -85,15 +85,15 @@
       <skeleton
         v-if="loading && !types.length"
         :rows="6"
-        label="Loading NFT collections"
+        :label="$t('nfts.loadingCollections')"
       />
 
       <empty-state
         v-else-if="!loading && !error && !types.length"
         icon="category"
-        title="No NFT collections indexed"
-        message="The Hive NFT tracker has not returned any collections. The tracker may be unreachable, or it may not have indexed any native Hive NFT collections yet."
-        action-label="Refresh"
+        :title="$t('nfts.emptyTitle')"
+        :message="$t('nfts.emptyMessage')"
+        :action-label="$t('nfts.refresh')"
         action-icon="refresh"
         @action="refresh"
       />
@@ -101,14 +101,14 @@
       <empty-state
         v-else-if="types.length && !filteredTypes.length"
         icon="search_off"
-        title="No loaded collections match"
+        :title="$t('nfts.noMatchTitle')"
         :message="noMatchMessage"
-        action-label="Clear filter"
+        :action-label="$t('nfts.clearFilter')"
         action-icon="clear"
         @action="clearSearch"
       />
 
-      <div v-else-if="types.length" class="nft-grid" role="group" aria-label="NFT collections">
+      <div v-else-if="types.length" class="nft-grid" role="group" :aria-label="$t('nfts.title')">
         <nft-collection-card
           v-for="type in filteredTypes"
           :key="typeKey(type)"
@@ -118,7 +118,7 @@
 
       <div v-if="types.length && (hasMore || loadingMore || loadMoreError || pageCapReached)" class="nft-more">
         <div v-if="loadMoreError" class="nft-inline-error" role="alert">
-          Could not load more collections: {{ loadMoreError }}
+          {{ $t('nfts.loadMoreError', { error: loadMoreError }) }}
         </div>
         <q-btn
           v-if="hasMore && !pageCapReached"
@@ -126,33 +126,31 @@
           outline
           color="primary"
           icon="expand_more"
-          :label="loadMoreError ? 'Retry loading more' : 'Load more collections'"
+          :label="loadMoreError ? $t('nfts.retryLoadMore') : $t('nfts.loadMore')"
           :loading="loadingMore"
           :disable="loadingMore"
           @click="loadTypes({ reset: false })"
         />
         <p v-if="pageCapReached" class="nft-note">
-          This directory loads up to {{ capPages }} pages ({{ capRows }} collections) at a time. More collections
-          may be indexed by the tracker; use the filter on the loaded rows, or refresh to start again.
+          {{ $t('nfts.pageCapNote', { pages: capPages, rows: capRows }) }}
         </p>
         <p
           v-else-if="!hasMore && !loadMoreError && !loading"
           class="nft-note"
         >
-          All indexed collections returned by the tracker have been loaded ({{ types.length }}).
+          {{ $t('nfts.allLoaded', { count: types.length }) }}
         </p>
       </div>
 
       <p class="nft-note nft-note--footer">
-        Only the native Hive NFT protocol indexed by the HAF Hive NFT tracker is shown. Collections registered
-        elsewhere (for example Hive-Engine) are not included, and this directory does not show holder counts,
-        supply totals or transfer history.
+        {{ $t('nfts.footerNote') }}
       </p>
     </div>
   </q-page>
 </template>
 
 <script>
+import { formatNumber, t } from 'src/i18n'
 import PageHeader from 'components/ui/PageHeader.vue'
 import Skeleton from 'components/ui/Skeleton.vue'
 import EmptyState from 'components/ui/EmptyState.vue'
@@ -214,9 +212,10 @@ export default {
       return formatUtc(this.sync?.last_block_time)
     },
     noMatchMessage () {
-      return 'None of the ' + this.types.length + ' loaded collection' +
-        (this.types.length === 1 ? '' : 's') + ' match "' + String(this.search || '').trim() +
-        '". Clear the filter or load more collections.'
+      return t('nfts.noMatchMessage', {
+        count: this.types.length,
+        query: String(this.search || '').trim()
+      })
     },
     capPages () {
       return MAX_PAGES
@@ -231,8 +230,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Hive NFT collections — HAF Hive NFT tracker directory',
-      description: 'Browse NFT collections registered with the native Hive NFT protocol and indexed by the HAF Hive NFT tracker. Read-only collection metadata: creator, owner, authorized issuers and last update time.',
+      title: t('nfts.metaTitle'),
+      description: t('nfts.metaDescription'),
       url: '/nfts'
     })
     this.loadTypes({ reset: true })
@@ -250,7 +249,7 @@ export default {
       return String(type?.creator ?? '') + '/' + String(type?.symbol ?? '')
     },
     formatBlock (num) {
-      return Number(num).toLocaleString('en-US')
+      return formatNumber(Number(num))
     },
     clearSearch () {
       this.search = ''
@@ -303,7 +302,7 @@ export default {
       else this.loadingMore = false
 
       if (!result.ok) {
-        const message = result.error || 'Tracker request failed'
+        const message = result.error || t('nfts.trackerFailed')
         if (reset) this.error = message
         else this.loadMoreError = message
         return
@@ -324,7 +323,7 @@ export default {
 
       if (repeatedCursor) {
         this.hasMore = false
-        this.loadMoreError = 'The tracker repeated the last page cursor, so loading stopped.'
+        this.loadMoreError = t('nfts.repeatedCursor')
       } else {
         this.hasMore = fullPage && hasCursor
       }

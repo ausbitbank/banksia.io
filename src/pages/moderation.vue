@@ -4,22 +4,19 @@
       <header class="mod-head">
         <div class="mod-eyebrow">
           <q-icon name="shield" size="16px" aria-hidden="true" />
-          Settings
+          {{ $t('moderationPage.eyebrow') }}
         </div>
-        <h1 class="mod-title">Moderation</h1>
+        <h1 class="mod-title">{{ $t('moderationPage.title') }}</h1>
         <p class="mod-intro">
-          How this device labels, collapses or hides content. These are local
-          choices: nothing here changes the blockchain, your rewards or what
-          other people see. Hive reputation, votes and mute lists are shown as
-          facts; the policy decides what to do with them.
+          {{ $t('moderationPage.intro') }}
         </p>
       </header>
 
       <section class="mod-section" aria-labelledby="mod-preset-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-preset-title" class="mod-section__title">Preset</h2>
-            <p class="mod-section__hint">Start from a preset. Every rule stays visible and can be customised.</p>
+            <h2 id="mod-preset-title" class="mod-section__title">{{ $t('moderationPage.presetTitle') }}</h2>
+            <p class="mod-section__hint">{{ $t('moderationPage.presetHint') }}</p>
           </div>
         </div>
         <div class="mod-presets">
@@ -32,8 +29,8 @@
             :aria-pressed="moderation.contentPreset === preset.value"
             @click="selectPreset(preset.value)"
           >
-            <strong>{{ preset.label }}</strong>
-            <span>{{ preset.detail }}</span>
+            <strong>{{ $t(preset.labelKey) }}</strong>
+            <span>{{ $t(preset.detailKey) }}</span>
           </button>
         </div>
       </section>
@@ -41,32 +38,28 @@
       <section class="mod-section" aria-labelledby="mod-floor-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-floor-title" class="mod-section__title">Phishing safety floor</h2>
+            <h2 id="mod-floor-title" class="mod-section__title">{{ $t('moderationPage.safetyFloorTitle') }}</h2>
             <p class="mod-section__hint">
-              On by default. The safety floor collapses known phishing and compromised accounts from the
-              @hiveio blacklist and the @hive.blog phishing list, plus content that references active
-              phishing link domains. A matching item keeps its explanation but loses its links and media.
-              Every item still has “Show anyway”.
+              {{ $t('moderationPage.safetyFloorHint') }}
             </p>
           </div>
           <q-toggle
             :model-value="moderation.safetyFloorEnabled"
             color="primary"
-            label="Enabled"
+            :label="$t('moderationPage.enabled')"
             dense
-            aria-label="Enabled — phishing safety floor"
+            :aria-label="$t('moderationPage.safetyFloorToggleAria')"
             @update:model-value="moderation.setSafetyFloorEnabled($event)"
           />
         </div>
         <div v-for="source in safetyFloorSourceRows" :key="source.id" class="mod-option">
           <div>
             <div class="mod-option__label">
-              Source: <router-link :to="source.url">@{{ source.owner }}</router-link>
+              {{ $t('moderationPage.sourcePrefix') }} <router-link :to="source.url">@{{ source.owner }}</router-link>
               — {{ source.title }}
             </div>
             <div class="mod-option__hint">
-              {{ source.caution }} The list owner maintains it; this client only reads the
-              public list and never writes to it.
+              {{ source.caution }} {{ $t('moderationPage.sourceCaution') }}
             </div>
           </div>
           <div class="mod-option__control">
@@ -74,9 +67,9 @@
               v-if="source.id === 'hiveio-blacklist'"
               :model-value="moderation.defaultBlacklistEnabled"
               color="primary"
-              label="Include"
+              :label="$t('moderationPage.includeLabel')"
               dense
-              aria-label="Include @hiveio blacklist in the safety floor"
+              :aria-label="$t('moderationPage.includeBlacklistAria')"
               @update:model-value="moderation.setDefaultBlacklistEnabled($event)"
             />
             <span class="mod-section__hint" role="status">{{ safetyFloorSourceStatus(source) }}</span>
@@ -84,12 +77,13 @@
         </div>
         <div class="mod-option">
           <div>
-            <div class="mod-option__label">Blocked phishing links</div>
+            <div class="mod-option__label">{{ $t('moderationPage.blockedLinksTitle') }}</div>
             <div class="mod-option__hint">
-              {{ blockedLinkSource.caution }} Domain matching is suffix-based, so every subdomain is
-              included: <strong>{{ blockedLinkDomains.join(', ') }}</strong>. Single pages on shared
-              hosts are matched by host and path: <strong>{{ blockedLinkUrls.join(', ') }}</strong>.
-              Links are also defanged when an item is shown anyway.
+              {{ $t('moderationPage.blockedLinksHintDomains', { caution: blockedLinkSource.caution }) }}
+              <strong>{{ blockedLinkDomains.join(', ') }}</strong>.
+              {{ $t('moderationPage.blockedLinksHintUrls') }}
+              <strong>{{ blockedLinkUrls.join(', ') }}</strong>.
+              {{ $t('moderationPage.blockedLinksHintDefanged') }}
             </div>
           </div>
         </div>
@@ -100,15 +94,13 @@
       <section class="mod-section" aria-labelledby="mod-tags-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-tags-title" class="mod-section__title">Ignored tags</h2>
+            <h2 id="mod-tags-title" class="mod-section__title">{{ $t('moderationPage.ignoredTagsTitle') }}</h2>
             <p class="mod-section__hint">
-              Posts carrying any of these tags are removed from browse, community and dashboard feeds.
-              A post you open directly is never hidden. The list is saved on this device and is shared
-              with the browse filter dialog.
+              {{ $t('moderationPage.ignoredTagsHint') }}
             </p>
           </div>
           <span class="mod-section__hint" role="status">
-            {{ moderation.ignoredTags.length }} tag{{ moderation.ignoredTags.length === 1 ? '' : 's' }}
+            {{ $t('moderationPage.ignoredTagCount', { count: moderation.ignoredTags.length }) }}
           </span>
         </div>
         <div class="mod-tag-row">
@@ -116,8 +108,8 @@
             v-model="newIgnoredTag"
             dense
             outlined
-            label="Tag to ignore"
-            aria-label="Tag to ignore"
+            :label="$t('moderationPage.tagToIgnore')"
+            :aria-label="$t('moderationPage.tagToIgnore')"
             @keyup.enter="addIgnoredTag"
           />
           <q-btn
@@ -125,7 +117,7 @@
             no-caps
             color="primary"
             icon="add"
-            label="Ignore tag"
+            :label="$t('moderationPage.ignoreTag')"
             :disable="!newIgnoredTag.trim()"
             @click="addIgnoredTag"
           />
@@ -136,7 +128,7 @@
             no-caps
             color="primary"
             icon="filter_alt_off"
-            label="Clear all"
+            :label="$t('moderationPage.clearAll')"
             @click="clearIgnoredTags"
           />
         </div>
@@ -153,16 +145,15 @@
             #{{ tag }}
           </q-chip>
         </div>
-        <p v-else class="mod-empty">No ignored tags yet.</p>
+        <p v-else class="mod-empty">{{ $t('moderationPage.noIgnoredTags') }}</p>
       </section>
 
       <section class="mod-section" aria-labelledby="mod-matrix-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-matrix-title" class="mod-section__title">Per-surface rules</h2>
+            <h2 id="mod-matrix-title" class="mod-section__title">{{ $t('moderationPage.matrixTitle') }}</h2>
             <p class="mod-section__hint">
-              Custom mode uses this table. Label keeps the content and adds a note; collapse hides the body and keeps
-              an explanation; hide removes the item from the list.
+              {{ $t('moderationPage.matrixHint') }}
             </p>
           </div>
           <q-btn
@@ -171,17 +162,17 @@
             no-caps
             color="primary"
             icon="tune"
-            label="Switch to Custom"
+            :label="$t('moderationPage.switchToCustom')"
             @click="selectPreset('custom')"
           />
         </div>
 
-        <div class="mod-table-wrap" tabindex="0" role="region" aria-label="Moderation rules table">
+        <div class="mod-table-wrap" tabindex="0" role="region" :aria-label="$t('moderationPage.matrixTableAria')">
           <table class="mod-table">
-            <caption class="sr-only">Moderation display rule per surface and signal</caption>
+            <caption class="sr-only">{{ $t('moderationPage.matrixCaption') }}</caption>
             <thead>
               <tr>
-                <th scope="col">Signal</th>
+                <th scope="col">{{ $t('moderationPage.signalColumn') }}</th>
                 <th v-for="surface in customSurfaces" :key="surface" scope="col">{{ surfaceLabel(surface) }}</th>
               </tr>
             </thead>
@@ -197,7 +188,7 @@
                     emit-value
                     map-options
                     :disable="moderation.contentPreset !== 'custom'"
-                    :aria-label="signalLabel(signal) + ' on ' + surfaceLabel(surface)"
+                    :aria-label="$t('moderationPage.ruleAria', { signal: signalLabel(signal), surface: surfaceLabel(surface) })"
                     @update:model-value="setRule(surface, signal, $event)"
                   />
                 </td>
@@ -210,98 +201,94 @@
       <section class="mod-section" aria-labelledby="mod-lists-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-lists-title" class="mod-section__title">Your lists</h2>
-            <p class="mod-section__hint">Chain facts read from your account, plus the default @hiveio warning list. Mute and blacklist are different layers.</p>
+            <h2 id="mod-lists-title" class="mod-section__title">{{ $t('moderationPage.listsTitle') }}</h2>
+            <p class="mod-section__hint">{{ $t('moderationPage.listsHint') }}</p>
           </div>
-          <q-btn flat dense no-caps icon="refresh" label="Refresh" :loading="refreshing" @click="refreshLists" />
+          <q-btn flat dense no-caps icon="refresh" :label="$t('moderationPage.refresh')" :loading="refreshing" @click="refreshLists" />
         </div>
 
         <div class="mod-list-grid">
           <div class="mod-list-card">
-            <span class="mod-list-card__label">Direct mutes</span>
+            <span class="mod-list-card__label">{{ $t('moderationPage.directMutes') }}</span>
             <strong>{{ moderation.context.muted.length }}</strong>
-            <span>Accounts you ignore in Hive.</span>
+            <span>{{ $t('moderationPage.directMutesHint') }}</span>
           </div>
           <div class="mod-list-card">
-            <span class="mod-list-card__label">Your blacklist</span>
+            <span class="mod-list-card__label">{{ $t('moderationPage.yourBlacklist') }}</span>
             <strong>{{ moderation.context.blacklisted.length }}</strong>
-            <span>Warnings, not mutes.</span>
+            <span>{{ $t('moderationPage.yourBlacklistHint') }}</span>
           </div>
           <div class="mod-list-card">
-            <span class="mod-list-card__label">Mute lists you follow</span>
+            <span class="mod-list-card__label">{{ $t('moderationPage.followedMuteLists') }}</span>
             <strong>{{ moderation.context.followedMuteOwners.length }}</strong>
-            <span>Opt-in lists; follows beat them by default.</span>
+            <span>{{ $t('moderationPage.followedMuteListsHint') }}</span>
           </div>
           <div class="mod-list-card">
-            <span class="mod-list-card__label">Blacklist lists you follow</span>
+            <span class="mod-list-card__label">{{ $t('moderationPage.followedBlacklistLists') }}</span>
             <strong>{{ moderation.context.followedBlacklistOwners.length }}</strong>
-            <span>Warning lists, shown as labels.</span>
+            <span>{{ $t('moderationPage.followedBlacklistListsHint') }}</span>
           </div>
           <div class="mod-list-card">
-            <span class="mod-list-card__label">Safety floor</span>
+            <span class="mod-list-card__label">{{ $t('moderationPage.safetyFloorCardLabel') }}</span>
             <strong>{{ safetyFloorNamesCount }}</strong>
-            <span>@hiveio + @hive.blog · collapsed by default.</span>
+            <span>{{ $t('moderationPage.safetyFloorCardHint') }}</span>
           </div>
         </div>
 
         <div v-if="followedLists.length" class="mod-list-owner">
-          <h3 class="mod-subtitle">Lists you subscribe to</h3>
+          <h3 class="mod-subtitle">{{ $t('moderationPage.subscribedListsTitle') }}</h3>
           <ul class="mod-list">
             <li v-for="list in followedLists" :key="list.type + ':' + list.owner">
               <router-link :to="'/@' + list.owner">@{{ list.owner }}</router-link>
               <q-badge color="blue-grey-9">{{ list.type }}</q-badge>
               <span v-if="list.description">{{ list.description }}</span>
               <span v-if="list.truncated" class="mod-list__count">
-                {{ list.truncated.indexed.toLocaleString() }} of {{ list.truncated.total.toLocaleString() }} names indexed
+                {{ $t('moderationPage.namesIndexed', { indexed: $formatNumber(list.truncated.indexed), total: $formatNumber(list.truncated.total) }) }}
               </span>
-              <span v-else-if="list.members !== null" class="mod-list__count">{{ list.members }} member{{ list.members === 1 ? '' : 's' }}</span>
-              <button type="button" class="mod-link" @click="subscribeList(list.owner, list.type, false)">Unsubscribe</button>
+              <span v-else-if="list.members !== null" class="mod-list__count">{{ $t('moderationPage.memberCount', { count: list.members }) }}</span>
+              <button type="button" class="mod-link" @click="subscribeList(list.owner, list.type, false)">{{ $t('moderationPage.unsubscribe') }}</button>
             </li>
           </ul>
         </div>
 
         <div v-if="truncatedLists.length" class="mod-list-owner">
-          <h3 class="mod-subtitle">Partial list index</h3>
+          <h3 class="mod-subtitle">{{ $t('moderationPage.partialIndexTitle') }}</h3>
           <p class="mod-section__hint">
-            This client checks a bounded number of names per list. Members beyond the cap are treated as
-            unknown, not as safe. A partial mute list also keeps custom skins fail-closed unless you follow the author.
+            {{ $t('moderationPage.partialIndexHint') }}
           </p>
           <ul class="mod-list">
             <li v-for="entry in truncatedLists" :key="'truncated-' + entry.type + ':' + entry.owner">
               <router-link :to="'/@' + entry.owner">@{{ entry.owner }}</router-link>
               <q-badge color="orange-9" text-color="black">{{ entry.type }}</q-badge>
               <span class="mod-list__count">
-                {{ entry.indexed.toLocaleString() }} of {{ entry.total.toLocaleString() }} names indexed
+                {{ $t('moderationPage.namesIndexed', { indexed: $formatNumber(entry.indexed), total: $formatNumber(entry.total) }) }}
               </span>
             </li>
           </ul>
         </div>
 
         <div class="mod-subscribe">
-          <h3 class="mod-subtitle">Subscribe to a list</h3>
+          <h3 class="mod-subtitle">{{ $t('moderationPage.subscribeTitle') }}</h3>
           <p class="mod-section__hint">
-            Explicit and opt-in. The action is queued with your posting key and preserves
-            your existing follow, mute and blacklist flags. Provenance is the list owner's profile.
+            {{ $t('moderationPage.subscribeHint') }}
           </p>
           <div class="mod-subscribe__row">
-            <q-input v-model="newListOwner" dense outlined label="List owner account" aria-label="List owner account" />
-            <q-select v-model="newListType" :options="listTypeOptions" dense outlined emit-value map-options label="List type" aria-label="List type" />
-            <q-btn unelevated no-caps color="primary" icon="add" label="Subscribe" :disable="!newListOwner.trim()" @click="subscribeList(newListOwner, newListType, true)" />
+            <q-input v-model="newListOwner" dense outlined :label="$t('moderationPage.listOwnerLabel')" :aria-label="$t('moderationPage.listOwnerLabel')" />
+            <q-select v-model="newListType" :options="listTypeOptions" dense outlined emit-value map-options :label="$t('moderationPage.listTypeLabel')" :aria-label="$t('moderationPage.listTypeLabel')" />
+            <q-btn unelevated no-caps color="primary" icon="add" :label="$t('moderationPage.subscribe')" :disable="!newListOwner.trim()" @click="subscribeList(newListOwner, newListType, true)" />
           </div>
-          <p v-if="!$hiveStore.user.username" class="mod-section__hint">Sign in to subscribe; the action uses posting authority.</p>
+          <p v-if="!$hiveStore.user.username" class="mod-section__hint">{{ $t('moderationPage.signInToSubscribe') }}</p>
         </div>
 
         <div class="mod-discovery">
           <div class="mod-section__head">
             <div>
-              <h3 class="mod-subtitle">Discover lists</h3>
+              <h3 class="mod-subtitle">{{ $t('moderationPage.discoverTitle') }}</h3>
               <p class="mod-section__hint">
-                Hive has no global list directory. These are curated seeds verified against the chain;
-                most are opt-in. Lists marked Default on are applied locally by default and can be
-                turned off. Counts refresh from the live lists where practical.
+                {{ $t('moderationPage.discoverHint') }}
               </p>
             </div>
-            <q-btn flat dense no-caps icon="refresh" label="Refresh counts" :loading="discoveryLoading" @click="loadDiscoveryCounts" />
+            <q-btn flat dense no-caps icon="refresh" :label="$t('moderationPage.refreshCounts')" :loading="discoveryLoading" @click="loadDiscoveryCounts" />
           </div>
 
           <div v-for="group in discoveryGroups" :key="'discover-' + group.key" class="mod-discovery__group">
@@ -320,16 +307,16 @@
                 </div>
                 <p class="mod-discovery__text">{{ item.description }}</p>
                 <p class="mod-discovery__count">
-                  {{ item.count.toLocaleString() }} names
-                  <span v-if="!item.live">· approx. as of {{ item.asOf }}</span>
-                  <span v-else>· live</span>
+                  {{ $t('moderationPage.namesCount', { count: $formatNumber(item.count) }) }}
+                  <span v-if="!item.live">{{ $t('moderationPage.approxAsOf', { date: item.asOf }) }}</span>
+                  <span v-else>{{ $t('moderationPage.live') }}</span>
                 </p>
                 <p class="mod-discovery__caution">{{ item.caution }}</p>
                 <div class="mod-discovery__actions">
-                  <q-btn v-if="item.supported !== false && !item.subscribed" flat dense no-caps color="primary" icon="add" label="Subscribe" @click="subscribeList(item.owner, item.type, true)" />
-                  <span v-else-if="item.supported === false" class="mod-discovery__unsupported">Not supported in this client</span>
-                  <span v-else class="mod-discovery__subscribed">Subscribed</span>
-                  <router-link :to="'/@' + item.owner" class="mod-link">Owner profile</router-link>
+                  <q-btn v-if="item.supported !== false && !item.subscribed" flat dense no-caps color="primary" icon="add" :label="$t('moderationPage.subscribe')" @click="subscribeList(item.owner, item.type, true)" />
+                  <span v-else-if="item.supported === false" class="mod-discovery__unsupported">{{ $t('moderationPage.notSupported') }}</span>
+                  <span v-else class="mod-discovery__subscribed">{{ $t('moderationPage.subscribed') }}</span>
+                  <router-link :to="'/@' + item.owner" class="mod-link">{{ $t('moderationPage.ownerProfile') }}</router-link>
                 </div>
                 <p v-if="item.unsupportedReason" class="mod-discovery__unsupported-reason">{{ item.unsupportedReason }}</p>
               </article>
@@ -338,25 +325,25 @@
         </div>
 
         <div v-if="suggestedLists.length" class="mod-list-owner">
-          <h3 class="mod-subtitle">Referenced by an imported profile</h3>
+          <h3 class="mod-subtitle">{{ $t('moderationPage.suggestedListsTitle') }}</h3>
           <ul class="mod-list">
             <li v-for="list in suggestedLists" :key="'suggested-' + list.type + ':' + list.owner">
               <router-link :to="'/@' + list.owner">@{{ list.owner }}</router-link>
               <q-badge color="blue-grey-9">{{ list.type }}</q-badge>
-              <button type="button" class="mod-link" @click="subscribeList(list.owner, list.type, true)">Subscribe</button>
+              <button type="button" class="mod-link" @click="subscribeList(list.owner, list.type, true)">{{ $t('moderationPage.subscribe') }}</button>
             </li>
           </ul>
         </div>
 
         <div class="mod-option">
           <div>
-            <div class="mod-option__label">Let subscribed mute lists override follows</div>
-            <div class="mod-option__hint">Off by default: follows beat mute lists with a visible conflict badge.</div>
+            <div class="mod-option__label">{{ $t('moderationPage.overrideFollowsLabel') }}</div>
+            <div class="mod-option__hint">{{ $t('moderationPage.overrideFollowsHint') }}</div>
           </div>
           <q-toggle
             :model-value="moderation.listsOverrideFollows"
             color="primary"
-            aria-label="Let subscribed mute lists override follows"
+            :aria-label="$t('moderationPage.overrideFollowsLabel')"
             @update:model-value="moderation.setListsOverrideFollows($event)"
           />
         </div>
@@ -367,56 +354,56 @@
       <section class="mod-section" aria-labelledby="mod-overrides-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-overrides-title" class="mod-section__title">Local overrides</h2>
-            <p class="mod-section__hint">“Show anyway” and “Always show/hide” are remembered on this device.</p>
+            <h2 id="mod-overrides-title" class="mod-section__title">{{ $t('moderationPage.overridesTitle') }}</h2>
+            <p class="mod-section__hint">{{ $t('moderationPage.overridesHint') }}</p>
           </div>
-          <q-btn v-if="hasOverrides" flat dense no-caps color="primary" icon="restart_alt" label="Clear all" @click="clearOverrides" />
+          <q-btn v-if="hasOverrides" flat dense no-caps color="primary" icon="restart_alt" :label="$t('moderationPage.clearAll')" @click="clearOverrides" />
         </div>
 
-        <div v-if="!hasOverrides" class="mod-empty">No local overrides yet.</div>
+        <div v-if="!hasOverrides" class="mod-empty">{{ $t('moderationPage.noOverrides') }}</div>
         <div v-else class="mod-overrides">
           <div v-if="moderation.skinShowAuthors.length" class="mod-override-group">
-            <h3 class="mod-subtitle">Always show</h3>
+            <h3 class="mod-subtitle">{{ $t('moderationPage.alwaysShow') }}</h3>
             <ul class="mod-list">
               <li v-for="author in moderation.skinShowAuthors" :key="'show-' + author">
                 <router-link :to="'/@' + author">@{{ author }}</router-link>
-                <button type="button" class="mod-link" @click="moderation.clearSkinOverride(author)">Remove</button>
+                <button type="button" class="mod-link" @click="moderation.clearSkinOverride(author)">{{ $t('common.remove') }}</button>
               </li>
             </ul>
           </div>
           <div v-if="moderation.skinHideAuthors.length" class="mod-override-group">
-            <h3 class="mod-subtitle">Always hide</h3>
+            <h3 class="mod-subtitle">{{ $t('moderationPage.alwaysHide') }}</h3>
             <ul class="mod-list">
               <li v-for="author in moderation.skinHideAuthors" :key="'hide-' + author">
                 <router-link :to="'/@' + author">@{{ author }}</router-link>
-                <button type="button" class="mod-link" @click="moderation.clearSkinOverride(author)">Remove</button>
+                <button type="button" class="mod-link" @click="moderation.clearSkinOverride(author)">{{ $t('common.remove') }}</button>
               </li>
             </ul>
           </div>
           <div v-if="moderation.showItems.length" class="mod-override-group">
-            <h3 class="mod-subtitle">Shown items</h3>
+            <h3 class="mod-subtitle">{{ $t('moderationPage.shownItems') }}</h3>
             <ul class="mod-list">
               <li v-for="item in moderation.showItems" :key="'item-' + item">
                 <span>{{ item }}</span>
-                <button type="button" class="mod-link" @click="moderation.clearItemOverride(item)">Remove</button>
+                <button type="button" class="mod-link" @click="moderation.clearItemOverride(item)">{{ $t('common.remove') }}</button>
               </li>
             </ul>
           </div>
           <div v-if="moderation.hideItems.length" class="mod-override-group">
-            <h3 class="mod-subtitle">Hidden items</h3>
+            <h3 class="mod-subtitle">{{ $t('moderationPage.hiddenItems') }}</h3>
             <ul class="mod-list">
               <li v-for="item in moderation.hideItems" :key="'hidden-' + item">
                 <span>{{ item }}</span>
-                <button type="button" class="mod-link" @click="moderation.clearItemOverride(item)">Remove</button>
+                <button type="button" class="mod-link" @click="moderation.clearItemOverride(item)">{{ $t('common.remove') }}</button>
               </li>
             </ul>
           </div>
           <div v-if="moderation.ignoredVoters.length" class="mod-override-group">
-            <h3 class="mod-subtitle">Ignored voters</h3>
+            <h3 class="mod-subtitle">{{ $t('moderationPage.ignoredVoters') }}</h3>
             <ul class="mod-list">
               <li v-for="voter in moderation.ignoredVoters" :key="'voter-' + voter">
                 <router-link :to="'/@' + voter">@{{ voter }}</router-link>
-                <button type="button" class="mod-link" @click="moderation.unignoreVoter(voter)">Remove</button>
+                <button type="button" class="mod-link" @click="moderation.unignoreVoter(voter)">{{ $t('common.remove') }}</button>
               </li>
             </ul>
           </div>
@@ -426,28 +413,27 @@
       <section class="mod-section" aria-labelledby="mod-skins-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-skins-title" class="mod-section__title">Profile skins</h2>
-            <p class="mod-section__hint">Skins use the same local safety floor. Manage the followed-account choices in Appearance.</p>
+            <h2 id="mod-skins-title" class="mod-section__title">{{ $t('moderationPage.skinsTitle') }}</h2>
+            <p class="mod-section__hint">{{ $t('moderationPage.skinsHint') }}</p>
           </div>
-          <q-btn outline no-caps color="primary" icon="palette" label="Skin safety" to="/appearance#skin-safety" />
+          <q-btn outline no-caps color="primary" icon="palette" :label="$t('moderationPage.skinSafety')" to="/appearance#skin-safety" />
         </div>
         <p class="mod-section__hint">
-          Muted accounts and negative reputation are blocked by default. A direct “Show this skin anyway” lives on the
-          profile notice.
+          {{ $t('moderationPage.skinsNote') }}
         </p>
       </section>
 
       <section class="mod-section" aria-labelledby="mod-export-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-export-title" class="mod-section__title">Export and import</h2>
-            <p class="mod-section__hint">Versioned JSON. Local only; no server sync. Export list owners, not other people's member lists.</p>
+            <h2 id="mod-export-title" class="mod-section__title">{{ $t('moderationPage.exportTitle') }}</h2>
+            <p class="mod-section__hint">{{ $t('moderationPage.exportHint') }}</p>
           </div>
         </div>
         <div class="mod-export-actions">
-          <q-btn unelevated no-caps color="primary" icon="download" label="Download policy" @click="downloadPolicy" />
-          <q-btn outline no-caps color="primary" icon="content_copy" label="Copy JSON" @click="copyPolicy" />
-          <q-btn outline no-caps color="primary" icon="upload" label="Import file" @click="$refs.fileInput.click()" />
+          <q-btn unelevated no-caps color="primary" icon="download" :label="$t('moderationPage.downloadPolicy')" @click="downloadPolicy" />
+          <q-btn outline no-caps color="primary" icon="content_copy" :label="$t('moderationPage.copyJson')" @click="copyPolicy" />
+          <q-btn outline no-caps color="primary" icon="upload" :label="$t('moderationPage.importFile')" @click="$refs.fileInput.click()" />
           <input ref="fileInput" type="file" accept="application/json,.json" class="mod-file" @change="readFile" />
         </div>
         <q-input
@@ -455,22 +441,22 @@
           type="textarea"
           outlined
           autogrow
-          label="Paste a moderation policy JSON"
+          :label="$t('moderationPage.pastePolicyLabel')"
           class="mod-import"
         />
-        <q-btn unelevated no-caps color="primary" label="Apply pasted policy" :disable="!importText.trim()" @click="applyImport" />
+        <q-btn unelevated no-caps color="primary" :label="$t('moderationPage.applyPastedPolicy')" :disable="!importText.trim()" @click="applyImport" />
       </section>
 
       <section class="mod-section mod-section--danger" aria-labelledby="mod-reset-title">
         <div class="mod-section__head">
           <div>
-            <h2 id="mod-reset-title" class="mod-section__title">Reset</h2>
-            <p class="mod-section__hint">These actions only affect this account on this device.</p>
+            <h2 id="mod-reset-title" class="mod-section__title">{{ $t('moderationPage.resetTitle') }}</h2>
+            <p class="mod-section__hint">{{ $t('moderationPage.resetHint') }}</p>
           </div>
         </div>
         <div class="mod-export-actions">
-          <q-btn outline no-caps color="primary" icon="help_outline" label="Show the Balanced explanation again" @click="resetDisclosure" />
-          <q-btn outline no-caps color="negative" icon="restart_alt" label="Reset policy" @click="resetPolicy" />
+          <q-btn outline no-caps color="primary" icon="help_outline" :label="$t('moderationPage.showBalancedExplanation')" @click="resetDisclosure" />
+          <q-btn outline no-caps color="negative" icon="restart_alt" :label="$t('moderationPage.resetPolicy')" @click="resetPolicy" />
         </div>
       </section>
     </div>
@@ -874,6 +860,7 @@
 </style>
 
 <script>
+import { formatNumber, t } from 'src/i18n'
 import { CONTENT_CUSTOM_SURFACES, CONTENT_DISPLAY, CONTENT_SIGNALS } from 'src/services/moderation/moderationContent'
 import { BLOCKED_LINK_DOMAINS, BLOCKED_LINK_SOURCE, BLOCKED_LINK_URLS } from 'src/services/blockedLinks'
 import { exportFile } from 'quasar'
@@ -895,30 +882,30 @@ import {
 } from 'src/services/safetyFloor'
 
 const PRESETS = [
-  { value: 'open', label: 'Open', detail: 'Show everything except a narrow phishing safety floor. The floor collapses known phishing/hacked accounts and active phishing links, and can be shown item by item.' },
-  { value: 'balanced', label: 'Balanced', detail: 'Collapse the phishing safety floor, muted, low-reputation and community-muted content. Label downvotes and blacklists.' },
-  { value: 'strict', label: 'Strict', detail: 'Collapse the phishing safety floor, muted, low-reputation, heavily downvoted and NSFW content. Blacklists stay labels.' },
-  { value: 'follow-only', label: 'Follow-only', detail: 'Collapse the phishing safety floor and content from accounts you do not follow in feeds, comments and search.' },
-  { value: 'custom', label: 'Custom', detail: 'Use the per-surface table below. Every rule is editable.' }
+  { value: 'open', labelKey: 'moderationPage.presets.open.label', detailKey: 'moderationPage.presets.open.detail' },
+  { value: 'balanced', labelKey: 'moderationPage.presets.balanced.label', detailKey: 'moderationPage.presets.balanced.detail' },
+  { value: 'strict', labelKey: 'moderationPage.presets.strict.label', detailKey: 'moderationPage.presets.strict.detail' },
+  { value: 'follow-only', labelKey: 'moderationPage.presets.followOnly.label', detailKey: 'moderationPage.presets.followOnly.detail' },
+  { value: 'custom', labelKey: 'moderationPage.presets.custom.label', detailKey: 'moderationPage.presets.custom.detail' }
 ]
 
-const SIGNAL_LABELS = {
-  safetyFloor: 'Safety floor',
-  mute: 'Direct mute',
-  listMute: 'Followed mute list',
-  blacklist: 'Blacklist',
-  community: 'Community mute',
-  reputation: 'Negative reputation',
-  downvotes: 'Downvotes',
-  nsfw: 'NSFW',
-  followOnly: 'Not followed'
+const SIGNAL_LABEL_KEYS = {
+  safetyFloor: 'moderationPage.signal.safetyFloor',
+  mute: 'moderationPage.signal.mute',
+  listMute: 'moderationPage.signal.listMute',
+  blacklist: 'moderationPage.signal.blacklist',
+  community: 'moderationPage.signal.community',
+  reputation: 'moderationPage.signal.reputation',
+  downvotes: 'moderationPage.signal.downvotes',
+  nsfw: 'moderationPage.signal.nsfw',
+  followOnly: 'moderationPage.signal.followOnly'
 }
 
-const SURFACE_LABELS = {
-  feed: 'Feeds',
-  comment: 'Comments',
-  community: 'Community',
-  search: 'Search'
+const SURFACE_LABEL_KEYS = {
+  feed: 'moderationPage.surface.feed',
+  comment: 'moderationPage.surface.comment',
+  community: 'moderationPage.surface.community',
+  search: 'moderationPage.surface.search'
 }
 
 export default {
@@ -928,21 +915,25 @@ export default {
       presetOptions: PRESETS,
       contentSignals: CONTENT_SIGNALS,
       customSurfaces: CONTENT_CUSTOM_SURFACES,
-      displayOptions: CONTENT_DISPLAY.map(value => ({ label: value, value })),
       importText: '',
       refreshing: false,
       newIgnoredTag: '',
       newListOwner: '',
       newListType: 'mute',
       discoveryCounts: {},
-      discoveryLoading: false,
-      listTypeOptions: [
-        { label: 'Mute list', value: 'mute' },
-        { label: 'Blacklist / warning list', value: 'blacklist' }
-      ]
+      discoveryLoading: false
     }
   },
   computed: {
+    displayOptions () {
+      return CONTENT_DISPLAY.map(value => ({ label: t('moderationPage.display.' + value), value }))
+    },
+    listTypeOptions () {
+      return [
+        { label: t('moderationPage.listType.mute'), value: 'mute' },
+        { label: t('moderationPage.listType.blacklist'), value: 'blacklist' }
+      ]
+    },
     moderation () {
       return useModerationStore()
     },
@@ -1001,10 +992,10 @@ export default {
     },
     safetyFloorNote () {
       if (!this.moderation.safetyFloorEnabled) {
-        return 'Off: known phishing and compromised accounts are not collapsed by the safety floor. Your mute lists and other rules still apply.'
+        return t('moderationPage.safetyFloorNoteOff')
       }
       if (safetyFloorState.error) {
-        return 'One or more safety-floor lists could not be refreshed. The last checked snapshot is still applied; retry or check the source profile.'
+        return t('moderationPage.safetyFloorNoteError')
       }
       return ''
     },
@@ -1042,22 +1033,22 @@ export default {
         .some(key => Array.isArray(overrides[key]) && overrides[key].length > 0)
     },
     contextNote () {
-      if (!this.$hiveStore.user.username) return 'Sign in to read your Hive mute and blacklist lists.'
+      if (!this.$hiveStore.user.username) return t('moderationPage.contextSignIn')
       const status = this.moderation.context.status
-      if (status === 'loading' || status === 'idle') return 'Reading your Hive lists…'
-      if (status === 'error') return 'Your lists could not be loaded. Content is shown with the signals available in the payload.'
+      if (status === 'loading' || status === 'idle') return t('moderationPage.contextLoading')
+      if (status === 'error') return t('moderationPage.contextError')
       const errors = Number(this.moderation.context.listErrors) || 0
       const truncated = this.truncatedLists.length
       const parts = []
-      if (errors) parts.push(errors + ' subscribed list(s) could not be read.')
-      if (truncated) parts.push(truncated + ' list index(es) are partial; members beyond the indexed cap are treated as unknown, not as safe.')
+      if (errors) parts.push(t('moderationPage.contextListErrors', { count: errors }))
+      if (truncated) parts.push(t('moderationPage.contextTruncated', { count: truncated }))
       return parts.join(' ')
     }
   },
   mounted () {
     setPageMeta({
-      title: 'Moderation — local policy and list context — banksia.io',
-      description: 'Choose how banksia.io labels, collapses or hides content. Local-first presets, mute and blacklist layers, skin safety and versioned export/import.',
+      title: t('moderationPage.metaTitle'),
+      description: t('moderationPage.metaDescription'),
       url: '/settings/moderation'
     })
     this.sync()
@@ -1076,18 +1067,20 @@ export default {
     },
     safetyFloorSourceStatus (source) {
       if (source.status === 'ready') {
-        if (source.error) return 'Showing the last checked list; the refresh failed.'
+        if (source.error) return t('moderationPage.statusRefreshFailed')
         if (source.truncated) {
-          return 'Partial index: ' + source.names.length.toLocaleString() +
-            ' of ' + source.total.toLocaleString() + ' names checked.'
+          return t('moderationPage.statusPartialIndex', {
+            names: formatNumber(source.names.length),
+            total: formatNumber(source.total)
+          })
         }
-        return source.names.length.toLocaleString() + ' names checked.'
+        return t('moderationPage.statusNamesChecked', { names: formatNumber(source.names.length) })
       }
       if (source.status === 'seed') {
-        return 'Bundled snapshot: ' + source.names.length.toLocaleString() + ' names; checking the live list…'
+        return t('moderationPage.statusBundledSnapshot', { names: formatNumber(source.names.length) })
       }
-      if (source.status === 'error') return 'The list could not be checked.'
-      return 'Checking the list…'
+      if (source.status === 'error') return t('moderationPage.statusError')
+      return t('moderationPage.statusChecking')
     },
     async loadDiscoveryCounts () {
       if (this.discoveryLoading) return
@@ -1132,26 +1125,26 @@ export default {
     subscribeList (owner, type, subscribe) {
       const username = this.$hiveStore.user.username
       if (!username) {
-        this.$q.notify({ type: 'negative', message: 'Sign in to manage list subscriptions.' })
+        this.$q.notify({ type: 'negative', message: t('moderationPage.notifySignIn') })
         return
       }
       const name = String(owner || '').trim()
       if (!isValidListOwner(name)) {
-        this.$q.notify({ type: 'negative', message: 'Enter a valid Hive account name.' })
+        this.$q.notify({ type: 'negative', message: t('moderationPage.notifyValidAccount') })
         return
       }
       const known = DISCOVERY_LISTS.find(item => item.owner === name && item.type === type)
       if (known && known.supported === false) {
         this.$q.notify({
           type: 'negative',
-          message: 'That list is too large for this client.',
+          message: t('moderationPage.notifyListTooLarge'),
           caption: known.unsupportedReason,
           timeout: 5000
         })
         return
       }
       if (subscribe && isSubscribed(name, type, this.moderation.context)) {
-        this.$q.notify({ message: 'You already follow that list.', color: 'primary', timeout: 1800 })
+        this.$q.notify({ message: t('moderationPage.notifyAlreadyFollowing'), color: 'primary', timeout: 1800 })
         return
       }
       const op = buildListSubscription(username, name, type, {
@@ -1159,15 +1152,15 @@ export default {
         context: this.moderation.context
       })
       if (!op) {
-        this.$q.notify({ type: 'negative', message: 'That list subscription cannot be built.' })
+        this.$q.notify({ type: 'negative', message: t('moderationPage.notifyCannotBuild') })
         return
       }
       this.$hiveStore.addToQueue(op)
       this.moderation.noteListSubscription(name, type, subscribe)
       this.newListOwner = ''
       this.$q.notify({
-        message: (subscribe ? 'Subscription' : 'Unsubscribe') + ' queued with your posting key.',
-        caption: 'Review it in the signing queue before broadcast.',
+        message: t(subscribe ? 'moderationPage.subscriptionQueued' : 'moderationPage.unsubscribeQueued'),
+        caption: t('moderationPage.queuedCaption'),
         color: 'primary',
         timeout: 3200
       })
@@ -1184,47 +1177,47 @@ export default {
       this.moderation.setCustomRule(surface, signal, value)
     },
     signalLabel (signal) {
-      return SIGNAL_LABELS[signal] || signal
+      return SIGNAL_LABEL_KEYS[signal] ? t(SIGNAL_LABEL_KEYS[signal]) : signal
     },
     surfaceLabel (surface) {
-      return SURFACE_LABELS[surface] || surface
+      return SURFACE_LABEL_KEYS[surface] ? t(SURFACE_LABEL_KEYS[surface]) : surface
     },
     clearOverrides () {
       this.$q.dialog({
-        title: 'Clear local overrides?',
-        message: 'This removes every “show anyway”, “always show/hide” and ignored-voter choice for this account.',
-        cancel: true,
-        ok: 'Clear overrides'
+        title: t('moderationPage.clearOverridesTitle'),
+        message: t('moderationPage.clearOverridesMessage'),
+        cancel: { label: t('common.cancel'), flat: true },
+        ok: t('moderationPage.clearOverridesAction')
       }).onOk(() => this.moderation.resetOverrides())
     },
     resetDisclosure () {
       this.moderation.resetDisclosure()
-      this.$q.notify({ message: 'The Balanced explanation will appear again.', color: 'primary', timeout: 2200 })
+      this.$q.notify({ message: t('moderationPage.balancedExplanationAgain'), color: 'primary', timeout: 2200 })
     },
     resetPolicy () {
       this.$q.dialog({
-        title: 'Reset the moderation policy?',
-        message: 'Presets, custom rules, list choices and overrides for this account return to the defaults.',
-        cancel: true,
-        ok: 'Reset policy'
+        title: t('moderationPage.resetPolicyTitle'),
+        message: t('moderationPage.resetPolicyMessage'),
+        cancel: { label: t('common.cancel'), flat: true },
+        ok: t('moderationPage.resetPolicy')
       }).onOk(() => {
         this.moderation.resetPolicy()
-        this.$q.notify({ message: 'Moderation policy reset.', color: 'primary', timeout: 2200 })
+        this.$q.notify({ message: t('moderationPage.resetPolicyDone'), color: 'primary', timeout: 2200 })
       })
     },
     downloadPolicy () {
       const text = this.moderation.exportPolicyText()
       const ok = exportFile('hive-moderation-policy.json', text, 'application/json')
-      if (ok !== true) this.$q.notify({ type: 'negative', message: 'Could not download the policy.' })
+      if (ok !== true) this.$q.notify({ type: 'negative', message: t('moderationPage.downloadFailed') })
     },
     async copyPolicy () {
       const text = this.moderation.exportPolicyText()
       try {
         await navigator.clipboard.writeText(text)
-        this.$q.notify({ message: 'Policy copied as JSON.', color: 'primary', timeout: 1800 })
+        this.$q.notify({ message: t('moderationPage.policyCopied'), color: 'primary', timeout: 1800 })
       } catch {
         this.importText = text
-        this.$q.notify({ message: 'Clipboard unavailable. The JSON is in the import box.', color: 'orange', timeout: 2600 })
+        this.$q.notify({ message: t('moderationPage.clipboardUnavailable'), color: 'orange', timeout: 2600 })
       }
     },
     async readFile (event) {
@@ -1232,14 +1225,14 @@ export default {
       event.target.value = ''
       if (!file) return
       this.importText = await file.text()
-      this.$q.notify({ message: 'File loaded. Review it, then apply.', color: 'primary', timeout: 2200 })
+      this.$q.notify({ message: t('moderationPage.fileLoaded'), color: 'primary', timeout: 2200 })
     },
     applyImport () {
       this.$q.dialog({
-        title: 'Apply this moderation policy?',
-        message: 'This replaces the presets, custom rules, lists and overrides for this account on this device.',
-        cancel: true,
-        ok: 'Apply policy'
+        title: t('moderationPage.applyPolicyTitle'),
+        message: t('moderationPage.applyPolicyMessage'),
+        cancel: { label: t('common.cancel'), flat: true },
+        ok: t('moderationPage.applyPolicyAction')
       }).onOk(() => {
         const result = this.moderation.importPolicyText(this.importText)
         if (result.error) {
@@ -1247,7 +1240,7 @@ export default {
           return
         }
         this.importText = ''
-        this.$q.notify({ message: 'Moderation policy imported.', color: 'primary', timeout: 2200 })
+        this.$q.notify({ message: t('moderationPage.policyImported'), color: 'primary', timeout: 2200 })
       })
     }
   }

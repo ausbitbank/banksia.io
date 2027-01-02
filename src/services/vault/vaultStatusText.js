@@ -1,36 +1,38 @@
 // UI-safe Vault status messages.
 
+import { t } from '../../i18n'
+
 export function vaultStatusMessage (code) {
   switch (code) {
     case 'no-key':
-      return 'Subscribe to read the rest of this post.'
+      return t('vaultStatus.subscribe')
     case 'payment-pending':
     case 'no-entry':
-      return 'No active membership found on this device yet. If you just paid, access can take a minute.'
+      return t('vaultStatus.noMembership')
     case 'device-pending':
-      return 'Waiting for the creator to grant this device.'
+      return t('vaultStatus.devicePending')
     case 'expired':
-      return 'Your membership ended. Renew to keep reading.'
+      return t('vaultStatus.expired')
     case 'bulletin':
-      return 'Could not verify your membership. Try again.'
+      return t('vaultStatus.bulletin')
     case 'offline':
-      return 'You appear to be offline. Reconnect and try again.'
+      return t('vaultStatus.offline')
     case 'signature':
-      return 'This grant could not be verified.'
+      return t('vaultStatus.signature')
     case 'tampered':
-      return 'This content could not be unlocked.'
+      return t('vaultStatus.tampered')
     case 'wrong-key':
-      return 'This reader key cannot unlock this post. Use the device you subscribed with, or restore access.'
+      return t('vaultStatus.wrongKey')
     case 'unsupported':
-      return 'This browser cannot unlock Vault.'
+      return t('vaultStatus.unsupported')
     case 'reader-locked':
-      return 'Unlock this device key with its passkey to read the full post.'
+      return t('vaultStatus.readerLocked')
     case 'no-plan':
-      return 'The membership plan could not be loaded. Try again later.'
+      return t('vaultStatus.noPlan')
     case 'unlocked':
-      return 'Members-only content unlocked.'
+      return t('vaultLockedSection.unlockedAnnounce')
     case 'locked':
     default:
-      return 'This content is for members.'
+      return t('vaultStatus.locked')
   }
 }

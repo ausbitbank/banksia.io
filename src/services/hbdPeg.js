@@ -8,6 +8,7 @@
 // signal: compare it with the cutoff, or check whether the chain median was
 // moved upward.
 
+import { t } from '../i18n'
 import { hbdDebtRatio, HBD_HARD_LIMIT_PERCENT, HBD_SOFT_LIMIT_PERCENT, parseAsset } from './network'
 
 const PAR_BAND_PERCENT = 0.25
@@ -39,13 +40,13 @@ function premiumState (premiumPercent) {
     return { direction: 'unknown', label: '—' }
   }
   if (Math.abs(premiumPercent) < PAR_BAND_PERCENT) {
-    return { direction: 'par', label: 'At par' }
+    return { direction: 'par', label: t('hbdPeg.atPar') }
   }
   const magnitude = Math.abs(premiumPercent).toFixed(2) + '%'
   if (premiumPercent > 0) {
-    return { direction: 'premium', label: '+' + magnitude + ' premium' }
+    return { direction: 'premium', label: t('hbdPeg.premium', { magnitude }) }
   }
-  return { direction: 'discount', label: '-' + magnitude + ' discount' }
+  return { direction: 'discount', label: t('hbdPeg.discount', { magnitude }) }
 }
 
 /**
@@ -111,15 +112,15 @@ export function hbdCondition ({
 
   let state
   if (!feedAvailable || witnessDebt.ratio === null) {
-    state = { key: 'unknown', label: 'Status unavailable', color: 'grey' }
+    state = { key: 'unknown', label: t('lightningInvoiceCard.statusUnavailable'), color: 'grey' }
   } else if (haircutActive) {
-    state = { key: 'haircut', label: 'Haircut active', color: 'negative' }
+    state = { key: 'haircut', label: t('healthPage.haircutActive'), color: 'negative' }
   } else if (printHalted || (printRate === null && overSoft)) {
-    state = { key: 'printing-halted', label: 'Printing halted', color: 'orange' }
+    state = { key: 'printing-halted', label: t('hbdPeg.printingHalted'), color: 'orange' }
   } else if (printRate !== null && printRate < 100) {
-    state = { key: 'printing-reduced', label: 'Printing reduced', color: 'orange' }
+    state = { key: 'printing-reduced', label: t('hbdPeg.printingReduced'), color: 'orange' }
   } else {
-    state = { key: 'normal', label: 'Haircut inactive', color: 'green' }
+    state = { key: 'normal', label: t('hbdPeg.haircutInactive'), color: 'green' }
   }
 
   const effectivePrice = haircutActive && cutoffPrice !== null

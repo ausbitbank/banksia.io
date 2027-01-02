@@ -10,49 +10,49 @@
     <div v-else-if="loadError && !hasData" class="dw-pulse__error" role="alert">
       <q-icon name="cloud_off" size="20px" aria-hidden="true" />
       <span>{{ loadError }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load({ force: true })" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="load({ force: true })" />
     </div>
 
     <template v-else>
       <div class="dw-pulse__grid">
-        <router-link to="/markets" class="dw-pulse__cell" :aria-label="'HIVE price ' + hiveLabel + ', 24 hour change ' + changeLabel">
+        <router-link to="/markets" class="dw-pulse__cell" :aria-label="$t('widgetPulse.hivePriceAria', { price: hiveLabel, change: changeLabel })">
           <span class="dw-pulse__label">HIVE</span>
           <span class="dw-pulse__value">{{ hiveLabel }}</span>
           <span class="dw-pulse__meta" :class="changeClass">{{ changeLabel }} · 24h</span>
         </router-link>
 
-        <router-link to="/hbd" class="dw-pulse__cell" :aria-label="'HBD price ' + hbdLabel">
+        <router-link to="/hbd" class="dw-pulse__cell" :aria-label="$t('widgetPulse.hbdPriceAria', { price: hbdLabel })">
           <span class="dw-pulse__label">HBD</span>
           <span class="dw-pulse__value">{{ hbdLabel }}</span>
-          <span class="dw-pulse__meta">Peg asset</span>
+          <span class="dw-pulse__meta">{{ $t('widgetPulse.pegAsset') }}</span>
         </router-link>
 
-        <router-link :to="blockLink" class="dw-pulse__cell" :aria-label="'Head block ' + blockLabel">
-          <span class="dw-pulse__label">Head block</span>
+        <router-link :to="blockLink" class="dw-pulse__cell" :aria-label="$t('widgetPulse.headBlockAria', { block: blockLabel })">
+          <span class="dw-pulse__label">{{ $t('widgetPulse.headBlock') }}</span>
           <span class="dw-pulse__value">{{ blockLabel }}</span>
-          <span class="dw-pulse__meta">Live chain</span>
+          <span class="dw-pulse__meta">{{ $t('widgetPulse.liveChain') }}</span>
         </router-link>
 
-        <router-link to="/health" class="dw-pulse__cell dw-pulse__cell--secondary" :aria-label="'Witness participation ' + participationLabel">
-          <span class="dw-pulse__label">Participation</span>
+        <router-link to="/health" class="dw-pulse__cell dw-pulse__cell--secondary" :aria-label="$t('widgetPulse.participationAria', { value: participationLabel })">
+          <span class="dw-pulse__label">{{ $t('widgetPulse.participation') }}</span>
           <span class="dw-pulse__value">{{ participationLabel }}</span>
           <span class="dw-pulse__meta">{{ participationLabelText }}</span>
         </router-link>
 
-        <router-link to="/hbd" class="dw-pulse__cell dw-pulse__cell--secondary" :aria-label="'HBD savings APR ' + aprLabel">
-          <span class="dw-pulse__label">HBD savings</span>
+        <router-link to="/hbd" class="dw-pulse__cell dw-pulse__cell--secondary" :aria-label="$t('widgetPulse.savingsAprAria', { apr: aprLabel })">
+          <span class="dw-pulse__label">{{ $t('widgetPulse.hbdSavings') }}</span>
           <span class="dw-pulse__value">{{ aprLabel }}</span>
           <span class="dw-pulse__meta">APR</span>
         </router-link>
 
-        <router-link v-if="signedIn" :to="accountLink" class="dw-pulse__cell" :aria-label="'Voting power ' + vpLabel">
-          <span class="dw-pulse__label">Voting power</span>
+        <router-link v-if="signedIn" :to="accountLink" class="dw-pulse__cell" :aria-label="$t('widgetPulse.votingPowerAria', { value: vpLabel })">
+          <span class="dw-pulse__label">{{ $t('widgetPulse.votingPower') }}</span>
           <span class="dw-pulse__value">{{ vpLabel }}</span>
           <span class="dw-pulse__meta">{{ vpMeta }}</span>
         </router-link>
 
-        <router-link v-if="signedIn" :to="accountLink" class="dw-pulse__cell dw-pulse__cell--secondary" :aria-label="'Resource credits ' + rcLabel">
-          <span class="dw-pulse__label">Resource credits</span>
+        <router-link v-if="signedIn" :to="accountLink" class="dw-pulse__cell dw-pulse__cell--secondary" :aria-label="$t('widgetPulse.resourceCreditsAria', { value: rcLabel })">
+          <span class="dw-pulse__label">{{ $t('widgetPulse.resourceCredits') }}</span>
           <span class="dw-pulse__value">{{ rcLabel }}</span>
           <span class="dw-pulse__meta">{{ rcMeta }}</span>
         </router-link>
@@ -61,12 +61,12 @@
       <div v-if="loadError" class="dw-pulse__stale" role="status">
         <q-icon name="cloud_off" size="14px" aria-hidden="true" />
         <span>{{ loadError }}</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load({ force: true })" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="load({ force: true })" />
       </div>
 
       <div class="dw-pulse__foot">
-        <span v-if="signedIn">Reading @{{ accountName || signedInUser }}</span>
-        <span v-else>Public chain pulse · no account needed</span>
+        <span v-if="signedIn">{{ $t('widgetPulse.readingAccount', { account: accountName || signedInUser }) }}</span>
+        <span v-else>{{ $t('widgetPulse.publicPulse') }}</span>
         <span>{{ updatedLabel }}</span>
       </div>
     </template>
@@ -210,6 +210,7 @@
 </style>
 
 <script>
+import { formatDate, formatNumber, t } from 'src/i18n'
 import { fetchAccount, fetchGlobalProps } from 'src/services/chain/chainData'
 import { getHivePrices } from 'src/services/prices'
 import { networkStats, price } from 'src/services/dashboard/dashboardWidgets'
@@ -221,7 +222,7 @@ function usdLabel (value) {
   const number = Number(value)
   if (!Number.isFinite(number) || number <= 0) return '—'
   const digits = number < 1 ? 4 : 2
-  return '$' + number.toLocaleString('en-US', {
+  return '$' + formatNumber(number, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
   })
@@ -230,13 +231,13 @@ function usdLabel (value) {
 function participationStatusLabel (key) {
   switch (key) {
     case 'ok':
-      return 'Healthy'
+      return t('widgetPulse.statusHealthy')
     case 'warning':
-      return 'Degraded'
+      return t('widgetPulse.statusDegraded')
     case 'critical':
-      return 'Critical'
+      return t('widgetPulse.statusCritical')
     default:
-      return 'Unknown'
+      return t('widgetPulse.statusUnknown')
   }
 }
 
@@ -250,14 +251,14 @@ function chainTime (value) {
 function votingPowerLabel (account, now = Date.now()) {
   const base = Number(account?.voting_power)
   if (!Number.isFinite(base)) {
-    return { label: '—', meta: 'Account mana', percent: null }
+    return { label: '—', meta: t('widgetPulse.accountMana'), percent: null }
   }
   const lastVote = chainTime(account.last_vote_time)
   const seconds = lastVote === null ? 0 : Math.max(0, (now - lastVote) / 1000)
   const percent = Math.min(100, Math.max(0, (base + (10000 * seconds) / 432000) / 100))
   return {
     label: percent.toFixed(2) + '%',
-    meta: percent >= 99.995 ? 'Fully recharged' : percent < 50 ? 'Running low' : 'Account mana',
+    meta: percent >= 99.995 ? t('widgetPulse.fullyRecharged') : percent < 50 ? t('widgetPulse.runningLow') : t('widgetPulse.accountMana'),
     percent
   }
 }
@@ -266,12 +267,12 @@ function resourceCreditLabel (rc) {
   const max = Number(rc?.max_rc)
   const available = Number(rc?.rc_manabar?.current_mana)
   if (!Number.isFinite(max) || !Number.isFinite(available) || max <= 0) {
-    return { label: '—', meta: 'Resource credits' }
+    return { label: '—', meta: t('widgetPulse.resourceCredits') }
   }
   const percent = Math.min(100, Math.max(0, (available / max) * 100))
   return {
     label: percent.toFixed(2) + '%',
-    meta: percent <= 10 ? 'Very low' : percent <= 30 ? 'Running low' : 'Resource credits'
+    meta: percent <= 10 ? t('widgetPulse.veryLow') : percent <= 30 ? t('widgetPulse.runningLow') : t('widgetPulse.resourceCredits')
   }
 }
 
@@ -364,11 +365,11 @@ export default {
       return this.accountName ? '/@' + this.accountName : '/@' + this.signedInUser
     },
     updatedLabel () {
-      if (!this.updatedAt) return 'Loading…'
-      return 'Updated ' + new Date(this.updatedAt).toLocaleTimeString('en-US', {
+      if (!this.updatedAt) return t('widgetPulse.loading')
+      return t('widgetPulse.updated', { time: formatDate(this.updatedAt, {
         hour: '2-digit',
         minute: '2-digit'
-      })
+      }) })
     }
   },
   watch: {
@@ -472,9 +473,9 @@ export default {
 
       if (!failed) this.updatedAt = Date.now()
       if (failed && !this.hasData) {
-        this.loadError = 'The chain pulse is unavailable right now.'
+        this.loadError = t('widgetPulse.unavailable')
       } else if (failed) {
-        this.loadError = 'Refresh failed — showing the last good pulse.'
+        this.loadError = t('widgetPulse.stale')
       }
       this.loading = false
     }

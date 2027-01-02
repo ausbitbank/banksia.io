@@ -2,12 +2,11 @@
   <q-page class="lightning-page">
     <header class="lightning-hero">
       <div class="lightning-hero__copy">
-        <div class="lightning-hero__eyebrow">Hive ↔ Bitcoin Lightning</div>
-        <h1 class="lightning-hero__title">Lightning</h1>
+        <div class="lightning-hero__eyebrow">{{ $t('lightningPage.eyebrow') }}</div>
+        <h1 class="lightning-hero__title">{{ $t('lightningPage.title') }}</h1>
         <p class="lightning-hero__lede">
-          Send and receive Bitcoin over Lightning, converted to and from HIVE or
-          HBD. Payments are handled by <a href="https://v4v.app" target="_blank" rel="noopener noreferrer">v4v.app</a>;
-          this site never holds your keys or your bitcoin.
+          {{ $t('lightningPage.ledeLead') }}
+          <a href="https://v4v.app" target="_blank" rel="noopener noreferrer">v4v.app</a>{{ $t('lightningPage.ledeTail') }}
         </p>
       </div>
       <div class="lightning-hero__mark" aria-hidden="true">
@@ -18,21 +17,21 @@
     <section v-if="payQuery && !loggedInUser" class="lightning-link-banner" role="status">
       <q-icon name="bolt" size="20px" aria-hidden="true" />
       <div>
-        <strong>A Lightning payment link is ready.</strong>
-        <p>Log in with Keychain, SmartLock or HiveAuth from the header to review and pay it with HBD or HIVE.</p>
+        <strong>{{ $t('lightningPage.payLinkReadyTitle') }}</strong>
+        <p>{{ $t('lightningPage.payLinkReadyBody') }}</p>
         <code>{{ payQueryLabel }}</code>
         <p v-if="payAmountLabel && payAmount.unit === 'sats'">
-          Invoice amount: <strong>{{ payAmountLabel }}</strong>. The bridge fee is added when the payment opens.
+          {{ $t('lightningPage.invoiceAmountLead') }} <strong>{{ payAmountLabel }}</strong>. {{ $t('lightningPage.invoiceAmountTail') }}
         </p>
         <p v-else-if="payAmountLabel">
-          Total to spend: <strong>{{ payAmountLabel }}</strong>, including the bridge fee. The recipient sats are calculated from the live rate when the payment opens.
+          {{ $t('lightningPage.totalSpendLead') }} <strong>{{ payAmountLabel }}</strong>{{ $t('lightningPage.totalSpendTail') }}
         </p>
       </div>
     </section>
 
-    <section class="lightning-account-bar" aria-label="Choose a Hive account">
-      <div class="lightning-account-bar__label">Hive account</div>
-      <user-search-box :username="account" label="Search accounts" @selectUsername="selectAccount" />
+    <section class="lightning-account-bar" :aria-label="$t('lightningPage.chooseAccountAria')">
+      <div class="lightning-account-bar__label">{{ $t('lightningPage.hiveAccountLabel') }}</div>
+      <user-search-box :username="account" :label="$t('lightningPage.searchAccounts')" @selectUsername="selectAccount" />
       <q-btn
         v-if="account"
         flat
@@ -40,7 +39,7 @@
         no-caps
         color="amber-9"
         icon="content_copy"
-        label="Copy address"
+        :label="$t('lightningPage.copyAddress')"
         @click="copyAddress"
       />
     </section>
@@ -48,7 +47,7 @@
     <template v-if="account">
       <div class="lightning-grid">
         <section class="lightning-grid__main" aria-labelledby="lightning-address-title">
-          <h2 id="lightning-address-title" class="lightning-section-title">Receive</h2>
+          <h2 id="lightning-address-title" class="lightning-section-title">{{ $t('lightningPage.receiveTitle') }}</h2>
           <lightning-address-card
             :account="account"
             :show-qr="true"
@@ -61,11 +60,11 @@
               color="amber-9"
               text-color="black"
               icon="bolt"
-              label="Create a fixed invoice"
+              :label="$t('lightningPage.createInvoice')"
               @click="receiveOpen = true"
             />
             <span v-else class="lightning-login-hint">
-              Log in with the account menu above to create invoices and pay.
+              {{ $t('lightningPage.loginHint') }}
             </span>
             <q-btn
               v-if="loggedInUser"
@@ -73,7 +72,7 @@
               no-caps
               color="amber-9"
               icon="send"
-              label="Pay a Lightning invoice"
+              :label="$t('lightningPage.payInvoice')"
               @click="payOpen = true"
             />
           </div>
@@ -81,30 +80,30 @@
 
         <aside class="lightning-grid__side">
           <section class="lightning-card" aria-labelledby="lightning-how-title">
-            <h2 id="lightning-how-title" class="lightning-card__title">How it works</h2>
+            <h2 id="lightning-how-title" class="lightning-card__title">{{ $t('lightningPage.howTitle') }}</h2>
             <ol class="lightning-steps">
               <li>
-                <strong>Receive.</strong> Share the Lightning address or QR. The sender pays sats;
-                @v4vapp sends HIVE or HBD to @{{ account }}.
+                <strong>{{ $t('lightningPage.receiveStepTitle') }}</strong>
+                {{ $t('lightningPage.receiveStepBody', { account }) }}
               </li>
               <li>
-                <strong>Pay.</strong> Paste an invoice. The site queues a Hive/HBD transfer to
-                @v4vapp with the invoice in the memo. You review and sign it.
+                <strong>{{ $t('lightningPage.payStepTitle') }}</strong>
+                {{ $t('lightningPage.payStepBody') }}
               </li>
               <li>
-                <strong>Confirm.</strong> The Hive transfer and the bridge notification are public;
-                the wallet labels both as Lightning activity.
+                <strong>{{ $t('lightningPage.confirmStepTitle') }}</strong>
+                {{ $t('lightningPage.confirmStepBody') }}
               </li>
             </ol>
           </section>
 
           <section class="lightning-card lightning-card--fees" aria-labelledby="lightning-fees-title">
-            <h2 id="lightning-fees-title" class="lightning-card__title">Fees and limits</h2>
+            <h2 id="lightning-fees-title" class="lightning-card__title">{{ $t('lightningPage.feesTitle') }}</h2>
             <ul class="lightning-fees">
-              <li>Hive → Lightning: about <strong>{{ feePercentLabel }} + {{ feeFixedLabel }} sats</strong>.</li>
-              <li>Small incoming invoices lose the fixed {{ feeFixedLabel }} sat fee. Prefer {{ preferredSatsLabel }} sats or more.</li>
-              <li>Maximum <strong>{{ feeMaxLabel }} sats</strong> per invoice. Bridge limits change; the live quote wins.</li>
-              <li>If a Lightning payment fails, v4vapp refunds the Hive/HBD deposit, minus its fee.</li>
+              <li>{{ $t('lightningPage.feesIncomingLead') }} <strong>{{ feePercentLabel }} + {{ feeFixedLabel }} sats</strong>.</li>
+              <li>{{ $t('lightningPage.smallInvoiceNote', { feeFixed: feeFixedLabel, preferredSats: preferredSatsLabel }) }}</li>
+              <li>{{ $t('lightningPage.maximumLead') }} <strong>{{ feeMaxLabel }} sats</strong> {{ $t('lightningPage.maximumTail') }}</li>
+              <li>{{ $t('lightningPage.refundNote') }}</li>
             </ul>
             <p class="lightning-card__note">
               {{ feeSourceNote }}
@@ -112,11 +111,9 @@
           </section>
 
           <section class="lightning-card" aria-labelledby="lightning-privacy-title">
-            <h2 id="lightning-privacy-title" class="lightning-card__title">Before you pay</h2>
+            <h2 id="lightning-privacy-title" class="lightning-card__title">{{ $t('lightningPage.beforeYouPayTitle') }}</h2>
             <p class="lightning-card__note">
-              Lightning invoices reveal the amount and destination to v4v.app, and Hive transfer
-              memos are public. Do not put personal information in a memo. Keepsats are held by
-              v4v.app, not by banksia.io.
+              {{ $t('lightningPage.privacyNote') }}
             </p>
           </section>
         </aside>
@@ -125,8 +122,8 @@
 
     <section v-else class="lightning-empty">
       <q-icon name="bolt" size="2em" aria-hidden="true" />
-      <h2>Choose an account</h2>
-      <p>Search for a Hive account above, or log in to use your own.</p>
+      <h2>{{ $t('lightningPage.chooseAccountTitle') }}</h2>
+      <p>{{ $t('lightningPage.chooseAccountBody') }}</p>
     </section>
 
     <lightning-receive-dialog
@@ -156,6 +153,7 @@
 <script>
 import { defineAsyncComponent } from 'vue'
 import { copyToClipboard } from 'quasar'
+import { formatNumber, t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { isValidHiveAccount, lightningAddress, normalizeFeePolicy, payLinkAmount } from 'src/services/lightning'
 import { bridgeFeePolicy, getBridgeStatus } from 'src/services/v4vapp'
@@ -196,25 +194,25 @@ export default {
     payAmountLabel () {
       const { amount, unit } = this.payAmount
       if (!amount) return ''
-      return amount.toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' ' + unit.toUpperCase()
+      return formatNumber(amount, { maximumFractionDigits: 3 }) + ' ' + unit.toUpperCase()
     },
     feePercentLabel () {
       return (Math.round(this.feePolicy.percent * 1000) / 10) + '%'
     },
     feeFixedLabel () {
-      return Number(this.feePolicy.fixed || 0).toLocaleString('en-US')
+      return formatNumber(Number(this.feePolicy.fixed || 0))
     },
     feeMaxLabel () {
-      return Number(this.feePolicy.maxSats || 0).toLocaleString('en-US')
+      return formatNumber(Number(this.feePolicy.maxSats || 0))
     },
     preferredSatsLabel () {
-      return Math.max(1000, Number(this.feePolicy.minSats) || 0).toLocaleString('en-US')
+      return formatNumber(Math.max(1000, Number(this.feePolicy.minSats) || 0))
     },
     feeSourceNote () {
       if (this.feePolicyLive) {
-        return 'Values read from the bridge on this visit. The payment dialog refreshes them and labels every estimate.'
+        return t('lightningPage.feeSourceLive')
       }
-      return 'These are the bridge defaults because its live configuration could not be read. The payment dialog prefers the live values whenever the bridge is reachable.'
+      return t('lightningPage.feeSourceDefault')
     },
     loggedInUser () {
       return this.$hiveStore.user.username || ''
@@ -256,8 +254,8 @@ export default {
     this.syncFromRoute()
     if (!this.account && this.loggedInUser) this.selectAccount(this.loggedInUser, { replace: true })
     setPageMeta({
-      title: 'Lightning — receive sats as Hive or pay Lightning invoices',
-      description: 'Use the v4v.app bridge to receive Bitcoin Lightning payments as HIVE or HBD, and pay Lightning invoices with Hive.',
+      title: t('lightningPage.metaTitle'),
+      description: t('lightningPage.metaDescription'),
       url: '/lightning'
     })
   },
@@ -296,7 +294,7 @@ export default {
       const name = String(value || '').trim().replace(/^@/, '').toLowerCase()
       if (!name) return
       if (!isValidHiveAccount(name)) {
-        this.$q.notify({ message: 'That is not a valid Hive account name.', color: 'orange', timeout: 3000, position: 'top' })
+        this.$q.notify({ message: t('lightningPage.invalidAccount'), color: 'orange', timeout: 3000, position: 'top' })
         return
       }
       this.account = name
@@ -307,9 +305,9 @@ export default {
     copyAddress () {
       const address = lightningAddress(this.account, 'hive')
       Promise.resolve(copyToClipboard(address)).then(() => {
-        this.$q.notify({ message: 'Copied ' + address, color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
+        this.$q.notify({ message: t('lightningPage.copiedAddress', { address }), color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
       }).catch(() => {
-        this.$q.notify({ message: 'Could not copy the address. Select it and copy manually.', color: 'negative', icon: 'error', timeout: 4000, position: 'top' })
+        this.$q.notify({ message: t('lightningPage.copyFailed'), color: 'negative', icon: 'error', timeout: 4000, position: 'top' })
       })
     },
     onPaid () {

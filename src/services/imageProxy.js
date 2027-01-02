@@ -9,6 +9,8 @@
 // images arrive already proxied as `<base>/p/<base58-url>`, so the chosen host
 // is applied by swapping the base and keeping the hash and query.
 
+import { t } from '../i18n'
+
 export const IMAGE_PROXY_HIVE = 'hive'
 export const IMAGE_PROXY_ECENCY = 'ecency'
 export const IMAGE_PROXY_DIRECT = 'direct'
@@ -18,18 +20,18 @@ export const DEFAULT_IMAGE_PROXY = IMAGE_PROXY_HIVE
 export const IMAGE_PROXY_OPTIONS = [
   {
     value: IMAGE_PROXY_HIVE,
-    label: 'images.hive.blog',
-    hint: 'Resized copies from the Hive image host for known Hive hosts. GitHub raw images load directly; other unknown hosts may not load.'
+    get label () { return t('settings.images.option.hive') },
+    get hint () { return t('settings.images.hint.hive') }
   },
   {
     value: IMAGE_PROXY_ECENCY,
-    label: 'Ecency (i.ecency.com)',
-    hint: 'Ecency\'s image proxy. Supports AVIF, but the site stops displaying post images if Ecency blocks your connection.'
+    get label () { return t('settings.images.option.ecency') },
+    get hint () { return t('settings.images.hint.ecency') }
   },
   {
     value: IMAGE_PROXY_DIRECT,
-    label: 'Direct from the source',
-    hint: 'Loads the original file with no resizing. Faster on some hosts, heavier on mobile data, and the image host sees your IP.'
+    get label () { return t('settings.images.option.direct') },
+    get hint () { return t('settings.images.hint.direct') }
   }
 ]
 

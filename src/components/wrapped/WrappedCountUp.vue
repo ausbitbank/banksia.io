@@ -3,6 +3,8 @@
 </template>
 
 <script>
+import { formatNumber } from 'src/i18n'
+
 export default {
   name: 'WrappedCountUp',
   props: {
@@ -49,7 +51,7 @@ export default {
     format (number) {
       if (this.formatter) return this.formatter(number)
       const value = Number(number) || 0
-      return value.toLocaleString('en-US', {
+      return formatNumber(value, {
         minimumFractionDigits: this.decimals,
         maximumFractionDigits: this.decimals
       })

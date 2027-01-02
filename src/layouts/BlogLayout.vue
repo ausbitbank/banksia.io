@@ -7,18 +7,18 @@
     :data-blog-page="pageName"
     :data-blog-layout="blog.layout"
   >
-    <a class="blog-skip" href="#blog-main">Skip to content</a>
+    <a class="blog-skip" href="#blog-main">{{ $t('blogLayout.skipToContent') }}</a>
 
     <div v-if="blog.customStatus === 'degraded'" class="blog-billing-banner" role="status">
-      <strong>Custom domain overdue.</strong>
-      The blog is still readable, but the owner needs to renew it at
-      <a :href="apexUrl + '/domains?account=' + accountName">Banksia custom domains</a>
-      before the domain is suspended.
+      <strong>{{ $t('blogLayout.customDomainOverdue') }}</strong>
+      {{ $t('blogLayout.billingBannerBefore') }}
+      <a :href="apexUrl + '/domains?account=' + accountName">{{ $t('blogLayout.billingBannerLink') }}</a>
+      {{ $t('blogLayout.billingBannerAfter') }}
     </div>
 
     <header class="blog-header">
       <div class="blog-header__inner">
-        <router-link to="/" class="blog-brand" :aria-label="title + ' — @' + accountName + ' home'">
+        <router-link to="/" class="blog-brand" :aria-label="$t('blogLayout.blogHomeAria', { title, account: accountName })">
           <blog-image
             v-if="logo"
             :src="logo"
@@ -35,18 +35,18 @@
           </span>
         </router-link>
 
-        <nav class="blog-nav" aria-label="Blog">
-          <router-link to="/" class="blog-nav__default" exact-active-class="is-active">Blog</router-link>
-          <router-link to="/about" class="blog-nav__default" active-class="is-active">About</router-link>
-          <router-link to="/contact" class="blog-nav__default" active-class="is-active">Contact</router-link>
-          <router-link v-if="blog.portfolioEnabled" to="/portfolio" class="blog-nav__default" active-class="is-active">Portfolio</router-link>
-          <router-link v-if="blog.shopEnabled" to="/shop" class="blog-nav__default" active-class="is-active">Shop</router-link>
+        <nav class="blog-nav" :aria-label="$t('blogLayout.navAria')">
+          <router-link to="/" class="blog-nav__default" exact-active-class="is-active">{{ $t('blogLayout.navBlog') }}</router-link>
+          <router-link to="/about" class="blog-nav__default" active-class="is-active">{{ $t('blogLayout.navAbout') }}</router-link>
+          <router-link to="/contact" class="blog-nav__default" active-class="is-active">{{ $t('blogLayout.navContact') }}</router-link>
+          <router-link v-if="blog.portfolioEnabled" to="/portfolio" class="blog-nav__default" active-class="is-active">{{ $t('blogLayout.navPortfolio') }}</router-link>
+          <router-link v-if="blog.shopEnabled" to="/shop" class="blog-nav__default" active-class="is-active">{{ $t('blogLayout.navShop') }}</router-link>
           <router-link
             v-if="blog.vaultEnabled"
             :to="{ path: '/', hash: '#membership' }"
             class="blog-nav__default blog-nav__membership"
           >
-            Membership
+            {{ $t('blogLayout.navMembership') }}
           </router-link>
           <template v-for="link in blog.navLinks" :key="link.href">
             <router-link v-if="!isExternal(link.href)" :to="link.href" class="blog-nav__custom">{{ link.label }}</router-link>
@@ -57,21 +57,21 @@
 
         <div class="blog-header__actions">
           <label v-if="blog.modeSwitchable" class="blog-mode">
-            <span class="blog-mode__label">Reading mode</span>
+            <span class="blog-mode__label">{{ $t('blogLayout.readingMode') }}</span>
             <select
               class="blog-mode__select"
-              aria-label="Reading mode"
+              :aria-label="$t('blogLayout.readingMode')"
               :value="blog.modePreference"
               @change="blog.setModePreference($event.target.value)"
             >
-              <option value="auto">Auto</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
+              <option value="auto">{{ $t('blogLayout.modeAuto') }}</option>
+              <option value="light">{{ $t('blogLayout.modeLight') }}</option>
+              <option value="dark">{{ $t('blogLayout.modeDark') }}</option>
             </select>
           </label>
           <blog-follow-button v-if="accountName" :account="accountName" />
-          <button type="button" class="blog-action blog-action--button" @click="shareBlog">Share blog</button>
-          <a v-if="canEdit" :href="settingsUrl" class="blog-action">Settings</a>
+          <button type="button" class="blog-action blog-action--button" @click="shareBlog">{{ $t('blogLayout.shareBlog') }}</button>
+          <a v-if="canEdit" :href="settingsUrl" class="blog-action">{{ $t('nav.settings') }}</a>
           <a :href="apexUrl" class="blog-action blog-action--quiet">Banksia</a>
         </div>
       </div>
@@ -79,9 +79,9 @@
 
     <main id="blog-main" data-route-focus class="blog-main" :class="'blog-main--' + blog.width" tabindex="-1">
       <div v-if="blog.error" class="blog-state" role="alert">
-        <h1 class="blog-state__title">Blog not available</h1>
+        <h1 class="blog-state__title">{{ $t('blogLayout.blogUnavailable') }}</h1>
         <p>{{ blog.error }}</p>
-        <a :href="apexUrl" class="blog-state__link">Back to Banksia</a>
+        <a :href="apexUrl" class="blog-state__link">{{ $t('blogLayout.backToBanksia') }}</a>
       </div>
 
       <div v-else-if="blog.loading && !blog.account" class="blog-state" role="status" aria-busy="true">
@@ -98,20 +98,20 @@
         <blog-newsletter v-if="blog.settings && blog.settings.newsletter" :settings="blog.settings.newsletter" />
         <p>
           <template v-if="blog.claimed">
-            A Hive blog by <a :href="apexAccountUrl">@{{ accountName }}</a>.
-            <a :href="settingsUrl">Customise this blog</a>
+            {{ $t('blogLayout.footerBy') }} <a :href="apexAccountUrl">@{{ accountName }}</a>.
+            <a :href="settingsUrl">{{ $t('blogLayout.customiseBlog') }}</a>
           </template>
           <template v-else>
-            Unclaimed preview for <a :href="apexAccountUrl">@{{ accountName }}</a>.
-            <a :href="settingsUrl">{{ canEdit ? 'Claim it' : 'Is this your account?' }}</a>
+            {{ $t('blogLayout.footerUnclaimed') }} <a :href="apexAccountUrl">@{{ accountName }}</a>.
+            <a :href="settingsUrl">{{ canEdit ? $t('blogLayout.claimIt') : $t('blogLayout.isThisYourAccount') }}</a>
           </template>
         </p>
         <p class="blog-footer__powered">
-          <a :href="apexUrl">Powered by Banksia</a>
+          <a :href="apexUrl">{{ $t('blogLayout.poweredBy') }}</a>
           <span aria-hidden="true"> · </span>
           <a :href="discordUrl" target="_blank" rel="noopener noreferrer">Discord</a>
           <span aria-hidden="true"> · </span>
-          content on the Hive blockchain
+          {{ $t('blogLayout.blockchainNote') }}
         </p>
       </div>
     </footer>
@@ -406,6 +406,7 @@ html[data-blog] body {
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { useBlogStore } from 'src/stores/blog'
 import { BLOG_MAX_CSS_DECODED } from 'src/config/blog'
 import { BRAND } from 'src/config/brand'
@@ -507,9 +508,9 @@ export default {
       }
       try {
         await navigator.clipboard.writeText(url)
-        this.$q.notify({ message: 'Blog link copied.', color: 'primary', icon: 'link', timeout: 2000 })
+        this.$q.notify({ message: t('blogLayout.linkCopied'), color: 'primary', icon: 'link', timeout: 2000 })
       } catch {
-        this.$q.notify({ message: 'Copy this link: ' + url, color: 'primary', icon: 'link', timeout: 8000 })
+        this.$q.notify({ message: t('blogLayout.copyLink', { url }), color: 'primary', icon: 'link', timeout: 8000 })
       }
     },
     applyCustomCss (value) {

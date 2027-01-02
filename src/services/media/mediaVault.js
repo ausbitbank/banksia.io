@@ -22,15 +22,17 @@ export const MEDIA_LIMITS = Object.freeze({
   maxRecords: 500
 })
 
+import { t } from '../../i18n'
+
 export const MEDIA_MANIFEST_TYPE = 'banksia-media-rights-manifest'
 export const MEDIA_LICENSE_PRESETS = Object.freeze([
-  { value: 'CC BY 4.0', label: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
-  { value: 'CC BY-SA 4.0', label: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
-  { value: 'CC BY-ND 4.0', label: 'CC BY-ND 4.0', url: 'https://creativecommons.org/licenses/by-nd/4.0/' },
-  { value: 'CC BY-NC 4.0', label: 'CC BY-NC 4.0', url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
-  { value: 'CC BY-NC-SA 4.0', label: 'CC BY-NC-SA 4.0', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
-  { value: 'CC0 1.0', label: 'CC0 1.0 (public domain)', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
-  { value: 'All rights reserved', label: 'All rights reserved', url: '' }
+  { value: 'CC BY 4.0', get label () { return t('mediaVault.license.ccBy4') }, url: 'https://creativecommons.org/licenses/by/4.0/' },
+  { value: 'CC BY-SA 4.0', get label () { return t('mediaVault.license.ccBySa4') }, url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+  { value: 'CC BY-ND 4.0', get label () { return t('mediaVault.license.ccByNd4') }, url: 'https://creativecommons.org/licenses/by-nd/4.0/' },
+  { value: 'CC BY-NC 4.0', get label () { return t('mediaVault.license.ccByNc4') }, url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
+  { value: 'CC BY-NC-SA 4.0', get label () { return t('mediaVault.license.ccByNcSa4') }, url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
+  { value: 'CC0 1.0', get label () { return t('mediaVault.license.cc0') }, url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  { value: 'All rights reserved', get label () { return t('mediaVault.license.allRightsReserved') }, url: '' }
 ])
 
 const META_STORE = 'metadata'
@@ -157,9 +159,9 @@ export function isQuotaError (error) {
 export function mediaErrorMessage (error) {
   if (error instanceof MediaVaultError) return error.message
   if (isQuotaError(error)) {
-    return 'Browser storage is full. Delete some media originals or free up space, then try again.'
+    return t('mediaVault.error.storageFull')
   }
-  return 'Media vault storage is unavailable right now. Please try again.'
+  return t('mediaVault.error.storageUnavailable')
 }
 
 export function normalizeMediaLimits (limits = {}) {
@@ -739,9 +741,9 @@ function resolveOptions (value) {
 function storageFailure (error) {
   if (error instanceof MediaVaultError) return error
   if (isQuotaError(error)) {
-    return new MediaVaultError('quota', 'Browser storage is full. Delete some media originals or free up space, then try again.')
+    return new MediaVaultError('quota', t('mediaVault.error.storageFull'))
   }
-  return new MediaVaultError('storage', 'Media vault storage is unavailable right now. Please try again.')
+  return new MediaVaultError('storage', t('mediaVault.error.storageUnavailable'))
 }
 
 let defaultAdapterPromise = null

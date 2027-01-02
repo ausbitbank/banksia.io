@@ -3,11 +3,11 @@
     <q-card flat bordered class="wallet-card wallet-magi">
       <q-card-section class="wallet-card__head">
         <div>
-          <div class="wallet-eyebrow">Sidechain</div>
+          <div class="wallet-eyebrow">{{ $t('magiBalances.eyebrow') }}</div>
           <h2 id="wallet-magi-title" class="wallet-card__title">Magi Network</h2>
         </div>
         <div class="wallet-magi__actions">
-          <q-btn flat dense no-caps color="primary" icon="code" label="Contracts" to="/magi" />
+          <q-btn flat dense no-caps color="primary" icon="code" :label="$t('magiBalances.contracts')" to="/magi" />
           <q-btn
             flat
             dense
@@ -19,29 +19,28 @@
             target="_blank"
             rel="noopener noreferrer"
           />
-          <q-btn flat round dense icon="refresh" aria-label="Refresh Magi balances" title="Refresh Magi balances" :loading="loading" @click="load" />
+          <q-btn flat round dense icon="refresh" :aria-label="$t('magiBalances.refreshAria')" :title="$t('magiBalances.refreshAria')" :loading="loading" @click="load" />
         </div>
       </q-card-section>
 
       <p class="wallet-magi__intro">
-        HIVE, HBD and standard magi_token balances held on Magi (formerly VSC).
-        These are separate from your Hive wallet and are used by Magi apps and contracts.
+        {{ $t('magiBalances.intro') }}
       </p>
 
       <q-banner v-if="error" class="wallet-magi__banner" rounded>
         <template #avatar><q-icon name="cloud_off" aria-hidden="true" /></template>
         {{ error }}
-        <template #action><q-btn flat no-caps color="primary" label="Retry" @click="load" /></template>
+        <template #action><q-btn flat no-caps color="primary" :label="$t('common.retry')" @click="load" /></template>
       </q-banner>
 
-      <div role="status" v-else-if="loading && !balances" class="wallet-magi__state" aria-label="Loading Magi balances">
+      <div role="status" v-else-if="loading && !balances" class="wallet-magi__state" :aria-label="$t('magiBalances.loadingAria')">
         <q-spinner-puff color="primary" size="2em" />
-        <span>Reading Magi Network balances…</span>
+        <span>{{ $t('magiBalances.loading') }}</span>
       </div>
 
       <template v-else-if="balances">
         <div class="wallet-magi__summary">
-          <span>Magi portfolio value</span>
+          <span>{{ $t('magiBalances.portfolioValue') }}</span>
           <strong>{{ formatUsd(totalUsd) }}</strong>
         </div>
 
@@ -53,18 +52,18 @@
           </div>
           <template v-if="details">
             <div class="wallet-magi__cell">
-              <span>Magi RC</span>
+              <span>{{ $t('magiBalances.magiRc') }}</span>
               <strong>{{ rcLabel }}</strong>
-              <small>{{ rcPercent }}% available</small>
+              <small>{{ $t('magiBalances.percentAvailable', { percent: rcPercent }) }}</small>
             </div>
             <div class="wallet-magi__cell">
-              <span>Nonce</span>
+              <span>{{ $t('magiBalances.nonce') }}</span>
               <strong>{{ details.nonce }}</strong>
-              <small>next tx {{ details.nonce + 1 }}</small>
+              <small>{{ $t('magiBalances.nextTx', { nonce: details.nonce + 1 }) }}</small>
             </div>
             <div class="wallet-magi__cell">
-              <span>Node mode</span>
-              <strong>{{ details.delegationMode || 'Not a node' }}</strong>
+              <span>{{ $t('magiBalances.nodeMode') }}</span>
+              <strong>{{ details.delegationMode || $t('magiBalances.notANode') }}</strong>
               <small>{{ witnessStakeLabel }}</small>
             </div>
           </template>
@@ -72,34 +71,33 @@
 
         <div class="wallet-magi__subsection">
           <div class="wallet-magi__subhead">
-            <span>Consensus delegation</span>
+            <span>{{ $t('magiBalances.consensusDelegation') }}</span>
           </div>
           <q-input
             v-model.trim="delegationNode"
-            label="Check delegation to node"
+            :label="$t('magiBalances.checkDelegation')"
             placeholder="techcoderx.vsc"
             dense
             outlined
             :loading="delegationLoading"
-            aria-label="Check delegation to node"
+            :aria-label="$t('magiBalances.checkDelegation')"
             class="wallet-magi__delegation-input"
             @keyup.enter="checkDelegation"
           >
             <template #append>
-              <q-btn flat round dense icon="search" aria-label="Check Magi delegation" @click="checkDelegation" />
+              <q-btn flat round dense icon="search" :aria-label="$t('magiBalances.checkDelegationAria')" @click="checkDelegation" />
             </template>
           </q-input>
           <div v-if="delegation" class="wallet-magi__delegation-result">
-            To <strong>{{ delegation.to }}</strong>: {{ amount(delegation.delegated) }} HIVE delegated,
-            {{ amount(delegation.claimable) }} HIVE claimable now.
+            {{ $t('magiBalances.delegationTo') }} <strong>{{ delegation.to }}</strong>: {{ $t('magiBalances.delegationResult', { delegated: amount(delegation.delegated), claimable: amount(delegation.claimable) }) }}
           </div>
           <div v-else-if="delegationError" class="wallet-magi__delegation-error">{{ delegationError }}</div>
         </div>
 
         <div v-if="tokens.length || tokensError" class="wallet-magi__subsection">
           <div class="wallet-magi__subhead">
-            <span>Magi tokens</span>
-            <small v-if="tokens.length">{{ tokens.length }} token{{ tokens.length === 1 ? '' : 's' }}</small>
+            <span>{{ $t('magiBalances.magiTokens') }}</span>
+            <small v-if="tokens.length">{{ $t('magiBalances.tokenCount', { count: tokens.length }) }}</small>
           </div>
           <div v-if="tokensError" class="wallet-magi__tokens-error">{{ tokensError }}</div>
           <ul v-else class="wallet-magi-token-list">
@@ -113,7 +111,7 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   class="wallet-magi-token__symbol"
-                  :title="'Open ' + token.symbol + ' in Magi Blocks'"
+                  :title="$t('magiBalances.openTokenTitle', { symbol: token.symbol })"
                 >{{ token.symbol }}</a>
                 <router-link
                   :to="{ name: 'magi', query: { contract: token.contractId } }"
@@ -121,14 +119,14 @@
                   :title="token.contractId"
                 >{{ shortContract(token.contractId) }}</router-link>
               </div>
-              <span class="wallet-magi-token__amount" :title="token.raw + ' raw units'">{{ token.amountLabel }}</span>
+              <span class="wallet-magi-token__amount" :title="$t('magiBalances.rawUnits', { raw: token.raw })">{{ token.amountLabel }}</span>
             </li>
           </ul>
         </div>
 
         <div v-if="transactions.length" class="wallet-magi__subsection">
           <div class="wallet-magi__subhead">
-            <span>Recent Magi activity</span>
+            <span>{{ $t('magiBalances.recentActivity') }}</span>
             <small>{{ activityLabel }}</small>
           </div>
           <ul class="wallet-magi-op-list">
@@ -544,11 +542,12 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { formatNumber } from 'src/i18n'
 import { fetchMagiAccount, fetchMagiAccountDetails, fetchMagiDelegation, fetchMagiTokens } from 'src/services/magi'
 import { formatUsd } from 'src/services/wallet/wallet'
 
 function amount (value, digits = 3) {
-  return Number(value || 0).toLocaleString('en-US', {
+  return formatNumber(Number(value || 0), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
   })
@@ -600,7 +599,7 @@ export default {
     rcLabel () {
       if (!this.details) return '—'
       const rc = this.details.rc || {}
-      const format = value => Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })
+      const format = value => formatNumber(Number(value || 0), { maximumFractionDigits: 0 })
       return rc.max > 0 ? format(rc.amount) + ' / ' + format(rc.max) : format(rc.amount)
     },
     rcPercent () {
@@ -610,7 +609,7 @@ export default {
     },
     witnessStakeLabel () {
       if (!this.details) return ''
-      return this.amount(this.details.witnessStake) + ' HIVE consensus stake'
+      return this.$t('magiBalances.witnessStake', { amount: this.amount(this.details.witnessStake) })
     },
     recentTransactions () {
       return this.transactions.slice(0, 5)
@@ -619,25 +618,27 @@ export default {
       const total = this.transactions.length
       const shown = this.recentTransactions.length
       if (!total) return ''
-      return total > shown ? 'Latest ' + shown + ' of ' + total : total + ' loaded'
+      return total > shown
+        ? this.$t('magiBalances.latestOfTotal', { shown, total })
+        : this.$t('magiBalances.totalLoaded', { total })
     },
     rows () {
       if (!this.balances) return []
       const rows = [
-        { id: 'hive', label: 'Liquid HIVE', amount: amount(this.balances.hive) + ' HIVE', usd: this.balances.hive * this.hivePriceUsd },
-        { id: 'hbd', label: 'Liquid HBD', amount: amount(this.balances.hbd) + ' HBD', usd: this.balances.hbd * this.hbdPriceUsd }
+        { id: 'hive', label: this.$t('magiBalances.liquidHive'), amount: amount(this.balances.hive) + ' HIVE', usd: this.balances.hive * this.hivePriceUsd },
+        { id: 'hbd', label: this.$t('magiBalances.liquidHbd'), amount: amount(this.balances.hbd) + ' HBD', usd: this.balances.hbd * this.hbdPriceUsd }
       ]
       if (this.balances.consensus > 0) {
-        rows.push({ id: 'consensus', label: 'Magi staked', amount: amount(this.balances.consensus) + ' HIVE', usd: this.balances.consensus * this.hivePriceUsd })
+        rows.push({ id: 'consensus', label: this.$t('magiBalances.magiStaked'), amount: amount(this.balances.consensus) + ' HIVE', usd: this.balances.consensus * this.hivePriceUsd })
       }
       if (this.balances.hbdSavings > 0) {
-        rows.push({ id: 'savings', label: 'Magi HBD savings', amount: amount(this.balances.hbdSavings) + ' HBD', usd: this.balances.hbdSavings * this.hbdPriceUsd })
+        rows.push({ id: 'savings', label: this.$t('magiBalances.magiHbdSavings'), amount: amount(this.balances.hbdSavings) + ' HBD', usd: this.balances.hbdSavings * this.hbdPriceUsd })
       }
       if (this.balances.unstaking > 0) {
-        rows.push({ id: 'unstaking', label: 'Unstaking HIVE', amount: amount(this.balances.unstaking) + ' HIVE', usd: this.balances.unstaking * this.hivePriceUsd })
+        rows.push({ id: 'unstaking', label: this.$t('magiBalances.unstakingHive'), amount: amount(this.balances.unstaking) + ' HIVE', usd: this.balances.unstaking * this.hivePriceUsd })
       }
       if (this.balances.pendingUnstaking > 0) {
-        rows.push({ id: 'pending', label: 'Pending HBD', amount: amount(this.balances.pendingUnstaking) + ' HBD', usd: this.balances.pendingUnstaking * this.hbdPriceUsd })
+        rows.push({ id: 'pending', label: this.$t('magiBalances.pendingHbd'), amount: amount(this.balances.pendingUnstaking) + ' HBD', usd: this.balances.pendingUnstaking * this.hbdPriceUsd })
       }
       return rows
     }
@@ -681,7 +682,7 @@ export default {
     async checkDelegation () {
       const node = this.delegationNode.trim()
       if (!node) {
-        this.delegationError = 'Enter a Magi node account to check.'
+        this.delegationError = this.$t('magiBalances.delegationNodeRequired')
         return
       }
       this.delegationLoading = true
@@ -690,12 +691,12 @@ export default {
       try {
         const result = await fetchMagiDelegation(this.username, node, { force: true })
         if (!result) {
-          this.delegationError = 'No consensus delegation found to ' + node + '.'
+          this.delegationError = this.$t('magiBalances.delegationNotFound', { node })
           return
         }
         this.delegation = result
       } catch {
-        this.delegationError = 'Magi delegation lookup failed.'
+        this.delegationError = this.$t('magiBalances.delegationLookupFailed')
       } finally {
         this.delegationLoading = false
       }
@@ -720,10 +721,10 @@ export default {
           this.tokensError = ''
         } else {
           this.tokens = []
-          this.tokensError = 'Magi token index is unavailable right now.'
+          this.tokensError = this.$t('magiBalances.tokensUnavailable')
         }
       } catch {
-        this.error = 'Magi Network is unavailable right now.'
+        this.error = this.$t('magiBalances.unavailable')
         this.balances = null
         this.details = null
         this.tokens = []

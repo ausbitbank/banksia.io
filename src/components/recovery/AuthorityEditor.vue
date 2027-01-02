@@ -2,8 +2,8 @@
   <div class="authority-editor">
     <div class="authority-editor__head">
       <div>
-        <div class="authority-editor__label">{{ label }}</div>
-        <div class="authority-editor__meta">{{ draft.key_auths.length + draft.account_auths.length }} members · threshold {{ draft.weight_threshold }}</div>
+        <div class="authority-editor__label">{{ displayLabel }}</div>
+        <div class="authority-editor__meta">{{ $t('authorityEditor.meta', { count: draft.key_auths.length + draft.account_auths.length, threshold: draft.weight_threshold }) }}</div>
       </div>
       <q-input
         v-model.number="draft.weight_threshold"
@@ -12,7 +12,7 @@
         type="number"
         min="0"
         :max="65535"
-        label="Threshold"
+        :label="$t('authorityEditor.threshold')"
         class="authority-editor__threshold"
         @change="commit"
       />
@@ -22,32 +22,32 @@
       <li v-for="row in draft.key_auths" :key="'key-' + row[0]" class="authority-editor__row">
         <q-icon name="vpn_key" size="14px" aria-hidden="true" />
         <code class="authority-editor__value" :title="row[0]">{{ shortKey(row[0]) }}</code>
-        <q-input v-model.number="row[1]" dense outlined type="number" min="1" max="65535" class="authority-editor__weight" aria-label="Key weight" @change="commit" />
-        <q-btn flat dense round size="sm" icon="close" color="negative" aria-label="Remove key" @click="removeKey(row[0])" />
+        <q-input v-model.number="row[1]" dense outlined type="number" min="1" max="65535" class="authority-editor__weight" :aria-label="$t('authorityEditor.keyWeightAria')" @change="commit" />
+        <q-btn flat dense round size="sm" icon="close" color="negative" :aria-label="$t('authorityEditor.removeKeyAria')" @click="removeKey(row[0])" />
       </li>
       <li v-for="row in draft.account_auths" :key="'account-' + row[0]" class="authority-editor__row">
         <q-icon name="person" size="14px" aria-hidden="true" />
         <code class="authority-editor__value">@{{ row[0] }}</code>
-        <q-input v-model.number="row[1]" dense outlined type="number" min="1" max="65535" class="authority-editor__weight" aria-label="Account weight" @change="commit" />
-        <q-btn flat dense round size="sm" icon="close" color="negative" aria-label="Remove account authority" @click="removeAccount(row[0])" />
+        <q-input v-model.number="row[1]" dense outlined type="number" min="1" max="65535" class="authority-editor__weight" :aria-label="$t('authorityEditor.accountWeightAria')" @change="commit" />
+        <q-btn flat dense round size="sm" icon="close" color="negative" :aria-label="$t('authorityEditor.removeAccountAria')" @click="removeAccount(row[0])" />
       </li>
     </ul>
-    <p v-else class="authority-editor__empty">No keys or accounts in this permission.</p>
+    <p v-else class="authority-editor__empty">{{ $t('authorityEditor.empty') }}</p>
 
     <div class="authority-editor__add">
-      <q-input v-model.trim="newKey" dense outlined label="Add public key (STM…)" class="authority-editor__add-input" @keyup.enter="addKey" />
-      <q-input v-model.number="newKeyWeight" dense outlined type="number" min="1" max="65535" label="Weight" class="authority-editor__weight" @keyup.enter="addKey" />
-      <q-btn flat dense no-caps color="primary" icon="add" label="Key" @click="addKey" />
+      <q-input v-model.trim="newKey" dense outlined :label="$t('authorityEditor.addKeyLabel')" class="authority-editor__add-input" @keyup.enter="addKey" />
+      <q-input v-model.number="newKeyWeight" dense outlined type="number" min="1" max="65535" :label="$t('authorityEditor.weight')" class="authority-editor__weight" @keyup.enter="addKey" />
+      <q-btn flat dense no-caps color="primary" icon="add" :label="$t('authorityEditor.key')" @click="addKey" />
     </div>
     <div class="authority-editor__add">
-      <q-input v-model.trim="newAccount" dense outlined label="Add account authority" class="authority-editor__add-input" @keyup.enter="addAccount" />
-      <q-input v-model.number="newAccountWeight" dense outlined type="number" min="1" max="65535" label="Weight" class="authority-editor__weight" @keyup.enter="addAccount" />
-      <q-btn flat dense no-caps color="primary" icon="add" label="Account" @click="addAccount" />
+      <q-input v-model.trim="newAccount" dense outlined :label="$t('authorityEditor.addAccountLabel')" class="authority-editor__add-input" @keyup.enter="addAccount" />
+      <q-input v-model.number="newAccountWeight" dense outlined type="number" min="1" max="65535" :label="$t('authorityEditor.weight')" class="authority-editor__weight" @keyup.enter="addAccount" />
+      <q-btn flat dense no-caps color="primary" icon="add" :label="$t('authorityEditor.account')" @click="addAccount" />
     </div>
 
     <p v-if="error" class="authority-editor__error" role="alert">{{ error }}</p>
     <p class="authority-editor__hint">
-      Threshold is the total weight required to sign. Every entry must be a whole number from 1 to 65535.
+      {{ $t('authorityEditor.hint') }}
     </p>
   </div>
 </template>
@@ -61,7 +61,7 @@ export default {
   name: 'AuthorityEditor',
   props: {
     authority: { type: Object, default: () => ({ weight_threshold: 1, key_auths: [], account_auths: [] }) },
-    label: { type: String, default: 'Authority' },
+    label: { type: String, default: '' },
     accountName: { type: String, default: '' }
   },
   emits: ['update:authority'],
@@ -73,6 +73,11 @@ export default {
       newAccount: '',
       newAccountWeight: 1,
       error: ''
+    }
+  },
+  computed: {
+    displayLabel () {
+      return this.label || this.$t('authorityEditor.defaultLabel')
     }
   },
   watch: {
@@ -90,13 +95,13 @@ export default {
       this.error = ''
       try {
         const normalized = validateAuthority(this.draft, {
-          label: this.label,
+          label: this.displayLabel,
           accountName: this.accountName
         })
         this.draft = cloneAuthority(normalized)
         this.$emit('update:authority', cloneAuthority(normalized))
       } catch (error) {
-        this.error = error?.message || 'That authority is not valid.'
+        this.error = error?.message || this.$t('authorityEditor.invalid')
       }
     },
     addKey () {
@@ -104,11 +109,11 @@ export default {
       if (!this.newKey) return
       const weight = Number(this.newKeyWeight)
       if (!Number.isInteger(weight) || weight < 1 || weight > 65535) {
-        this.error = 'Key weight must be a whole number between 1 and 65535.'
+        this.error = this.$t('authorityEditor.keyWeightRange')
         return
       }
       if (this.draft.key_auths.some(row => row[0] === this.newKey)) {
-        this.error = 'That key is already in this authority.'
+        this.error = this.$t('authorityEditor.duplicateKey')
         return
       }
       this.draft.key_auths.push([this.newKey, weight])
@@ -127,15 +132,15 @@ export default {
       }
       const weight = Number(this.newAccountWeight)
       if (!Number.isInteger(weight) || weight < 1 || weight > 65535) {
-        this.error = 'Account weight must be a whole number between 1 and 65535.'
+        this.error = this.$t('authorityEditor.accountWeightRange')
         return
       }
       if (name === this.accountName) {
-        this.error = 'An account cannot delegate authority to itself.'
+        this.error = this.$t('authorityEditor.selfDelegation')
         return
       }
       if (this.draft.account_auths.some(row => row[0] === name)) {
-        this.error = 'That account is already in this authority.'
+        this.error = this.$t('authorityEditor.duplicateAccount')
         return
       }
       this.draft.account_auths.push([name, weight])

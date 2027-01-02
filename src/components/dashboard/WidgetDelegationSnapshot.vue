@@ -2,10 +2,10 @@
   <div class="dw-delegations">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Hive Power</div>
+        <div class="home-eyebrow">{{ $t('widgetDelegationSnapshot.eyebrow') }}</div>
         <h2 class="home-panel__title">
-          <template v-if="accountName">@{{ accountName }} delegations</template>
-          <template v-else>Delegation snapshot</template>
+          <template v-if="accountName">{{ $t('widgetDelegationSnapshot.accountDelegations', { account: accountName }) }}</template>
+          <template v-else>{{ $t('widgetDelegationSnapshot.title') }}</template>
         </h2>
       </div>
     </q-card-section>
@@ -13,8 +13,8 @@
     <dashboard-widget-state
       :state="displayState"
       :error="stateError"
-      guest-title="Log in to see your delegations"
-      guest-text="Outgoing and incoming Hive Power delegations, plus effective HP."
+      :guest-title="$t('widgetDelegationSnapshot.guestTitle')"
+      :guest-text="$t('widgetDelegationSnapshot.guestText')"
       @retry="refresh"
     />
 
@@ -24,21 +24,21 @@
         <span>{{ staleNotice }}</span>
       </p>
 
-      <q-card-section class="dw-delegations__stats" role="group" aria-label="Delegation totals">
+      <q-card-section class="dw-delegations__stats" role="group" :aria-label="$t('widgetDelegationSnapshot.totalsAria')">
         <div class="dw-delegations__stat">
-          <span class="dw-delegations__label">Delegated out</span>
+          <span class="dw-delegations__label">{{ $t('widgetDelegationSnapshot.delegatedOut') }}</span>
           <span class="dw-delegations__value">{{ hpLabel(summary.outgoingHp) }}</span>
-          <span class="dw-delegations__hint">{{ countLabel(summary.outgoing.length, 'delegation', 'delegations') }}</span>
+          <span class="dw-delegations__hint">{{ $t('widgetDelegationSnapshot.delegationCount', { count: summary.outgoing.length }) }}</span>
         </div>
         <div class="dw-delegations__stat">
-          <span class="dw-delegations__label">Received in</span>
+          <span class="dw-delegations__label">{{ $t('widgetDelegationSnapshot.receivedIn') }}</span>
           <span class="dw-delegations__value">{{ showIncoming ? hpLabel(summary.incomingHp) : '—' }}</span>
           <span class="dw-delegations__hint">{{ incomingHint }}</span>
         </div>
         <div class="dw-delegations__stat">
-          <span class="dw-delegations__label">Effective HP</span>
+          <span class="dw-delegations__label">{{ $t('widgetDelegationSnapshot.effectiveHp') }}</span>
           <span class="dw-delegations__value">{{ hpLabel(summary.effectiveHp) }}</span>
-          <span class="dw-delegations__hint">Owned, received, delegated and powering down</span>
+          <span class="dw-delegations__hint">{{ $t('widgetDelegationSnapshot.effectiveHpHint') }}</span>
         </div>
       </q-card-section>
 
@@ -46,10 +46,10 @@
         v-if="showOutgoing"
         class="dw-delegations__section"
         role="region"
-        aria-label="Top outgoing delegations"
+        :aria-label="$t('widgetDelegationSnapshot.topOutgoingAria')"
       >
         <div class="dw-delegations__section-head">
-          <h3 class="dw-delegations__section-title">Top outgoing</h3>
+          <h3 class="dw-delegations__section-title">{{ $t('widgetDelegationSnapshot.topOutgoing') }}</h3>
           <span class="dw-delegations__count">{{ summary.outgoing.length }}</span>
         </div>
         <ul v-if="summary.topOutgoing.length" class="dw-delegations__rows">
@@ -58,17 +58,17 @@
             <span class="dw-delegations__amount">{{ row.label }}</span>
           </li>
         </ul>
-        <p v-else class="dw-delegations__empty">No outgoing delegations.</p>
+        <p v-else class="dw-delegations__empty">{{ $t('widgetDelegationSnapshot.noOutgoing') }}</p>
       </q-card-section>
 
       <q-card-section
         v-if="showIncoming"
         class="dw-delegations__section"
         role="region"
-        aria-label="Top incoming delegations"
+        :aria-label="$t('widgetDelegationSnapshot.topIncomingAria')"
       >
         <div class="dw-delegations__section-head">
-          <h3 class="dw-delegations__section-title">Top incoming</h3>
+          <h3 class="dw-delegations__section-title">{{ $t('widgetDelegationSnapshot.topIncoming') }}</h3>
           <span class="dw-delegations__count">{{ summary.incoming.length }}</span>
         </div>
         <ul v-if="summary.topIncoming.length" class="dw-delegations__rows">
@@ -77,27 +77,27 @@
             <span class="dw-delegations__amount">{{ row.label }}</span>
           </li>
         </ul>
-        <p v-else class="dw-delegations__empty">No current inbound delegations were found in recent history.</p>
+        <p v-else class="dw-delegations__empty">{{ $t('widgetDelegationSnapshot.noIncoming') }}</p>
         <p class="dw-delegations__note">
           <q-icon name="history" size="14px" aria-hidden="true" />
-          <span>Incoming delegations are reconstructed from recent account history and verified against the delegators' current lists.</span>
+          <span>{{ $t('widgetDelegationSnapshot.incomingNote') }}</span>
         </p>
       </q-card-section>
 
       <q-card-section v-if="!showOutgoing && !showIncoming" class="home-panel__state">
         <q-icon name="visibility_off" size="24px" aria-hidden="true" />
-        <span>Outgoing and incoming lists are both hidden in this widget's settings.</span>
+        <span>{{ $t('widgetDelegationSnapshot.bothHidden') }}</span>
       </q-card-section>
 
       <q-card-section class="home-panel__footer dw-delegations__footer">
-        <router-link :to="delegationsPath">All delegations</router-link>
+        <router-link :to="delegationsPath">{{ $t('widgetDelegationSnapshot.allDelegations') }}</router-link>
         <q-btn
           flat
           dense
           round
           icon="refresh"
-          aria-label="Refresh delegation snapshot"
-          title="Refresh delegation snapshot"
+          :aria-label="$t('widgetDelegationSnapshot.refreshAria')"
+          :title="$t('widgetDelegationSnapshot.refreshAria')"
           :loading="loading || delegationsLoading"
           @click="refresh"
         />
@@ -272,6 +272,7 @@ import {
   resolveInboundDelegations
 } from 'src/services/delegations'
 import { formatHp } from 'src/services/witness/witnesses'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WidgetDelegationSnapshot',
@@ -323,7 +324,7 @@ export default {
       return 'ready'
     },
     stateError () {
-      return this.loadError || this.delegationError || 'Could not load delegations right now.'
+      return this.loadError || this.delegationError || t('widgetDelegationSnapshot.loadError')
     },
     staleNotice () {
       if (this.loadError && this.loaded) return this.loadError
@@ -331,11 +332,13 @@ export default {
       return this.delegationNotice
     },
     incomingHint () {
-      if (!this.showIncoming) return 'Incoming list is turned off'
+      if (!this.showIncoming) return t('widgetDelegationSnapshot.incomingOff')
       if (!this.inboundLoaded) {
-        return this.delegationsLoading ? 'Loading recent history' : 'Not available from recent history'
+        return this.delegationsLoading
+          ? t('widgetDelegationSnapshot.loadingHistory')
+          : t('widgetDelegationSnapshot.incomingUnavailable')
       }
-      return this.countLabel(this.summary.incoming.length, 'delegator', 'delegators')
+      return t('widgetDelegationSnapshot.delegatorCount', { count: this.summary.incoming.length })
     },
     delegationsPath () {
       const name = this.accountName || this.targetAccount
@@ -350,10 +353,6 @@ export default {
   methods: {
     hpLabel (value) {
       return formatHp(value, 0)
-    },
-    countLabel (count, singular, plural) {
-      const value = Number(count) || 0
-      return value + ' ' + (value === 1 ? singular : plural)
     },
     applyAccountData (result) {
       const name = result.accountName || this.targetAccount
@@ -429,12 +428,12 @@ export default {
 
       if (needOutgoing && outgoingResult.status === 'rejected') {
         this.delegationError = hadOutgoing
-          ? 'Outgoing delegations could not refresh — showing the last known list.'
-          : 'Could not load outgoing delegations for @' + name + '.'
+          ? t('widgetDelegationSnapshot.outgoingRefreshFailed')
+          : t('widgetDelegationSnapshot.outgoingLoadFailed', { account: name })
       } else if (needIncoming && incomingResult.status === 'rejected') {
         this.delegationNotice = hadIncoming
-          ? 'Incoming delegations could not refresh — showing the last known list.'
-          : 'Incoming delegations could not be reconstructed from recent history.'
+          ? t('widgetDelegationSnapshot.incomingRefreshFailed')
+          : t('widgetDelegationSnapshot.incomingReconstructFailed')
       }
 
       this.delegationsLoading = false

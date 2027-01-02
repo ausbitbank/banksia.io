@@ -8,6 +8,7 @@
 // This module intentionally has no Vue imports and no signing helpers.
 
 import dayjs from '../../utils/dayjs'
+import { t } from '../../i18n'
 import {
   buildPortfolio,
   formatUsd,
@@ -25,7 +26,7 @@ function relativeLabel (timestamp, now) {
   const at = dayjs.utc(timestamp)
   if (!at.isValid()) return ''
   const minutes = at.diff(dayjs.utc(now), 'minutes')
-  if (minutes === 0) return 'now'
+  if (minutes === 0) return t('widgetWitnessRound.now')
   return dayjs.duration(minutes, 'minutes').humanize(true)
 }
 
@@ -100,7 +101,7 @@ function conversionRows (conversions, collateralizedConversions, now) {
   const normal = (Array.isArray(conversions) ? conversions : []).map((conversion, index) => ({
     id: String(conversion.id ?? conversion.requestid ?? index),
     amount: tidyAmount(conversion.amount),
-    direction: 'to HIVE',
+    direction: t('walletActions.direction.toHive'),
     date: conversion.conversion_date || null,
     countdown: relativeLabel(conversion.conversion_date, now)
   }))
@@ -108,7 +109,7 @@ function conversionRows (conversions, collateralizedConversions, now) {
   const collateralized = (Array.isArray(collateralizedConversions) ? collateralizedConversions : []).map((conversion, index) => ({
     id: String(conversion.id ?? conversion.requestid ?? 'collateral-' + index),
     amount: tidyAmount(conversion.collateral_amount ?? conversion.amount),
-    direction: 'collateral to HBD',
+    direction: t('walletActions.direction.collateralToHbd'),
     date: conversion.conversion_date || null,
     countdown: relativeLabel(conversion.conversion_date, now)
   }))
@@ -150,7 +151,7 @@ function interestSummary (account, pendingInterest, now) {
       const next = paidAt.add(INTEREST_PERIOD_DAYS, 'days')
       const minutes = next.diff(dayjs.utc(now), 'minutes')
       claimable = minutes <= 0 && toNumber(account?.savings_hbd_seconds) > 0
-      nextLabel = minutes <= 0 ? 'Ready to claim' : dayjs.duration(minutes, 'minutes').humanize(true)
+      nextLabel = minutes <= 0 ? t('walletPendingPanel.readyToClaim') : dayjs.duration(minutes, 'minutes').humanize(true)
     }
   }
 

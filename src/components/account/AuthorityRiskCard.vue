@@ -3,8 +3,8 @@
     <q-card-section>
       <div class="authority-risk__head">
         <div>
-          <div class="authority-risk__eyebrow">Authority review</div>
-          <h2 class="authority-risk__title">Authority risk</h2>
+          <div class="authority-risk__eyebrow">{{ $t('authorityRiskCard.eyebrow') }}</div>
+          <h2 class="authority-risk__title">{{ $t('authorityRiskCard.title') }}</h2>
         </div>
         <div class="authority-risk__head-actions">
           <q-btn
@@ -14,7 +14,7 @@
             size="sm"
             color="primary"
             icon="health_and_safety"
-            label="Recovery check"
+            :label="$t('authorityRiskCard.recoveryCheck')"
             :to="'/recovery/@' + account.name"
           />
           <q-badge :color="badgeColor" :text-color="badgeTextColor" :label="badgeLabel" />
@@ -23,10 +23,10 @@
 
       <p class="authority-risk__summary">
         <template v-if="risk.findings.length">
-          {{ risk.findings.length }} observable signal{{ risk.findings.length === 1 ? '' : 's' }} across owner, active and posting permissions.
+          {{ $t('authorityRiskCard.observableSignals', { count: risk.findings.length }) }}
         </template>
         <template v-else>
-          No authority warnings were found in the current permissions.
+          {{ $t('authorityRiskCard.noWarnings') }}
         </template>
       </p>
 
@@ -41,15 +41,15 @@
       </ul>
 
       <div class="authority-risk__permissions">
-        <div class="authority-risk__permissions-title">Permission summary</div>
+        <div class="authority-risk__permissions-title">{{ $t('authorityRiskCard.permissionSummary') }}</div>
         <table>
-          <caption class="sr-only">Keys, account authorities and thresholds per permission</caption>
+          <caption class="sr-only">{{ $t('authorityRiskCard.tableCaption') }}</caption>
           <thead>
             <tr>
-              <th scope="col">Permission</th>
-              <th scope="col" class="authority-risk__num">Keys</th>
-              <th scope="col" class="authority-risk__num">Accounts</th>
-              <th scope="col" class="authority-risk__num">Threshold</th>
+              <th scope="col">{{ $t('authorityRiskCard.permissionColumn') }}</th>
+              <th scope="col" class="authority-risk__num">{{ $t('authorityRiskCard.keysColumn') }}</th>
+              <th scope="col" class="authority-risk__num">{{ $t('authorityRiskCard.accountsColumn') }}</th>
+              <th scope="col" class="authority-risk__num">{{ $t('authorityRiskCard.thresholdColumn') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -65,30 +65,31 @@
 
       <div v-if="risk.ownerAgeDays !== null" class="authority-risk__age">
         <q-icon name="history" size="15px" aria-hidden="true" />
-        <span>Owner authority last updated {{ ownerAgeLabel }}.</span>
+        <span>{{ $t('authorityRiskCard.ownerUpdated', { age: ownerAgeLabel }) }}</span>
       </div>
 
       <div v-if="risk.queuedChanges.length" class="authority-risk__queued">
-        <div class="authority-risk__queued-title">Queued permission change</div>
+        <div class="authority-risk__queued-title">{{ $t('authorityRiskCard.queuedTitle') }}</div>
         <ul>
           <li v-for="change in risk.queuedChanges" :key="change.index">
-            <div class="authority-risk__queued-op">{{ change.operation }} · {{ change.diff?.changed || 0 }} change{{ change.diff?.changed === 1 ? '' : 's' }}</div>
+            <div class="authority-risk__queued-op">{{ change.operation }} · {{ $t('authorityRiskCard.changeCount', { count: change.diff?.changed || 0 }) }}</div>
             <ul class="authority-risk__diff">
               <li v-for="(line, index) in diffLines(change.diff)" :key="index">{{ line }}</li>
-              <li v-if="diffLines(change.diff).length === 0">No readable permission changes were found.</li>
+              <li v-if="diffLines(change.diff).length === 0">{{ $t('authorityRiskCard.noChanges') }}</li>
             </ul>
           </li>
         </ul>
       </div>
 
       <p class="authority-risk__note">
-        Signals are descriptive, not proof of compromise. Keys are never displayed here; review the authority card below before changing them.
+        {{ $t('authorityRiskCard.note') }}
       </p>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { authorityRisk } from 'src/services/authority'
 
 const PERMISSIONS = ['owner', 'active', 'posting']
@@ -112,20 +113,20 @@ export default {
       return 'green-9'
     },
     badgeLabel () {
-      if (this.risk.level === 'high') return 'High risk signals'
-      if (this.risk.level === 'medium') return 'Review suggested'
-      return 'Low risk'
+      if (this.risk.level === 'high') return t('authorityRiskCard.highRisk')
+      if (this.risk.level === 'medium') return t('authorityRiskCard.reviewSuggested')
+      return t('authorityRiskCard.lowRisk')
     },
     badgeTextColor () {
       return this.risk.level === 'medium' ? 'black' : 'white'
     },
     ownerAgeLabel () {
       const days = this.risk.ownerAgeDays
-      if (days === null) return 'unknown'
-      if (days < 1) return 'today'
-      if (days < 60) return Math.round(days) + ' days ago'
-      if (days < 730) return Math.round(days / 30) + ' months ago'
-      return (Math.round(days / 36.5) / 10).toFixed(1) + ' years ago'
+      if (days === null) return t('authorityRiskCard.ageUnknown')
+      if (days < 1) return t('authorityRiskCard.ageToday')
+      if (days < 60) return t('authorityRiskCard.daysAgo', { count: Math.round(days) })
+      if (days < 730) return t('authorityRiskCard.monthsAgo', { count: Math.round(days / 30) })
+      return t('authorityRiskCard.yearsAgo', { count: (Math.round(days / 36.5) / 10).toFixed(1) })
     }
   },
   methods: {
@@ -134,13 +135,13 @@ export default {
       const lines = []
       for (const permission of PERMISSIONS) {
         const row = diff.permissions[permission]
-        for (const entry of row.keys.added) lines.push(permission + ': key added at weight ' + entry.weight)
-        for (const entry of row.keys.removed) lines.push(permission + ': key removed at weight ' + entry.weight)
-        for (const entry of row.keys.changed) lines.push(permission + ': key weight ' + entry.before + ' → ' + entry.after)
-        for (const entry of row.accounts.added) lines.push(permission + ': @' + entry.account + ' added at weight ' + entry.weight)
-        for (const entry of row.accounts.removed) lines.push(permission + ': @' + entry.account + ' removed')
-        for (const entry of row.accounts.changed) lines.push(permission + ': @' + entry.account + ' weight ' + entry.before + ' → ' + entry.after)
-        if (row.threshold.changed) lines.push(permission + ': threshold ' + row.threshold.before + ' → ' + row.threshold.after)
+        for (const entry of row.keys.added) lines.push(t('authorityRiskCard.diffKeyAdded', { permission, weight: entry.weight }))
+        for (const entry of row.keys.removed) lines.push(t('authorityRiskCard.diffKeyRemoved', { permission, weight: entry.weight }))
+        for (const entry of row.keys.changed) lines.push(t('authorityRiskCard.diffKeyWeight', { permission, before: entry.before, after: entry.after }))
+        for (const entry of row.accounts.added) lines.push(t('authorityRiskCard.diffAccountAdded', { permission, account: entry.account, weight: entry.weight }))
+        for (const entry of row.accounts.removed) lines.push(t('authorityRiskCard.diffAccountRemoved', { permission, account: entry.account }))
+        for (const entry of row.accounts.changed) lines.push(t('authorityRiskCard.diffAccountWeight', { permission, account: entry.account, before: entry.before, after: entry.after }))
+        if (row.threshold.changed) lines.push(t('authorityRiskCard.diffThreshold', { permission, before: row.threshold.before, after: row.threshold.after }))
       }
       return lines
     }

@@ -2,22 +2,22 @@
   <q-page class="block-page">
     <div class="block-wrap">
       <div class="block-nav">
-        <q-btn flat dense no-caps icon="arrow_back" label="All blocks" to="/blocks" />
+        <q-btn flat dense no-caps icon="arrow_back" :label="$t('blockPage.allBlocks')" to="/blocks" />
         <q-space />
         <q-btn
           flat
           dense
           round
           icon="navigate_before"
-          aria-label="Previous block"
-          title="Previous block"
+          :aria-label="$t('blockPage.previousBlock')"
+          :title="$t('blockPage.previousBlock')"
           :disable="blockNumber <= 1"
           @click="goTo(blockNumber - 1)"
         />
-        <q-btn flat dense round icon="refresh" aria-label="Refresh block" title="Refresh block" :loading="loading" @click="loadBlock(blockNumber)" />
-        <q-btn flat dense round icon="navigate_next" aria-label="Next block" title="Next block" :disable="isHead" @click="goTo(blockNumber + 1)" />
-        <share-menu :title="'Hive block ' + blockNumber" :path="'/b/' + blockNumber" />
-        <q-btn flat dense no-caps icon="last_page" label="Latest" :loading="loadingLatest" @click="goLatest" />
+        <q-btn flat dense round icon="refresh" :aria-label="$t('blockPage.refreshBlock')" :title="$t('blockPage.refreshBlock')" :loading="loading" @click="loadBlock(blockNumber)" />
+        <q-btn flat dense round icon="navigate_next" :aria-label="$t('blockPage.nextBlock')" :title="$t('blockPage.nextBlock')" :disable="isHead" @click="goTo(blockNumber + 1)" />
+        <share-menu :title="$t('blockPage.shareTitle', { block: blockNumber })" :path="'/b/' + blockNumber" />
+        <q-btn flat dense no-caps icon="last_page" :label="$t('blockPage.latest')" :loading="loadingLatest" @click="goLatest" />
       </div>
 
       <q-card v-if="loading" flat bordered class="block-hero block-hero--loading">
@@ -32,13 +32,11 @@
 
       <q-card v-else-if="loadError || !block" flat bordered class="block-state">
         <q-icon name="error_outline" size="2.4em" color="orange" aria-hidden="true" />
-        <h1 class="block-state__title">{{ loadError || 'Block not found' }}</h1>
-        <p class="block-state__text">
-          The block may not exist yet or the node could not return it.
-        </p>
+        <h1 class="block-state__title">{{ loadError || $t('blockPage.notFound') }}</h1>
+        <p class="block-state__text">{{ $t('blockPage.notFoundBody') }}</p>
         <div class="row q-gutter-sm justify-center">
-          <q-btn outline no-caps color="primary" icon="refresh" label="Retry" @click="loadBlock(blockNumber)" />
-          <q-btn flat no-caps color="primary" icon="arrow_back" label="Back to blocks" to="/blocks" />
+          <q-btn outline no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="loadBlock(blockNumber)" />
+          <q-btn flat no-caps color="primary" icon="arrow_back" :label="$t('blockPage.backToBlocks')" to="/blocks" />
         </div>
       </q-card>
 
@@ -48,16 +46,16 @@
             <div class="block-hero__top">
               <div class="block-hero__title-wrap">
                 <div class="block-hero__eyebrow">
-                  <q-badge v-if="isHead" color="green" text-color="black">Head block</q-badge>
-                  <q-badge v-else-if="isIrreversible" color="blue-grey-9">Irreversible</q-badge>
-                  <span>Hive block</span>
+                  <q-badge v-if="isHead" color="green" text-color="black">{{ $t('blockPage.headBlockBadge') }}</q-badge>
+                  <q-badge v-else-if="isIrreversible" color="blue-grey-9">{{ $t('blockPage.irreversibleBadge') }}</q-badge>
+                  <span>{{ $t('blockPage.hiveBlock') }}</span>
                 </div>
-                <h1 class="block-hero__title">Block {{ tidyNumber(blockNumber) }}</h1>
+                <h1 class="block-hero__title">{{ $t('blockPage.blockTitle', { number: tidyNumber(blockNumber) }) }}</h1>
                 <div class="block-hero__subtitle">
                   <q-avatar size="22px">
-                    <q-img :src="avatarUrl(block.witness)" :alt="'Avatar of witness @' + block.witness" />
+                    <q-img :src="avatarUrl(block.witness)" :alt="$t('blockPage.witnessAvatarAlt', { witness: block.witness })" />
                   </q-avatar>
-                  Produced by <router-link :to="'/@' + block.witness">@{{ block.witness }}</router-link>
+                  {{ $t('blockPage.producedBy') }} <router-link :to="'/@' + block.witness">@{{ block.witness }}</router-link>
                   <span class="block-hero__dot">·</span>
                   <span :title="block.timestamp">{{ formattedTimestamp }}</span>
                   <span class="block-hero__dot">·</span>
@@ -70,8 +68,8 @@
                   no-caps
                   color="primary"
                   icon="content_copy"
-                  label="Copy ID"
-                  @click="copy(block.block_id, 'Block ID copied')"
+                  :label="$t('blockPage.copyId')"
+                  @click="copy(block.block_id, $t('blockPage.blockIdCopied'))"
                 />
                 <q-btn
                   flat
@@ -88,36 +86,36 @@
 
             <div class="block-metrics">
               <div class="block-metric">
-                <span class="block-metric__label">Transactions</span>
+                <span class="block-metric__label">{{ $t('blockPage.transactions') }}</span>
                 <span class="block-metric__value">{{ transactions.length }}</span>
               </div>
               <div class="block-metric">
-                <span class="block-metric__label">Operations</span>
+                <span class="block-metric__label">{{ $t('blockPage.operations') }}</span>
                 <span class="block-metric__value">{{ operationCount }}</span>
               </div>
               <div class="block-metric">
-                <span class="block-metric__label">Virtual ops</span>
+                <span class="block-metric__label">{{ $t('blockPage.virtualOps') }}</span>
                 <span class="block-metric__value">{{ virtualOps.length }}</span>
               </div>
               <div class="block-metric">
-                <span class="block-metric__label">Size</span>
+                <span class="block-metric__label">{{ $t('blockPage.size') }}</span>
                 <span class="block-metric__value">{{ blockSize }} KB</span>
               </div>
               <div class="block-metric block-metric--wide">
-                <span class="block-metric__label">Block ID</span>
+                <span class="block-metric__label">{{ $t('blockPage.blockId') }}</span>
                 <span class="block-metric__value block-metric__mono">{{ block.block_id }}</span>
-                <q-btn flat dense round size="sm" icon="content_copy" aria-label="Copy block ID" @click="copy(block.block_id, 'Block ID copied')" />
+                <q-btn flat dense round size="sm" icon="content_copy" :aria-label="$t('blockPage.copyBlockIdAria')" @click="copy(block.block_id, $t('blockPage.blockIdCopied'))" />
               </div>
               <div class="block-metric block-metric--wide">
-                <span class="block-metric__label">Previous block</span>
+                <span class="block-metric__label">{{ $t('blockPage.previousBlock') }}</span>
                 <router-link :to="'/b/' + (blockNumber - 1)" class="block-metric__mono">{{ block.previous }}</router-link>
               </div>
               <div class="block-metric block-metric--wide">
-                <span class="block-metric__label">Merkle root</span>
+                <span class="block-metric__label">{{ $t('blockPage.merkleRoot') }}</span>
                 <span class="block-metric__value block-metric__mono">{{ block.transaction_merkle_root }}</span>
               </div>
               <div class="block-metric block-metric--wide">
-                <span class="block-metric__label">Signing key</span>
+                <span class="block-metric__label">{{ $t('blockPage.signingKey') }}</span>
                 <span class="block-metric__value block-metric__mono">{{ block.signing_key }}</span>
               </div>
             </div>
@@ -133,17 +131,17 @@
             indicator-color="primary"
             class="block-tabs"
             mobile-arrows
-            aria-label="Block content"
+            :aria-label="$t('blockPage.blockContentAria')"
           >
-            <q-tab name="transactions" :label="'Transactions (' + transactions.length + ')'" />
-            <q-tab name="virtual" :label="'Virtual operations (' + virtualOps.length + ')'" />
-            <q-tab name="raw" label="Raw JSON" />
+            <q-tab name="transactions" :label="$t('blockPage.transactionsTab', { count: transactions.length })" />
+            <q-tab name="virtual" :label="$t('blockPage.virtualOpsTab', { count: virtualOps.length })" />
+            <q-tab name="raw" :label="$t('blockPage.rawJsonTab')" />
           </q-tabs>
 
           <q-tab-panels v-model="tab" animated class="block-panels">
             <q-tab-panel name="transactions">
               <div v-if="transactions.length === 0" class="block-empty">
-                This block contains no transactions.
+                {{ $t('blockPage.noTransactions') }}
               </div>
               <block-transaction
                 v-for="(transaction, index) in transactions"
@@ -155,7 +153,7 @@
 
             <q-tab-panel name="virtual">
               <div v-if="virtualOps.length === 0" class="block-empty">
-                This block contains no virtual operations.
+                {{ $t('blockPage.noVirtualOperations') }}
               </div>
               <q-card v-else flat bordered class="block-virtual-card">
                 <div class="block-virtual-card__body">
@@ -173,10 +171,10 @@
               <div class="block-raw">
                 <div class="block-raw__head">
                   <div>
-                    <div class="block-raw__title">Raw block JSON</div>
-                    <div class="block-raw__hint">Expand objects and arrays with the tree controls.</div>
+                    <div class="block-raw__title">{{ $t('blockPage.rawJsonTitle') }}</div>
+                    <div class="block-raw__hint">{{ $t('blockPage.rawJsonHint') }}</div>
                   </div>
-                  <q-btn flat dense no-caps icon="content_copy" label="Copy JSON" @click="copyJson" />
+                  <q-btn flat dense no-caps icon="content_copy" :label="$t('blockPage.copyJson')" @click="copyJson" />
                 </div>
                 <json-viewer :data="block" :deep="1" :showLength="true" />
               </div>
@@ -185,8 +183,8 @@
         </q-card>
 
         <div class="block-footer-nav">
-          <q-btn outline no-caps color="primary" icon="navigate_before" :label="'Block ' + tidyNumber(blockNumber - 1)" :disable="blockNumber <= 1" @click="goTo(blockNumber - 1)" />
-          <q-btn outline no-caps color="primary" icon-right="navigate_next" :label="'Block ' + tidyNumber(blockNumber + 1)" :disable="isHead" @click="goTo(blockNumber + 1)" />
+          <q-btn outline no-caps color="primary" icon="navigate_before" :label="$t('blockPage.blockTitle', { number: tidyNumber(blockNumber - 1) })" :disable="blockNumber <= 1" @click="goTo(blockNumber - 1)" />
+          <q-btn outline no-caps color="primary" icon-right="navigate_next" :label="$t('blockPage.blockTitle', { number: tidyNumber(blockNumber + 1) })" :disable="isHead" @click="goTo(blockNumber + 1)" />
         </div>
       </template>
     </div>
@@ -204,6 +202,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchGlobalProps } from 'src/services/chain/chainData'
 import ShareMenu from 'components/ui/ShareMenu.vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { formatNumber } from 'src/i18n'
 
 export default {
   name: 'blockViewPage',
@@ -268,12 +267,12 @@ export default {
   methods: {
     async loadBlock (blockNumber) {
       if (!Number.isInteger(blockNumber) || blockNumber < 0) {
-        this.loadError = 'Invalid block number'
+        this.loadError = this.$t('blockPage.invalidBlockNumber')
         this.loading = false
         this.block = null
         setPageMeta({
-          title: 'Invalid block number',
-          description: 'The requested Hive block number is not valid.',
+          title: this.$t('blockPage.invalidBlockNumber'),
+          description: this.$t('blockPage.invalidBlockNumberDescription'),
           noindex: true
         })
         return
@@ -300,8 +299,8 @@ export default {
         }
 
         setPageMeta({
-          title: 'Hive block ' + blockNumber,
-          description: 'Hive block ' + blockNumber + ' — transactions, operations, virtual operations, witness and raw block JSON.',
+          title: this.$t('blockPage.shareTitle', { block: blockNumber }),
+          description: this.$t('blockPage.pageDescription', { block: blockNumber }),
           url: '/b/' + blockNumber
         })
         this.scrollToHash()
@@ -311,10 +310,10 @@ export default {
         }
         this.block = null
         this.virtualOps = []
-        this.loadError = 'Failed to load block ' + blockNumber
+        this.loadError = this.$t('blockPage.loadFailed', { block: blockNumber })
         setPageMeta({
-          title: 'Block ' + blockNumber + ' not found',
-          description: 'Hive block ' + blockNumber + ' could not be loaded.',
+          title: this.$t('blockPage.notFoundPageTitle', { block: blockNumber }),
+          description: this.$t('blockPage.notFoundPageDescription', { block: blockNumber }),
           noindex: true
         })
       } finally {
@@ -342,7 +341,7 @@ export default {
           this.$router.push('/b/' + (head - 1))
         }
       } catch {
-        this.$q.notify({ type: 'negative', message: 'Could not load the latest block' })
+        this.$q.notify({ type: 'negative', message: this.$t('blockPage.latestLoadFailed') })
       } finally {
         this.loadingLatest = false
       }
@@ -350,7 +349,7 @@ export default {
     tidyNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '—'
-      return number.toLocaleString('en-US')
+      return formatNumber(number)
     },
     avatarUrl (user) {
       return hiveAvatarUrl(user)
@@ -363,7 +362,7 @@ export default {
     copyJson () {
       if (!this.block) return
       copyToClipboard(JSON.stringify(this.block, null, 2))
-      this.$q.notify({ type: 'positive', message: 'Raw block JSON copied' })
+      this.$q.notify({ type: 'positive', message: this.$t('blockPage.rawJsonCopied') })
     }
   }
 }

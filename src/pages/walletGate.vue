@@ -1,10 +1,10 @@
 <template>
   <component :is="page" v-if="page" />
   <q-page v-else class="wallet-page">
-    <h1 class="sr-only">@{{ username }} wallet — balances, history and transfers</h1>
+    <h1 class="sr-only">{{ $t('walletGate.title', { username }) }}</h1>
     <route-loading-preview
-      label="Loading wallet…"
-      error-label="We couldn't load this wallet. Check your connection and try again."
+      :label="$t('walletGate.loading')"
+      :error-label="$t('walletGate.loadError')"
       @retry="load"
     >
       <wallet-loading-skeleton :standalone="false" />

@@ -1,5 +1,6 @@
 import { Notify } from 'quasar'
 import { defineBoot } from '#q-app'
+import { t } from 'src/i18n'
 import {
   OFFLINE_SIGNING_EVENT,
   QUEUE_STORAGE_FAILED_EVENT,
@@ -20,7 +21,7 @@ export default defineBoot(({ app }) => {
   window.addEventListener('offline', () => {
     setOnlineStatus(false)
     Notify.create({
-      message: 'You are offline. Cached pages remain available; chain actions will wait for a connection.',
+      message: t('pwa.offlineMessage'),
       color: 'orange',
       icon: 'cloud_off',
       position: 'top',
@@ -31,7 +32,7 @@ export default defineBoot(({ app }) => {
   window.addEventListener('online', () => {
     setOnlineStatus(true)
     Notify.create({
-      message: 'Connection restored.',
+      message: t('pwa.onlineMessage'),
       color: 'green',
       icon: 'cloud_done',
       position: 'top',
@@ -41,7 +42,7 @@ export default defineBoot(({ app }) => {
 
   window.addEventListener(OFFLINE_SIGNING_EVENT, () => {
     Notify.create({
-      message: 'Signing is blocked while offline. The action is saved and can be sent after reconnecting.',
+      message: t('pwa.signingBlocked'),
       color: 'orange',
       icon: 'lock_clock',
       position: 'top',
@@ -51,7 +52,7 @@ export default defineBoot(({ app }) => {
 
   window.addEventListener(QUEUE_STORAGE_FAILED_EVENT, () => {
     Notify.create({
-      message: 'Queue storage is full or unavailable, so this action is only kept in memory and will be lost on reload. Free some browser storage, or export and clear old drafts.',
+      message: t('pwa.queueStorageFull'),
       color: 'red',
       icon: 'warning',
       position: 'top',
@@ -77,7 +78,7 @@ export default defineBoot(({ app }) => {
   const register = () => {
     navigator.serviceWorker.register('/sw.js')
       .catch(error => {
-        console.warn('Service worker registration failed', error)
+        console.warn(t('pwa.swRegistrationFailed'), error)
       })
   }
 

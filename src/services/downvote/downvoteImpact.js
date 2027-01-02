@@ -9,6 +9,7 @@
 // Everything here is pure. Network reads live in `downvoteSources.js` and the
 // page only hands the results in.
 
+import { t } from '../../i18n'
 import { parseAmount, vestsToHp } from '../witness/witnesses'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -16,12 +17,12 @@ const DAY_MS = 24 * HOUR_MS
 const CASHOUT_WINDOW_MS = 7 * DAY_MS
 
 export const POST_AGE_BUCKETS = [
-  { key: 'under-1h', label: '< 1h', maxHours: 1 },
-  { key: '1-6h', label: '1–6h', maxHours: 6 },
-  { key: '6-24h', label: '6–24h', maxHours: 24 },
-  { key: '1-3d', label: '1–3d', maxHours: 72 },
-  { key: '3-7d', label: '3–7d', maxHours: 168 },
-  { key: 'after-payout', label: 'After payout', maxHours: Infinity }
+  { key: 'under-1h', get label () { return t('downvoteImpact.buckets.under1h') }, maxHours: 1 },
+  { key: '1-6h', get label () { return t('downvoteImpact.buckets.oneTo6h') }, maxHours: 6 },
+  { key: '6-24h', get label () { return t('downvoteImpact.buckets.sixTo24h') }, maxHours: 24 },
+  { key: '1-3d', get label () { return t('downvoteImpact.buckets.oneTo3d') }, maxHours: 72 },
+  { key: '3-7d', get label () { return t('downvoteImpact.buckets.threeTo7d') }, maxHours: 168 },
+  { key: 'after-payout', get label () { return t('downvoteImpact.buckets.afterPayout') }, maxHours: Infinity }
 ]
 
 export const HOUR_BUCKETS = Array.from({ length: 24 }, (_, hour) => ({
@@ -234,13 +235,13 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
 
     if (out.afterPayout || (post && out.payoutState === 'paid' && row.time && out.postCashoutMs && Number(row.time) > out.postCashoutMs)) {
       out.impactSource = 'signal'
-      out.impactReason = 'Cast after the payout window; no reward impact.'
+      out.impactReason = t('downvoteImpact.reasons.afterWindow')
       return out
     }
 
     if (out.superseded) {
       out.impactSource = 'superseded'
-      out.impactReason = 'Superseded by a later vote from this voter on the same target.'
+      out.impactReason = t('downvoteImpact.reasons.superseded')
       return out
     }
 
@@ -254,8 +255,8 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
         out.offset = true
         out.impactSource = 'offset'
         out.impactReason = rowKind === 'down'
-          ? 'Offset by a later upvote from the same voter.'
-          : 'Offset by a later downvote from the same voter.'
+          ? t('downvoteImpact.reasons.offsetByUpvote')
+          : t('downvoteImpact.reasons.offsetByDownvote')
         return out
       }
       out.voteRshares = Math.abs(rshares)
@@ -270,8 +271,8 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
         out.impactConfidence = 'exact'
         out.effective = true
         out.impactReason = out.payoutState === 'paid'
-          ? 'Exact share of the final post payout.'
-          : 'Exact share of the current pending payout.'
+          ? t('downvoteImpact.reasons.exactFinal')
+          : t('downvoteImpact.reasons.exactPending')
         return out
       }
       // A vote that zeroed the payout leaves no proportion to divide.
@@ -284,14 +285,14 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
       out.impactSource = 'estimate'
       out.impactConfidence = 'estimated'
       out.effective = true
-      out.impactReason = 'The post payout or net rshares is zero; value is estimated at current stake.'
+      out.impactReason = t('downvoteImpact.reasons.zeroPayout')
       return out
     }
 
     if (post && Array.isArray(post.active_votes) && !vote) {
       out.inactive = true
       out.impactSource = 'inactive'
-      out.impactReason = 'The vote is no longer active on the target post; current payout excludes it.'
+      out.impactReason = t('downvoteImpact.reasons.inactive')
       return out
     }
 
@@ -302,10 +303,10 @@ export function annotateVoteImpact (rows, postsByTarget = {}, { now = Date.now()
     out.impactSource = estimate > 0 ? 'estimate' : 'none'
     out.effective = estimate > 0
     out.impactReason = changedAfterPayout
-      ? 'Vote changed after payout; value is estimated at current stake.'
+      ? t('downvoteImpact.reasons.changedAfterPayout')
       : estimate > 0
-        ? 'Target post or vote rshares unavailable; value is estimated at current stake.'
-        : 'No target post or stake data available.'
+        ? t('downvoteImpact.reasons.dataUnavailable')
+        : t('downvoteImpact.reasons.noData')
     return out
   })
 }
@@ -506,8 +507,8 @@ export function postAgeBuckets (rows) {
   const buckets = POST_AGE_BUCKETS
     .filter(bucket => bucket.key !== 'after-payout')
     .map(bucket => ({ ...bucket, count: 0, usd: 0 }))
-  const afterPayout = { key: 'after-payout', label: 'After payout', count: 0, usd: 0 }
-  const unknown = { key: 'unknown', label: 'Unknown', count: 0, usd: 0 }
+  const afterPayout = { key: 'after-payout', get label () { return t('downvoteImpact.buckets.afterPayout') }, count: 0, usd: 0 }
+  const unknown = { key: 'unknown', get label () { return t('downvoteImpact.buckets.unknown') }, count: 0, usd: 0 }
   for (const row of rows) {
     let bucket
     if (row.afterPayout) {

@@ -19,7 +19,7 @@
         rounded
         size="6px"
         class="q-mt-xs"
-        :aria-label="ariaLabel || label + ' progress'"
+        :aria-label="ariaLabel || $t('statCard.progressAria', { label })"
       />
 
       <div v-if="hint" class="ui-stat__hint">{{ hint }}</div>

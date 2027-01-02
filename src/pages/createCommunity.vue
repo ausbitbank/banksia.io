@@ -3,26 +3,25 @@
     <div class="create-community-shell">
       <header class="create-community-head">
         <div>
-          <div class="home-eyebrow">Create community</div>
-          <h1 class="page-title">Start a Hive community</h1>
+          <div class="home-eyebrow">{{ $t('createCommunity.eyebrow') }}</div>
+          <h1 class="page-title">{{ $t('createCommunity.title') }}</h1>
           <p class="page-intro">
-            A Hive community is an ordinary Hive account named <code>hive-1</code> plus four to six digits.
-            Creation burns the account fee and cannot be undone, so the name is permanent.
+            {{ $t('createCommunity.introBefore') }}<code>hive-1</code>{{ $t('createCommunity.introAfter') }}
           </p>
         </div>
-        <q-btn flat no-caps icon="arrow_back" label="Communities" to="/communities" />
+        <q-btn flat no-caps icon="arrow_back" :label="$t('createCommunity.communitiesButton')" to="/communities" />
       </header>
 
       <q-card v-if="!loggedInUser" flat bordered class="create-community-signin">
         <q-icon name="login" size="2rem" aria-hidden="true" />
-        <h2>Sign in first</h2>
-        <p>Use Hive Keychain, SmartLock or HiveAuth. The community account keys are generated locally after you sign in.</p>
-        <q-btn color="primary" no-caps icon="login" label="Sign in" @click="openLogin" />
+        <h2>{{ $t('createCommunity.signInFirstTitle') }}</h2>
+        <p>{{ $t('createCommunity.signInFirstBody') }}</p>
+        <q-btn color="primary" no-caps icon="login" :label="$t('userLogin.signIn')" @click="openLogin" />
       </q-card>
 
       <q-card v-else-if="success" flat bordered class="create-community-success">
         <q-icon name="check_circle" size="2.4rem" color="positive" aria-hidden="true" />
-        <h2>c/{{ communityName }} is live</h2>
+        <h2>{{ $t('createCommunity.liveTitle', { community: communityName }) }}</h2>
         <p>{{ title }}</p>
         <ul class="create-community-progress">
           <li v-for="item in successChecklist" :key="item.id">
@@ -31,21 +30,19 @@
           </li>
         </ul>
         <div class="create-community-actions">
-          <q-btn color="primary" no-caps icon="forum" label="Open community" :to="'/c/' + communityName" />
-          <q-btn outline color="primary" no-caps icon="edit_note" label="Write the first post" :to="{ path: '/compose', query: { community: communityName } }" />
+          <q-btn color="primary" no-caps icon="forum" :label="$t('createCommunity.openCommunity')" :to="'/c/' + communityName" />
+          <q-btn outline color="primary" no-caps icon="edit_note" :label="$t('createCommunity.writeFirstPost')" :to="{ path: '/compose', query: { community: communityName } }" />
         </div>
-        <p class="create-community-warning">
-          Keep the recovery file safe. The community owner key controls admins and cannot be recovered by Banksia.
-        </p>
+        <p class="create-community-warning">{{ $t('createCommunity.recoveryWarning') }}</p>
       </q-card>
 
       <template v-else>
         <q-card flat bordered class="create-community-card">
           <q-card-section>
-            <div class="home-eyebrow">1 · Type</div>
-            <h2 class="create-community-title">Who can post?</h2>
+            <div class="home-eyebrow">{{ $t('createCommunity.stepType') }}</div>
+            <h2 class="create-community-title">{{ $t('createCommunity.whoCanPost') }}</h2>
           </q-card-section>
-          <q-card-section class="create-community-types" role="radiogroup" aria-label="Community type">
+          <q-card-section class="create-community-types" role="radiogroup" :aria-label="$t('createCommunity.communityTypeAria')">
             <button
               v-for="type in communityTypes"
               :key="type.value"
@@ -66,27 +63,27 @@
 
         <q-card flat bordered class="create-community-card">
           <q-card-section>
-            <div class="home-eyebrow">2 · Details</div>
-            <h2 class="create-community-title">What is it about?</h2>
+            <div class="home-eyebrow">{{ $t('createCommunity.stepDetails') }}</div>
+            <h2 class="create-community-title">{{ $t('createCommunity.whatAbout') }}</h2>
           </q-card-section>
           <q-card-section class="create-community-fields">
             <q-input
               v-model="title"
               outlined
               dense
-              label="Title"
+              :label="$t('createCommunity.titleLabel')"
               maxlength="20"
               counter
               :disable="creating"
               :error="Boolean(errors.title)"
               :error-message="errors.title"
-              hint="3–20 characters. This is the display name."
+              :hint="$t('createCommunity.titleHint')"
             />
             <q-input
               v-model="about"
               outlined
               dense
-              label="Short description"
+              :label="$t('createCommunity.shortDescriptionLabel')"
               maxlength="120"
               counter
               :disable="creating"
@@ -97,7 +94,7 @@
               v-model="lang"
               outlined
               dense
-              label="Language"
+              :label="$t('createCommunity.languageLabel')"
               :options="languageOptions"
               :disable="creating"
               emit-value
@@ -109,7 +106,7 @@
               dense
               type="textarea"
               autogrow
-              label="Description (Markdown)"
+              :label="$t('createCommunity.descriptionLabel')"
               maxlength="1000"
               counter
               :disable="creating"
@@ -122,21 +119,21 @@
               dense
               type="textarea"
               autogrow
-              label="Rules / flag text"
+              :label="$t('createCommunity.rulesLabel')"
               maxlength="1000"
               counter
               :disable="creating"
               :error="Boolean(errors.flagText)"
               :error-message="errors.flagText"
             />
-            <q-toggle v-model="nsfw" label="Mark this community NSFW" :disable="creating" />
+            <q-toggle v-model="nsfw" :label="$t('createCommunity.nsfwLabel')" :disable="creating" />
           </q-card-section>
         </q-card>
 
         <q-card flat bordered class="create-community-card">
           <q-card-section>
-            <div class="home-eyebrow">3 · Account</div>
-            <h2 class="create-community-title">Reserve the community name</h2>
+            <div class="home-eyebrow">{{ $t('createCommunity.stepAccount') }}</div>
+            <h2 class="create-community-title">{{ $t('createCommunity.reserveNameTitle') }}</h2>
           </q-card-section>
           <q-card-section class="create-community-fields">
             <div class="create-community-name-row">
@@ -145,18 +142,18 @@
                 outlined
                 dense
                 readonly
-                label="Community account"
-                hint="Anyone can create an account with this name, so check and create promptly."
+                :label="$t('createCommunity.communityAccountLabel')"
+                :hint="$t('createCommunity.communityAccountHint')"
               />
-              <q-btn outline no-caps color="primary" icon="refresh" label="New name" :disable="creating || checking" @click="regenerateName" />
-              <q-btn outline no-caps color="primary" icon="search" label="Check" :loading="checking" :disable="creating" @click="checkName" />
+              <q-btn outline no-caps color="primary" icon="refresh" :label="$t('createCommunity.newName')" :disable="creating || checking" @click="regenerateName" />
+              <q-btn outline no-caps color="primary" icon="search" :label="$t('createCommunity.checkButton')" :loading="checking" :disable="creating" @click="checkName" />
             </div>
             <p v-if="nameMessage" class="create-community-name-status" :class="'is-' + nameStatus">{{ nameMessage }}</p>
 
             <div class="create-community-cost">
-              <div><span>Account tokens</span><strong>{{ tokenCount }}</strong></div>
-              <div><span>Liquid HIVE</span><strong>{{ accountBalance }}</strong></div>
-              <div><span>Creation fee</span><strong>{{ creationFee }}</strong></div>
+              <div><span>{{ $t('createCommunity.accountTokens') }}</span><strong>{{ tokenCount }}</strong></div>
+              <div><span>{{ $t('createCommunity.liquidHiveCost') }}</span><strong>{{ accountBalance }}</strong></div>
+              <div><span>{{ $t('createCommunity.creationFee') }}</span><strong>{{ creationFee }}</strong></div>
             </div>
 
             <q-option-group
@@ -165,43 +162,39 @@
               color="primary"
               :disable="creating"
             />
-            <p class="create-community-hint">
-              A new community account has no Resource Credits. This wizard also delegates
-              {{ rcDelegationLabel }} RC so it can sign its first settings operation.
-            </p>
+            <p class="create-community-hint">{{ $t('createCommunity.rcDelegationHint', { rc: rcDelegationLabel }) }}</p>
           </q-card-section>
         </q-card>
 
         <q-card flat bordered class="create-community-card">
           <q-card-section>
-            <div class="home-eyebrow">4 · Keys</div>
-            <h2 class="create-community-title">Save the recovery file</h2>
+            <div class="home-eyebrow">{{ $t('createCommunity.stepKeys') }}</div>
+            <h2 class="create-community-title">{{ $t('createCommunity.saveRecoveryTitle') }}</h2>
           </q-card-section>
           <q-card-section class="create-community-fields">
             <q-banner rounded class="create-community-warning-banner">
               <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-              Whoever holds the community owner/posting keys controls this community. Banksia never stores them.
+              {{ $t('createCommunity.keyWarning') }}
             </q-banner>
             <div class="create-community-actions">
-              <q-btn color="orange" no-caps icon="enhanced_encryption" label="Generate community keys" :disable="creating || Boolean(keys)" @click="generateCommunityKeys" />
+              <q-btn color="orange" no-caps icon="enhanced_encryption" :label="$t('createCommunity.generateKeys')" :disable="creating || Boolean(keys)" @click="generateCommunityKeys" />
               <template v-if="keys">
-                <q-btn dense outline no-caps icon="download" label="Download recovery file" @click="downloadKeys" />
-                <q-btn dense flat no-caps icon="content_copy" label="Copy keys" @click="copyKeys" />
+                <q-btn dense outline no-caps icon="download" :label="$t('createCommunity.downloadRecovery')" @click="downloadKeys" />
+                <q-btn dense flat no-caps icon="content_copy" :label="$t('createCommunity.copyKeys')" @click="copyKeys" />
               </template>
             </div>
             <json-viewer v-if="keys" :data="keys" class="create-community-keys" />
-            <q-checkbox v-if="keys" v-model="confirmedSaved" label="I saved the community password and keys in a safe place" :disable="creating" />
+            <q-checkbox v-if="keys" v-model="confirmedSaved" :label="$t('createCommunity.savedKeysLabel')" :disable="creating" />
           </q-card-section>
         </q-card>
 
         <q-card flat bordered class="create-community-card">
           <q-card-section class="create-community-submit">
             <div>
-              <div class="home-eyebrow">5 · Create</div>
-              <h2 class="create-community-title">Create {{ communityName }}</h2>
+              <div class="home-eyebrow">{{ $t('createCommunity.stepCreate') }}</div>
+              <h2 class="create-community-title">{{ $t('createCommunity.createName', { name: communityName }) }}</h2>
               <p class="create-community-hint">
-                Account creation is queued with the {{ funding === 'token' ? 'account token' : 'HIVE fee' }}.
-                After it is indexed, the community settings and your admin role are signed with the new community posting key.
+                {{ $t('createCommunity.createHint', { funding: funding === 'token' ? $t('createCommunity.fundingToken') : $t('createCommunity.fundingHive') }) }}
               </p>
             </div>
             <div class="create-community-actions">
@@ -209,7 +202,7 @@
                 color="primary"
                 no-caps
                 icon="groups"
-                :label="creating ? 'Creating…' : createLabel"
+                :label="creating ? $t('createCommunity.creating') : createLabel"
                 :loading="creating"
                 :disable="!canCreate"
                 @click="createCommunity"
@@ -220,8 +213,8 @@
 
         <q-card v-if="progress.length" flat bordered class="create-community-card">
           <q-card-section>
-            <div class="home-eyebrow">Progress</div>
-            <h2 class="create-community-title">Creating {{ communityName }}</h2>
+            <div class="home-eyebrow">{{ $t('createCommunity.progressEyebrow') }}</div>
+            <h2 class="create-community-title">{{ $t('createCommunity.creatingHeading', { name: communityName }) }}</h2>
             <ul class="create-community-progress">
               <li v-for="item in progress" :key="item.id" :class="'is-' + item.status">
                 <q-icon :name="item.status === 'done' ? 'check_circle' : item.status === 'error' ? 'error' : item.status === 'active' ? 'sync' : 'circle'" size="16px" :color="item.status === 'done' ? 'positive' : item.status === 'error' ? 'negative' : 'grey'" aria-hidden="true" />
@@ -229,7 +222,7 @@
               </li>
             </ul>
             <p v-if="error" class="create-community-error">{{ error }}</p>
-            <q-btn v-if="error && awaitingBootstrap" class="q-mt-sm" outline color="primary" no-caps icon="refresh" label="Retry community setup" :loading="bootstrapping" @click="bootstrapCommunity" />
+            <q-btn v-if="error && awaitingBootstrap" class="q-mt-sm" outline color="primary" no-caps icon="refresh" :label="$t('createCommunity.retrySetup')" :loading="bootstrapping" @click="bootstrapCommunity" />
           </q-card-section>
         </q-card>
       </template>
@@ -241,6 +234,7 @@
 import { defineAsyncComponent } from 'vue'
 import { copyToClipboard, exportFile } from 'quasar'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatNumber } from 'src/i18n'
 import { fetchCommunity, invalidateCommunityCache } from 'src/services/chain/chainData'
 import { pollWhileVisible } from 'src/services/polling'
 import { buildAccountCreationMetadata } from 'src/services/account/accountOnboarding'
@@ -325,12 +319,12 @@ export default {
     },
     fundingOptions () {
       return [
-        { label: 'Use an account token (' + this.tokenCount + ' available)', value: 'token', disable: !this.canUseToken },
-        { label: 'Pay ' + this.creationFee + ' from liquid HIVE', value: 'hive', disable: !this.canUseHive }
+        { label: this.$t('createCommunity.fundingUseToken', { count: this.tokenCount }), value: 'token', disable: !this.canUseToken },
+        { label: this.$t('createCommunity.fundingPayHive', { fee: this.creationFee }), value: 'hive', disable: !this.canUseHive }
       ]
     },
     rcDelegationLabel () {
-      return (COMMUNITY_RC_DELEGATION / 1e9).toLocaleString('en-US') + 'B'
+      return formatNumber(COMMUNITY_RC_DELEGATION / 1e9) + 'B'
     },
     draft () {
       return {
@@ -360,14 +354,16 @@ export default {
       return out
     },
     nameMessage () {
-      if (this.nameStatus === 'checking') return 'Checking availability…'
-      if (this.nameStatus === 'available') return 'This community name is available.'
-      if (this.nameStatus === 'taken') return 'That account name already exists. Generate another name.'
-      if (this.nameStatus === 'invalid') return 'Use the generated hive-[123] name.'
-      return 'Generate a name, then check availability before creating.'
+      if (this.nameStatus === 'checking') return this.$t('createCommunity.checkingAvailability')
+      if (this.nameStatus === 'available') return this.$t('createCommunity.nameAvailable')
+      if (this.nameStatus === 'taken') return this.$t('createCommunity.nameTaken')
+      if (this.nameStatus === 'invalid') return this.$t('createCommunity.nameInvalid')
+      return this.$t('createCommunity.nameIdle')
     },
     createLabel () {
-      return 'Create ' + (this.communityName || 'community')
+      return this.$t('createCommunity.createName', {
+        name: this.communityName || this.$t('createCommunity.fallbackCommunityName')
+      })
     },
     canCreate () {
       if (this.creating || !this.loggedInUser || !this.keys || !this.confirmedSaved) return false
@@ -453,7 +449,7 @@ export default {
     },
     async generateCommunityKeys () {
       if (!this.communityName || this.nameStatus !== 'available') {
-        this.$q.notify({ message: 'Check that the community name is available first.', color: 'orange', position: 'top' })
+        this.$q.notify({ message: this.$t('createCommunity.checkNameFirst'), color: 'orange', position: 'top' })
         return
       }
       const password = await createPassword()
@@ -469,12 +465,12 @@ export default {
     downloadKeys () {
       if (!this.keys) return
       const status = exportFile(this.communityName + '-HiveKeys.txt', JSON.stringify(this.keys, null, 2))
-      if (status === true) this.$q.notify({ message: 'Recovery file downloaded.', color: 'primary', position: 'top' })
+      if (status === true) this.$q.notify({ message: this.$t('createCommunity.recoveryDownloaded'), color: 'primary', position: 'top' })
     },
     copyKeys () {
       if (!this.keys) return
       copyToClipboard(JSON.stringify(this.keys, null, 2))
-      this.$q.notify({ message: 'Community keys copied.', color: 'primary', position: 'top' })
+      this.$q.notify({ message: this.$t('createCommunity.keysCopied'), color: 'primary', position: 'top' })
     },
     setProgress (id, label, status, detail = '') {
       const existing = this.progress.find(item => item.id === id)
@@ -506,7 +502,7 @@ export default {
           ? ['create_claimed_account', base]
           : ['account_create', { ...base, fee: this.creationFee }]
         this.$hiveStore.addToQueue([user, 'active', operation])
-        this.setProgress('account', 'Account creation queued', 'active', 'Approve it in your wallet.')
+        this.setProgress('account', this.$t('createCommunity.progressAccountQueued'), 'active', this.$t('createCommunity.progressApproveInWallet'))
 
         const delegation = buildDelegationOperations({
           sponsor: user,
@@ -514,14 +510,14 @@ export default {
           rcAmount: COMMUNITY_RC_DELEGATION
         })
         for (const item of delegation) this.$hiveStore.addToQueue([user, 'posting', item])
-        this.setProgress('rc', 'Resource Credit delegation queued', 'active', this.rcDelegationLabel + ' RC')
+        this.setProgress('rc', this.$t('createCommunity.progressRcQueued'), 'active', this.rcDelegationLabel + ' RC')
 
         this.pollAttempts = 0
         this.watchForAccount()
       } catch (error) {
-        this.error = error?.message || 'Could not queue the community account creation.'
+        this.error = error?.message || this.$t('createCommunity.queueFailed')
         this.creating = false
-        this.setProgress('account', 'Account creation failed', 'error', this.error)
+        this.setProgress('account', this.$t('createCommunity.progressAccountFailed'), 'error', this.error)
       }
     },
     watchForAccount () {
@@ -534,8 +530,8 @@ export default {
           const accounts = await this.$hive.api.getAccountsAsync([name])
           if (Array.isArray(accounts) && accounts.length) {
             this.stopPolling()
-            this.setProgress('account', 'Community account created', 'done', name)
-            this.setProgress('rc', 'Resource Credits delegated', 'done', this.rcDelegationLabel + ' RC')
+            this.setProgress('account', this.$t('createCommunity.progressAccountCreated'), 'done', name)
+            this.setProgress('rc', this.$t('createCommunity.progressRcDelegated'), 'done', this.rcDelegationLabel + ' RC')
             // The queue sends the account creation and the RC delegation as
             // separate actions. Give the delegation a moment to land before
             // signing the first community operation.
@@ -549,9 +545,9 @@ export default {
         if (this.pollAttempts >= 60) {
           this.stopPolling()
           this.creating = false
-          this.error = 'The account was not indexed in time. Approve the queued actions, then retry setup.'
+          this.error = this.$t('createCommunity.notIndexedError')
           this.awaitingBootstrap = true
-          this.setProgress('account', 'Waiting for the account', 'error', 'Approve the queued account creation and RC delegation.')
+          this.setProgress('account', this.$t('createCommunity.progressWaitingAccount'), 'error', this.$t('createCommunity.progressApproveQueuedActions'))
         }
       }
       this.pollTimer = pollWhileVisible(tick, 5000, { immediate: true })
@@ -574,8 +570,8 @@ export default {
         // Hivemind can lag behind the account create. Wait for get_community
         // before signing settings so the owner role exists.
         const record = await this.waitForCommunity(name)
-        if (!record) throw new Error('The account exists but Hivemind has not indexed it yet.')
-        this.setProgress('index', 'Community indexed by Hive', 'done', name)
+        if (!record) throw new Error(this.$t('createCommunity.accountNotIndexed'))
+        this.setProgress('index', this.$t('createCommunity.progressCommunityIndexed'), 'done', name)
         const { props } = validateCommunityCreationDraft(this.draft)
         const operations = buildCommunityBootstrapOperations({ community: name, creator, props })
         const gate = await guardDirectSigning(this, {
@@ -584,32 +580,32 @@ export default {
           operations
         })
         if (!gate.ok) {
-          this.error = gate.error || 'Banksia Guard blocked community setup.'
+          this.error = gate.error || this.$t('createCommunity.guardBlocked')
           this.awaitingBootstrap = true
           this.creating = false
-          this.setProgress('props', 'Community setup blocked', 'error', this.error)
+          this.setProgress('props', this.$t('createCommunity.progressSetupBlocked'), 'error', this.error)
           return
         }
         await broadcastOperations(operations, this.keys.posting)
         invalidateCommunityCache(name)
-        this.setProgress('props', 'Settings and rules published', 'done', 'Signed by ' + name)
+        this.setProgress('props', this.$t('createCommunity.progressSettingsPublished'), 'done', this.$t('createCommunity.signedBy', { name }))
         const verified = await this.waitForAdmin(name, creator)
         if (!verified) {
-          throw new Error('The setup transaction was sent, but the admin role is not indexed yet. Check the community, then retry setup if needed.')
+          throw new Error(this.$t('createCommunity.adminNotIndexed'))
         }
-        this.setProgress('admin', 'Creator is an admin', 'done', '@' + creator)
+        this.setProgress('admin', this.$t('createCommunity.progressCreatorIsAdmin'), 'done', '@' + creator)
         this.$hiveStore.addToQueue([creator, 'posting', buildCommunityCreatorSubscribe(name, creator)])
-        this.setProgress('subscribe', 'Subscribe queued', 'done', '@' + creator)
+        this.setProgress('subscribe', this.$t('createCommunity.progressSubscribeQueued'), 'done', '@' + creator)
         this.$hiveStore.getCommunityInfo(name, { force: true }).catch(() => {})
         this.success = true
         this.creating = false
         this.keys = null
         this.generatedAuthorities = null
       } catch (error) {
-        this.error = error?.message || 'Community setup failed. Your recovery file is still the source of truth.'
+        this.error = error?.message || this.$t('createCommunity.setupFailedFallback')
         this.awaitingBootstrap = true
         this.creating = false
-        this.setProgress('props', 'Community setup failed', 'error', this.error)
+        this.setProgress('props', this.$t('createCommunity.progressSetupFailed'), 'error', this.error)
       } finally {
         this.bootstrapping = false
       }
@@ -649,17 +645,17 @@ export default {
       return
     }
     this.$q.dialog({
-      title: 'Leave community creation?',
-      message: 'The community password and keys exist only on this page. Download the recovery file before leaving, or you may lose the ability to manage the community.',
-      ok: 'Leave anyway',
+      title: this.$t('createCommunity.leaveTitle'),
+      message: this.$t('createCommunity.leaveMessage'),
+      ok: this.$t('createCommunity.leaveConfirm'),
       cancel: true,
       persistent: true
     }).onOk(() => next()).onCancel(() => next(false))
   },
   mounted () {
     setPageMeta({
-      title: 'Create a Hive community — Banksia',
-      description: 'Create a Hive community account, publish its settings and rules, and become its first admin.',
+      title: this.$t('createCommunity.pageTitle'),
+      description: this.$t('createCommunity.pageDescription'),
       url: '/communities/create'
     })
     if (this.$hiveStore.globalProps?.empty) this.$hiveStore.getGlobalProps()

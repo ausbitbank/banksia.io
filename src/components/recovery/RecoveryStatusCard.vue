@@ -3,34 +3,34 @@
     <q-card-section>
       <div class="recovery-status__head">
         <div>
-          <div class="recovery-card__eyebrow">Recovery status</div>
-          <h2 class="recovery-card__title">Account safety overview</h2>
+          <div class="recovery-card__eyebrow">{{ $t('recoveryStatusCard.eyebrow') }}</div>
+          <h2 class="recovery-card__title">{{ $t('recoveryStatusCard.title') }}</h2>
         </div>
         <q-badge v-if="showLevel" :color="badgeColor" :text-color="badgeTextColor" :label="levelLabel" />
       </div>
 
       <p class="recovery-status__summary">
-        Public chain state only. This page cannot see your private keys or prove who controls them.
+        {{ $t('recoveryStatusCard.summary') }}
       </p>
 
       <div class="recovery-status__facts">
         <div class="recovery-status__fact">
-          <span class="recovery-status__label">Owner authority changed</span>
+          <span class="recovery-status__label">{{ $t('recoveryStatusCard.ownerChanged') }}</span>
           <strong>{{ ownerUpdateLabel }}</strong>
           <small>{{ windowLabel }}</small>
         </div>
         <div class="recovery-status__fact">
-          <span class="recovery-status__label">Recovery account</span>
+          <span class="recovery-status__label">{{ $t('recoveryStatusCard.recoveryAccount') }}</span>
           <strong>{{ recoveryAccountLabel }}</strong>
           <small>{{ recoveryHealthLabel }}</small>
         </div>
         <div class="recovery-status__fact">
-          <span class="recovery-status__label">Recovery request</span>
+          <span class="recovery-status__label">{{ $t('recoveryStatusCard.recoveryRequest') }}</span>
           <strong>{{ requestLabel }}</strong>
           <small>{{ pendingChangeLabel }}</small>
         </div>
         <div class="recovery-status__fact">
-          <span class="recovery-status__label">Trusted baseline</span>
+          <span class="recovery-status__label">{{ $t('recoveryStatusCard.baseline') }}</span>
           <strong>{{ baselineLabel }}</strong>
           <small>{{ baselineHint }}</small>
         </div>
@@ -43,7 +43,7 @@
       >
         <template #header>
           <div class="recovery-status__checklist-head">
-            <span>Readiness checklist</span>
+            <span>{{ $t('recoveryStatusCard.checklistTitle') }}</span>
             <span class="recovery-status__count">{{ checklist.label }}</span>
           </div>
         </template>
@@ -59,7 +59,7 @@
       </q-expansion-item>
 
       <p class="recovery-status__note">
-        A clear checklist is not a guarantee. Recovery depends on keeping a recent owner key and a trustee you can actually reach.
+        {{ $t('recoveryStatusCard.note') }}
       </p>
     </q-card-section>
   </q-card>
@@ -67,18 +67,19 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { t } from 'src/i18n'
 
 export default {
   name: 'RecoveryStatusCard',
   props: {
     account: { type: Object, default: null },
     level: { type: String, default: 'low' },
-    levelLabel: { type: String, default: 'No recovery warnings' },
+    levelLabel: { type: String, default: () => t('recoveryStatusCard.levelLabelDefault') },
     window: { type: Object, default: () => ({}) },
     request: { type: Object, default: null },
     pendingChange: { type: Object, default: null },
     recoveryHealth: { type: Object, default: null },
-    checklist: { type: Object, default: () => ({ items: [], label: 'Not checked' }) },
+    checklist: { type: Object, default: () => ({ items: [], label: t('recoveryStatusCard.notChecked') }) },
     baseline: { type: Object, default: null },
     ownerVerification: { type: Object, default: null },
     loading: { type: Boolean, default: false },
@@ -96,42 +97,45 @@ export default {
     },
     ownerUpdateLabel () {
       const value = this.account?.last_owner_update
-      if (!value || String(value).startsWith('1970')) return 'Never recorded'
+      if (!value || String(value).startsWith('1970')) return t('recoveryStatusCard.neverRecorded')
       return dayjs.utc(value).fromNow()
     },
     windowLabel () {
       if (this.window?.status === 'window-open') {
-        return 'Recovery window open · ' + Math.max(1, Math.ceil(this.window.daysLeft || 0)) + ' days left'
+        return t('recoveryStatusCard.windowOpen', { count: Math.max(1, Math.ceil(this.window.daysLeft || 0)) })
       }
-      if (this.window?.status === 'window-missing') return 'Recent change, no previous owner key returned'
+      if (this.window?.status === 'window-missing') return t('recoveryStatusCard.windowMissing')
       if (this.window?.status === 'history-available') {
-        return this.window.eligible?.length ? 'Previous owner history is available' : 'Previous owner history has expired'
+        return this.window.eligible?.length ? t('recoveryStatusCard.historyAvailable') : t('recoveryStatusCard.historyExpired')
       }
-      return 'No recent owner change'
+      return t('recoveryStatusCard.noRecentChange')
     },
     recoveryAccountLabel () {
       const name = String(this.account?.recovery_account || '').trim()
-      return name ? '@' + name : 'Not set'
+      return name ? '@' + name : t('recoveryStatusCard.notSet')
     },
     recoveryHealthLabel () {
-      return this.recoveryHealth?.label || 'Activity not checked'
+      return this.recoveryHealth?.label || t('recoveryStatusCard.activityNotChecked')
     },
     requestLabel () {
-      if (!this.request) return 'None active'
-      if (this.request.expired) return 'Expired'
-      return Math.max(1, Math.ceil(this.request.hoursLeft || 0)) + 'h left'
+      if (!this.request) return t('recoveryStatusCard.noneActive')
+      if (this.request.expired) return t('recoveryStatusCard.expired')
+      return t('recoveryStatusCard.hoursLeft', { hours: Math.max(1, Math.ceil(this.request.hoursLeft || 0)) })
     },
     pendingChangeLabel () {
-      if (!this.pendingChange?.pending) return 'No pending account change'
-      return 'Changes to @' + this.pendingChange.recoveryAccount + ' in ' + Math.max(1, Math.ceil(this.pendingChange.daysLeft || 0)) + 'd'
+      if (!this.pendingChange?.pending) return t('recoveryStatusCard.noPendingChange')
+      return t('recoveryStatusCard.pendingChange', {
+        account: this.pendingChange.recoveryAccount,
+        days: Math.max(1, Math.ceil(this.pendingChange.daysLeft || 0))
+      })
     },
     baselineLabel () {
-      return this.baseline?.short ? this.baseline.short.slice(0, 8) + '…' : 'Not marked yet'
+      return this.baseline?.short ? this.baseline.short.slice(0, 8) + '…' : t('recoveryStatusCard.notMarkedYet')
     },
     baselineHint () {
-      if (this.ownerVerification?.at) return 'Owner key proven ' + dayjs.utc(this.ownerVerification.at).fromNow()
-      if (!this.baseline?.short) return 'Mark the current authorities after review'
-      return this.baseline.ownerVerifiedAt ? 'Owner key drill recorded' : 'Stored in this browser only'
+      if (this.ownerVerification?.at) return t('recoveryStatusCard.ownerProven', { time: dayjs.utc(this.ownerVerification.at).fromNow() })
+      if (!this.baseline?.short) return t('recoveryStatusCard.markBaseline')
+      return this.baseline.ownerVerifiedAt ? t('recoveryStatusCard.drillRecorded') : t('recoveryStatusCard.storedLocal')
     }
   },
   methods: {

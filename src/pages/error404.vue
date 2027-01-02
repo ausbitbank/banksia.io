@@ -1,42 +1,39 @@
 <template>
   <main class="not-found-page">
     <div class="not-found-card">
-      <div class="not-found-eyebrow">404 · Page not found</div>
-      <h1 class="not-found-title">That page is not here</h1>
-      <p class="not-found-intro">
-        The link may be wrong, or the account, post, block or transaction may not exist.
-        Try a direct search, or jump back into the explorer.
-      </p>
+      <div class="not-found-eyebrow">{{ $t('error404.eyebrow') }}</div>
+      <h1 class="not-found-title">{{ $t('error404.title') }}</h1>
+      <p class="not-found-intro">{{ $t('error404.intro') }}</p>
 
       <form class="not-found-search" @submit.prevent="search">
         <q-input
           v-model="query"
           dense
           outlined
-          label="Search accounts, posts, tags, blocks or transactions"
-          aria-label="Search accounts, posts, tags, blocks or transactions"
+          :label="$t('error404.searchLabel')"
+          :aria-label="$t('error404.searchLabel')"
           class="not-found-search__input"
         />
-        <q-btn type="submit" no-caps unelevated color="primary" icon="search" label="Search" class="not-found-search__submit" />
+        <q-btn type="submit" no-caps unelevated color="primary" icon="search" :label="$t('common.search')" class="not-found-search__submit" />
       </form>
       <p v-if="searchHint" class="not-found-hint" role="status">{{ searchHint }}</p>
       <p class="not-found-examples">
-        Try <code>@ausbitbank</code>, <code>#hive</code>, <code>111744678</code>
-        or <code>proposal 392</code>.
+        {{ $t('error404.examplesLead') }} <code>@ausbitbank</code>, <code>#hive</code>, <code>111744678</code>
+        {{ $t('error404.examplesOr') }} <code>proposal 392</code>.
       </p>
 
-      <nav class="not-found-links" aria-label="Explorer quick links">
-        <router-link to="/">Home</router-link>
-        <router-link to="/start">Start here</router-link>
-        <router-link to="/created">Browse posts</router-link>
-        <router-link to="/communities">Communities</router-link>
-        <router-link to="/blocks">Blocks</router-link>
-        <router-link to="/witnesses">Witnesses</router-link>
-        <router-link to="/proposals">Proposals</router-link>
-        <router-link to="/markets">Markets</router-link>
-        <router-link to="/health">Network health</router-link>
-        <router-link to="/join">Join Hive</router-link>
-        <router-link to="/about">About</router-link>
+      <nav class="not-found-links" :aria-label="$t('error404.quickLinksAria')">
+        <router-link to="/">{{ $t('common.home') }}</router-link>
+        <router-link to="/start">{{ $t('nav.startHere') }}</router-link>
+        <router-link to="/created">{{ $t('home.links.browse') }}</router-link>
+        <router-link to="/communities">{{ $t('nav.links.communities.title') }}</router-link>
+        <router-link to="/blocks">{{ $t('home.links.blocks') }}</router-link>
+        <router-link to="/witnesses">{{ $t('home.links.witnesses') }}</router-link>
+        <router-link to="/proposals">{{ $t('home.links.proposals') }}</router-link>
+        <router-link to="/markets">{{ $t('home.links.markets') }}</router-link>
+        <router-link to="/health">{{ $t('shortcuts.go.health') }}</router-link>
+        <router-link to="/join">{{ $t('nav.joinHive') }}</router-link>
+        <router-link to="/about">{{ $t('nav.footer.about') }}</router-link>
       </nav>
     </div>
   </main>
@@ -45,6 +42,7 @@
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
 import { parseSearchRoute } from 'src/services/search/search'
+import { t } from 'src/i18n'
 
 export default {
   name: 'Error404',
@@ -56,8 +54,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Page not found (404) — banksia.io',
-      description: 'The requested page could not be found. Search accounts, posts, tags, blocks and transactions on banksia.io.',
+      title: t('error404.metaTitle'),
+      description: t('error404.metaDescription'),
       noindex: true
     })
   },

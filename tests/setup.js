@@ -3,6 +3,8 @@
 // hive-tx signing helpers rely on.
 import { webcrypto } from 'node:crypto'
 import { CompressionStream, DecompressionStream, ReadableStream } from 'node:stream/web'
+import { config } from '@vue/test-utils'
+import { formatDate, formatNumber, formatRelativeTime, t } from '../src/i18n/index.js'
 
 if (typeof globalThis.ReadableStream === 'undefined') {
   globalThis.ReadableStream = ReadableStream
@@ -21,4 +23,15 @@ if (typeof globalThis.crypto === 'undefined') {
     value: webcrypto.subtle,
     configurable: true
   })
+}
+
+// Components read `$t` and locale-aware format helpers from the app's global
+// properties. Unit tests mount them without running the boot file, so register
+// the same helpers as defaults; individual specs can still override them.
+config.global.mocks = {
+  ...config.global.mocks,
+  $t: t,
+  $formatNumber: formatNumber,
+  $formatDate: formatDate,
+  $formatRelativeTime: formatRelativeTime
 }

@@ -2,29 +2,27 @@
   <q-page class="guard-page">
     <div class="guard-shell">
       <header class="guard-head">
-        <div class="guard-eyebrow">Security · this device</div>
+        <div class="guard-eyebrow">{{ $t('guard.eyebrow') }}</div>
         <h1 class="guard-title">Banksia Guard</h1>
         <p class="guard-lede">
-          A local signing firewall for @{{ account || 'your account' }}. Caps, allowlists, quiet hours and
-          panic lock are evaluated on this device before anything reaches a signer. Policies never leave
-          this browser and never contain keys. It cannot stop signing in another wallet or app.
+          {{ $t('guard.lede', { account: account || $t('guard.yourAccount') }) }}
         </p>
       </header>
 
       <q-card v-if="!account" flat bordered class="guard-state">
         <q-icon name="shield" size="1.8em" color="primary" aria-hidden="true" />
-        <p>Sign in to configure Banksia Guard for your account.</p>
-        <q-btn no-caps color="primary" label="Sign in" @click="openLogin" />
+        <p>{{ $t('guard.signInPrompt') }}</p>
+        <q-btn no-caps color="primary" :label="$t('userLogin.signIn')" @click="openLogin" />
       </q-card>
 
       <template v-else>
         <q-banner v-if="policy.panicLocked" class="guard-banner guard-banner--danger" role="alert" rounded>
           <template #avatar><q-icon name="lock" color="negative" aria-hidden="true" /></template>
-          Panic lock is active for @{{ account }}. All signing on this device is blocked until you release it.
+          {{ $t('guard.panicLockedBanner', { account }) }}
         </q-banner>
         <q-banner v-else-if="!policy.enabled" class="guard-banner" role="status" rounded>
           <template #avatar><q-icon name="shield" color="grey-7" aria-hidden="true" /></template>
-          Banksia Guard is off. Queued actions sign without caps, allowlist, quiet hours or confirmation.
+          {{ $t('guard.disabledBanner') }}
         </q-banner>
         <q-banner v-if="saveError" class="guard-banner guard-banner--danger" role="alert" rounded>
           <template #avatar><q-icon name="error" color="negative" aria-hidden="true" /></template>
@@ -33,38 +31,38 @@
         <section class="guard-section" aria-labelledby="guard-status-title">
           <div class="guard-section__head">
             <div>
-              <h2 id="guard-status-title" class="guard-section__title">Status</h2>
-              <p class="guard-section__hint">Guard state and the emergency signing stop for @{{ account }}. Panic lock works even while the firewall is off.</p>
+              <h2 id="guard-status-title" class="guard-section__title">{{ $t('guard.statusTitle') }}</h2>
+              <p class="guard-section__hint">{{ $t('guard.statusHint', { account }) }}</p>
             </div>
             <div class="guard-status-badges">
-              <q-badge :color="policy.enabled ? 'positive' : 'grey-7'" :label="policy.enabled ? 'Guard on' : 'Guard off'" />
-              <q-badge v-if="policy.panicLocked" color="negative" label="Panic lock active" />
+              <q-badge :color="policy.enabled ? 'positive' : 'grey-7'" :label="policy.enabled ? $t('guard.guardOn') : $t('guard.guardOff')" />
+              <q-badge v-if="policy.panicLocked" color="negative" :label="$t('guard.panicLockBadge')" />
             </div>
           </div>
 
           <div class="guard-card">
             <div class="guard-row">
               <div class="guard-row__copy">
-                <span class="guard-row__label">Enable signing firewall</span>
-                <span class="guard-row__hint">When off, queued actions are signed without policy checks. Panic lock still applies.</span>
+                <span class="guard-row__label">{{ $t('guard.firewallLabel') }}</span>
+                <span class="guard-row__hint">{{ $t('guard.firewallHint') }}</span>
               </div>
               <q-toggle
                 :model-value="policy.enabled"
                 color="primary"
-                aria-label="Enable Banksia Guard signing firewall"
+                :aria-label="$t('guard.firewallAria')"
                 @update:model-value="value => setFlag('enabled', value)"
               />
             </div>
             <q-separator spaced />
             <div class="guard-row">
               <div class="guard-row__copy">
-                <span class="guard-row__label">Panic lock</span>
-                <span class="guard-row__hint">Blocks all signing for this account on this device until released. Local only — release requires no key.</span>
+                <span class="guard-row__label">{{ $t('guard.panicLockLabel') }}</span>
+                <span class="guard-row__hint">{{ $t('guard.panicLockHint') }}</span>
               </div>
               <q-toggle
                 :model-value="policy.panicLocked"
                 color="negative"
-                aria-label="Panic lock blocks all signing for this account"
+                :aria-label="$t('guard.panicLockAria')"
                 @update:model-value="value => togglePanicLock(value)"
               />
             </div>
@@ -74,14 +72,14 @@
         <section class="guard-section" aria-labelledby="guard-limits-title">
           <div class="guard-section__head">
             <div>
-              <h2 id="guard-limits-title" class="guard-section__title">Spending limits</h2>
-              <p class="guard-section__hint">Leave blank for no limit. Zero blocks all spending of that asset. Values apply to the combined amount of a single action or batch.</p>
+              <h2 id="guard-limits-title" class="guard-section__title">{{ $t('guard.limitsTitle') }}</h2>
+              <p class="guard-section__hint">{{ $t('guard.limitsHint') }}</p>
             </div>
           </div>
 
           <div class="guard-card guard-limits">
             <div class="guard-limit-group">
-              <h3 class="guard-limit-group__title">Per operation</h3>
+              <h3 class="guard-limit-group__title">{{ $t('guard.perOperation') }}</h3>
               <div class="guard-limit-grid">
                 <q-input
                   :model-value="policy.maxPerOp.HIVE ?? ''"
@@ -90,7 +88,7 @@
                   step="any"
                   dense
                   outlined
-                  label="Max HIVE per operation"
+                  :label="$t('guard.maxHivePerOp')"
                   inputmode="decimal"
                   @update:model-value="value => setCap('maxPerOp', 'HIVE', value)"
                 />
@@ -101,15 +99,15 @@
                   step="any"
                   dense
                   outlined
-                  label="Max HBD per operation"
+                  :label="$t('guard.maxHbdPerOp')"
                   inputmode="decimal"
                   @update:model-value="value => setCap('maxPerOp', 'HBD', value)"
                 />
               </div>
             </div>
             <div class="guard-limit-group">
-              <h3 class="guard-limit-group__title">Daily cap</h3>
-              <p class="guard-section__hint">Sums approved and confirmed actions in the last 24 hours on this device, plus the action being reviewed.</p>
+              <h3 class="guard-limit-group__title">{{ $t('guard.dailyCap') }}</h3>
+              <p class="guard-section__hint">{{ $t('guard.dailyCapHint') }}</p>
               <div class="guard-limit-grid">
                 <q-input
                   :model-value="policy.dailyCap.HIVE ?? ''"
@@ -118,7 +116,7 @@
                   step="any"
                   dense
                   outlined
-                  label="Max HIVE per 24 hours"
+                  :label="$t('guard.maxHiveDaily')"
                   inputmode="decimal"
                   @update:model-value="value => setCap('dailyCap', 'HIVE', value)"
                 />
@@ -129,7 +127,7 @@
                   step="any"
                   dense
                   outlined
-                  label="Max HBD per 24 hours"
+                  :label="$t('guard.maxHbdDaily')"
                   inputmode="decimal"
                   @update:model-value="value => setCap('dailyCap', 'HBD', value)"
                 />
@@ -141,8 +139,8 @@
         <section class="guard-section" aria-labelledby="guard-recipients-title">
           <div class="guard-section__head">
             <div>
-              <h2 id="guard-recipients-title" class="guard-section__title">Recipients &amp; authority</h2>
-              <p class="guard-section__hint">Allowlisted recipients sign without extra review. Hold-new requires typed confirmation for anyone else.</p>
+              <h2 id="guard-recipients-title" class="guard-section__title">{{ $t('guard.recipientsTitle') }}</h2>
+              <p class="guard-section__hint">{{ $t('guard.recipientsHint') }}</p>
             </div>
           </div>
 
@@ -153,8 +151,8 @@
                   v-model.trim="allowInput"
                   dense
                   outlined
-                  label="Add recipient account"
-                  placeholder="username"
+                  :label="$t('guard.addRecipientLabel')"
+                  :placeholder="$t('guard.usernamePlaceholder')"
                   class="guard-allowlist__input"
                 >
                   <template #prepend><span class="guard-at">@</span></template>
@@ -164,15 +162,15 @@
                   outline
                   color="primary"
                   icon="add"
-                  label="Add"
+                  :label="$t('common.add')"
                   type="submit"
                 />
               </form>
 
               <p v-if="!policy.recipientAllowlist.length" class="guard-empty">
-                No allowlisted recipients yet. Every new recipient is held for confirmation while Hold-new is on.
+                {{ $t('guard.allowlistEmpty') }}
               </p>
-              <ul v-else class="guard-allowlist__list" aria-label="Allowlisted recipients">
+              <ul v-else class="guard-allowlist__list" :aria-label="$t('guard.allowlistAria')">
                 <li v-for="recipient in policy.recipientAllowlist" :key="recipient" class="guard-allowlist__item">
                   <span>@{{ recipient }}</span>
                   <q-btn
@@ -181,7 +179,7 @@
                     round
                     size="sm"
                     icon="close"
-                    :aria-label="'Remove @' + recipient + ' from the allowlist'"
+                    :aria-label="$t('guard.removeRecipientAria', { recipient })"
                     @click="removeRecipient(recipient)"
                   />
                 </li>
@@ -192,13 +190,13 @@
 
             <div class="guard-row">
               <div class="guard-row__copy">
-                <span class="guard-row__label">Hold new recipients</span>
-                <span class="guard-row__hint">Require explicit typed confirmation when a transfer recipient is not in the allowlist.</span>
+                <span class="guard-row__label">{{ $t('guard.holdNewLabel') }}</span>
+                <span class="guard-row__hint">{{ $t('guard.holdNewHint') }}</span>
               </div>
               <q-toggle
                 :model-value="policy.holdNewRecipients"
                 color="primary"
-                aria-label="Hold new recipients for confirmation"
+                :aria-label="$t('guard.holdNewAria')"
                 @update:model-value="value => setFlag('holdNewRecipients', value)"
               />
             </div>
@@ -207,13 +205,13 @@
 
             <div class="guard-row">
               <div class="guard-row__copy">
-                <span class="guard-row__label">Block authority changes</span>
-                <span class="guard-row__hint">Blocks owner, active and posting-key changes through account updates.</span>
+                <span class="guard-row__label">{{ $t('guard.blockAuthorityLabel') }}</span>
+                <span class="guard-row__hint">{{ $t('guard.blockAuthorityHint') }}</span>
               </div>
               <q-toggle
                 :model-value="policy.blockAuthorityChanges"
                 color="primary"
-                aria-label="Block authority changes"
+                :aria-label="$t('guard.blockAuthorityAria')"
                 @update:model-value="value => setFlag('blockAuthorityChanges', value)"
               />
             </div>
@@ -222,13 +220,13 @@
 
             <div class="guard-row">
               <div class="guard-row__copy">
-                <span class="guard-row__label">Block owner changes</span>
-                <span class="guard-row__hint">Blocks owner changes even when other authority updates are allowed.</span>
+                <span class="guard-row__label">{{ $t('guard.blockOwnerLabel') }}</span>
+                <span class="guard-row__hint">{{ $t('guard.blockOwnerHint') }}</span>
               </div>
               <q-toggle
                 :model-value="policy.blockOwnerChanges"
                 color="primary"
-                aria-label="Block owner authority changes"
+                :aria-label="$t('guard.blockOwnerAria')"
                 @update:model-value="value => setFlag('blockOwnerChanges', value)"
               />
             </div>
@@ -238,21 +236,21 @@
         <section class="guard-section" aria-labelledby="guard-hours-title">
           <div class="guard-section__head">
             <div>
-              <h2 id="guard-hours-title" class="guard-section__title">Quiet hours &amp; confirmation</h2>
-              <p class="guard-section__hint">Quiet hours block signing during a local-time window. Times use the device clock unless an offset is set.</p>
+              <h2 id="guard-hours-title" class="guard-section__title">{{ $t('guard.quietTitle') }}</h2>
+              <p class="guard-section__hint">{{ $t('guard.quietHint') }}</p>
             </div>
           </div>
 
           <div class="guard-card">
             <div class="guard-row">
               <div class="guard-row__copy">
-                <span class="guard-row__label">Enable quiet hours</span>
-                <span class="guard-row__hint">Blocks all signing in the configured window, including batches.</span>
+                <span class="guard-row__label">{{ $t('guard.quietEnableLabel') }}</span>
+                <span class="guard-row__hint">{{ $t('guard.quietEnableHint') }}</span>
               </div>
               <q-toggle
                 :model-value="policy.quietHours.enabled"
                 color="primary"
-                aria-label="Enable quiet hours"
+                :aria-label="$t('guard.quietEnableAria')"
                 @update:model-value="value => setQuiet('enabled', value)"
               />
             </div>
@@ -263,7 +261,7 @@
                 type="time"
                 dense
                 outlined
-                label="Start"
+                :label="$t('guard.startLabel')"
                 :disable="!policy.quietHours.enabled"
                 @update:model-value="value => setQuiet('start', value)"
               />
@@ -272,7 +270,7 @@
                 type="time"
                 dense
                 outlined
-                label="End"
+                :label="$t('guard.endLabel')"
                 :disable="!policy.quietHours.enabled"
                 @update:model-value="value => setQuiet('end', value)"
               />
@@ -284,28 +282,28 @@
                 max="840"
                 dense
                 outlined
-                label="UTC offset minutes (optional)"
-                placeholder="Local"
+                :label="$t('guard.utcOffsetLabel')"
+                :placeholder="$t('guard.utcOffsetPlaceholder')"
                 :disable="!policy.quietHours.enabled"
                 @update:model-value="value => setQuietOffset(value)"
               />
             </div>
 
             <p v-if="quietHoursAlwaysOn" class="guard-warning" role="alert">
-              Start and end are the same, so quiet hours block all signing on this device.
+              {{ $t('guard.quietAlwaysOn') }}
             </p>
 
             <q-separator spaced />
 
             <div class="guard-row">
               <div class="guard-row__copy">
-                <span class="guard-row__label">Require typed confirmation</span>
-                <span class="guard-row__hint">Every signing action needs the confirmation phrase typed into a dialog on this device.</span>
+                <span class="guard-row__label">{{ $t('guard.typedConfirmLabel') }}</span>
+                <span class="guard-row__hint">{{ $t('guard.typedConfirmHint') }}</span>
               </div>
               <q-toggle
                 :model-value="policy.requireTypedConfirmation"
                 color="primary"
-                aria-label="Require typed confirmation for every signing action"
+                :aria-label="$t('guard.typedConfirmAria')"
                 @update:model-value="value => setFlag('requireTypedConfirmation', value)"
               />
             </div>
@@ -314,13 +312,13 @@
 
             <div class="guard-row">
               <div class="guard-row__copy">
-                <span class="guard-row__label">Require passkey approval</span>
-                <span class="guard-row__hint">Each signing action needs a digest-bound passkey approval for the exact account, key role, operations and origin before a signer is called. Auto-send stays paused.</span>
+                <span class="guard-row__label">{{ $t('guard.passkeyLabel') }}</span>
+                <span class="guard-row__hint">{{ $t('guard.passkeyHint') }}</span>
               </div>
               <q-toggle
                 :model-value="policy.requirePasskeyApproval"
                 color="primary"
-                aria-label="Require a digest-bound passkey approval before signing"
+                :aria-label="$t('guard.passkeyAria')"
                 @update:model-value="value => setFlag('requirePasskeyApproval', value)"
               />
             </div>
@@ -330,36 +328,36 @@
         <section class="guard-section" aria-labelledby="guard-audit-title">
           <div class="guard-section__head">
             <div>
-              <h2 id="guard-audit-title" class="guard-section__title">Audit ledger</h2>
-              <p class="guard-section__hint">Local record of guard decisions for @{{ account }}. Keeps the newest 500 entries and preserves recent counted decisions for the 24-hour cap calculation. No keys or secrets are stored.</p>
+              <h2 id="guard-audit-title" class="guard-section__title">{{ $t('guard.auditTitle') }}</h2>
+              <p class="guard-section__hint">{{ $t('guard.auditHint', { account }) }}</p>
             </div>
             <q-btn
               flat
               dense
               no-caps
               icon="refresh"
-              label="Refresh"
-              aria-label="Refresh audit ledger"
+              :label="$t('guard.refresh')"
+              :aria-label="$t('guard.refreshAria')"
               @click="refreshState"
             />
           </div>
 
           <div class="guard-audit-wrap">
             <table class="guard-audit">
-              <caption>Banksia Guard signing decisions for @{{ account }}</caption>
+              <caption>{{ $t('guard.auditCaption', { account }) }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Time</th>
-                  <th scope="col">Action</th>
-                  <th scope="col">Key</th>
-                  <th scope="col">Decision</th>
-                  <th scope="col">Amounts</th>
-                  <th scope="col">Details</th>
+                  <th scope="col">{{ $t('guard.colTime') }}</th>
+                  <th scope="col">{{ $t('guard.colAction') }}</th>
+                  <th scope="col">{{ $t('guard.colKey') }}</th>
+                  <th scope="col">{{ $t('guard.colDecision') }}</th>
+                  <th scope="col">{{ $t('guard.colAmounts') }}</th>
+                  <th scope="col">{{ $t('guard.colDetails') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="!audit.length">
-                  <td colspan="6" class="guard-audit__empty">No signing decisions recorded yet.</td>
+                  <td colspan="6" class="guard-audit__empty">{{ $t('guard.auditEmpty') }}</td>
                 </tr>
                 <tr v-for="entry in audit" :key="entry.id">
                   <td class="guard-audit__time">{{ formatTime(entry.timestamp) }}</td>
@@ -387,6 +385,7 @@ import {
   setPanicLock
 } from 'src/services/security/signingGuard'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate, t } from 'src/i18n'
 
 const RECIPIENT_RE = /^[a-z0-9][a-z0-9.-]{0,31}$/
 
@@ -414,8 +413,8 @@ export default {
 
   mounted () {
     setPageMeta({
-      title: 'Banksia Guard — local signing firewall',
-      description: 'Local signing firewall for Hive accounts: caps, allowlists, quiet hours, panic lock, passkey approval and an audit ledger stored only in this browser.',
+      title: t('guard.metaTitle'),
+      description: t('guard.metaDescription'),
       url: '/guard'
     })
   },
@@ -445,7 +444,7 @@ export default {
         this.policy = normalizeGuardPolicy(saved.policies[this.account])
         this.saveError = ''
       } catch (error) {
-        this.saveError = error?.message || 'Could not save Banksia Guard settings on this device.'
+        this.saveError = error?.message || t('guard.saveError')
         this.notify(this.saveError, 'negative')
         this.loadState()
       }
@@ -453,7 +452,7 @@ export default {
 
     refreshState () {
       this.loadState()
-      this.notify('Audit ledger refreshed.')
+      this.notify(t('guard.refreshed'))
     },
 
     openLogin () {
@@ -486,7 +485,7 @@ export default {
       }
       const number = Number(text)
       if (!Number.isFinite(number) || number < 0) {
-        this.notify('Enter zero or a positive number. Leave blank for no limit.', 'orange')
+        this.notify(t('guard.invalidNumber'), 'orange')
         this.loadState()
         return
       }
@@ -520,7 +519,7 @@ export default {
     addRecipient () {
       const name = String(this.allowInput || '').trim().toLowerCase()
       if (!RECIPIENT_RE.test(name)) {
-        this.notify('Enter a valid Hive account name to allowlist.', 'orange')
+        this.notify(t('guard.invalidRecipient'), 'orange')
         return
       }
       if (this.policy.recipientAllowlist.includes(name)) {
@@ -551,11 +550,11 @@ export default {
           return
         }
         q.dialog({
-          title: 'Activate panic lock?',
-          message: `All signing for @${account} on this device will be blocked until you release the lock. Your saved policies and audit ledger stay intact.`,
+          title: t('guard.panicDialogTitle'),
+          message: t('guard.panicDialogMessage', { account }),
           persistent: true,
-          ok: { label: 'Activate panic lock', color: 'negative', noCaps: true },
-          cancel: { label: 'Cancel', flat: true, noCaps: true }
+          ok: { label: t('guard.panicDialogOk'), color: 'negative', noCaps: true },
+          cancel: { label: t('common.cancel'), flat: true, noCaps: true }
         }).onOk(() => resolve(true)).onCancel(() => resolve(false))
       })
     },
@@ -573,13 +572,13 @@ export default {
         setPanicLock(account, locked)
         this.saveError = ''
       } catch (error) {
-        this.notify(error?.message || 'Could not change the panic lock.', 'negative')
+        this.notify(error?.message || t('guard.panicChangeError'), 'negative')
         this.loadState()
         return
       }
       this.loadState()
       this.notify(
-        locked ? 'Panic lock active — all signing is blocked on this device.' : 'Panic lock released.',
+        locked ? t('guard.panicActivated') : t('guard.panicReleased'),
         locked ? 'negative' : 'positive'
       )
     },
@@ -587,7 +586,7 @@ export default {
     formatTime (timestamp) {
       const value = Number(timestamp)
       if (!Number.isFinite(value)) return '—'
-      return new Date(value).toLocaleString()
+      return formatDate(value)
     },
 
     formatAggregate (aggregate) {
@@ -600,18 +599,18 @@ export default {
 
     auditDetails (entry) {
       const parts = [...(entry.reasons || [])]
-      if (entry.warnings?.length) parts.push('Warnings: ' + entry.warnings.join(' '))
+      if (entry.warnings?.length) parts.push(t('guard.warnings', { warnings: entry.warnings.join(' ') }))
       return parts.length ? parts.join(' ') : '—'
     },
 
     decisionLabel (decision) {
       const labels = {
-        allowed: 'Allowed',
-        confirmed: 'Confirmed',
-        approved: 'Passkey approved',
-        blocked: 'Blocked',
-        cancelled: 'Cancelled',
-        'review-required': 'Review required'
+        allowed: t('guard.decisionAllowed'),
+        confirmed: t('guard.decisionConfirmed'),
+        approved: t('guard.decisionApproved'),
+        blocked: t('guard.decisionBlocked'),
+        cancelled: t('guard.decisionCancelled'),
+        'review-required': t('guard.decisionReviewRequired')
       }
       return labels[decision] || decision
     },

@@ -1,6 +1,7 @@
 // Recovery findings derived from authorities, exposure and history.
 
 import { normalizeAuthority } from '../authority'
+import { t } from '../../i18n'
 import {
   RECOVERY_WINDOW_MS,
   SEVERITY_ORDER,
@@ -48,8 +49,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'owner-change-recent',
       'warning',
-      'Owner authority changed in the last 30 days',
-      'The owner authority was updated ' + relativeDays(window.ownerUpdateMs, at) + '. If this was not you, use the recovery window now.',
+      t('accountRecoveryFindings.ownerRecent.title'),
+      t('accountRecoveryFindings.ownerRecent.detail', { time: relativeDays(window.ownerUpdateMs, at) }),
       'open-owner-timeline',
       'owner',
       'shield'
@@ -60,8 +61,11 @@ export function recoveryFindings ({
     findings.push(finding(
       'recovery-window-open',
       window.daysLeft !== null && window.daysLeft <= 7 ? 'warning' : 'info',
-      'Recovery window is open',
-      'A previous owner authority is still eligible for another ' + Math.max(1, Math.ceil(window.daysLeft || 0)) + ' day' + (Math.ceil(window.daysLeft || 0) === 1 ? '' : 's') + '. Keep that old owner key available if you may need to recover.',
+      t('accountRecoveryFindings.windowOpen.title'),
+      t('accountRecoveryFindings.windowOpen.detail', {
+        count: Math.max(1, Math.ceil(window.daysLeft || 0)),
+        days: Math.max(1, Math.ceil(window.daysLeft || 0))
+      }),
       'open-recovery-window',
       'owner',
       'lock_clock'
@@ -72,8 +76,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'recovery-window-missing',
       'critical',
-      'No previous owner authority is available',
-      'The owner authority changed recently, but the chain returned no eligible previous owner authority. Account recovery may not be possible from this state.',
+      t('accountRecoveryFindings.windowMissing.title'),
+      t('accountRecoveryFindings.windowMissing.detail'),
       'explain-recovery',
       'owner',
       'gpp_bad'
@@ -84,10 +88,15 @@ export function recoveryFindings ({
     findings.push(finding(
       'recovery-request-active',
       request.expired ? 'warning' : 'critical',
-      request.expired ? 'A recovery request just expired' : 'A recovery request is active',
       request.expired
-        ? 'The 24-hour request window has closed. Ask the recovery account to file a fresh request if recovery is still needed.'
-        : 'A recovery request exists for this account. It expires in about ' + Math.max(1, Math.ceil(request.hoursLeft || 0)) + ' hour' + (Math.ceil(request.hoursLeft || 0) === 1 ? '' : 's') + '. Verify it with your recovery account.',
+        ? t('accountRecoveryFindings.request.expiredTitle')
+        : t('accountRecoveryFindings.request.activeTitle'),
+      request.expired
+        ? t('accountRecoveryFindings.request.expiredDetail')
+        : t('accountRecoveryFindings.request.activeDetail', {
+          count: Math.max(1, Math.ceil(request.hoursLeft || 0)),
+          hours: Math.max(1, Math.ceil(request.hoursLeft || 0))
+        }),
       'review-recovery-request',
       'none',
       'support_agent'
@@ -99,8 +108,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'recovery-account-missing',
       'warning',
-      'No explicit recovery account',
-      'Without a listed recovery account, the top-voted witness at request time becomes the trustee. Set a trusted account you can actually contact.',
+      t('recoveryAccountCard.noExplicit'),
+      t('accountRecoveryFindings.recoveryAccountMissing.detail'),
       'change-recovery-account',
       'owner',
       'person_alert'
@@ -109,8 +118,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'recovery-account-self',
       'critical',
-      'The recovery account is this account',
-      'An account cannot recover itself through the recovery flow. Set a separate trusted account.',
+      t('accountRecoveryFindings.recoveryAccountSelf.title'),
+      t('accountRecoveryFindings.recoveryAccountSelf.detail'),
       'change-recovery-account',
       'owner',
       'gpp_bad'
@@ -119,8 +128,11 @@ export function recoveryFindings ({
     findings.push(finding(
       'recovery-account-inactive',
       'warning',
-      'The recovery account may be inactive',
-      '@' + recoveryName + ' has no recent public activity (' + health.label.toLowerCase() + '). Confirm you can still reach its owner.',
+      t('accountRecoveryFindings.recoveryAccountInactive.title'),
+      t('accountRecoveryFindings.recoveryAccountInactive.detail', {
+        account: recoveryName,
+        health: health.label.toLowerCase()
+      }),
       'change-recovery-account',
       'owner',
       'person_off'
@@ -131,8 +143,11 @@ export function recoveryFindings ({
     findings.push(finding(
       'recovery-account-pending',
       'warning',
-      'Recovery account change is pending',
-      'The recovery account is scheduled to become @' + pendingChange.recoveryAccount + ' in about ' + Math.max(1, Math.ceil(pendingChange.daysLeft || 0)) + ' days. Confirm this was you.',
+      t('accountRecoveryFindings.recoveryAccountPending.title'),
+      t('accountRecoveryFindings.recoveryAccountPending.detail', {
+        account: pendingChange.recoveryAccount,
+        days: Math.max(1, Math.ceil(pendingChange.daysLeft || 0))
+      }),
       'review-recovery-account-change',
       'owner',
       'swap_horiz'
@@ -144,8 +159,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'account-recovered',
       'info',
-      'This account was recovered before',
-      'The last on-chain recovery was ' + relativeDays(lastRecoveryMs, at) + '. Review the current authorities if that was not recent.',
+      t('accountRecoveryFindings.recovered.title'),
+      t('accountRecoveryFindings.recovered.detail', { time: relativeDays(lastRecoveryMs, at) }),
       'open-owner-timeline',
       'owner',
       'history'
@@ -156,8 +171,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'voting-rights-pending',
       'warning',
-      'Voting rights decline is pending',
-      'Voting rights become permanently disabled after the 30-day delay. This was signed with owner authority.',
+      t('accountRecoveryFindings.declineRights.title'),
+      t('accountRecoveryFindings.declineRights.detail'),
       'review-voting-rights',
       'owner',
       'how_to_vote'
@@ -169,8 +184,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'owner-account-authority',
       'critical',
-      'Owner authority includes an account',
-      'An account authority on owner can take full control without a key. Use a key you control offline instead.',
+      t('accountRecoveryFindings.ownerAccount.title'),
+      t('accountRecoveryFindings.ownerAccount.detail'),
       'edit-owner-authority',
       'owner',
       'group'
@@ -180,8 +195,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'active-account-authority',
       'warning',
-      'Active authority includes an account',
-      'That account can move funds and change active/posting permissions.',
+      t('accountRecoveryFindings.activeAccount.title'),
+      t('accountRecoveryFindings.activeAccount.detail'),
       'edit-active-authority',
       'active',
       'group'
@@ -193,8 +208,12 @@ export function recoveryFindings ({
     findings.push(finding(
       'key-reused-' + reference.key,
       'warning',
-      'A key is shared across accounts',
-      shortKey(reference.key) + ' is used by ' + reference.accounts.length + ' accounts: ' + reference.accounts.map(item => '@' + item).join(', ') + '. A leak affects every account that shares it.',
+      t('accountRecoveryFindings.keyReuse.title'),
+      t('accountRecoveryFindings.keyReuse.detail', {
+        key: shortKey(reference.key),
+        count: reference.accounts.length,
+        accounts: reference.accounts.map(item => '@' + item).join(', ')
+      }),
       'review-key-reuse',
       '',
       'content_copy'
@@ -205,8 +224,8 @@ export function recoveryFindings ({
     findings.push(finding(
       'authority-baseline-mismatch',
       'critical',
-      'Authorities do not match your trusted baseline',
-      'The owner, active, posting or memo authority changed since you marked this account as trusted. Review the timeline before signing anything.',
+      t('accountRecoveryFindings.baseline.title'),
+      t('accountRecoveryFindings.baseline.detail'),
       'open-owner-timeline',
       'owner',
       'fingerprint'
@@ -219,8 +238,8 @@ export function recoveryFindings ({
       findings.push(finding(
         'authority-outside-browser',
         'warning',
-        'Authority changed outside this browser',
-        'The most recent authority change is not in this browser’s local record. That can be normal if you use another tool, but verify it was you.',
+        t('accountRecoveryFindings.outsideBrowser.title'),
+        t('accountRecoveryFindings.outsideBrowser.detail'),
         'open-owner-timeline',
         'owner',
         'travel_explore'
@@ -245,8 +264,8 @@ export function recoveryFindings ({
       findings.push(finding(
         'witness-signing-disabled',
         'critical',
-        'Witness signing is disabled',
-        'The null signing key is published, so this witness cannot sign blocks.',
+        t('accountRecoveryFindings.witnessDisabled.title'),
+        t('accountRecoveryFindings.witnessDisabled.detail'),
         'witness-settings',
         'active',
         'key_off'
@@ -257,8 +276,8 @@ export function recoveryFindings ({
       findings.push(finding(
         'witness-signing-reused',
         'critical',
-        'The witness signing key is shared',
-        'The block signing key is also used by another account authority. Rotate it and separate the keys.',
+        t('accountRecoveryFindings.witnessReuse.title'),
+        t('accountRecoveryFindings.witnessReuse.detail'),
         'witness-settings',
         'active',
         'content_copy'
@@ -270,8 +289,10 @@ export function recoveryFindings ({
     findings.push(finding(
       'warning-list-match',
       'info',
-      'This account appears on a public warning list',
-      warningList.matches.map(match => match.title).join(', ') + '. A warning is informational, not proof of compromise.',
+      t('accountRecoveryFindings.warningList.title'),
+      t('accountRecoveryFindings.warningList.detail', {
+        matches: warningList.matches.map(match => match.title).join(', ')
+      }),
       'open-safety',
       '',
       'flag'

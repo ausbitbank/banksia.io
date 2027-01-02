@@ -17,43 +17,43 @@
           />
           <div>
             <div class="health-node-summary__title">
-              {{ summary.healthyCount }} of {{ summary.total }} API nodes healthy
+              {{ $t('healthNodeSummary.healthyCount', { healthy: summary.healthyCount, total: summary.total }) }}
             </div>
             <div class="health-node-summary__hint">
-              Browser probes from this device; timings include your network path.
+              {{ $t('healthNodeSummary.probeHint') }}
             </div>
           </div>
         </div>
 
         <div class="health-node-summary__stats">
           <div>
-            <span>Fastest</span>
+            <span>{{ $t('healthNodeSummary.fastest') }}</span>
             <strong v-if="summary.fastest">{{ formatLatency(summary.fastest.latency) }}</strong>
             <strong v-else>—</strong>
             <small v-if="summary.fastest">{{ prettyUrl(summary.fastest.url) }}</small>
-            <small v-else>No healthy node</small>
+            <small v-else>{{ $t('healthNodeSummary.noHealthyNode') }}</small>
           </div>
           <div>
-            <span>Average latency</span>
+            <span>{{ $t('healthNodeSummary.averageLatency') }}</span>
             <strong>{{ formatLatency(summary.averageLatency) }}</strong>
             <small>{{ checkedLabel }}</small>
           </div>
           <div>
-            <span>Head lag</span>
-            <strong>{{ summary.maxLag === null ? '—' : summary.maxLag + ' blocks' }}</strong>
-            <small>Worst healthy node</small>
+            <span>{{ $t('healthNodeSummary.headLag') }}</span>
+            <strong>{{ summary.maxLag === null ? '—' : $t('healthNodeSummary.blocksCount', { count: summary.maxLag }) }}</strong>
+            <small>{{ $t('healthNodeSummary.worstNode') }}</small>
           </div>
           <div>
-            <span>Versions</span>
+            <span>{{ $t('healthNodeSummary.versions') }}</span>
             <strong>{{ versionLabel }}</strong>
-            <small>{{ summary.unreachableCount }} unreachable</small>
+            <small>{{ $t('healthNodeSummary.unreachableCount', { count: summary.unreachableCount }) }}</small>
           </div>
         </div>
       </div>
 
       <div class="health-node-summary__links">
-        <router-link to="/nodes">Open node detail, latency history and failover</router-link>
-        <q-btn flat dense no-caps icon="refresh" label="Re-check" :loading="loading" @click="load" />
+        <router-link to="/nodes">{{ $t('healthNodeSummary.openDetail') }}</router-link>
+        <q-btn flat dense no-caps icon="refresh" :label="$t('healthNodeSummary.recheck')" :loading="loading" @click="load" />
       </div>
     </q-card-section>
   </q-card>
@@ -177,6 +177,7 @@
 </style>
 
 <script>
+import { formatDate, t } from 'src/i18n'
 import { HIVE_API_NODES } from 'src/services/hive/hiveNodes'
 import { probeHiveNodeFull } from 'src/services/hive/hive'
 import {
@@ -200,8 +201,9 @@ export default {
       return summarizeNodes(this.nodes)
     },
     checkedLabel () {
-      if (!this.checkedAt) return 'Not checked yet'
-      return 'Checked ' + new Date(this.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      if (!this.checkedAt) return t('healthNodeSummary.notChecked')
+      const time = formatDate(this.checkedAt, { hour: '2-digit', minute: '2-digit' })
+      return t('healthNodeSummary.checked', { time })
     },
     versionLabel () {
       if (!this.summary.versions.length) return '—'

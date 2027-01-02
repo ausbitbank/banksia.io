@@ -2,56 +2,56 @@
     <div class="props-editor">
         <div v-if="type === 'postingMeta'" class="props-editor__media">
             <div class="props-editor__media-head">
-                <div class="props-editor__media-title">Profile images</div>
-                <div class="props-editor__media-hint">Uploaded through the same image host as post images.</div>
+                <div class="props-editor__media-title">{{ $t('propsEditor.profileImages') }}</div>
+                <div class="props-editor__media-hint">{{ $t('propsEditor.profileImagesHint') }}</div>
             </div>
             <div class="props-editor__media-grid">
                 <div class="props-editor__media-card">
                     <div class="props-editor__preview props-editor__preview--avatar">
-                        <q-img v-if="profileImagePreview" :src="profileImagePreview" :alt="'Profile image for @' + username" fit="cover" />
+                        <q-img v-if="profileImagePreview" :src="profileImagePreview" :alt="$t('propsEditor.profileImageAlt', { username })" fit="cover" />
                         <q-icon v-else name="person" size="28px" aria-hidden="true" />
                     </div>
                     <div class="props-editor__media-body">
-                        <div class="props-editor__media-label">Profile image</div>
+                        <div class="props-editor__media-label">{{ $t('propsEditor.profileImage') }}</div>
                         <div class="props-editor__media-actions">
                             <image-upload-button
                                 :username="username"
                                 :max-files="1"
                                 :round="false"
-                                label="Upload"
-                                title="Upload a profile image"
-                                aria-label="Upload a profile image"
-                                success-message="Profile image uploaded"
-                                success-caption="Save the metadata to publish it."
+                                :label="$t('propsEditor.upload')"
+                                :title="$t('propsEditor.uploadProfileImage')"
+                                :aria-label="$t('propsEditor.uploadProfileImage')"
+                                :success-message="$t('propsEditor.profileImageUploaded')"
+                                :success-caption="$t('propsEditor.saveMetadataToPublish')"
                                 @insert="setImageFromUpload('profile_image', $event)"
                             />
-                            <q-btn v-if="profileImage" flat dense no-caps size="sm" icon="delete_outline" label="Remove" color="negative" @click="applyProfileField('profile_image', '')" />
+                            <q-btn v-if="profileImage" flat dense no-caps size="sm" icon="delete_outline" :label="$t('common.remove')" color="negative" @click="applyProfileField('profile_image', '')" />
                         </div>
-                        <q-input v-model="profileImage" dense outlined clearable label="Image URL" class="props-editor__media-url" />
+                        <q-input v-model="profileImage" dense outlined clearable :label="$t('propsEditor.imageUrl')" class="props-editor__media-url" />
                     </div>
                 </div>
                 <div class="props-editor__media-card props-editor__media-card--cover">
                     <div class="props-editor__preview props-editor__preview--cover">
-                        <q-img v-if="coverImagePreview" :src="coverImagePreview" :alt="'Cover image for @' + username" fit="cover" />
+                        <q-img v-if="coverImagePreview" :src="coverImagePreview" :alt="$t('propsEditor.coverImageAlt', { username })" fit="cover" />
                         <q-icon v-else name="image" size="28px" aria-hidden="true" />
                     </div>
                     <div class="props-editor__media-body">
-                        <div class="props-editor__media-label">Cover image</div>
+                        <div class="props-editor__media-label">{{ $t('propsEditor.coverImage') }}</div>
                         <div class="props-editor__media-actions">
                             <image-upload-button
                                 :username="username"
                                 :max-files="1"
                                 :round="false"
-                                label="Upload"
-                                title="Upload a cover image"
-                                aria-label="Upload a cover image"
-                                success-message="Cover image uploaded"
-                                success-caption="Save the metadata to publish it."
+                                :label="$t('propsEditor.upload')"
+                                :title="$t('propsEditor.uploadCoverImage')"
+                                :aria-label="$t('propsEditor.uploadCoverImage')"
+                                :success-message="$t('propsEditor.coverImageUploaded')"
+                                :success-caption="$t('propsEditor.saveMetadataToPublish')"
                                 @insert="setImageFromUpload('cover_image', $event)"
                             />
-                            <q-btn v-if="coverImage" flat dense no-caps size="sm" icon="delete_outline" label="Remove" color="negative" @click="applyProfileField('cover_image', '')" />
+                            <q-btn v-if="coverImage" flat dense no-caps size="sm" icon="delete_outline" :label="$t('common.remove')" color="negative" @click="applyProfileField('cover_image', '')" />
                         </div>
-                        <q-input v-model="coverImage" dense outlined clearable label="Image URL" class="props-editor__media-url" />
+                        <q-input v-model="coverImage" dense outlined clearable :label="$t('propsEditor.imageUrl')" class="props-editor__media-url" />
                     </div>
                 </div>
             </div>
@@ -62,7 +62,7 @@
             class="props-editor__input"
             type="textarea"
             v-model="newjson"
-            label="Edit your metadata directly here or use the helpers below"
+            :label="$t('propsEditor.editDirectHint')"
             :error="!parsed.ok"
             :error-message="parsed.ok ? '' : parsed.error"
             @update:model-value="onDraftInput"
@@ -70,46 +70,46 @@
 
         <div v-if="type === 'postingMeta'" class="props-editor__note props-editor__note--info">
             <q-icon name="info" size="15px" aria-hidden="true" />
-            <span>Saved with your posting key. Apps read profile details and images from this metadata.</span>
+            <span>{{ $t('propsEditor.postingNote') }}</span>
         </div>
         <div v-else class="props-editor__note props-editor__note--info">
             <q-icon name="info" size="15px" aria-hidden="true" />
-            <span>Legacy metadata needs your active key. Profile images belong in the Posting metadata card.</span>
+            <span>{{ $t('propsEditor.legacyNote') }}</span>
         </div>
 
         <div class="props-editor__actions" v-if="dirty">
-          <q-btn flat dense no-caps label="Discard" color="grey" icon="restart_alt" @click="discardChanges" />
-          <q-btn no-caps dense unelevated label="Submit changes" color="primary" icon="save" @click="submitChanges" />
+          <q-btn flat dense no-caps :label="$t('propsEditor.discard')" color="grey" icon="restart_alt" @click="discardChanges" />
+          <q-btn no-caps dense unelevated :label="$t('propsEditor.submitChanges')" color="primary" icon="save" @click="submitChanges" />
         </div>
         <div class="props-editor__note props-editor__note--ok" v-if="edited">
             <q-icon name="check_circle" size="15px" aria-hidden="true" />
-            <span>Your {{ type === 'postingMeta' ? 'posting ' : '' }}JSON metadata has been edited. Refresh the page in a moment to see the changes.</span>
+            <span>{{ type === 'postingMeta' ? $t('propsEditor.editedPosting') : $t('propsEditor.editedJson') }}</span>
         </div>
         <div class="props-editor__note" :class="error ? 'props-editor__note--error' : 'props-editor__note--info'" v-if="log !== ''">
             <q-icon :name="error ? 'error_outline' : 'info'" size="15px" aria-hidden="true" />
             <span>{{ log }}</span>
         </div>
         <div class="props-editor__tags">
-            <div class="props-editor__tags-title">Commonly supported props</div>
+            <div class="props-editor__tags-title">{{ $t('propsEditor.commonProps') }}</div>
             <q-chip v-for="tag in commonTags" :key="tag" dense clickable :class="{'is-selected': doesKeyExist(tag)}" :removable="doesKeyExist(tag)" @remove="removeKey(tag)" @click="showKeyPrompt(tag)">{{ tag }}</q-chip>
         </div>
         <div class="props-editor__tags" v-if="type !== 'jsonMeta'">
-            <div class="props-editor__tags-title">Extra props recognised by this site</div>
+            <div class="props-editor__tags-title">{{ $t('propsEditor.extraProps') }}</div>
             <q-chip v-for="tag in myTags" :key="tag" dense clickable :class="{'is-selected': doesKeyExist(tag)}" :removable="doesKeyExist(tag)" @remove="removeKey(tag)" @click="showKeyPrompt(tag)">{{ tag }}</q-chip>
         </div>
         <json-viewer v-if="parsed.ok" class="props-editor__viewer" :data="parsed.value" />
         <q-dialog v-model="keyDialog" persistent>
         <q-card flat class="props-editor__dialog">
             <div class="props-editor__dialog-head">
-              <div class="props-editor__dialog-eyebrow">Metadata</div>
-              <h3 class="props-editor__dialog-title">Edit {{ keyDialogCurrentKey }}</h3>
+              <div class="props-editor__dialog-eyebrow">{{ $t('propsEditor.metadata') }}</div>
+              <h3 class="props-editor__dialog-title">{{ $t('propsEditor.editKey', { key: keyDialogCurrentKey }) }}</h3>
             </div>
             <div class="props-editor__dialog-body">
               <q-input dense v-model="keyDialogCurrentData" outlined autofocus type="textarea" />
             </div>
             <div class="props-editor__dialog-actions">
-              <q-btn flat dense no-caps label="Cancel" color="grey" v-close-popup />
-              <q-btn unelevated dense no-caps label="Save" color="primary" @click="addKey(keyDialogCurrentKey, keyDialogCurrentData)" v-close-popup />
+              <q-btn flat dense no-caps :label="$t('common.cancel')" color="grey" v-close-popup />
+              <q-btn unelevated dense no-caps :label="$t('common.save')" color="primary" @click="addKey(keyDialogCurrentKey, keyDialogCurrentData)" v-close-popup />
             </div>
         </q-card>
         </q-dialog>
@@ -119,6 +119,7 @@
 import { defineAsyncComponent } from 'vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
 import { safeExternalUrl } from 'src/utils/safeUrl'
+import { t } from 'src/i18n'
 import {
   MAX_ACCOUNT_METADATA_BYTES,
   accountMetadataSize,
@@ -210,7 +211,7 @@ export default {
   methods: {
     applyProfileField (key, value) {
       if (!this.parsed.ok) {
-        this.setLog('Fix the JSON error before using the metadata helpers.', true)
+        this.setLog(t('propsEditor.fixJsonBeforeHelpers'), true)
         return
       }
       const text = value === null || value === undefined ? '' : String(value).trim()
@@ -240,7 +241,7 @@ export default {
         return
       }
       if (accountMetadataSize(this.parsed.value) > MAX_ACCOUNT_METADATA_BYTES) {
-        this.setLog('Metadata is larger than 16 KB. Remove some fields or shorten the values.', true)
+        this.setLog(t('propsEditor.tooLarge'), true)
         return
       }
 
@@ -255,16 +256,16 @@ export default {
         } else if (this.type === 'jsonMeta') {
           const operation = buildLegacyMetadataOperation(this.account, jsonMetadata)
           if (!operation) {
-            this.setLog('The account is missing its posting authority or memo key, so legacy metadata cannot be updated safely.', true)
+            this.setLog(t('propsEditor.missingAuthority'), true)
             return
           }
           this.$hiveStore.addToQueue([this.username, 'active', operation])
         } else {
-          this.setLog('Unknown metadata type.', true)
+          this.setLog(t('propsEditor.unknownType'), true)
           return
         }
       } catch (error) {
-        this.setLog(error?.message || 'Could not queue the metadata update.', true)
+        this.setLog(error?.message || t('propsEditor.queueFailed'), true)
         return
       }
 
@@ -291,7 +292,7 @@ export default {
     },
     removeKey (key) {
       if (!this.parsed.ok) {
-        this.setLog('Fix the JSON error before removing a prop.', true)
+        this.setLog(t('propsEditor.fixJsonBeforeRemove'), true)
         return
       }
       this.newjson = formatAccountMetadata(removeProfileField(this.parsed.value, key))
@@ -299,7 +300,7 @@ export default {
     },
     addKey (key, data) {
       if (key === undefined || data === undefined || String(data).trim() === '') {
-        this.setLog('Not adding empty key', true)
+        this.setLog(t('propsEditor.emptyKey'), true)
         return
       }
       this.applyProfileField(key, data)

@@ -1,9 +1,9 @@
 <template>
-  <div class="md-toolbar" role="toolbar" aria-label="Markdown formatting">
-    <q-btn flat dense round size="sm" icon="format_bold" aria-label="Bold" title="Bold (Ctrl+B)" @click="emitAction('bold')" />
-    <q-btn flat dense round size="sm" icon="format_italic" aria-label="Italic" title="Italic (Ctrl+I)" @click="emitAction('italic')" />
-    <q-btn flat dense round size="sm" icon="format_underlined" aria-label="Underline" title="Underline (Ctrl+U)" @click="emitAction('underline')" />
-    <q-btn flat dense round size="sm" icon="strikethrough_s" aria-label="Strikethrough" title="Strikethrough (Ctrl+Shift+X)" @click="emitAction('strikethrough')" />
+  <div class="md-toolbar" role="toolbar" :aria-label="$t('markdownToolbar.toolbarAria')">
+    <q-btn flat dense round size="sm" icon="format_bold" :aria-label="$t('markdownToolbar.bold')" :title="$t('markdownToolbar.boldTitle')" @click="emitAction('bold')" />
+    <q-btn flat dense round size="sm" icon="format_italic" :aria-label="$t('markdownToolbar.italic')" :title="$t('markdownToolbar.italicTitle')" @click="emitAction('italic')" />
+    <q-btn flat dense round size="sm" icon="format_underlined" :aria-label="$t('markdownToolbar.underline')" :title="$t('markdownToolbar.underlineTitle')" @click="emitAction('underline')" />
+    <q-btn flat dense round size="sm" icon="strikethrough_s" :aria-label="$t('markdownToolbar.strikethrough')" :title="$t('markdownToolbar.strikethroughTitle')" @click="emitAction('strikethrough')" />
 
     <q-btn-dropdown
       flat
@@ -11,32 +11,32 @@
       round
       size="sm"
       icon="format_size"
-      aria-label="Heading"
-      title="Heading"
+      :aria-label="$t('markdownToolbar.heading')"
+      :title="$t('markdownToolbar.heading')"
       class="md-toolbar__dropdown"
     >
-      <q-list dense role="group" aria-label="Heading level">
+      <q-list dense role="group" :aria-label="$t('markdownToolbar.headingLevel')">
         <q-item clickable v-close-popup @click="emitAction('heading1')">
-          <q-item-section>Heading 1</q-item-section>
+          <q-item-section>{{ $t('markdownToolbar.heading1') }}</q-item-section>
         </q-item>
         <q-item clickable v-close-popup @click="emitAction('heading2')">
-          <q-item-section>Heading 2</q-item-section>
+          <q-item-section>{{ $t('markdownToolbar.heading2') }}</q-item-section>
         </q-item>
         <q-item clickable v-close-popup @click="emitAction('heading3')">
-          <q-item-section>Heading 3</q-item-section>
+          <q-item-section>{{ $t('markdownToolbar.heading3') }}</q-item-section>
         </q-item>
       </q-list>
     </q-btn-dropdown>
 
-    <q-btn flat dense round size="sm" icon="format_quote" aria-label="Quote" title="Quote" @click="emitAction('quote')" />
-    <q-btn flat dense round size="sm" icon="format_list_bulleted" aria-label="Bullet list" title="Bullet list" @click="emitAction('bulletList')" />
-    <q-btn flat dense round size="sm" icon="format_list_numbered" aria-label="Numbered list" title="Numbered list" @click="emitAction('numberList')" />
-    <q-btn flat dense round size="sm" icon="checklist" aria-label="Task list" title="Task list" @click="emitAction('taskList')" />
+    <q-btn flat dense round size="sm" icon="format_quote" :aria-label="$t('markdownToolbar.quote')" :title="$t('markdownToolbar.quote')" @click="emitAction('quote')" />
+    <q-btn flat dense round size="sm" icon="format_list_bulleted" :aria-label="$t('markdownToolbar.bulletList')" :title="$t('markdownToolbar.bulletList')" @click="emitAction('bulletList')" />
+    <q-btn flat dense round size="sm" icon="format_list_numbered" :aria-label="$t('markdownToolbar.numberedList')" :title="$t('markdownToolbar.numberedList')" @click="emitAction('numberList')" />
+    <q-btn flat dense round size="sm" icon="checklist" :aria-label="$t('markdownToolbar.taskList')" :title="$t('markdownToolbar.taskList')" @click="emitAction('taskList')" />
 
     <q-separator vertical class="q-mx-xs" />
-    <q-btn flat dense round size="sm" icon="link" aria-label="Insert link" title="Insert link (Ctrl+K)" @click="openLink" />
-    <q-btn flat dense round size="sm" icon="add_photo_alternate" aria-label="Upload image" title="Upload image" @click="$emit('upload')" />
-    <q-btn flat dense round size="sm" icon="image" aria-label="Insert image URL" title="Insert image URL" @click="openImage" />
+    <q-btn flat dense round size="sm" icon="link" :aria-label="$t('markdownToolbar.insertLink')" :title="$t('markdownToolbar.insertLinkTitle')" @click="openLink" />
+    <q-btn flat dense round size="sm" icon="add_photo_alternate" :aria-label="$t('markdownToolbar.uploadImage')" :title="$t('markdownToolbar.uploadImage')" @click="$emit('upload')" />
+    <q-btn flat dense round size="sm" icon="image" :aria-label="$t('markdownToolbar.insertImageUrl')" :title="$t('markdownToolbar.insertImageUrl')" @click="openImage" />
     <q-btn
       v-if="gifEnabled"
       flat
@@ -44,17 +44,17 @@
       round
       size="sm"
       icon="gif_box"
-      aria-label="Search and insert a GIF"
-      title="Search and insert a GIF"
+      :aria-label="$t('markdownToolbar.insertGif')"
+      :title="$t('markdownToolbar.insertGif')"
       @click="gifOpen = true"
     />
-    <q-btn flat dense round size="sm" icon="format_align_center" aria-label="Center image or text" title="Center image or text" @click="emitAction('center')" />
-    <q-btn flat dense round size="sm" icon="video_library" aria-label="Insert media embed" title="Insert video, audio or social embed" @click="openMedia" />
-    <q-btn flat dense round size="sm" icon="grid_view" aria-label="Insert gallery" title="Insert image gallery" @click="openGallery" />
-    <q-btn flat dense round size="sm" icon="table_chart" aria-label="Insert table" title="Insert table" @click="openTable" />
-    <q-btn flat dense round size="sm" icon="code" aria-label="Inline code" title="Inline code" @click="emitAction('inlineCode')" />
-    <q-btn flat dense round size="sm" icon="data_object" aria-label="Code block" title="Code block" @click="emitAction('codeBlock')" />
-    <q-btn flat dense round size="sm" icon="horizontal_rule" aria-label="Divider" title="Divider" @click="emitAction('divider')" />
+    <q-btn flat dense round size="sm" icon="format_align_center" :aria-label="$t('markdownToolbar.center')" :title="$t('markdownToolbar.center')" @click="emitAction('center')" />
+    <q-btn flat dense round size="sm" icon="video_library" :aria-label="$t('markdownToolbar.mediaEmbed')" :title="$t('markdownToolbar.mediaEmbedTitle')" @click="openMedia" />
+    <q-btn flat dense round size="sm" icon="grid_view" :aria-label="$t('markdownToolbar.gallery')" :title="$t('markdownToolbar.galleryTitle')" @click="openGallery" />
+    <q-btn flat dense round size="sm" icon="table_chart" :aria-label="$t('markdownToolbar.insertTable')" :title="$t('markdownToolbar.insertTable')" @click="openTable" />
+    <q-btn flat dense round size="sm" icon="code" :aria-label="$t('markdownToolbar.inlineCode')" :title="$t('markdownToolbar.inlineCode')" @click="emitAction('inlineCode')" />
+    <q-btn flat dense round size="sm" icon="data_object" :aria-label="$t('markdownToolbar.codeBlock')" :title="$t('markdownToolbar.codeBlock')" @click="emitAction('codeBlock')" />
+    <q-btn flat dense round size="sm" icon="horizontal_rule" :aria-label="$t('markdownToolbar.divider')" :title="$t('markdownToolbar.divider')" @click="emitAction('divider')" />
     <q-space />
     <slot name="end" />
   </div>
@@ -64,19 +64,19 @@
       <q-card-section class="md-toolbar__dialog-head">
         <div>
           <div class="home-eyebrow">Markdown</div>
-          <h2 class="home-panel__title">Insert link</h2>
+          <h2 class="home-panel__title">{{ $t('markdownToolbar.insertLink') }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close link dialog" title="Close" @click="linkOpen = false" />
+        <q-btn flat dense round icon="close" :aria-label="$t('markdownToolbar.closeLinkDialog')" :title="$t('common.close')" @click="linkOpen = false" />
       </q-card-section>
       <q-separator />
       <q-card-section class="md-toolbar__fields">
-        <q-input v-model.trim="linkLabel" label="Link text" dense outlined autofocus aria-label="Link text" />
-        <q-input v-model.trim="linkUrl" label="URL" dense outlined aria-label="Link URL" hint="https://…" @keyup.enter="insertLink" />
+        <q-input v-model.trim="linkLabel" :label="$t('markdownToolbar.linkText')" dense outlined autofocus :aria-label="$t('markdownToolbar.linkText')" />
+        <q-input v-model.trim="linkUrl" :label="$t('markdownToolbar.url')" dense outlined :aria-label="$t('markdownToolbar.linkUrlAria')" hint="https://…" @keyup.enter="insertLink" />
         <div v-if="linkError" class="md-toolbar__error" role="alert">{{ linkError }}</div>
       </q-card-section>
       <q-card-actions align="right" class="md-toolbar__actions">
-        <q-btn flat no-caps label="Cancel" @click="linkOpen = false" />
-        <q-btn unelevated no-caps color="primary" icon="add_link" label="Insert link" @click="insertLink" />
+        <q-btn flat no-caps :label="$t('common.cancel')" @click="linkOpen = false" />
+        <q-btn unelevated no-caps color="primary" icon="add_link" :label="$t('markdownToolbar.insertLink')" @click="insertLink" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -86,19 +86,19 @@
       <q-card-section class="md-toolbar__dialog-head">
         <div>
           <div class="home-eyebrow">Markdown</div>
-          <h2 class="home-panel__title">Insert image</h2>
+          <h2 class="home-panel__title">{{ $t('markdownToolbar.insertImage') }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close image dialog" title="Close" @click="imageOpen = false" />
+        <q-btn flat dense round icon="close" :aria-label="$t('markdownToolbar.closeImageDialog')" :title="$t('common.close')" @click="imageOpen = false" />
       </q-card-section>
       <q-separator />
       <q-card-section class="md-toolbar__fields">
-        <q-input v-model.trim="imageAlt" label="Alternative text" dense outlined autofocus aria-label="Image alternative text" hint="Describe the image for screen readers" />
-        <q-input v-model.trim="imageUrl" label="Image URL" dense outlined aria-label="Image URL" hint="https://…" @keyup.enter="insertImage" />
+        <q-input v-model.trim="imageAlt" :label="$t('markdownToolbar.altText')" dense outlined autofocus :aria-label="$t('markdownToolbar.altTextAria')" :hint="$t('markdownToolbar.altTextHint')" />
+        <q-input v-model.trim="imageUrl" :label="$t('markdownToolbar.imageUrl')" dense outlined :aria-label="$t('markdownToolbar.imageUrl')" hint="https://…" @keyup.enter="insertImage" />
         <div v-if="imageError" class="md-toolbar__error" role="alert">{{ imageError }}</div>
       </q-card-section>
       <q-card-actions align="right" class="md-toolbar__actions">
-        <q-btn flat no-caps label="Cancel" @click="imageOpen = false" />
-        <q-btn unelevated no-caps color="primary" icon="add_photo_alternate" label="Insert image" @click="insertImage" />
+        <q-btn flat no-caps :label="$t('common.cancel')" @click="imageOpen = false" />
+        <q-btn unelevated no-caps color="primary" icon="add_photo_alternate" :label="$t('markdownToolbar.insertImage')" @click="insertImage" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -108,21 +108,21 @@
       <q-card-section class="md-toolbar__dialog-head">
         <div>
           <div class="home-eyebrow">Markdown</div>
-          <h2 class="home-panel__title">Insert table</h2>
+          <h2 class="home-panel__title">{{ $t('markdownToolbar.insertTable') }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close table dialog" title="Close" @click="tableOpen = false" />
+        <q-btn flat dense round icon="close" :aria-label="$t('markdownToolbar.closeTableDialog')" :title="$t('common.close')" @click="tableOpen = false" />
       </q-card-section>
       <q-separator />
       <q-card-section class="md-toolbar__fields">
         <div class="md-toolbar__row">
-          <q-input v-model.number="tableColumns" type="number" min="1" max="8" label="Columns" dense outlined aria-label="Table columns" />
-          <q-input v-model.number="tableRows" type="number" min="2" max="20" label="Rows" dense outlined aria-label="Table rows" />
+          <q-input v-model.number="tableColumns" type="number" min="1" max="8" :label="$t('markdownToolbar.columns')" dense outlined :aria-label="$t('markdownToolbar.columnsAria')" />
+          <q-input v-model.number="tableRows" type="number" min="2" max="20" :label="$t('markdownToolbar.rows')" dense outlined :aria-label="$t('markdownToolbar.rowsAria')" />
         </div>
-        <p class="md-toolbar__hint">A header row and a divider row are included.</p>
+        <p class="md-toolbar__hint">{{ $t('markdownToolbar.tableHint') }}</p>
       </q-card-section>
       <q-card-actions align="right" class="md-toolbar__actions">
-        <q-btn flat no-caps label="Cancel" @click="tableOpen = false" />
-        <q-btn unelevated no-caps color="primary" icon="table_chart" label="Insert table" @click="insertTable" />
+        <q-btn flat no-caps :label="$t('common.cancel')" @click="tableOpen = false" />
+        <q-btn unelevated no-caps color="primary" icon="table_chart" :label="$t('markdownToolbar.insertTable')" @click="insertTable" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -132,35 +132,35 @@
       <q-card-section class="md-toolbar__dialog-head">
         <div>
           <div class="home-eyebrow">Markdown</div>
-          <h2 class="home-panel__title">Insert media</h2>
+          <h2 class="home-panel__title">{{ $t('markdownToolbar.insertMedia') }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close media dialog" title="Close" @click="mediaOpen = false" />
+        <q-btn flat dense round icon="close" :aria-label="$t('markdownToolbar.closeMediaDialog')" :title="$t('common.close')" @click="mediaOpen = false" />
       </q-card-section>
       <q-separator />
       <q-card-section class="md-toolbar__fields">
         <q-input
           v-model.trim="mediaUrl"
-          label="Media URL"
+          :label="$t('markdownToolbar.mediaUrl')"
           dense
           outlined
           autofocus
-          aria-label="Media URL"
-          hint="YouTube, 3Speak, Vimeo, Odysee, Rumble, BitChute, DTube, Spotify, SoundCloud, Twitch or X"
+          :aria-label="$t('markdownToolbar.mediaUrl')"
+          :hint="$t('markdownToolbar.mediaHint')"
           @update:model-value="detectMedia"
           @keyup.enter="insertMedia"
         />
         <div v-if="mediaDetected" class="md-toolbar__media">
-          <img v-if="mediaDetected.thumbnail" :src="mediaDetected.thumbnail" :alt="mediaDetected.provider + ' thumbnail'" />
+          <img v-if="mediaDetected.thumbnail" :src="mediaDetected.thumbnail" :alt="$t('markdownToolbar.providerThumbnail', { provider: mediaDetected.provider })" />
           <div>
             <div class="md-toolbar__media-provider">{{ mediaDetected.provider }}</div>
-            <div class="md-toolbar__media-kind">{{ mediaDetected.kind }} · inserts a {{ mediaDetected.kind === 'audio' || mediaDetected.kind === 'live' ? 'player' : 'link' }}</div>
+            <div class="md-toolbar__media-kind">{{ mediaDetected.kind }} · {{ $t('markdownToolbar.insertsA') }} {{ $t(mediaDetected.kind === 'audio' || mediaDetected.kind === 'live' ? 'markdownToolbar.player' : 'markdownToolbar.link') }}</div>
           </div>
         </div>
         <div v-if="mediaError" class="md-toolbar__error" role="alert">{{ mediaError }}</div>
       </q-card-section>
       <q-card-actions align="right" class="md-toolbar__actions">
-        <q-btn flat no-caps label="Cancel" @click="mediaOpen = false" />
-        <q-btn unelevated no-caps color="primary" icon="video_library" label="Insert media" @click="insertMedia" />
+        <q-btn flat no-caps :label="$t('common.cancel')" @click="mediaOpen = false" />
+        <q-btn unelevated no-caps color="primary" icon="video_library" :label="$t('markdownToolbar.insertMedia')" @click="insertMedia" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -293,6 +293,7 @@ import { gifSearchEnabled } from 'src/services/gifSearch'
 import { safeExternalUrl } from 'src/utils/safeUrl'
 import { hiveRelativePath } from 'src/utils/hiveLinks'
 import { detectEmbed } from 'src/services/embeds'
+import { t } from 'src/i18n'
 
 const GalleryDialog = defineAsyncComponent(() => import('components/GalleryDialog.vue'))
 const GifPicker = defineAsyncComponent(() => import('components/GifPicker.vue'))
@@ -342,7 +343,7 @@ export default {
       const relative = this.convertHiveLinks ? hiveRelativePath(raw) : ''
       const url = relative || safeExternalUrl(raw, { allowMailto: true })
       if (!url) {
-        this.linkError = 'Enter a valid http(s) or mailto link.'
+        this.linkError = t('markdownToolbar.invalidLink')
         return
       }
       this.linkError = ''
@@ -359,11 +360,11 @@ export default {
     insertImage () {
       const url = safeExternalUrl(this.imageUrl)
       if (!url) {
-        this.imageError = 'Enter a valid http(s) image URL.'
+        this.imageError = t('markdownToolbar.invalidImageUrl')
         return
       }
       this.imageError = ''
-      this.$emit('action', { type: 'image', alt: this.imageAlt || 'image', url })
+      this.$emit('action', { type: 'image', alt: this.imageAlt || t('markdownToolbar.defaultImageAlt'), url })
       this.imageOpen = false
     },
     openTable () {
@@ -405,7 +406,7 @@ export default {
     insertMedia () {
       const detected = detectEmbed(this.mediaUrl)
       if (!detected) {
-        this.mediaError = 'Enter a supported media URL.'
+        this.mediaError = t('markdownToolbar.invalidMediaUrl')
         return
       }
       this.$emit('action', { type: 'embed', markdown: detected.markdown })

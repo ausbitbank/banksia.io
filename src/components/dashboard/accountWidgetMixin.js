@@ -17,6 +17,7 @@
 // other settings) so the grid can pass them through.
 
 import { loadAccountWidgetData, useSignedInUsername } from 'src/composables/useAccountWidget'
+import { t } from 'src/i18n'
 
 export const accountWidgetMixin = {
   data () {
@@ -83,7 +84,7 @@ export const accountWidgetMixin = {
         const result = await this.loadAccountData(name, force)
         if (token !== this.accountWidgetRequest || name !== this.targetAccount) return
         if (!result) {
-          this.loadError = 'Could not load @' + name + '.'
+          this.loadError = t('dashboardWidget.couldNotLoad', { account: name })
           return
         }
         if (result.error && !result.ok) {
@@ -101,7 +102,7 @@ export const accountWidgetMixin = {
         this.updatedAt = Date.now()
       } catch (error) {
         if (token !== this.accountWidgetRequest || name !== this.targetAccount) return
-        this.loadError = error?.message || 'Could not load @' + name + '.'
+        this.loadError = error?.message || t('dashboardWidget.couldNotLoad', { account: name })
       } finally {
         if (token === this.accountWidgetRequest && name === this.targetAccount) this.loading = false
       }

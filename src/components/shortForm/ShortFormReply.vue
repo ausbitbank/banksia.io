@@ -15,9 +15,9 @@
           no-caps
           size="sm"
           :icon="collapsed ? 'expand_more' : 'expand_less'"
-          :label="collapsed ? hiddenLabel : 'Hide replies'"
+          :label="collapsed ? hiddenLabel : $t('shortFormReply.hideReplies')"
           :aria-expanded="!collapsed"
-          :aria-label="(collapsed ? 'Show ' : 'Hide ') + descendantCount + (descendantCount === 1 ? ' reply' : ' replies')"
+          :aria-label="$t(collapsed ? 'shortFormReply.showRepliesAria' : 'shortFormReply.hideRepliesAria', { count: descendantCount })"
           @click="collapsed = !collapsed"
         />
         <q-btn
@@ -26,8 +26,8 @@
           no-caps
           size="sm"
           icon="reply"
-          label="Reply"
-          :aria-label="'Reply to @' + reply.author"
+          :label="$t('shortFormReply.reply')"
+          :aria-label="$t('shortFormReply.replyToAria', { author: reply.author })"
           @click="$emit('reply', reply)"
         />
         <q-btn
@@ -36,8 +36,8 @@
           no-caps
           size="sm"
           icon="open_in_new"
-          label="View"
-          :aria-label="'View @' + reply.author + ' reply'"
+          :label="$t('shortFormReply.view')"
+          :aria-label="$t('shortFormReply.viewReplyAria', { author: reply.author })"
           :to="{ name: 'post', params: { author: reply.author, permlink: reply.permlink } }"
         />
       </div>
@@ -70,7 +70,7 @@
           :permlink="reply.permlink"
           @Voted="weight => $emit('voted', { reply, weight })"
         />
-        <span v-if="hasChildren" class="sfr-count" :title="descendantCount + ' replies in this thread'">
+        <span v-if="hasChildren" class="sfr-count" :title="$t('shortFormReply.threadRepliesTitle', { count: descendantCount })">
           <q-icon name="mode_comment" size="14px" aria-hidden="true" />
           {{ countLabel }}
         </span>
@@ -91,6 +91,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
+import { t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import { shortMedia } from 'src/services/shortForm/shortForm'
 import { countThreadReplies, formatShortReplyCount } from 'src/services/shortForm/shortFormThreads'
@@ -146,7 +147,9 @@ export default {
       return formatShortReplyCount(this.descendantCount)
     },
     hiddenLabel () {
-      return this.countLabel + (this.descendantCount === 1 ? ' reply' : ' replies')
+      return this.descendantCount === 1
+        ? t('shortFormReply.replyCountOne', { countLabel: this.countLabel })
+        : t('shortFormReply.replyCountMany', { countLabel: this.countLabel })
     },
     age () {
       return this.reply.created ? dayjs.utc(this.reply.created).fromNow() : ''

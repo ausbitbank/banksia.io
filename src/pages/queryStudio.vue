@@ -2,18 +2,13 @@
   <q-page class="query-studio">
     <div class="qs-shell">
       <header class="qs-hero">
-        <p class="qs-eyebrow">Developers · Read-only data explorer</p>
-        <h1 class="qs-title">Hive Query Studio</h1>
-        <p class="qs-intro">
-          Build a bounded read-only query for Hive posts, accounts, communities,
-          proposals, witnesses, network state or a block. Queries use an
-          allowlisted public API surface, never sign or broadcast anything, and
-          can be exported as JSON or CSV or shared as a URL.
-        </p>
+        <p class="qs-eyebrow">{{ $t('queryStudio.eyebrow') }}</p>
+        <h1 class="qs-title">{{ $t('queryStudio.title') }}</h1>
+        <p class="qs-intro">{{ $t('queryStudio.intro') }}</p>
       </header>
 
       <section class="qs-panel" aria-labelledby="qs-examples-title">
-        <h2 id="qs-examples-title" class="qs-panel-title">Example queries</h2>
+        <h2 id="qs-examples-title" class="qs-panel-title">{{ $t('queryStudio.examplesTitle') }}</h2>
         <div class="qs-examples">
           <q-btn
             v-for="example in QUERY_EXAMPLES"
@@ -21,7 +16,7 @@
             class="qs-example"
             flat
             no-caps
-            :aria-label="'Load example: ' + example.syntax"
+            :aria-label="$t('queryStudio.loadExampleAria', { syntax: example.syntax })"
             @click="loadExample(example)"
           >
             <span class="qs-example__label">{{ example.label }}</span>
@@ -32,13 +27,13 @@
 
       <div class="qs-workspace">
         <section class="qs-panel qs-builder" aria-labelledby="qs-builder-title">
-          <h2 id="qs-builder-title" class="qs-panel-title">Query builder</h2>
+          <h2 id="qs-builder-title" class="qs-panel-title">{{ $t('queryStudio.builderTitle') }}</h2>
           <div class="qs-form-grid">
             <div class="qs-field qs-field--wide">
               <q-select
                 :model-value="form.entity"
-                :options="ENTITY_OPTIONS"
-                label="Entity"
+                :options="entityOptions"
+                :label="$t('queryStudio.entityLabel')"
                 outlined
                 dense
                 emit-value
@@ -51,8 +46,8 @@
               <div class="qs-field">
                 <q-input
                   :model-value="form.author"
-                  label="Author"
-                  placeholder="e.g. ausbitbank"
+                  :label="$t('queryStudio.authorLabel')"
+                  :placeholder="$t('queryStudio.placeholderExample', { example: 'ausbitbank' })"
                   outlined
                   dense
                   clearable
@@ -62,8 +57,8 @@
               <div class="qs-field">
                 <q-input
                   :model-value="form.permlink"
-                  label="Permlink"
-                  placeholder="Requires author"
+                  :label="$t('queryStudio.permlinkLabel')"
+                  :placeholder="$t('queryStudio.permlinkPlaceholder')"
                   outlined
                   dense
                   clearable
@@ -73,8 +68,8 @@
               <div class="qs-field">
                 <q-input
                   :model-value="form.tag"
-                  label="Tag"
-                  placeholder="e.g. hive"
+                  :label="$t('queryStudio.tagLabel')"
+                  :placeholder="$t('queryStudio.placeholderExample', { example: 'hive' })"
                   outlined
                   dense
                   clearable
@@ -84,8 +79,8 @@
               <div class="qs-field">
                 <q-input
                   :model-value="form.community"
-                  label="Community"
-                  placeholder="e.g. hive-123456"
+                  :label="$t('queryStudio.communityLabel')"
+                  :placeholder="$t('queryStudio.placeholderExample', { example: 'hive-123456' })"
                   outlined
                   dense
                   clearable
@@ -96,7 +91,7 @@
                 <q-select
                   :model-value="form.postSort"
                   :options="postSortOptions"
-                  label="Sort"
+                  :label="$t('queryStudio.sortLabel')"
                   outlined
                   dense
                   emit-value
@@ -105,8 +100,7 @@
                 />
               </div>
               <p class="qs-field-hint qs-field--wide">
-                Permlink needs an author. Tag and community are alternatives;
-                author cannot be combined with either.
+                {{ $t('queryStudio.postsHint') }}
               </p>
             </template>
 
@@ -114,8 +108,8 @@
               <div class="qs-field qs-field--wide">
                 <q-input
                   :model-value="form.accountName"
-                  label="Account name"
-                  placeholder="e.g. ausbitbank"
+                  :label="$t('queryStudio.accountNameLabel')"
+                  :placeholder="$t('queryStudio.placeholderExample', { example: 'ausbitbank' })"
                   outlined
                   dense
                   clearable
@@ -128,8 +122,8 @@
               <div class="qs-field qs-field--wide">
                 <q-input
                   :model-value="form.accountQuery"
-                  label="Account name prefix"
-                  placeholder="e.g. aus"
+                  :label="$t('queryStudio.accountPrefixLabel')"
+                  :placeholder="$t('queryStudio.placeholderExample', { example: 'aus' })"
                   outlined
                   dense
                   clearable
@@ -137,8 +131,7 @@
                 />
               </div>
               <p class="qs-field-hint qs-field--wide">
-                Prefix lookup over public account names. Use the Account entity
-                for a full profile.
+                {{ $t('queryStudio.accountsHint') }}
               </p>
             </template>
 
@@ -146,8 +139,8 @@
               <div class="qs-field">
                 <q-input
                   :model-value="form.communitiesQuery"
-                  label="Search text"
-                  placeholder="Title or description"
+                  :label="$t('queryStudio.searchTextLabel')"
+                  :placeholder="$t('queryStudio.searchTextPlaceholder')"
                   outlined
                   dense
                   clearable
@@ -157,8 +150,8 @@
               <div class="qs-field">
                 <q-select
                   :model-value="form.communitiesSort"
-                  :options="COMMUNITY_SORT_OPTIONS"
-                  label="Sort"
+                  :options="communitySortOptions"
+                  :label="$t('queryStudio.sortLabel')"
                   outlined
                   dense
                   emit-value
@@ -172,8 +165,8 @@
               <div class="qs-field qs-field--wide">
                 <q-input
                   :model-value="form.communityName"
-                  label="Community name"
-                  placeholder="e.g. hive-123456"
+                  :label="$t('queryStudio.communityNameLabel')"
+                  :placeholder="$t('queryStudio.placeholderExample', { example: 'hive-123456' })"
                   outlined
                   dense
                   clearable
@@ -186,8 +179,8 @@
               <div class="qs-field">
                 <q-select
                   :model-value="form.proposalStatus"
-                  :options="PROPOSAL_STATUS_OPTIONS"
-                  label="Status"
+                  :options="proposalStatusOptions"
+                  :label="$t('queryStudio.statusLabel')"
                   outlined
                   dense
                   emit-value
@@ -198,8 +191,8 @@
               <div class="qs-field">
                 <q-select
                   :model-value="form.proposalSort"
-                  :options="PROPOSAL_SORT_OPTIONS"
-                  label="Sort"
+                  :options="proposalSortOptions"
+                  :label="$t('queryStudio.sortLabel')"
                   outlined
                   dense
                   emit-value
@@ -211,13 +204,13 @@
 
             <template v-else-if="form.entity === 'witnesses'">
               <p class="qs-field-hint qs-field--wide">
-                Witnesses are ranked by total votes. No filters are available.
+                {{ $t('queryStudio.witnessesHint') }}
               </p>
             </template>
 
             <template v-else-if="form.entity === 'network'">
               <p class="qs-field-hint qs-field--wide">
-                Returns the current dynamic global properties snapshot.
+                {{ $t('queryStudio.networkHint') }}
               </p>
             </template>
 
@@ -225,8 +218,8 @@
               <div class="qs-field qs-field--wide">
                 <q-input
                   :model-value="form.blockNumber"
-                  label="Block number"
-                  placeholder="e.g. 100000000"
+                  :label="$t('queryStudio.blockNumberLabel')"
+                  :placeholder="$t('queryStudio.placeholderExample', { example: '100000000' })"
                   type="number"
                   inputmode="numeric"
                   min="1"
@@ -242,7 +235,7 @@
             <div class="qs-field">
               <q-input
                 :model-value="form.limit"
-                label="Limit (1–50)"
+                :label="$t('queryStudio.limitLabel')"
                 type="number"
                 inputmode="numeric"
                 min="1"
@@ -256,8 +249,8 @@
             <div class="qs-field">
               <q-input
                 :model-value="form.cursor"
-                label="Cursor"
-                placeholder="From a previous page"
+                :label="$t('queryStudio.cursorLabel')"
+                :placeholder="$t('queryStudio.cursorPlaceholder')"
                 outlined
                 dense
                 clearable
@@ -275,17 +268,17 @@
 
         <div class="qs-right">
           <section class="qs-panel" aria-labelledby="qs-syntax-title">
-            <h2 id="qs-syntax-title" class="qs-panel-title">Compact syntax</h2>
+            <h2 id="qs-syntax-title" class="qs-panel-title">{{ $t('queryStudio.syntaxTitle') }}</h2>
             <q-input
               :model-value="syntaxDraft"
               type="textarea"
-              label="Query"
+              :label="$t('queryStudio.queryLabel')"
               autogrow
               outlined
               dense
               input-class="qs-syntax-input"
               :error="Boolean(syntaxError)"
-              aria-label="Query syntax"
+              :aria-label="$t('queryStudio.querySyntaxAria')"
               @update:model-value="onSyntaxInput"
             />
             <p v-if="syntaxError" class="qs-alert qs-alert--error" role="alert">
@@ -293,14 +286,13 @@
               <span>{{ syntaxError }}</span>
             </p>
             <p class="qs-field-hint">
-              Syntax: <code class="qs-code qs-code--inline">from &lt;entity&gt; [where key=value ...] [sort=field desc] [limit N] [cursor token]</code>.
-              Only descending sort and allowlisted fields are accepted.
+              {{ $t('queryStudio.syntaxHintBefore') }}<code class="qs-code qs-code--inline">from &lt;entity&gt; [where key=value ...] [sort=field desc] [limit N] [cursor token]</code>{{ $t('queryStudio.syntaxHintAfter') }}
             </p>
 
             <div class="qs-preview" aria-live="polite">
-              <span class="qs-label">Normalized preview</span>
+              <span class="qs-label">{{ $t('queryStudio.normalizedPreview') }}</span>
               <code v-if="normalizedPreview" class="qs-code">{{ normalizedPreview }}</code>
-              <span v-else class="qs-muted">Fix the query to see its normalized form.</span>
+              <span v-else class="qs-muted">{{ $t('queryStudio.normalizedPreviewEmpty') }}</span>
             </div>
 
             <div class="qs-actions qs-run-row">
@@ -308,38 +300,37 @@
                 color="primary"
                 no-caps
                 icon="play_arrow"
-                label="Run query"
+                :label="$t('queryStudio.runQuery')"
                 :loading="busy"
                 :disable="!activeQuery || busy"
                 @click="runQuery()"
               />
-              <span class="qs-muted">Read-only. Nothing is signed, queued or broadcast.</span>
+              <span class="qs-muted">{{ $t('queryStudio.readOnlyNote') }}</span>
             </div>
 
             <div class="qs-share">
               <q-input
                 :model-value="shareUrl"
-                label="Share URL"
+                :label="$t('queryStudio.shareUrlLabel')"
                 outlined
                 dense
                 readonly
                 class="qs-share__input"
                 input-class="qs-mono-input"
-                aria-label="Shareable query URL"
+                :aria-label="$t('queryStudio.shareUrlAria')"
               />
               <q-btn
                 outline
                 no-caps
                 color="primary"
                 icon="link"
-                label="Copy share URL"
+                :label="$t('queryStudio.copyShareUrl')"
                 :disable="!shareUrl"
-                @click="copyText(shareUrl, 'Share URL')"
+                @click="copyText(shareUrl, $t('queryStudio.shareUrlLabel'))"
               />
             </div>
             <p class="qs-field-hint">
-              The share URL carries the validated query parameters only. Opening
-              it restores this query in the builder.
+              {{ $t('queryStudio.shareUrlHint') }}
             </p>
             <p v-if="shareNotice" class="qs-alert qs-alert--warning" role="status">
               <q-icon name="info" size="18px" aria-hidden="true" />
@@ -357,34 +348,31 @@
 
           <section class="qs-panel qs-results" aria-labelledby="qs-results-title">
             <div class="qs-results__head">
-              <h2 id="qs-results-title" class="qs-panel-title">Results</h2>
+              <h2 id="qs-results-title" class="qs-panel-title">{{ $t('queryStudio.resultsTitle') }}</h2>
               <div v-if="result" class="qs-meta">
-                <span class="qs-meta__item">{{ rowCount }} {{ rowCount === 1 ? 'row' : 'rows' }}</span>
+                <span class="qs-meta__item">{{ $t('queryStudio.rowCount', { count: rowCount }) }}</span>
                 <span class="qs-badge" :class="sourceMeta.className">
                   <q-icon :name="sourceMeta.icon" size="14px" aria-hidden="true" />
                   {{ sourceMeta.label }}
                 </span>
                 <span v-if="sourceMeta.detail" class="qs-meta__item">{{ sourceMeta.detail }}</span>
-                <span v-if="fetchedLabel" class="qs-meta__item">Fetched {{ fetchedLabel }}</span>
-                <code v-if="result.etag" class="qs-etag" :title="'ETag: ' + result.etag">{{ result.etag }}</code>
+                <span v-if="fetchedLabel" class="qs-meta__item">{{ $t('queryStudio.fetchedAt', { time: fetchedLabel }) }}</span>
+                <code v-if="result.etag" class="qs-etag" :title="$t('queryStudio.etagTitle', { etag: result.etag })">{{ result.etag }}</code>
               </div>
             </div>
 
             <p v-if="isStale" class="qs-alert qs-alert--warning" role="status">
               <q-icon name="history" size="18px" aria-hidden="true" />
-              <span>
-                The query has changed since these results were loaded. Run the
-                query again to refresh them.
-              </span>
+              <span>{{ $t('queryStudio.staleWarning') }}</span>
             </p>
             <p v-if="result && result.degraded" class="qs-alert qs-alert--warning" role="alert">
               <q-icon name="warning_amber" size="18px" aria-hidden="true" />
-              <span>{{ result.warning || 'The primary query source failed; these results came from a fallback source.' }}</span>
+              <span>{{ result.warning || $t('queryStudio.fallbackWarning') }}</span>
             </p>
 
             <div v-if="busy" class="qs-loading" role="status" aria-live="polite">
               <q-spinner color="primary" size="22px" aria-hidden="true" />
-              <span>Running read-only query…</span>
+              <span>{{ $t('queryStudio.runningQuery') }}</span>
             </div>
 
             <div v-else-if="runError" class="qs-state" role="alert">
@@ -396,32 +384,29 @@
                 no-caps
                 color="primary"
                 icon="refresh"
-                label="Try again"
+                :label="$t('common.retry')"
                 @click="runQuery()"
               />
             </div>
 
             <div v-else-if="!result" class="qs-state">
               <q-icon name="travel_explore" size="30px" aria-hidden="true" />
-              <p class="qs-state__text">
-                Choose an entity, adjust the filters and run the query. Results
-                appear here with JSON and CSV export options.
-              </p>
+              <p class="qs-state__text">{{ $t('queryStudio.emptyState') }}</p>
             </div>
 
             <div v-else-if="!hasRows" class="qs-state" role="status">
               <q-icon name="search_off" size="30px" aria-hidden="true" />
-              <p class="qs-state__text">No rows matched this query.</p>
+              <p class="qs-state__text">{{ $t('queryStudio.noRows') }}</p>
             </div>
 
             <template v-else>
-              <div class="qs-actions qs-export" role="group" aria-label="Export results">
+              <div class="qs-actions qs-export" role="group" :aria-label="$t('queryStudio.exportResultsAria')">
                 <q-btn
                   flat
                   no-caps
                   color="primary"
                   icon="content_copy"
-                  label="Copy JSON"
+                  :label="$t('queryStudio.copyJson')"
                   @click="copyText(exportJson, 'JSON')"
                 />
                 <q-btn
@@ -429,7 +414,7 @@
                   no-caps
                   color="primary"
                   icon="download"
-                  label="Download JSON"
+                  :label="$t('queryStudio.downloadJson')"
                   @click="downloadJson"
                 />
                 <q-btn
@@ -437,7 +422,7 @@
                   no-caps
                   color="primary"
                   icon="content_copy"
-                  label="Copy CSV"
+                  :label="$t('queryStudio.copyCsv')"
                   @click="copyText(exportCsv, 'CSV')"
                 />
                 <q-btn
@@ -445,15 +430,15 @@
                   no-caps
                   color="primary"
                   icon="download"
-                  label="Download CSV"
+                  :label="$t('queryStudio.downloadCsv')"
                   @click="downloadCsv"
                 />
               </div>
 
-              <div class="qs-table-wrap" tabindex="0" role="region" aria-label="Query results">
+              <div class="qs-table-wrap" tabindex="0" role="region" :aria-label="$t('queryStudio.queryResultsAria')">
                 <table class="qs-table">
                   <caption class="qs-sr-only">
-                    Results for <code>{{ lastRunSyntax }}</code>
+                    {{ $t('queryStudio.resultsFor') }} <code>{{ lastRunSyntax }}</code>
                   </caption>
                   <thead>
                     <tr>
@@ -474,14 +459,14 @@
                   no-caps
                   color="primary"
                   icon="chevron_right"
-                  label="Next page"
+                  :label="$t('queryStudio.nextPage')"
                   :disable="busy"
                   @click="nextPage"
                 />
-                <span class="qs-muted">Uses the cursor returned for this page.</span>
+                <span class="qs-muted">{{ $t('queryStudio.nextPageHint') }}</span>
               </div>
               <p v-if="lastRunSyntax" class="qs-run-label">
-                Last run: <code class="qs-code qs-code--inline">{{ lastRunSyntax }}</code>
+                {{ $t('queryStudio.lastRun') }} <code class="qs-code qs-code--inline">{{ lastRunSyntax }}</code>
               </p>
             </template>
           </section>
@@ -489,12 +474,7 @@
       </div>
 
       <footer class="qs-foot">
-        <p class="qs-field-hint">
-          Queries never include private keys, signing, voting or transfer
-          actions. This page calls the fixed public Hive API and HAFBE
-          endpoints directly; the optional Query Gateway exposes the same
-          read-only query layer for API clients and is not required here.
-        </p>
+        <p class="qs-field-hint">{{ $t('queryStudio.footerNote') }}</p>
       </footer>
     </div>
   </q-page>
@@ -502,6 +482,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { formatDate, t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
   QUERY_EXAMPLES,
@@ -515,53 +496,57 @@ import {
   validateQuery
 } from 'src/services/query/queryStudio'
 
-const ENTITY_OPTIONS = [
-  { label: 'Posts', value: 'posts' },
-  { label: 'Account', value: 'account' },
-  { label: 'Account lookup', value: 'accounts' },
-  { label: 'Communities', value: 'communities' },
-  { label: 'Community', value: 'community' },
-  { label: 'Proposals', value: 'proposals' },
-  { label: 'Witnesses', value: 'witnesses' },
-  { label: 'Network', value: 'network' },
-  { label: 'Block', value: 'block' }
-]
+const entityOptions = computed(() => [
+  { label: t('queryStudio.entityPosts'), value: 'posts' },
+  { label: t('queryStudio.entityAccount'), value: 'account' },
+  { label: t('queryStudio.entityAccountLookup'), value: 'accounts' },
+  { label: t('queryStudio.entityCommunities'), value: 'communities' },
+  { label: t('queryStudio.entityCommunity'), value: 'community' },
+  { label: t('queryStudio.entityProposals'), value: 'proposals' },
+  { label: t('queryStudio.entityWitnesses'), value: 'witnesses' },
+  { label: t('queryStudio.entityNetwork'), value: 'network' },
+  { label: t('queryStudio.entityBlock'), value: 'block' }
+])
 
-const RANKED_POST_SORT_OPTIONS = [
-  { label: 'Trending', value: 'trending' },
-  { label: 'Created', value: 'created' },
-  { label: 'Hot', value: 'hot' },
-  { label: 'Promoted', value: 'promoted' }
-]
+function rankedPostSortOptions () {
+  return [
+    { label: t('queryStudio.sortTrending'), value: 'trending' },
+    { label: t('queryStudio.sortCreated'), value: 'created' },
+    { label: t('queryStudio.sortHot'), value: 'hot' },
+    { label: t('queryStudio.sortPromoted'), value: 'promoted' }
+  ]
+}
 
-const ACCOUNT_POST_SORT_OPTIONS = [
-  { label: 'Blog', value: 'blog' },
-  { label: 'Feed', value: 'feed' },
-  { label: 'Comments', value: 'comments' },
-  { label: 'Reblogs', value: 'reblogs' },
-  { label: 'Posts', value: 'posts' },
-  { label: 'Replies', value: 'replies' }
-]
+function accountPostSortOptions () {
+  return [
+    { label: t('queryStudio.sortBlog'), value: 'blog' },
+    { label: t('queryStudio.sortFeed'), value: 'feed' },
+    { label: t('queryStudio.sortComments'), value: 'comments' },
+    { label: t('queryStudio.sortReblogs'), value: 'reblogs' },
+    { label: t('queryStudio.sortPosts'), value: 'posts' },
+    { label: t('queryStudio.sortReplies'), value: 'replies' }
+  ]
+}
 
-const COMMUNITY_SORT_OPTIONS = [
-  { label: 'Rank', value: 'rank' },
-  { label: 'New', value: 'new' },
-  { label: 'Subscribers', value: 'subs' }
-]
+const communitySortOptions = computed(() => [
+  { label: t('queryStudio.sortRank'), value: 'rank' },
+  { label: t('queryStudio.sortNew'), value: 'new' },
+  { label: t('queryStudio.sortSubscribers'), value: 'subs' }
+])
 
-const PROPOSAL_STATUS_OPTIONS = [
-  { label: 'All', value: 'all' },
-  { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
-  { label: 'Expired', value: 'expired' }
-]
+const proposalStatusOptions = computed(() => [
+  { label: t('queryStudio.statusAll'), value: 'all' },
+  { label: t('queryStudio.statusActive'), value: 'active' },
+  { label: t('queryStudio.statusInactive'), value: 'inactive' },
+  { label: t('queryStudio.statusExpired'), value: 'expired' }
+])
 
-const PROPOSAL_SORT_OPTIONS = [
-  { label: 'Total votes', value: 'total_votes' },
-  { label: 'Start date', value: 'start_date' },
-  { label: 'End date', value: 'end_date' },
-  { label: 'Creator', value: 'creator' }
-]
+const proposalSortOptions = computed(() => [
+  { label: t('queryStudio.proposalSortTotalVotes'), value: 'total_votes' },
+  { label: t('queryStudio.proposalSortStartDate'), value: 'start_date' },
+  { label: t('queryStudio.proposalSortEndDate'), value: 'end_date' },
+  { label: t('queryStudio.proposalSortCreator'), value: 'creator' }
+])
 
 const DEFAULT_SYNTAX = 'from posts sort=created desc limit 5'
 
@@ -607,7 +592,7 @@ function trimOrUndefined (value) {
 
 function postSortOptionsFor (author, permlink) {
   if (trimOrUndefined(permlink)) return []
-  return trimOrUndefined(author) ? ACCOUNT_POST_SORT_OPTIONS : RANKED_POST_SORT_OPTIONS
+  return trimOrUndefined(author) ? accountPostSortOptions() : rankedPostSortOptions()
 }
 
 const postSortOptions = computed(() => postSortOptionsFor(form.author, form.permlink))
@@ -710,7 +695,7 @@ function syncFromForm () {
     return query
   } catch (error) {
     activeQuery.value = null
-    formError.value = error instanceof Error ? error.message : 'Invalid query.'
+    formError.value = error instanceof Error ? error.message : t('queryStudio.invalidQuery')
     return null
   }
 }
@@ -737,7 +722,7 @@ function onSyntaxInput (value) {
   shareNotice.value = ''
   const validation = validateQuery(text)
   if (!validation.ok) {
-    syntaxError.value = validation.errors[0] || 'Invalid query syntax.'
+    syntaxError.value = validation.errors[0] || t('queryStudio.invalidQuerySyntax')
     activeQuery.value = null
     return
   }
@@ -790,30 +775,30 @@ const sourceMeta = computed(() => {
   const source = result.value?.source
   if (source === 'cache') {
     return {
-      label: 'Cache hit',
-      detail: 'Served from the client query cache',
+      label: t('queryStudio.sourceCacheHit'),
+      detail: t('queryStudio.sourceCacheHitDetail'),
       className: 'qs-badge--cache',
       icon: 'bolt'
     }
   }
   if (source === 'fallback') {
     return {
-      label: 'Fallback',
-      detail: 'Primary source failed; degraded data',
+      label: t('queryStudio.sourceFallback'),
+      detail: t('queryStudio.sourceFallbackDetail'),
       className: 'qs-badge--fallback',
       icon: 'warning_amber'
     }
   }
   if (source === 'network') {
     return {
-      label: 'Network',
-      detail: 'Fetched from the public API',
+      label: t('queryStudio.sourceNetwork'),
+      detail: t('queryStudio.sourceNetworkDetail'),
       className: 'qs-badge--network',
       icon: 'public'
     }
   }
   return {
-    label: source || 'Unknown',
+    label: source || t('queryStudio.sourceUnknown'),
     detail: '',
     className: '',
     icon: 'help_outline'
@@ -823,7 +808,7 @@ const sourceMeta = computed(() => {
 function formatTimestamp (value) {
   if (typeof value !== 'string' || !value) return ''
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : formatDate(date)
 }
 
 const fetchedLabel = computed(() => formatTimestamp(result.value?.fetchedAt))
@@ -866,7 +851,7 @@ async function runQuery (overrideQuery = null) {
     query = normalizeQuery(input)
   } catch (error) {
     activeQuery.value = null
-    syntaxError.value = error instanceof Error ? error.message : 'Invalid query.'
+    syntaxError.value = error instanceof Error ? error.message : t('queryStudio.invalidQuery')
     return
   }
   const sequence = ++runSequence
@@ -886,7 +871,7 @@ async function runQuery (overrideQuery = null) {
     result.value = response
   } catch (error) {
     if (sequence !== runSequence) return
-    runError.value = error instanceof Error ? error.message : 'The query could not be completed.'
+    runError.value = error instanceof Error ? error.message : t('queryStudio.queryFailed')
   } finally {
     if (sequence === runSequence) busy.value = false
   }
@@ -898,7 +883,7 @@ async function nextPage () {
   try {
     nextQuery = normalizeQuery({ ...lastRunQuery.value, cursor: result.value.cursor })
   } catch (error) {
-    runError.value = error instanceof Error ? error.message : 'The next page cursor is invalid.'
+    runError.value = error instanceof Error ? error.message : t('queryStudio.nextPageCursorInvalid')
     return
   }
   applyQueryToForm(nextQuery)
@@ -913,19 +898,19 @@ async function copyText (text, label) {
   actionError.value = ''
   if (!text) return
   if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
-    actionError.value = 'Clipboard access is unavailable in this browser. Select and copy the text manually.'
+    actionError.value = t('queryStudio.clipboardUnavailable')
     return
   }
   try {
     await navigator.clipboard.writeText(text)
-    copyNote.value = `${label} copied to clipboard.`
+    copyNote.value = t('queryStudio.copiedToClipboard', { label })
     clearTimeout(copyTimer)
     copyTimer = setTimeout(() => {
       copyNote.value = ''
       copyTimer = null
     }, 2500)
   } catch {
-    actionError.value = 'Could not write to the clipboard. Select and copy the text manually.'
+    actionError.value = t('queryStudio.clipboardWriteFailed')
   }
 }
 
@@ -938,7 +923,7 @@ function downloadText (filename, mime, text) {
   actionError.value = ''
   if (!text) return
   if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
-    actionError.value = 'Downloads are unavailable in this browser. Copy the export instead.'
+    actionError.value = t('queryStudio.downloadsUnavailable')
     return
   }
   try {
@@ -953,7 +938,7 @@ function downloadText (filename, mime, text) {
     anchor.remove()
     setTimeout(() => URL.revokeObjectURL(href), 0)
   } catch {
-    actionError.value = 'The download could not be started. Copy the export instead.'
+    actionError.value = t('queryStudio.downloadFailed')
   }
 }
 
@@ -967,8 +952,8 @@ function downloadCsv () {
 
 onMounted(() => {
   setPageMeta({
-    title: 'Hive Query Studio — read-only Hive data explorer',
-    description: 'Build bounded read-only Hive queries for posts, accounts, communities, proposals, witnesses, network state and blocks. Export JSON or CSV and share a validated query URL.',
+    title: t('queryStudio.pageTitle'),
+    description: t('queryStudio.pageDescription'),
     url: '/developers/query'
   })
   if (typeof window === 'undefined' || !window.location?.search) return
@@ -980,7 +965,7 @@ onMounted(() => {
     syntaxError.value = ''
     formError.value = ''
   } catch {
-    shareNotice.value = 'The shared query link was invalid and could not be loaded. The default example is shown instead.'
+    shareNotice.value = t('queryStudio.shareNoticeInvalid')
   }
 })
 

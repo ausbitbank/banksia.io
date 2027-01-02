@@ -2,22 +2,19 @@
   <q-page class="embed-builder">
     <div class="eb-shell">
       <header class="eb-head">
-        <p class="eb-kicker">Developers</p>
-        <h1 class="eb-title">Banksia Embeds</h1>
+        <p class="eb-kicker">{{ $t('embedBuilder.eyebrow') }}</p>
+        <h1 class="eb-title">{{ $t('embedBuilder.title') }}</h1>
         <p class="eb-lede">
-          Read-only, server-rendered cards for Hive posts, accounts, blocks and
-          the HBD/HIVE market — plus an oEmbed 1.0 endpoint. Build a URL and copy the iframe or oEmbed
-          snippet. Nothing here contacts a server, asks for a key or signs.
+          {{ $t('embedBuilder.intro') }}
         </p>
       </header>
 
       <div class="eb-grid">
         <q-card flat bordered class="eb-card">
           <q-card-section>
-            <h2 class="eb-section-title">1. Choose what to embed</h2>
+            <h2 class="eb-section-title">{{ $t('embedBuilder.chooseTitle') }}</h2>
             <p class="eb-note">
-              Working example values are filled in; replace them with the post,
-              account, block or market card you want to embed.
+              {{ $t('embedBuilder.chooseNote') }}
             </p>
 
             <div class="eb-fields">
@@ -27,7 +24,7 @@
                 dense
                 emit-value
                 map-options
-                label="Embed type"
+                :label="$t('embedBuilder.embedTypeLabel')"
                 :options="typeOptions"
               />
 
@@ -36,19 +33,19 @@
                   v-model="author"
                   outlined
                   dense
-                  label="Author account"
+                  :label="$t('embedBuilder.authorAccount')"
                   placeholder="alice"
                   maxlength="16"
-                  hint="Lowercase Hive account name, including dots, with or without a leading @."
+                  :hint="$t('embedBuilder.accountHint')"
                 />
                 <q-input
                   v-model="permlink"
                   outlined
                   dense
-                  label="Post permlink"
+                  :label="$t('embedBuilder.postPermlink')"
                   placeholder="hello-world"
                   maxlength="255"
-                  hint="The slug at the end of the post URL."
+                  :hint="$t('embedBuilder.permlinkHint')"
                 />
               </template>
 
@@ -57,10 +54,10 @@
                 v-model="account"
                 outlined
                 dense
-                label="Account name"
+                :label="$t('embedBuilder.accountName')"
                 placeholder="alice"
                 maxlength="16"
-                hint="Lowercase Hive account name, including dots, with or without a leading @."
+                :hint="$t('embedBuilder.accountHint')"
               />
 
               <q-input
@@ -68,15 +65,15 @@
                 v-model="blockNum"
                 outlined
                 dense
-                label="Block number"
+                :label="$t('embedBuilder.blockNumberLabel')"
                 placeholder="100000000"
                 inputmode="numeric"
                 maxlength="10"
-                hint="Positive whole Hive block number."
+                :hint="$t('embedBuilder.blockHint')"
               />
 
               <p v-else class="eb-note">
-                Live HBD/HIVE ticker card from Hive's public market RPC. No target is needed.
+                {{ $t('embedBuilder.marketNote') }}
               </p>
 
               <div class="eb-options">
@@ -86,10 +83,10 @@
                   dense
                   emit-value
                   map-options
-                  label="Theme"
+                  :label="$t('embedBuilder.themeLabel')"
                   :options="themeOptions"
                 />
-                <q-checkbox v-model="compact" label="Compact card" class="eb-check" />
+                <q-checkbox v-model="compact" :label="$t('embedBuilder.compactCard')" class="eb-check" />
               </div>
 
               <p v-if="validationMessage" class="eb-error" role="alert">
@@ -102,41 +99,40 @@
         <q-card flat bordered class="eb-card">
           <q-card-section>
             <div class="eb-head-row">
-              <h2 class="eb-section-title">2. URL preview</h2>
+              <h2 class="eb-section-title">{{ $t('embedBuilder.urlPreview') }}</h2>
               <q-btn
                 no-caps
                 flat
                 dense
                 color="primary"
                 :icon="copiedKind === 'url' ? 'check' : 'content_copy'"
-                :label="copiedKind === 'url' ? 'Copied' : 'Copy URL'"
+                :label="copiedKind === 'url' ? $t('embedBuilder.copied') : $t('embedBuilder.copyUrl')"
                 :disable="!embedUrl"
                 @click="copy('url')"
               />
             </div>
-            <pre class="eb-pre"><code>{{ embedUrl || 'Fill in valid details to build an embed URL.' }}</code></pre>
+            <pre class="eb-pre"><code>{{ embedUrl || $t('embedBuilder.invalidUrlFallback') }}</code></pre>
           </q-card-section>
 
           <q-separator />
 
           <q-card-section>
             <div class="eb-head-row">
-              <h2 class="eb-section-title">Iframe snippet</h2>
+              <h2 class="eb-section-title">{{ $t('embedBuilder.iframeSnippet') }}</h2>
               <q-btn
                 no-caps
                 flat
                 dense
                 color="primary"
                 :icon="copiedKind === 'iframe' ? 'check' : 'content_copy'"
-                :label="copiedKind === 'iframe' ? 'Copied' : 'Copy iframe'"
+                :label="copiedKind === 'iframe' ? $t('embedBuilder.copied') : $t('embedBuilder.copyIframe')"
                 :disable="!iframeSnippet"
                 @click="copy('iframe')"
               />
             </div>
-            <pre class="eb-pre"><code>{{ iframeSnippet || 'No snippet yet.' }}</code></pre>
+            <pre class="eb-pre"><code>{{ iframeSnippet || $t('embedBuilder.noSnippet') }}</code></pre>
             <p class="eb-note">
-              Paste this HTML where the card should appear. The iframe sizes to
-              the card and only loads when near the viewport.
+              {{ $t('embedBuilder.iframeNote') }}
             </p>
           </q-card-section>
 
@@ -144,24 +140,22 @@
 
           <q-card-section>
             <div class="eb-head-row">
-              <h2 class="eb-section-title">oEmbed endpoint</h2>
+              <h2 class="eb-section-title">{{ $t('embedBuilder.oembedEndpoint') }}</h2>
               <q-btn
                 no-caps
                 flat
                 dense
                 color="primary"
                 :icon="copiedKind === 'oembed' ? 'check' : 'content_copy'"
-                :label="copiedKind === 'oembed' ? 'Copied' : 'Copy oEmbed URL'"
+                :label="copiedKind === 'oembed' ? $t('embedBuilder.copied') : $t('embedBuilder.copyOembedUrl')"
                 :disable="!oEmbedUrl"
                 @click="copy('oembed')"
               />
             </div>
-            <pre class="eb-pre"><code>{{ oEmbedUrl || (embedType === 'market' ? 'Market cards are iframe-only; oEmbed supports post, account and block embeds.' : 'No oEmbed URL yet.') }}</code></pre>
+            <pre class="eb-pre"><code>{{ oEmbedUrl || (embedType === 'market' ? $t('embedBuilder.marketOembedOnly') : $t('embedBuilder.noOembedUrl')) }}</code></pre>
             <p class="eb-note">
-              Requests to this endpoint return JSON with
-              <code>type: "rich"</code> and an <code>html</code> iframe field.
-              Consumers can also embed the preview URL directly. Market cards
-              are iframe-only.
+              {{ $t('embedBuilder.oembedNoteBefore') }}
+              <code>type: "rich"</code> {{ $t('embedBuilder.oembedNoteMiddle') }} <code>html</code> {{ $t('embedBuilder.oembedNoteAfter') }}
             </p>
           </q-card-section>
         </q-card>
@@ -170,20 +164,18 @@
       <p v-if="copyMessage" class="eb-copy" role="status" aria-live="polite">{{ copyMessage }}</p>
 
       <section class="eb-card eb-docs" aria-labelledby="eb-docs-title">
-        <h2 id="eb-docs-title" class="eb-section-title">Read-only by design</h2>
+        <h2 id="eb-docs-title" class="eb-section-title">{{ $t('embedBuilder.readOnlyTitle') }}</h2>
         <p class="eb-note">
-          Banksia Embeds renders public Hive content as escaped HTML on the
-          server. The card is a static document: embedding it adds no scripts
-          and cannot reach the host page.
+          {{ $t('embedBuilder.readOnlyBody') }}
         </p>
         <ul class="eb-list">
-          <li>No scripts, cookies, analytics, localStorage or fingerprinting in the card.</li>
-          <li>No signer or wallet connection; the service never asks for keys, signs, queues or broadcasts.</li>
-          <li>No Vault, private or draft content — only public Hive RPC data.</li>
-          <li>Text is HTML-escaped and excerpts are stripped to plain text; thumbnails must be https images on allowlisted Hive image hosts.</li>
-          <li>A strict Content-Security-Policy blocks scripts, forms, connections and fonts while allowing framing.</li>
+          <li>{{ $t('embedBuilder.readOnlyItem1') }}</li>
+          <li>{{ $t('embedBuilder.readOnlyItem2') }}</li>
+          <li>{{ $t('embedBuilder.readOnlyItem3') }}</li>
+          <li>{{ $t('embedBuilder.readOnlyItem4') }}</li>
+          <li>{{ $t('embedBuilder.readOnlyItem5') }}</li>
         </ul>
-        <h3 class="eb-subtitle">Endpoints</h3>
+        <h3 class="eb-subtitle">{{ $t('embedBuilder.endpoints') }}</h3>
         <ul class="eb-list">
           <li><code>GET /embed/v1/post/@author/permlink</code></li>
           <li><code>GET /embed/v1/account/:account</code></li>
@@ -192,9 +184,8 @@
           <li><code>GET /oembed?url=...</code></li>
         </ul>
         <p class="eb-note">
-          Add <code>?theme=dark</code> for a dark card and <code>?compact=1</code>
-          for a tighter layout. The embed routes accept only GET and HEAD.
-          Unavailable content returns an honest error card and never fake data.
+          {{ $t('embedBuilder.themeNoteBefore') }} <code>?theme=dark</code> {{ $t('embedBuilder.themeNoteAfterDark') }} <code>?compact=1</code>
+          {{ $t('embedBuilder.themeNoteAfterCompact') }}
         </p>
       </section>
     </div>
@@ -253,20 +244,24 @@ export default {
       compact: false,
       copiedKind: '',
       copyMessage: '',
-      copyTimer: null,
-      typeOptions: [
-        { label: 'Hive post', value: 'post' },
-        { label: 'Hive account', value: 'account' },
-        { label: 'Hive block', value: 'block' },
-        { label: 'Hive market', value: 'market' }
-      ],
-      themeOptions: [
-        { label: 'Light', value: 'light' },
-        { label: 'Dark', value: 'dark' }
-      ]
+      copyTimer: null
     }
   },
   computed: {
+    typeOptions () {
+      return [
+        { label: this.$t('embedBuilder.typePost'), value: 'post' },
+        { label: this.$t('embedBuilder.typeAccount'), value: 'account' },
+        { label: this.$t('embedBuilder.typeBlock'), value: 'block' },
+        { label: this.$t('embedBuilder.typeMarket'), value: 'market' }
+      ]
+    },
+    themeOptions () {
+      return [
+        { label: this.$t('embedBuilder.themeLight'), value: 'light' },
+        { label: this.$t('embedBuilder.themeDark'), value: 'dark' }
+      ]
+    },
     authorName () {
       return cleanAccount(this.author)
     },
@@ -298,22 +293,22 @@ export default {
     validationMessage () {
       if (this.embedType === 'post') {
         if (!validAccount(this.authorName)) {
-          return 'Author must be a lowercase Hive account name (3–16 characters, dots allowed between valid segments).'
+          return this.$t('embedBuilder.invalidAuthor')
         }
         if (!validPermlink(this.permlinkName)) {
-          return 'Permlink must use lowercase letters, numbers and hyphens.'
+          return this.$t('embedBuilder.invalidPermlink')
         }
         return ''
       }
       if (this.embedType === 'account') {
         if (!validAccount(this.accountName)) {
-          return 'Account must be a lowercase Hive account name (3–16 characters, dots allowed between valid segments).'
+          return this.$t('embedBuilder.invalidAccount')
         }
         return ''
       }
       if (this.embedType === 'block') {
         if (!validBlock(this.blockNumber)) {
-          return 'Block number must be a positive whole number.'
+          return this.$t('embedBuilder.invalidBlock')
         }
         return ''
       }
@@ -339,10 +334,10 @@ export default {
       return this.compact ? [380, 180] : [420, 200]
     },
     iframeTitle () {
-      if (this.embedType === 'post') return 'Hive post by @' + this.authorName
-      if (this.embedType === 'account') return '@' + this.accountName + ' on Hive'
-      if (this.embedType === 'block') return 'Hive block ' + this.blockNumber
-      return 'HIVE / HBD market'
+      if (this.embedType === 'post') return this.$t('embedBuilder.iframeTitlePost', { author: this.authorName })
+      if (this.embedType === 'account') return this.$t('embedBuilder.iframeTitleAccount', { account: this.accountName })
+      if (this.embedType === 'block') return this.$t('embedBuilder.iframeTitleBlock', { block: this.blockNumber })
+      return this.$t('embedBuilder.iframeTitleMarket')
     },
     iframeSnippet () {
       if (!this.embedUrl) return ''
@@ -355,8 +350,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Banksia Embeds — read-only Hive cards and oEmbed',
-      description: 'Build read-only, server-rendered Hive post, account, block and market embeds with an iframe snippet and oEmbed endpoint.'
+      title: this.$t('embedBuilder.metaTitle'),
+      description: this.$t('embedBuilder.metaDescription')
     })
   },
   methods: {
@@ -368,10 +363,10 @@ export default {
           : this.oEmbedUrl
       if (!value) return
       const label = kind === 'url'
-        ? 'Embed URL copied to clipboard.'
+        ? this.$t('embedBuilder.copiedEmbedUrl')
         : kind === 'iframe'
-          ? 'Iframe snippet copied to clipboard.'
-          : 'oEmbed URL copied to clipboard.'
+          ? this.$t('embedBuilder.copiedIframe')
+          : this.$t('embedBuilder.copiedOembed')
       try {
         await copyToClipboard(value)
         this.copyMessage = label
@@ -382,7 +377,7 @@ export default {
           this.copyTimer = null
         }, 2000)
       } catch {
-        this.copyMessage = 'Could not copy automatically. Select the text and copy it manually.'
+        this.copyMessage = this.$t('embedBuilder.copyFailed')
       }
     }
   }

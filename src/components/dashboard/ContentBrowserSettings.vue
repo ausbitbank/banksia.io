@@ -8,12 +8,12 @@
       dense
       outlined
       options-dense
-      label="Posts source"
-      aria-label="Posts source"
+      :label="$t('contentBrowserSettings.postsSource')"
+      :aria-label="$t('contentBrowserSettings.postsSource')"
       @update:model-value="setMode"
     />
     <p class="cb-settings__hint">
-      Choose one source. The widget only uses the fields for that source.
+      {{ $t('contentBrowserSettings.sourceHint') }}
     </p>
 
     <template v-if="mode === 'network'">
@@ -25,16 +25,16 @@
         dense
         outlined
         options-dense
-        label="Network feed"
-        aria-label="Network feed"
+        :label="$t('contentBrowserSettings.networkFeed')"
+        :aria-label="$t('contentBrowserSettings.networkFeed')"
         @update:model-value="value => update({ source: value })"
       />
-      <p class="cb-settings__hint">Trending, newest or hot posts across Hive.</p>
+      <p class="cb-settings__hint">{{ $t('contentBrowserSettings.networkFeedHint') }}</p>
     </template>
 
     <template v-else-if="mode === 'myCommunities'">
       <p class="cb-settings__hint">
-        Merges the communities you subscribe to. Sign in to see your own list.
+        {{ $t('contentBrowserSettings.myCommunitiesHint') }}
       </p>
     </template>
 
@@ -43,10 +43,10 @@
         :model-value="settings.account"
         dense
         outlined
-        label="Account feed"
-        aria-label="Account feed"
+        :label="$t('contentBrowserSettings.accountFeed')"
+        :aria-label="$t('contentBrowserSettings.accountFeed')"
         placeholder="ausbitbank"
-        hint="Leave blank to use the signed-in account."
+        :hint="$t('contentBrowserSettings.accountFeedHint')"
         @update:model-value="value => update({ account: value })"
       />
       <q-select
@@ -57,8 +57,8 @@
         dense
         outlined
         options-dense
-        label="Account feed type"
-        aria-label="Account feed type"
+        :label="$t('contentBrowserSettings.accountFeedType')"
+        :aria-label="$t('contentBrowserSettings.accountFeedType')"
         @update:model-value="value => update({ feedSort: value })"
       />
       <p class="cb-settings__hint">{{ accountSortHint }}</p>
@@ -69,10 +69,10 @@
         :model-value="settings.tag"
         dense
         outlined
-        label="Community or tag"
-        aria-label="Community or tag"
+        :label="$t('contentBrowserSettings.communityOrTag')"
+        :aria-label="$t('contentBrowserSettings.communityOrTag')"
         placeholder="hive-dev"
-        hint="A tag such as hive-dev, or a community such as hive-139531. # is optional."
+        :hint="$t('contentBrowserSettings.communityOrTagHint')"
         @update:model-value="value => update({ tag: value })"
       />
     </template>
@@ -82,14 +82,14 @@
         :model-value="settings.reference"
         dense
         outlined
-        label="Feed reference"
-        aria-label="Feed reference"
+        :label="$t('contentBrowserSettings.feedReference')"
+        :aria-label="$t('contentBrowserSettings.feedReference')"
         :placeholder="referencePlaceholder"
-        hint="A Hive path. This overrides the other source fields."
+        :hint="$t('contentBrowserSettings.feedReferenceHint')"
         @update:model-value="value => update({ reference: value })"
       />
       <p class="cb-settings__hint">
-        Examples: /@ausbitbank/feed, /c/hive-dev, /shorts/threads, /trending.
+        {{ $t('contentBrowserSettings.referenceExamples') }}
       </p>
     </template>
 
@@ -99,7 +99,7 @@
     </div>
 
     <div class="cb-settings__section">
-      <div class="cb-settings__section-title">Display</div>
+      <div class="cb-settings__section-title">{{ $t('contentBrowserSettings.display') }}</div>
       <q-input
         :model-value="settings.limit"
         type="number"
@@ -107,8 +107,8 @@
         outlined
         :min="1"
         :max="20"
-        label="Posts to show"
-        aria-label="Posts to show"
+        :label="$t('contentBrowserSettings.postsToShow')"
+        :aria-label="$t('contentBrowserSettings.postsToShow')"
         @update:model-value="value => update({ limit: value })"
       />
       <q-select
@@ -119,21 +119,21 @@
         dense
         outlined
         options-dense
-        label="View style"
-        aria-label="View style"
+        :label="$t('contentBrowserSettings.viewStyle')"
+        :aria-label="$t('contentBrowserSettings.viewStyle')"
         @update:model-value="value => update({ view: value })"
       />
       <q-toggle
         :model-value="Boolean(settings.showBody)"
-        label="Show post and comment text"
+        :label="$t('contentBrowserSettings.showPostText')"
         color="primary"
         dense
         @update:model-value="value => update({ showBody: value })"
       />
-      <p class="cb-settings__hint">Read short posts and replies without opening them.</p>
+      <p class="cb-settings__hint">{{ $t('contentBrowserSettings.showPostTextHint') }}</p>
       <q-toggle
         :model-value="Boolean(settings.showSortToggle)"
-        label="Show the Trending/New/Hot switcher"
+        :label="$t('contentBrowserSettings.showSortToggle')"
         color="primary"
         dense
         @update:model-value="value => update({ showSortToggle: value })"
@@ -146,8 +146,8 @@
         dense
         outlined
         options-dense
-        label="Auto refresh"
-        aria-label="Auto refresh"
+        :label="$t('contentBrowserSettings.autoRefresh')"
+        :aria-label="$t('contentBrowserSettings.autoRefresh')"
         @update:model-value="value => update({ pollSeconds: value })"
       />
     </div>
@@ -204,19 +204,6 @@ import { POST_SOURCE_MODE_OPTIONS, POST_SOURCE_OPTIONS } from 'src/services/dash
 const MODE_VALUES = new Set(POST_SOURCE_MODE_OPTIONS.map(option => option.value))
 const NETWORK_FEEDS = POST_SOURCE_OPTIONS.filter(option => option.value !== 'myCommunities')
 
-const VIEW_OPTIONS = [
-  { value: 'list', label: 'List with rank and stats' },
-  { value: 'compact', label: 'Compact list' },
-  { value: 'cards', label: 'Cards' }
-]
-
-const REFRESH_OPTIONS = [
-  { value: 0, label: 'Off' },
-  { value: 30, label: 'Every 30 seconds' },
-  { value: 60, label: 'Every minute' },
-  { value: 300, label: 'Every 5 minutes' }
-]
-
 function rankedSource (source) {
   const value = String(source || '')
   return NETWORK_FEEDS.some(option => option.value === value) ? value : 'trending'
@@ -242,10 +229,19 @@ export default {
       return NETWORK_FEEDS
     },
     viewOptions () {
-      return VIEW_OPTIONS
+      return [
+        { value: 'list', label: this.$t('contentBrowserSettings.viewListRanked') },
+        { value: 'compact', label: this.$t('contentBrowserSettings.viewCompact') },
+        { value: 'cards', label: this.$t('contentBrowserSettings.viewCards') }
+      ]
     },
     refreshOptions () {
-      return REFRESH_OPTIONS
+      return [
+        { value: 0, label: this.$t('contentBrowserSettings.refreshOff') },
+        { value: 30, label: this.$t('contentBrowserSettings.refresh30s') },
+        { value: 60, label: this.$t('contentBrowserSettings.refresh1m') },
+        { value: 300, label: this.$t('contentBrowserSettings.refresh5m') }
+      ]
     },
     referencePlaceholder () {
       return FEED_REFERENCE_PLACEHOLDER
@@ -262,28 +258,33 @@ export default {
     },
     accountSortHint () {
       const entry = ACCOUNT_FEED_SORTS.find(option => option.value === this.settings.feedSort)
-      return entry?.hint || 'Choose which part of the account to show.'
+      return entry?.hint || this.$t('contentBrowserSettings.accountSortFallback')
     },
     currentSummary () {
       switch (this.mode) {
         case 'account': {
           const account = String(this.settings.account || '').trim()
           const sort = ACCOUNT_FEED_SORTS.find(option => option.value === this.settings.feedSort)
-          return (account ? '@' + account.replace(/^@/, '') : 'Signed-in account') +
-            ' · ' + (sort?.label || 'Blog')
+          return this.$t('contentBrowserSettings.summaryAccount', {
+            account: account ? '@' + account.replace(/^@/, '') : this.$t('contentBrowserSettings.signedInAccount'),
+            sort: sort?.label || this.$t('contentBrowserSettings.defaultSort')
+          })
         }
         case 'tag': {
           const tag = String(this.settings.tag || '').replace(/^#/, '').trim()
-          return (tag ? '#' + tag : 'Choose a tag or community') + ' · ' +
-            (NETWORK_FEEDS.find(option => option.value === this.settings.source)?.label || 'Trending')
+          return this.$t('contentBrowserSettings.summaryTag', {
+            tag: tag ? '#' + tag : this.$t('contentBrowserSettings.chooseTagOrCommunity'),
+            source: NETWORK_FEEDS.find(option => option.value === this.settings.source)?.label || this.$t('contentBrowserSettings.trending')
+          })
         }
         case 'reference':
-          return String(this.settings.reference || '').trim() || 'Paste a Hive path'
+          return String(this.settings.reference || '').trim() || this.$t('contentBrowserSettings.pasteHivePath')
         case 'myCommunities':
-          return 'My communities'
+          return this.$t('contentBrowserSettings.myCommunities')
         default:
-          return 'Network · ' +
-            (NETWORK_FEEDS.find(option => option.value === this.settings.source)?.label || 'Trending')
+          return this.$t('contentBrowserSettings.summaryNetwork', {
+            source: NETWORK_FEEDS.find(option => option.value === this.settings.source)?.label || this.$t('contentBrowserSettings.trending')
+          })
       }
     }
   },

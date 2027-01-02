@@ -303,6 +303,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate } from 'src/i18n'
 import { browserStorage } from 'src/utils/storage'
 import {
   KIT_CATEGORIES,
@@ -461,7 +462,7 @@ export default {
     formatDate (value) {
       const stamp = Date.parse(value)
       if (!Number.isFinite(stamp)) return String(value || '')
-      return new Date(stamp).toLocaleString()
+      return formatDate(stamp)
     },
     describeRecord (record) {
       if (!record) return 'No record'
@@ -469,7 +470,7 @@ export default {
       const label = record.title || record.name || record.label || record.community || record.key || record.id
       const detail = record.body ? clip(record.body, 80) : ''
       const stamp = Number(record.updatedAt)
-      const when = Number.isFinite(stamp) && stamp > 0 ? new Date(stamp).toLocaleString() : 'unknown time'
+      const when = Number.isFinite(stamp) && stamp > 0 ? formatDate(stamp) : 'unknown time'
       return clip([label, detail, 'updated ' + when].filter(Boolean).join(' · '), 180)
     },
     async exportKit () {

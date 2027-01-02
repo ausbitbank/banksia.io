@@ -7,6 +7,7 @@
 
 import { authorityCardSummary } from '../authorityFingerprint'
 import { validateAccountName } from '../hive/hiveNames'
+import { t } from '../../i18n'
 
 export const RECOVERY_CARD_VERSION = 1
 
@@ -46,13 +47,13 @@ export function buildRecoveryCard ({
   const nameError = validateAccountName(name)
   if (nameError) throw new Error(nameError)
   const hash = String(fingerprint?.hash || fingerprint?.short || '').trim()
-  if (!hash) throw new Error('A recovery card needs an authority fingerprint.')
+  if (!hash) throw new Error(t('recoveryCard.fingerprintRequired'))
   const recoveryAccount = normaliseAccount(account?.recovery_account)
   if (recoveryAccount && validateAccountName(recoveryAccount)) {
-    throw new Error('The recovery account name on this account is not valid.')
+    throw new Error(t('recoveryCard.invalidRecoveryAccount'))
   }
   const generated = Number(generatedAt)
-  if (!Number.isFinite(generated) || generated <= 0) throw new Error('The recovery card timestamp is invalid.')
+  if (!Number.isFinite(generated) || generated <= 0) throw new Error(t('recoveryCard.invalidTimestamp'))
 
   const qrLink = String(trusteeRequestLink || '').trim() || recoveryCardTrusteeLink(name, origin)
   return {
@@ -66,7 +67,7 @@ export function buildRecoveryCard ({
     trusteeRequestLink: qrLink,
     recoveryPageLink: recoveryCardTrusteeLink(name, origin),
     generatedAt: generated,
-    note: 'Public information only. Store this card separately from private keys. Anyone holding it can read the authorities, but it cannot sign anything.'
+    note: t('recoveryCard.note')
   }
 }
 
@@ -93,12 +94,15 @@ export async function renderRecoveryCardQr (payload, {
 
 function permissionRows (card) {
   return card.permissions.map(permission => {
-    const keys = permission.keys.map(entry => escapeHtml(entry.key) + ' (weight ' + escapeHtml(entry.weight) + ')')
-    const accounts = permission.accounts.map(entry => '@' + escapeHtml(entry.account) + ' (weight ' + escapeHtml(entry.weight) + ')')
+    const suffix = weight => ' ' + escapeHtml(t('recoveryCard.weight', { weight }))
+    const keys = permission.keys.map(entry => escapeHtml(entry.key) + suffix(entry.weight))
+    const accounts = permission.accounts.map(entry => '@' + escapeHtml(entry.account) + suffix(entry.weight))
     const members = [...keys, ...accounts]
     return '<tr><th scope="row">' + escapeHtml(permission.permission) + '</th>' +
       '<td>' + escapeHtml(permission.threshold) + '</td>' +
-      '<td>' + (members.length ? members.join('<br>') : '<span class="muted">none</span>') + '</td></tr>'
+      '<td>' + (members.length
+        ? members.join('<br>')
+        : '<span class="muted">' + escapeHtml(t('recoveryCard.none')) + '</span>') + '</td></tr>'
   }).join('')
 }
 
@@ -108,7 +112,7 @@ function permissionRows (card) {
  */
 export function renderRecoveryCardHtml (card, { qrSvg = '' } = {}) {
   const model = card
-  if (!model?.account || !model?.fingerprint) throw new Error('A recovery card model is required.')
+  if (!model?.account || !model?.fingerprint) throw new Error(t('recoveryCard.modelRequired'))
   const generated = new Date(model.generatedAt)
   const generatedLabel = Number.isFinite(generated.getTime()) ? generated.toISOString() : ''
   return `<!doctype html>
@@ -117,7 +121,7 @@ export function renderRecoveryCardHtml (card, { qrSvg = '' } = {}) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Hive recovery card — @${escapeHtml(model.account)}</title>
+<title>${escapeHtml(t('recoveryCard.title', { account: model.account }))}</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -158,26 +162,26 @@ export function renderRecoveryCardHtml (card, { qrSvg = '' } = {}) {
 <main class="card">
   <div class="ident">
     <div>
-      <div class="eyebrow">Hive account recovery card</div>
+      <div class="eyebrow">${escapeHtml(t('recoveryCard.eyebrow'))}</div>
       <h1>@${escapeHtml(model.account)}</h1>
-      <div class="muted">Generated ${escapeHtml(generatedLabel)}</div>
+      <div class="muted">${escapeHtml(t('recoveryCard.generated', { date: generatedLabel }))}</div>
     </div>
-    ${qrSvg ? `<figure class="qr">${qrSvg}<figcaption>Scan to open the recovery console</figcaption></figure>` : ''}
+    ${qrSvg ? `<figure class="qr">${qrSvg}<figcaption>${escapeHtml(t('recoveryCard.scanCaption'))}</figcaption></figure>` : ''}
   </div>
   <dl class="facts">
-    <div><dt>Recovery account (trustee)</dt><dd>${model.recoveryAccount ? '@' + escapeHtml(model.recoveryAccount) : '<span class="muted">not set</span>'}</dd></div>
-    <div><dt>Authority fingerprint</dt><dd><code>${escapeHtml(model.fingerprint)}</code></dd></div>
-    <div><dt>Short fingerprint</dt><dd><code>${escapeHtml(model.shortFingerprint)}</code></dd></div>
-    <div><dt>Last owner update</dt><dd>${model.ownerUpdate ? escapeHtml(model.ownerUpdate) : '<span class="muted">unknown</span>'}</dd></div>
+    <div><dt>${escapeHtml(t('recoveryCard.recoveryAccount'))}</dt><dd>${model.recoveryAccount ? '@' + escapeHtml(model.recoveryAccount) : '<span class="muted">' + escapeHtml(t('recoveryCard.notSet')) + '</span>'}</dd></div>
+    <div><dt>${escapeHtml(t('recoveryCard.fingerprint'))}</dt><dd><code>${escapeHtml(model.fingerprint)}</code></dd></div>
+    <div><dt>${escapeHtml(t('recoveryCard.shortFingerprint'))}</dt><dd><code>${escapeHtml(model.shortFingerprint)}</code></dd></div>
+    <div><dt>${escapeHtml(t('recoveryCard.lastOwnerUpdate'))}</dt><dd>${model.ownerUpdate ? escapeHtml(model.ownerUpdate) : '<span class="muted">' + escapeHtml(t('recoveryCard.unknown')) + '</span>'}</dd></div>
   </dl>
-  <h2>Public authorities</h2>
+  <h2>${escapeHtml(t('recoveryCard.publicAuthorities'))}</h2>
   <table>
-    <thead><tr><th scope="col">Permission</th><th scope="col">Threshold</th><th scope="col">Keys and accounts</th></tr></thead>
+    <thead><tr><th scope="col">${escapeHtml(t('recoveryCard.permission'))}</th><th scope="col">${escapeHtml(t('recoveryCard.threshold'))}</th><th scope="col">${escapeHtml(t('recoveryCard.keysAndAccounts'))}</th></tr></thead>
     <tbody>${permissionRows(model)}</tbody>
   </table>
   <p class="note">${escapeHtml(model.note)}</p>
   <footer>
-    ${model.trusteeRequestLink ? 'Trustee link: <code>' + escapeHtml(model.trusteeRequestLink) + '</code><br>' : ''}
+    ${model.trusteeRequestLink ? escapeHtml(t('recoveryCard.trusteeLink')) + ' <code>' + escapeHtml(model.trusteeRequestLink) + '</code><br>' : ''}
     Banksia · banksia.io/recovery
   </footer>
 </main>

@@ -3,18 +3,13 @@
     <div class="swap-shell">
       <header class="swap-head">
         <div class="swap-head__text">
-          <div class="home-eyebrow">Instant exchange</div>
-          <h1 class="swap-head__title">Swap to and from Hive</h1>
-          <p class="swap-intro">
-            Send HIVE out through a small curated list of routes, or swap 1,500+
-            assets in either direction with SwapSpace. Swaps are handled by
-            third-party partners; Banksia never holds your funds or keys and may
-            earn a commission from partner swaps.
-          </p>
+          <div class="home-eyebrow">{{ $t('swap.eyebrow') }}</div>
+          <h1 class="swap-head__title">{{ $t('swap.title') }}</h1>
+          <p class="swap-intro">{{ $t('swap.intro') }}</p>
         </div>
         <div class="swap-head__actions">
-          <q-btn no-caps outline color="primary" icon="store" label="Internal market" to="/market" />
-          <q-btn no-caps outline color="primary" icon="bolt" label="Lightning" to="/lightning" />
+          <q-btn no-caps outline color="primary" icon="store" :label="$t('nav.links.market.title')" to="/market" />
+          <q-btn no-caps outline color="primary" icon="bolt" :label="$t('nav.links.lightning.title')" to="/lightning" />
         </div>
       </header>
 
@@ -25,30 +20,30 @@
         align="left"
         active-color="primary"
         indicator-color="primary"
-        aria-label="Swap mode"
+        :aria-label="$t('swap.modeAria')"
       >
-        <q-tab name="popular" icon="compare_arrows" label="Popular routes" />
-        <q-tab name="any" icon="travel_explore" label="Swap any asset" />
+        <q-tab name="popular" icon="compare_arrows" :label="$t('swap.tabPopular')" />
+        <q-tab name="any" icon="travel_explore" :label="$t('swap.tabAny')" />
       </q-tabs>
 
       <q-tab-panels v-model="tab" class="swap-panels">
         <q-tab-panel name="popular" class="swap-panel">
           <div class="swap-section__head">
             <div>
-              <div class="home-eyebrow">Curated by Banksia</div>
-              <h2 id="swap-quotes-title" class="swap-section__title">Send HIVE on a curated route</h2>
+              <div class="home-eyebrow">{{ $t('swap.curatedEyebrow') }}</div>
+              <h2 id="swap-quotes-title" class="swap-section__title">{{ $t('swap.curatedTitle') }}</h2>
             </div>
             <div class="swap-section__tools">
-              <span v-if="quotesLoading" class="swap-updated" role="status">Checking live quotes…</span>
+              <span v-if="quotesLoading" class="swap-updated" role="status">{{ $t('swap.checkingQuotes') }}</span>
               <q-btn
                 flat
                 dense
                 no-caps
                 color="primary"
                 icon="refresh"
-                label="Refresh rates"
+                :label="$t('swap.refreshRates')"
                 :loading="quotesLoading"
-                aria-label="Refresh partner rates"
+                :aria-label="$t('swap.refreshRatesAria')"
                 @click="refresh()"
               />
             </div>
@@ -57,18 +52,14 @@
           <div class="home-card swap-pair">
             <div class="swap-pair__head">
               <div>
-                <h3 class="swap-pair__title">HIVE outbound</h3>
-                <p class="swap-pair__hint">
-                  HIVE out to eight curated assets. Live partner quotes are shown
-                  when available; otherwise each row opens the partner's own rate
-                  page. Banksia does not estimate or rank rates it cannot verify.
-                </p>
+                <h3 class="swap-pair__title">{{ $t('swap.hiveOutbound') }}</h3>
+                <p class="swap-pair__hint">{{ $t('swap.outboundHint') }}</p>
               </div>
             </div>
 
             <div class="swap-form">
               <div class="swap-field">
-                <span class="swap-label">You send</span>
+                <span class="swap-label">{{ $t('swap.youSend') }}</span>
                 <div class="swap-controls">
                   <q-input
                     id="swap-amount"
@@ -82,7 +73,7 @@
                     dense
                     hide-bottom-space
                     placeholder="0.00"
-                    aria-label="Amount to send"
+                    :aria-label="$t('swap.amountAria')"
                     aria-describedby="swap-amount-hint"
                     :aria-invalid="amountValid || amountInput === '' ? null : 'true'"
                   />
@@ -94,17 +85,17 @@
                     map-options
                     outlined
                     dense
-                    label="Asset"
+                    :label="$t('swap.assetLabel')"
                     hide-bottom-space
-                    aria-label="Asset to send"
+                    :aria-label="$t('swap.assetSendAria')"
                   />
                 </div>
                 <p id="swap-amount-hint" class="swap-hint" :class="{ 'swap-hint--warn': amountInput !== '' && !amountValid }">
                   <template v-if="amountInput !== '' && !amountValid">
-                    Enter an amount greater than 0 for a live quote.
+                    {{ $t('swap.invalidAmountHint') }}
                   </template>
                   <template v-else>
-                    You send HIVE on the Hive network to the partner's deposit address; Banksia never holds funds.
+                    {{ $t('swap.sendHint') }}
                   </template>
                 </p>
               </div>
@@ -113,7 +104,7 @@
 
               <div class="swap-field">
                 <span class="swap-label">
-                  You receive ({{ headlineRow ? 'live quote' : 'rate at partner' }})
+                  {{ $t('swap.youReceiveLabel', { rate: headlineRow ? $t('swap.liveQuote') : $t('swap.rateAtPartner') }) }}
                 </span>
                 <div class="swap-controls">
                   <div id="swap-receive" class="swap-receive" aria-live="polite">
@@ -131,33 +122,31 @@
                     map-options
                     outlined
                     dense
-                    label="Asset"
+                    :label="$t('swap.assetLabel')"
                     hide-bottom-space
-                    aria-label="Asset to receive"
+                    :aria-label="$t('swap.assetReceiveAria')"
                   />
                 </div>
                 <p class="swap-hint">
                   <template v-if="headlineRow">
-                    Live quote from {{ headlineRow.provider.label }}. Final rate and network fees are confirmed at checkout.
+                    {{ $t('swap.liveQuoteNote', { provider: headlineRow.provider.label }) }}
                   </template>
                   <template v-else-if="quotesLoading">
-                    Checking partner APIs for a live quote…
+                    {{ $t('swap.checkingPartnerApis') }}
                   </template>
                   <template v-else>
-                    No live quote is available; open a partner to see its current rate.
+                    {{ $t('swap.noLiveQuoteHint') }}
                   </template>
-                  Receive {{ toMeta.symbol }} on {{ toMeta.network }}.
+                  {{ $t('swap.receiveOnNetwork', { symbol: toMeta.symbol, network: toMeta.network }) }}
                 </p>
               </div>
             </div>
 
             <div class="swap-note" role="note">
               <span>
-                <strong>Holding HBD?</strong> Cross-chain partners list HIVE, not
-                HBD. Convert HBD to HIVE on the internal market first &mdash; it
-                charges no trading fee &mdash; then swap the HIVE here.
+                <strong>{{ $t('swap.holdingHbdTitle') }}</strong> {{ $t('swap.holdingHbdBody') }}
               </span>
-              <router-link to="/market" class="swap-note__link">Convert HBD to HIVE</router-link>
+              <router-link to="/market" class="swap-note__link">{{ $t('swap.convertHbdToHive') }}</router-link>
             </div>
 
             <p class="swap-compare__note" :class="{ 'swap-compare__note--warn': !hasLiveQuote }" role="note">
@@ -167,10 +156,10 @@
 
             <template v-if="rows.length">
               <div class="swap-compare__columns" aria-hidden="true">
-                <span>Partner</span>
-                <span>You receive</span>
-                <span>Rate &amp; limits</span>
-                <span>Next step</span>
+                <span>{{ $t('swap.colPartner') }}</span>
+                <span>{{ $t('swap.colYouReceive') }}</span>
+                <span>{{ $t('swap.colRateLimits') }}</span>
+                <span>{{ $t('swap.colNextStep') }}</span>
               </div>
 
               <div class="swap-list" role="list">
@@ -188,7 +177,7 @@
                         {{ row.provider.label }}
                       </h3>
                       <span class="swap-badge" :class="'swap-badge--' + row.badgeKind">{{ row.badge }}</span>
-                      <span v-if="row.isTop" class="swap-provider__rank">Best live quote</span>
+                      <span v-if="row.isTop" class="swap-provider__rank">{{ $t('swap.bestLiveQuote') }}</span>
                     </header>
 
                     <p class="swap-provider__blurb">{{ row.provider.blurb }}</p>
@@ -199,39 +188,39 @@
                   </div>
 
                   <div class="swap-provider__value">
-                    <span class="swap-provider__label">You receive</span>
+                    <span class="swap-provider__label">{{ $t('swap.youReceive') }}</span>
                     <div v-if="row.output" class="swap-provider__output">
                       {{ formatAmount(row.output) }}
                       <span class="swap-provider__symbol">{{ toMeta.symbol }}</span>
                     </div>
-                    <div v-else class="swap-provider__output swap-provider__output--muted">Rate at partner</div>
+                    <div v-else class="swap-provider__output swap-provider__output--muted">{{ $t('swap.rateAtPartnerTitle') }}</div>
                   </div>
 
                   <dl class="swap-provider__meta">
                     <template v-if="row.live && row.live.status === 'live'">
                       <div>
-                        <dt>Partner fee</dt>
-                        <dd v-if="row.feePct !== null">{{ row.feePct }}% included in the rate</dd>
-                        <dd v-else>Shown at checkout</dd>
+                        <dt>{{ $t('swap.partnerFee') }}</dt>
+                        <dd v-if="row.feePct !== null">{{ $t('swap.feeIncluded', { percent: row.feePct }) }}</dd>
+                        <dd v-else>{{ $t('swap.shownAtCheckout') }}</dd>
                       </div>
                       <div>
-                        <dt>Partner minimum</dt>
+                        <dt>{{ $t('swap.partnerMinimum') }}</dt>
                         <dd v-if="row.live.minAmount">{{ formatAmount(row.live.minAmount) }} {{ fromMeta.symbol }}</dd>
-                        <dd v-else>Shown at checkout</dd>
+                        <dd v-else>{{ $t('swap.shownAtCheckout') }}</dd>
                       </div>
                       <div>
-                        <dt>Network fee</dt>
-                        <dd>Shown at checkout</dd>
+                        <dt>{{ $t('swap.networkFee') }}</dt>
+                        <dd>{{ $t('swap.shownAtCheckout') }}</dd>
                       </div>
                     </template>
                     <template v-else>
                       <div>
-                        <dt>Partner fee</dt>
-                        <dd>{{ row.provider.feeNote || 'Shown at partner' }}</dd>
+                        <dt>{{ $t('swap.partnerFee') }}</dt>
+                        <dd>{{ row.provider.feeNote || $t('swap.shownAtPartner') }}</dd>
                       </div>
                       <div>
-                        <dt>Route</dt>
-                        <dd>{{ fromMeta.symbol }} → {{ toMeta.symbol }} on {{ toMeta.network }}</dd>
+                        <dt>{{ $t('swap.routeLabel') }}</dt>
+                        <dd>{{ $t('swap.routeValue', { from: fromMeta.symbol, to: toMeta.symbol, network: toMeta.network }) }}</dd>
                       </div>
                     </template>
                   </dl>
@@ -254,12 +243,12 @@
                       target="_blank"
                       rel="noopener noreferrer"
                       class="swap-provider__terms"
-                    >Partner terms</a>
+                    >{{ $t('swap.partnerTerms') }}</a>
                   </div>
                 </article>
               </div>
             </template>
-            <p v-else class="swap-provider__unavailable">No curated partner currently lists this pair.</p>
+            <p v-else class="swap-provider__unavailable">{{ $t('swap.noPartnerForPair') }}</p>
           </div>
         </q-tab-panel>
 
@@ -267,8 +256,8 @@
           <section class="home-card swap-widget" aria-labelledby="swap-widget-title">
             <div class="swap-widget__head">
               <div>
-                <div class="home-eyebrow">Long-tail fallback</div>
-                <h2 id="swap-widget-title" class="swap-widget__title">Swap any asset via SwapSpace</h2>
+                <div class="home-eyebrow">{{ $t('swap.fallbackEyebrow') }}</div>
+                <h2 id="swap-widget-title" class="swap-widget__title">{{ $t('swap.fallbackTitle') }}</h2>
               </div>
               <a
                 class="swap-widget__brand"
@@ -279,9 +268,7 @@
             </div>
 
             <p class="swap-widget__hint">
-              SwapSpace supports 1,500+ assets in both directions. Its catalog
-              controls availability &mdash; an asset appearing there is not a
-              Banksia endorsement.
+              {{ $t('swap.fallbackHint1') }}
             </p>
 
             <div v-if="!widgetLoaded" class="swap-widget__placeholder">
@@ -290,18 +277,18 @@
                 no-caps
                 color="primary"
                 icon="widgets"
-                label="Open SwapSpace widget"
+                :label="$t('swap.openWidget')"
                 @click="loadWidget"
               />
               <a :href="widgetSrc" target="_blank" rel="noopener noreferrer">
-                Open this pair in a new tab instead &#8599;
+                {{ $t('swap.openNewTab') }} &#8599;
               </a>
             </div>
             <div v-else class="swap-widget__frame-wrap">
               <iframe
                 class="swap-widget__frame"
                 :src="widgetSrc"
-                title="SwapSpace cross-chain swap widget"
+                :title="$t('swap.widgetTitle')"
                 sandbox="allow-scripts allow-same-origin allow-forms allow-top-navigation-by-user-activation"
                 allow="clipboard-write"
                 referrerpolicy="no-referrer-when-downgrade"
@@ -309,51 +296,42 @@
             </div>
 
             <p class="swap-widget__hint">
-              Pick any asset on either side. Use the flip button in the widget to
-              switch direction &mdash; incoming swaps settle to your Hive username
-              without the <code>@</code>, with no memo needed.
+              {{ $t('swap.fallbackHint2Prefix') }} <code>@</code>{{ $t('swap.fallbackHint2Suffix') }}
             </p>
             <p class="swap-widget__hint">
-              The partner holds funds during the swap. SwapSpace sets fees,
-              KYC/AML and refund policies; Banksia never holds your funds or keys
-              and may earn commission from partner swaps.
+              {{ $t('swap.fallbackHint3') }}
             </p>
             <p class="swap-widget__fallback">
-              Widget not loading?
-              <a :href="widgetSrc" target="_blank" rel="noopener noreferrer">Open this pair at SwapSpace</a>.
+              {{ $t('swap.fallbackNotLoading') }}
+              <a :href="widgetSrc" target="_blank" rel="noopener noreferrer">{{ $t('swap.openAtSwapSpace') }}</a>.
             </p>
           </section>
         </q-tab-panel>
       </q-tab-panels>
 
       <section class="home-card swap-safety" aria-labelledby="swap-safety-title">
-        <h2 id="swap-safety-title" class="swap-guide__title">Before you send</h2>
+        <h2 id="swap-safety-title" class="swap-guide__title">{{ $t('swap.safetyTitle') }}</h2>
         <ol class="swap-steps">
           <li>
-            <strong>Choose a route.</strong> Check the partner's rate, fee, limits
-            and terms at checkout.
+            <strong>{{ $t('swap.stepChooseRouteTitle') }}</strong> {{ $t('swap.stepChooseRouteBody') }}
           </li>
           <li>
-            <strong>Save your exchange ID.</strong> Copy or screenshot the
-            partner's exchange ID and deposit transaction ID. Support needs the
-            exchange ID to trace delays, wrong amounts or refunds &mdash; Banksia
-            cannot view or recover partner orders.
+            <strong>{{ $t('swap.stepSaveIdTitle') }}</strong> {{ $t('swap.stepSaveIdBody') }}
           </li>
           <li>
-            <strong>Send the exact memo or username.</strong> Outbound HIVE needs
-            the partner's memo; incoming HIVE uses your Hive username without
-            <code>@</code> and no memo.
+            <strong>{{ $t('swap.stepMemoTitle') }}</strong> {{ $t('swap.stepMemoBodyPrefix') }}
+            <code>@</code> {{ $t('swap.stepMemoBodySuffix') }}
           </li>
         </ol>
 
         <details class="swap-details">
-          <summary>Order help, tracking and safety notes</summary>
+          <summary>{{ $t('swap.helpSummary') }}</summary>
           <div class="swap-details__body">
             <div class="swap-help__links">
-              <a :href="support.contactsUrl" target="_blank" rel="noopener noreferrer">SwapSpace support</a>
-              <a :href="support.faqUrl" target="_blank" rel="noopener noreferrer">FAQ</a>
-              <a :href="support.termsUrl" target="_blank" rel="noopener noreferrer">Terms</a>
-              <a :href="support.privacyUrl" target="_blank" rel="noopener noreferrer">Privacy</a>
+              <a :href="support.contactsUrl" target="_blank" rel="noopener noreferrer">{{ $t('swap.swapspaceSupport') }}</a>
+              <a :href="support.faqUrl" target="_blank" rel="noopener noreferrer">{{ $t('swap.faq') }}</a>
+              <a :href="support.termsUrl" target="_blank" rel="noopener noreferrer">{{ $t('swap.terms') }}</a>
+              <a :href="support.privacyUrl" target="_blank" rel="noopener noreferrer">{{ $t('swap.privacy') }}</a>
             </div>
 
             <form class="swap-track" @submit.prevent="trackOrder">
@@ -363,7 +341,7 @@
                 outlined
                 dense
                 hide-bottom-space
-                label="SwapSpace exchange ID"
+                :label="$t('swap.exchangeIdLabel')"
               />
               <q-btn
                 unelevated
@@ -371,38 +349,35 @@
                 color="primary"
                 type="submit"
                 icon="open_in_new"
-                label="Track"
+                :label="$t('swap.track')"
                 :disable="!exchangeId.trim()"
               />
             </form>
 
             <ul class="swap-tips__list">
               <li>
-                <strong>Receiving HIVE:</strong> enter your Hive username
-                without the <code>@</code>. No memo is needed.
+                <strong>{{ $t('swap.tipReceiveTitle') }}</strong> {{ $t('swap.tipReceiveBodyPrefix') }}
+                <code>@</code>{{ $t('swap.tipReceiveBodySuffix') }}
               </li>
               <li>
-                <strong>Sending HIVE out:</strong> include the exact memo the
-                partner gives you, or the deposit can be lost.
+                <strong>{{ $t('swap.tipSendTitle') }}</strong> {{ $t('swap.tipSendBody') }}
               </li>
               <li>
-                <strong>Small Bitcoin swaps:</strong> under about $80, use the
-                <router-link to="/lightning">Lightning bridge</router-link>
-                instead.
+                <strong>{{ $t('swap.tipSmallTitle') }}</strong> {{ $t('swap.tipSmallPrefix') }}
+                <router-link to="/lightning">{{ $t('swap.lightningBridge') }}</router-link>
+                {{ $t('swap.tipSmallSuffix') }}
               </li>
               <li>
-                <strong>Privacy:</strong> deposit addresses and memos are public
-                on chain. Never put personal information in a memo.
+                <strong>{{ $t('swap.tipPrivacyTitle') }}</strong> {{ $t('swap.tipPrivacyBody') }}
               </li>
             </ul>
           </div>
         </details>
 
         <p class="swap-policy">
-          Long-tail assets are available through SwapSpace when its catalog
-          supports them. Curated routes are chosen internally by Banksia.
+          {{ $t('swap.policyBody') }}
           <a :href="assetPolicyUrl" target="_blank" rel="noopener noreferrer">
-            Asset listing policy &#8599;
+            {{ $t('swap.policyLink') }} &#8599;
           </a>
         </p>
       </section>
@@ -513,15 +488,15 @@ export default {
 
           let note = ''
           if (status === 'pair-unavailable') {
-            note = 'The partner reports this pair as offline. Try another partner.'
+            note = this.$t('swap.notePairOffline')
           } else if (status === 'rate-limit') {
-            note = 'The partner is rate limiting quotes. Open the partner to check its current rate.'
+            note = this.$t('swap.noteRateLimit')
           } else if (status === 'unauthorized') {
-            note = 'The partner quote feed rejected its key. Open the partner to check its current rate.'
+            note = this.$t('swap.noteUnauthorized')
           } else if (['timeout', 'unreachable', 'offline', 'provider-error', 'error'].includes(status)) {
-            note = 'The live quote is unavailable. Open the partner to check its current rate.'
+            note = this.$t('swap.noteUnavailable')
           } else if (status === 'invalid-amount') {
-            note = 'Enter an amount for a live quote.'
+            note = this.$t('swap.noteInvalidAmount')
           }
 
           return {
@@ -537,8 +512,8 @@ export default {
             noteKind,
             link: provider.link({ from: 'hive', to: this.toAsset, amount: this.amountValue }),
             ctaLabel: provider.id === 'swapzone'
-              ? 'View offers at SwapZone'
-              : 'Check rate at ' + provider.label
+              ? this.$t('swap.ctaSwapzone')
+              : this.$t('swap.ctaCheckRate', { provider: provider.label })
           }
         })
 
@@ -569,11 +544,11 @@ export default {
     },
     compareBasis () {
       if (this.quotesLoading && !this.hasLiveQuote) {
-        return 'Checking partner APIs for a live quote. Partner links are available below.'
+        return this.$t('swap.compareChecking')
       }
       return this.hasLiveQuote
-        ? 'Live quotes come directly from partner APIs and are ranked by output. Final rate and network fees are confirmed at partner checkout.'
-        : 'No live partner quote is available right now. Each row links to the partner\'s current rate — Banksia does not estimate or rank it.'
+        ? this.$t('swap.compareLive')
+        : this.$t('swap.compareUnavailable')
     }
   },
   watch: {
@@ -590,8 +565,8 @@ export default {
     this.loadFromQuery()
     this.scheduleQuotes()
     setPageMeta({
-      title: 'Swap to and from Hive — curated routes and 1,500+ assets — Banksia',
-      description: 'Swap HIVE to BTC, ETH, SOL, XNO and more, or use SwapSpace for 1,500+ assets in either direction. Partner custody; Banksia never holds funds or keys.',
+      title: this.$t('swap.metaTitle'),
+      description: this.$t('swap.metaDescription'),
       url: '/swap'
     })
   },

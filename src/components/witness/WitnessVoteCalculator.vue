@@ -3,13 +3,11 @@
     <q-card-section class="vote-calculator__body">
       <div class="vote-calculator__intro">
         <p>
-          Every witness vote carries the full effective HP of the voting account. Use this
-          calculator to see how much one vote is worth and what it would take to move a
-          witness into the top 20.
+          {{ $t('witnessVoteCalculator.intro') }}
         </p>
         <span v-if="proxy" class="net-chip net-chip--warning">
           <q-icon name="account_tree" size="14px" aria-hidden="true" />
-          Using proxy @{{ proxy }}'s voting weight
+          {{ $t('witnessVoteCalculator.usingProxy', { proxy }) }}
         </span>
       </div>
 
@@ -20,10 +18,10 @@
           min="0"
           outlined
           dense
-          label="Vote weight"
+          :label="$t('witnessVoteCalculator.voteWeightLabel')"
           suffix="HP"
           inputmode="decimal"
-          aria-label="Vote weight in Hive Power"
+          :aria-label="$t('witnessVoteCalculator.voteWeightAria')"
         />
         <q-btn
           v-if="accountHp > 0"
@@ -32,7 +30,7 @@
           dense
           color="primary"
           icon="person"
-          :label="'Use my ' + formatHp(accountHp) + ''"
+          :label="$t('witnessVoteCalculator.useMyHp', { hp: formatHp(accountHp) })"
           @click="useAccountHp"
         />
         <q-select
@@ -43,61 +41,60 @@
           outlined
           dense
           options-dense
-          label="Witness to model"
-          aria-label="Select a witness to model your vote"
+          :label="$t('witnessVoteCalculator.witnessToModel')"
+          :aria-label="$t('witnessVoteCalculator.witnessToModelAria')"
         />
       </div>
 
       <div class="vote-calculator__results">
         <div class="vote-calculator__result">
-          <span>Your vote weight</span>
+          <span>{{ $t('witnessVoteCalculator.yourVoteWeight') }}</span>
           <strong>{{ formatHp(hp) }}</strong>
-          <small>{{ percentOfNetwork }} of network HP</small>
+          <small>{{ $t('witnessVoteCalculator.ofNetworkHp', { percent: percentOfNetwork }) }}</small>
         </div>
         <div class="vote-calculator__result">
-          <span>Vote slots</span>
+          <span>{{ $t('witnessVoteCalculator.voteSlots') }}</span>
           <strong>{{ weight.votesUsed }} / 30</strong>
-          <small>{{ weight.votesLeft }} remaining</small>
+          <small>{{ $t('witnessVoteCalculator.remaining', { count: weight.votesLeft }) }}</small>
         </div>
         <div class="vote-calculator__result">
-          <span>Top-20 cutoff</span>
+          <span>{{ $t('witnessVoteCalculator.top20Cutoff') }}</span>
           <strong>{{ formatHp(cutoffHp) }}</strong>
-          <small>20th witness by approval</small>
+          <small>{{ $t('witnessVoteCalculator.twentiethWitness') }}</small>
         </div>
         <div class="vote-calculator__result">
-          <span>Selected witness</span>
+          <span>{{ $t('witnessVoteCalculator.selectedWitness') }}</span>
           <strong v-if="impact">{{ formatHp(impact.afterHp) }}</strong>
           <strong v-else>—</strong>
           <small v-if="impact">
-            now {{ formatHp(impact.currentHp) }} · rank {{ impact.currentRank || '—' }}
+            {{ $t('witnessVoteCalculator.nowRank', { current: formatHp(impact.currentHp), rank: impact.currentRank || '—' }) }}
           </small>
-          <small v-else>Choose a witness above</small>
+          <small v-else>{{ $t('witnessVoteCalculator.chooseWitness') }}</small>
         </div>
       </div>
 
       <div v-if="impact && effectiveHp > 0" class="vote-calculator__outcome" :class="{ 'is-in': impact.entersTopTwenty }">
         <q-icon :name="impact.entersTopTwenty ? 'check_circle' : 'trending_up'" size="18px" aria-hidden="true" />
         <span v-if="impact.entersTopTwenty">
-          With this vote, @{{ impact.owner }} would sit at rank #{{ impact.projectedRank }} and inside the top 20.
+          {{ $t('witnessVoteCalculator.entersTopTwenty', { owner: impact.owner, rank: impact.projectedRank }) }}
         </span>
         <span v-else>
-          @{{ impact.owner }} would sit at rank #{{ impact.projectedRank }}.
+          {{ $t('witnessVoteCalculator.projectedRank', { owner: impact.owner, rank: impact.projectedRank }) }}
           <template v-if="impact.gapHp > 0">
-            It needs {{ formatHp(impact.gapHp) }} more approval to reach the top-20 cutoff.
+            {{ $t('witnessVoteCalculator.needsMoreApproval', { hp: formatHp(impact.gapHp) }) }}
           </template>
           <template v-else>
-            The witness is already above the top-20 cutoff.
+            {{ $t('witnessVoteCalculator.alreadyAboveCutoff') }}
           </template>
         </span>
       </div>
       <div v-else-if="impact && effectiveHp <= 0" class="vote-calculator__outcome">
         <q-icon name="info" size="18px" aria-hidden="true" />
-        <span>Enter a vote weight above to model how a vote would move @{{ impact.owner }}.</span>
+        <span>{{ $t('witnessVoteCalculator.enterWeight', { owner: impact.owner }) }}</span>
       </div>
 
       <p class="vote-calculator__note">
-        Calculations use the current witness approval totals and global vesting pool. The
-        chain allows up to 30 witness votes per account.
+        {{ $t('witnessVoteCalculator.note') }}
       </p>
     </q-card-section>
   </q-card>

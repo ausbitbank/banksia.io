@@ -17,6 +17,7 @@
     <meta name="apple-mobile-web-app-title" content="Banksia" />
     <!-- public/statics is cached for a week at the edge; bump this when boot-theme changes. -->
     <script src="/statics/boot-theme.js?v=20261207" data-cfasync="false"></script>
+    <script src="/statics/boot-i18n.js" data-cfasync="false" defer></script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="alternate" type="application/rss+xml" title="Banksia project updates" href="/feed.xml" />
 
@@ -97,8 +98,8 @@
     <!-- quasar:entry-point -->
     <div class="boot-splash" role="status" aria-live="polite">
       <img src="/statics/banksia-mark-small.svg" alt="" aria-hidden="true" width="16" height="27" />
-      <span>Loading Banksia…</span>
+      <span data-i18n="boot.loading">Loading Banksia…</span>
     </div>
-    <a href="https://hive.io" rel="noopener noreferrer" style="position: absolute; left: -9999px">Powered by Hive</a>
+    <a href="https://hive.io" rel="noopener noreferrer" style="position: absolute; left: -9999px" data-i18n="boot.poweredBy">Powered by Hive</a>
   </body>
 </html>

@@ -2,22 +2,20 @@
   <q-page class="batch-page">
     <div class="batch-shell">
       <page-header
-        eyebrow="Claim links"
-        title="Batch create accounts"
-        intro="Paste several claim links, review the public keys and usernames, then approve one Keychain transaction. This is the low-friction way to spend account tokens without giving any automation your active key."
+        :eyebrow="$t('batchCreate.eyebrow')"
+        :title="$t('batchCreate.title')"
+        :intro="$t('batchCreate.intro')"
       >
         <template #actions>
-          <q-btn no-caps flat color="primary" icon="arrow_back" label="Back to create" to="/create" />
+          <q-btn no-caps flat color="primary" icon="arrow_back" :label="$t('batchCreate.backToCreate')" to="/create" />
         </template>
       </page-header>
 
       <q-banner class="batch-banner batch-banner--warning" rounded>
         <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-        <strong>Batch signing requires Hive Keychain.</strong>
+        <strong>{{ $t('batchCreate.keychainRequired') }}</strong>
         <div class="batch-banner__copy">
-          One transaction contains every selected account creation. Hive transactions are atomic:
-          if one username is taken or one operation is invalid, the whole batch fails. Review names
-          before signing. SmartLock/HiveAuth users can still use the individual claim page.
+          {{ $t('batchCreate.atomicWarning') }}
         </div>
       </q-banner>
 
@@ -26,8 +24,8 @@
           <div class="batch-step">
             <span class="batch-step__num">1</span>
             <div>
-              <h2 class="batch-step__title">Paste claim links</h2>
-              <p class="batch-step__copy">One link per line. Each link contains only a username and public keys. Maximum {{ maxBatch }} per batch.</p>
+              <h2 class="batch-step__title">{{ $t('batchCreate.stepPasteTitle') }}</h2>
+              <p class="batch-step__copy">{{ $t('batchCreate.stepPasteCopy', { max: maxBatch }) }}</p>
             </div>
           </div>
           <q-input
@@ -36,12 +34,12 @@
             outlined
             autogrow
             input-style="min-height: 150px"
-            label="Claim links"
+            :label="$t('batchCreate.claimLinksLabel')"
             placeholder="https://banksia.io/create/claim#claim=...&#10;https://banksia.io/create/claim#claim=..."
           />
           <div class="batch-actions">
-            <q-btn no-caps unelevated color="primary" icon="manage_search" label="Review claims" :loading="checking" @click="reviewClaims()" />
-            <q-btn no-caps flat color="primary" icon="delete_sweep" label="Clear" @click="clearAll()" />
+            <q-btn no-caps unelevated color="primary" icon="manage_search" :label="$t('batchCreate.reviewClaims')" :loading="checking" @click="reviewClaims()" />
+            <q-btn no-caps flat color="primary" icon="delete_sweep" :label="$t('batchCreate.clear')" @click="clearAll()" />
           </div>
         </q-card-section>
 
@@ -51,17 +49,16 @@
             <div class="batch-step">
               <span class="batch-step__num">2</span>
               <div>
-                <h2 class="batch-step__title">Review</h2>
+                <h2 class="batch-step__title">{{ $t('batchCreate.stepReviewTitle') }}</h2>
                 <p class="batch-step__copy">
-                  {{ creatableCount }} ready to create · {{ completedCount }} already created ·
-                  {{ blockedCount }} blocked
+                  {{ $t('batchCreate.stepReviewSummary', { creatable: creatableCount, completed: completedCount, blocked: blockedCount }) }}
                 </p>
               </div>
             </div>
 
             <q-banner v-if="parseErrors.length" class="batch-banner batch-banner--error" rounded>
               <template #avatar><q-icon name="error" color="negative" aria-hidden="true" /></template>
-              <strong>Some lines could not be read.</strong>
+              <strong>{{ $t('batchCreate.parseErrorsTitle') }}</strong>
               <ul class="batch-error-list">
                 <li v-for="error in parseErrors" :key="error">{{ error }}</li>
               </ul>
@@ -71,10 +68,10 @@
               <table class="batch-table">
                 <thead>
                   <tr>
-                    <th scope="col">Username</th>
-                    <th scope="col">Fingerprint</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Keys</th>
+                    <th scope="col">{{ $t('batchCreate.columnUsername') }}</th>
+                    <th scope="col">{{ $t('batchCreate.columnFingerprint') }}</th>
+                    <th scope="col">{{ $t('batchCreate.columnStatus') }}</th>
+                    <th scope="col">{{ $t('batchCreate.columnKeys') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -85,7 +82,7 @@
                       <span class="batch-status" :class="'batch-status--' + claim.state">{{ statusLabel(claim) }}</span>
                     </td>
                     <td>
-                      <q-btn dense flat round icon="key" :aria-label="'Show keys for @' + claim.payload.u" @click="showKeys(claim)" />
+                      <q-btn dense flat round icon="key" :aria-label="$t('batchCreate.showKeysAria', { username: claim.payload.u })" @click="showKeys(claim)" />
                     </td>
                   </tr>
                 </tbody>
@@ -100,48 +97,44 @@
             <div class="batch-step">
               <span class="batch-step__num">3</span>
               <div>
-                <h2 class="batch-step__title">Sign one transaction</h2>
+                <h2 class="batch-step__title">{{ $t('batchCreate.stepSignTitle') }}</h2>
                 <p v-if="loggedInUser" class="batch-step__copy">
-                  Signed in as <strong>@{{ loggedInUser }}</strong>.
-                  {{ pendingClaimed }} account token{{ pendingClaimed === 1 ? '' : 's' }} and
-                  {{ liquidHiveLabel }} liquid HIVE available.
+                  {{ $t('batchCreate.signedInAs') }} <strong>@{{ loggedInUser }}</strong>.
+                  {{ $t('batchCreate.availableBalances', { tokens: pendingTokenLabel, liquid: liquidHiveLabel }) }}
                 </p>
-                <p v-else class="batch-step__copy">Sign in with Hive Keychain to see your token and HIVE balances.</p>
+                <p v-else class="batch-step__copy">{{ $t('batchCreate.signInPrompt') }}</p>
               </div>
             </div>
 
             <div v-if="!loggedInUser" class="batch-signin">
               <div>
-                <strong>Sign in with Hive Keychain to batch sign.</strong>
-                <p>Use the account menu in the header. The batch page never receives your keys.</p>
+                <strong>{{ $t('batchCreate.signInTitle') }}</strong>
+                <p>{{ $t('batchCreate.signInCopy') }}</p>
               </div>
-              <q-btn no-caps unelevated color="primary" icon="login" label="Sign in" @click="openLogin()" />
+              <q-btn no-caps unelevated color="primary" icon="login" :label="$t('userLogin.signIn')" @click="openLogin()" />
             </div>
 
             <template v-else>
               <q-banner v-if="loginType !== 'keychain'" class="batch-banner batch-banner--info" rounded>
                 <template #avatar><q-icon name="info" color="primary" aria-hidden="true" /></template>
-                Batch signing currently uses Hive Keychain. Your current login is
-                <strong>{{ loginType || 'unknown' }}</strong>. Use an individual claim link instead,
-                or switch to Keychain for the batch.
+                {{ $t('batchCreate.nonKeychainNotice') }}
+                <strong>{{ loginType || $t('batchCreate.unknownLogin') }}</strong>. {{ $t('batchCreate.nonKeychainAction') }}
               </q-banner>
 
               <q-banner v-else-if="!creatableCount" class="batch-banner batch-banner--info" rounded>
                 <template #avatar><q-icon name="check_circle" color="positive" aria-hidden="true" /></template>
-                Every claim in this batch is already created or blocked. Nothing to sign.
+                {{ $t('batchCreate.nothingToSign') }}
               </q-banner>
 
               <template v-else>
                 <delegation-options v-model="delegation" />
                 <p class="batch-hint">
-                  HP delegation is included in the creation transaction. RC delegation is a separate
-                  posting-key action signed after the accounts exist.
+                  {{ $t('batchCreate.delegationHint') }}
                 </p>
 
                 <q-banner class="batch-banner batch-banner--warning" rounded>
                   <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-                  You will become the recovery account for {{ creatableCount }} account{{ creatableCount === 1 ? '' : 's' }}.
-                  The new owners keep their private keys.
+                  {{ $t('batchCreate.recoveryNotice', { count: creatableCount }) }}
                 </q-banner>
 
                 <div class="batch-actions">
@@ -150,7 +143,7 @@
                     unelevated
                     color="primary"
                     icon="generating_tokens"
-                    :label="'Create ' + creatableCount + ' with account tokens'"
+                    :label="$t('batchCreate.createWithTokens', { count: creatableCount })"
                     :disable="pendingClaimed < creatableCount || signing"
                     :loading="signing"
                     @click="signBatch('token')"
@@ -160,7 +153,7 @@
                     unelevated
                     color="orange"
                     icon="paid"
-                    :label="'Create ' + creatableCount + ' for ' + batchHiveCost"
+                    :label="$t('batchCreate.createForHive', { count: creatableCount, cost: batchHiveCost })"
                     :disable="!hasEnoughHiveForBatch || signing"
                     :loading="signing"
                     @click="signBatch('hive')"
@@ -168,33 +161,32 @@
                 </div>
 
                 <p v-if="pendingClaimed < creatableCount" class="batch-hint">
-                  You need {{ creatableCount }} account tokens or enough liquid HIVE. Claim tokens
-                  from your account page if needed.
+                  {{ $t('batchCreate.notEnoughTokens', { count: creatableCount }) }}
                 </p>
               </template>
 
               <q-banner v-if="txId" class="batch-banner batch-banner--ok" rounded>
                 <template #avatar><q-icon name="check_circle" color="positive" aria-hidden="true" /></template>
-                <strong>Transaction sent.</strong>
-                <div class="batch-banner__copy">
-                  <code>{{ txId }}</code><br />
-                  This page is checking the chain and will mark each account as created.
-                </div>
+              <strong>{{ $t('batchCreate.transactionSent') }}</strong>
+              <div class="batch-banner__copy">
+                <code>{{ txId }}</code><br />
+                {{ $t('batchCreate.transactionSentCopy') }}
+              </div>
               </q-banner>
 
               <q-banner v-if="rcPending" class="batch-banner batch-banner--info" rounded>
                 <template #avatar><q-icon name="bolt" color="primary" aria-hidden="true" /></template>
-                <strong>Delegate Resource Credits to {{ rcCandidates.length }} new account{{ rcCandidates.length === 1 ? '' : 's' }}.</strong>
-                <div class="batch-banner__copy">
-                  The accounts now exist, so this posting-key action can be signed safely.
-                  <q-btn
-                    dense
-                    no-caps
-                    unelevated
-                    color="primary"
-                    class="q-mt-sm"
-                    icon="bolt"
-                    label="Sign RC delegation"
+              <strong>{{ $t('batchCreate.rcDelegateTitle', { count: rcCandidates.length }) }}</strong>
+              <div class="batch-banner__copy">
+                {{ $t('batchCreate.rcDelegateCopy') }}
+                <q-btn
+                  dense
+                  no-caps
+                  unelevated
+                  color="primary"
+                  class="q-mt-sm"
+                  icon="bolt"
+                  :label="$t('batchCreate.rcDelegateButton')"
                     :loading="rcSigning"
                     @click="signRcDelegation"
                   />
@@ -206,26 +198,25 @@
       </q-card>
 
       <p class="batch-footnote">
-        The transaction is signed by you in Keychain; Banksia never stores or sees your active key.
-        If a batch fails, remove the taken/invalid name and retry the remainder.
+        {{ $t('batchCreate.footnote') }}
       </p>
     </div>
 
     <q-dialog v-model="keysDialog">
       <q-card class="batch-keys-card">
         <q-card-section>
-          <div class="batch-eyebrow">Public keys</div>
+          <div class="batch-eyebrow">{{ $t('batchCreate.publicKeysEyebrow') }}</div>
           <h2 class="batch-step__title">@{{ keysClaim?.payload?.u }}</h2>
           <div v-if="keysClaim" class="batch-key-list">
             <div v-for="row in keysRows" :key="row.label" class="batch-key-row">
               <span>{{ row.label }}</span>
               <code>{{ row.value }}</code>
-              <q-btn dense flat round icon="content_copy" :aria-label="'Copy ' + row.label" @click="copy(row.value, row.label)" />
+              <q-btn dense flat round icon="content_copy" :aria-label="$t('batchCreate.copyKeyAria', { label: row.label })" @click="copy(row.value, row.label)" />
             </div>
           </div>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Close" v-close-popup />
+          <q-btn flat no-caps :label="$t('common.close')" v-close-popup />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -234,6 +225,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { t } from 'src/i18n'
 import { keychain } from '@hiveio/keychain'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
@@ -313,6 +305,9 @@ export default {
     creatableCount () {
       return this.creatableClaims.length
     },
+    pendingTokenLabel () {
+      return t('batchCreate.accountTokenCount', { count: this.pendingClaimed })
+    },
     completedCount () {
       return this.claims.filter(claim => claim.state === 'created').length
     },
@@ -336,10 +331,10 @@ export default {
     keysRows () {
       if (!this.keysClaim) return []
       return [
-        { label: 'Owner', value: this.keysClaim.payload.o },
-        { label: 'Active', value: this.keysClaim.payload.a },
-        { label: 'Posting', value: this.keysClaim.payload.p },
-        { label: 'Memo', value: this.keysClaim.payload.m }
+        { label: t('batchCreate.keyOwner'), value: this.keysClaim.payload.o },
+        { label: t('batchCreate.keyActive'), value: this.keysClaim.payload.a },
+        { label: t('batchCreate.keyPosting'), value: this.keysClaim.payload.p },
+        { label: t('batchCreate.keyMemo'), value: this.keysClaim.payload.m }
       ]
     }
   },
@@ -350,8 +345,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Batch create Hive accounts — Banksia',
-      description: 'Review public-key-only claim links and create several Hive accounts in one Keychain-approved transaction.',
+      title: t('batchCreate.metaTitle'),
+      description: t('batchCreate.metaDescription'),
       url: '/create/batch',
       noindex: true
     })
@@ -374,11 +369,11 @@ export default {
         .filter(Boolean)
 
       if (!lines.length) {
-        this.parseErrors.push('Paste at least one claim link.')
+        this.parseErrors.push(t('batchCreate.errorNoLinks'))
         return
       }
       if (lines.length > MAX_BATCH) {
-        this.parseErrors.push('Only ' + MAX_BATCH + ' claim links can be signed in one batch.')
+        this.parseErrors.push(t('batchCreate.errorTooManyLinks', { max: MAX_BATCH }))
         return
       }
 
@@ -387,11 +382,11 @@ export default {
         try {
           const payload = claimFromLink(line)
           if (!payload) {
-            this.parseErrors.push('Line ' + (index + 1) + ': no claim payload found.')
+            this.parseErrors.push(t('batchCreate.errorLineNoPayload', { line: index + 1 }))
             continue
           }
           if (seen.has(payload.u)) {
-            this.parseErrors.push('Line ' + (index + 1) + ': @' + payload.u + ' is duplicated.')
+            this.parseErrors.push(t('batchCreate.errorLineDuplicate', { line: index + 1, username: payload.u }))
             continue
           }
           seen.add(payload.u)
@@ -402,7 +397,10 @@ export default {
             existing: null
           })
         } catch (error) {
-          this.parseErrors.push('Line ' + (index + 1) + ': ' + (error?.message || 'invalid claim link.'))
+          this.parseErrors.push(t('batchCreate.errorLineInvalid', {
+            line: index + 1,
+            reason: error?.message || t('batchCreate.invalidClaimLink')
+          }))
         }
       }
 
@@ -427,7 +425,7 @@ export default {
         }
       } catch {
         this.$q.notify({
-          message: 'Could not check the usernames. Try again.',
+          message: t('batchCreate.checkUsernamesFailed'),
           color: 'negative',
           icon: 'error',
           position: 'top'
@@ -440,9 +438,9 @@ export default {
       return authoritiesMatchPayload(account, payload)
     },
     statusLabel (claim) {
-      if (claim.state === 'created') return 'Already created'
-      if (claim.state === 'blocked') return 'Name taken with different keys'
-      return 'Ready'
+      if (claim.state === 'created') return t('batchCreate.statusCreated')
+      if (claim.state === 'blocked') return t('batchCreate.statusBlocked')
+      return t('batchCreate.statusReady')
     },
     showKeys (claim) {
       this.keysClaim = claim
@@ -492,7 +490,7 @@ export default {
     async signBatch (mode) {
       if (!this.loggedInUser || this.loginType !== 'keychain') {
         this.$q.notify({
-          message: 'Batch signing requires Hive Keychain.',
+          message: t('batchCreate.keychainRequired'),
           color: 'orange',
           icon: 'info',
           position: 'top'
@@ -505,17 +503,19 @@ export default {
       if (mode === 'hive' && !this.hasEnoughHiveForBatch) return
 
       const cost = mode === 'token'
-        ? claims.length + ' account token' + (claims.length === 1 ? '' : 's')
+        ? t('batchCreate.accountTokenCount', { count: claims.length })
         : (claims.length * this.accountCreationFeeAmount).toFixed(3) + ' HIVE'
 
       const confirmed = await new Promise(resolve => {
         this.$q.dialog({
-          title: 'Create ' + claims.length + ' account' + (claims.length === 1 ? '' : 's') + '?',
-          message: 'This will spend ' + cost + ' and make you the recovery account for ' +
-            claims.map(claim => '@' + claim.payload.u).join(', ') + '.',
+          title: t('batchCreate.dialogTitle', { count: claims.length }),
+          message: t('batchCreate.dialogMessage', {
+            cost,
+            names: claims.map(claim => '@' + claim.payload.u).join(', ')
+          }),
           cancel: true,
           persistent: true,
-          ok: { label: 'Sign in Keychain', color: 'primary', unelevated: true }
+          ok: { label: t('batchCreate.dialogOk'), color: 'primary', unelevated: true }
         }).onOk(() => resolve(true)).onCancel(() => resolve(false))
       })
       if (!confirmed) return
@@ -536,8 +536,8 @@ export default {
         } catch (error) {
           this.$q.notify({
             type: 'negative',
-            message: error?.message || 'The HP delegation is invalid.',
-            caption: 'Nothing was broadcast.',
+            message: error?.message || t('batchCreate.hpDelegationInvalid'),
+            caption: t('batchCreate.nothingBroadcast'),
             timeout: 7000
           })
           return
@@ -570,15 +570,15 @@ export default {
         const result = await keychain(window, 'requestBroadcast', this.loggedInUser, operations, 'active')
         if (!result?.success) {
           const reason = result?.cancel
-            ? 'Cancelled in Keychain.'
-            : result?.message || result?.msg || result?.error || 'Keychain did not approve the batch.'
+            ? t('batchCreate.cancelledInKeychain')
+            : result?.message || result?.msg || result?.error || t('batchCreate.keychainRejectedBatch')
           throw new Error(reason)
         }
         this.txId = result.result?.id || result.tx_id || result.txId || ''
         this.batchedNames = claims.map(claim => claim.payload.u)
         this.rcSigned = false
         this.$q.notify({
-          message: 'Batch transaction sent.',
+          message: t('batchCreate.batchSent'),
           color: 'green',
           icon: 'check_circle',
           position: 'top',
@@ -587,7 +587,7 @@ export default {
         this.startPolling()
       } catch (error) {
         this.$q.notify({
-          message: error?.message || 'Could not sign the batch.',
+          message: error?.message || t('batchCreate.signBatchFailed'),
           color: 'negative',
           icon: 'error',
           position: 'top',
@@ -614,7 +614,7 @@ export default {
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'The RC delegation is invalid.',
+          message: error?.message || t('batchCreate.rcDelegationInvalid'),
           timeout: 7000
         })
         return
@@ -631,14 +631,14 @@ export default {
         const result = await keychain(window, 'requestBroadcast', this.loggedInUser, operations, 'posting')
         if (!result?.success) {
           const reason = result?.cancel
-            ? 'Cancelled in Keychain.'
-            : result?.message || result?.msg || result?.error || 'Keychain did not approve the RC delegation.'
+            ? t('batchCreate.cancelledInKeychain')
+            : result?.message || result?.msg || result?.error || t('batchCreate.keychainRejectedRc')
           throw new Error(reason)
         }
         this.rcSigned = true
         this.$q.notify({
-          message: 'RC delegation sent.',
-          caption: operations.length + ' account' + (operations.length === 1 ? '' : 's') + ' can now transact.',
+          message: t('batchCreate.rcSent'),
+          caption: t('batchCreate.rcSentCaption', { count: operations.length }),
           color: 'green',
           icon: 'bolt',
           position: 'top',
@@ -646,7 +646,7 @@ export default {
         })
       } catch (error) {
         this.$q.notify({
-          message: error?.message || 'Could not sign the RC delegation.',
+          message: error?.message || t('batchCreate.signRcFailed'),
           color: 'negative',
           icon: 'error',
           position: 'top',
@@ -684,7 +684,7 @@ export default {
     },
     copy (value, label) {
       copyToClipboard(String(value || ''))
-      this.$q.notify({ message: label + ' copied.', color: 'primary', icon: 'content_copy', position: 'top', timeout: 1600 })
+      this.$q.notify({ message: t('batchCreate.copySuccess', { label }), color: 'primary', icon: 'content_copy', position: 'top', timeout: 1600 })
     }
   }
 }

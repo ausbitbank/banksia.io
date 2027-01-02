@@ -2,11 +2,11 @@
   <q-page class="saved-page">
     <div class="saved-shell">
       <header class="saved-head">
-        <div class="home-eyebrow">Reading list</div>
-        <h1 class="saved-title">Saved posts</h1>
+        <div class="home-eyebrow">{{ $t('saved.eyebrow') }}</div>
+        <h1 class="saved-title">{{ $t('saved.title') }}</h1>
         <p class="saved-sub">
-          Kept in this browser for {{ scopeLabel }}.
-          <span v-if="items.length">{{ items.length }} {{ items.length === 1 ? 'post' : 'posts' }} saved.</span>
+          {{ $t('saved.sub', { scope: scopeLabel }) }}
+          <span v-if="items.length">{{ $t('saved.count', { count: items.length }) }}</span>
         </p>
         <div class="saved-head__actions">
           <q-btn
@@ -14,39 +14,39 @@
             flat
             no-caps
             icon="delete_sweep"
-            label="Clear all"
+            :label="$t('saved.clearAll')"
             @click="confirmClear = true"
           />
-          <q-btn outline no-caps color="primary" icon="explore" label="Browse posts" to="/created" />
+          <q-btn outline no-caps color="primary" icon="explore" :label="$t('saved.browsePosts')" to="/created" />
         </div>
       </header>
 
       <div v-if="!items.length" class="saved-empty home-card">
         <q-icon name="bookmark_border" size="30px" aria-hidden="true" />
-        <h2 class="saved-empty__title">Nothing saved yet</h2>
+        <h2 class="saved-empty__title">{{ $t('saved.emptyTitle') }}</h2>
         <p class="saved-empty__text">
-          Use the bookmark button on any post to keep it here. Saved posts stay on this device and are not published to Hive.
+          {{ $t('saved.emptyText') }}
         </p>
-        <q-btn outline no-caps color="primary" icon="explore" label="Find something to read" to="/created" />
+        <q-btn outline no-caps color="primary" icon="explore" :label="$t('saved.findSomething')" to="/created" />
       </div>
 
       <ul v-else class="saved-list">
         <li v-for="item in items" :key="item.key" class="saved-item home-card">
           <div class="saved-item__body">
             <router-link :to="postLink(item)" class="saved-item__title">
-              {{ item.title || 'Untitled post' }}
+              {{ item.title || $t('saved.untitledPost') }}
             </router-link>
             <div class="saved-item__meta">
               <span>@{{ item.author }}</span>
               <span aria-hidden="true">·</span>
-              <span>saved {{ savedLabel(item.savedAt) }}</span>
+              <span>{{ $t('saved.savedOn', { time: savedLabel(item.savedAt) }) }}</span>
               <template v-if="item.community">
                 <span aria-hidden="true">·</span>
                 <span>{{ item.community }}</span>
               </template>
               <span v-if="offlineByKey[item.key]" class="saved-item__offline">
                 <q-icon name="offline_pin" size="13px" aria-hidden="true" />
-                Available offline
+                {{ $t('saved.availableOffline') }}
               </span>
             </div>
           </div>
@@ -56,8 +56,8 @@
             dense
             round
             icon="menu_book"
-            :aria-label="'Read offline copy: ' + (item.title || item.permlink)"
-            title="Read offline"
+            :aria-label="$t('saved.readOfflineAria', { title: item.title || item.permlink })"
+            :title="$t('saved.readOffline')"
             @click="openOffline(offlineByKey[item.key])"
           />
           <q-btn
@@ -68,8 +68,8 @@
             icon="download"
             :loading="offlineBusyKey === 'bookmark:' + item.key"
             :disable="Boolean(offlineBusyKey) && offlineBusyKey !== 'bookmark:' + item.key"
-            :aria-label="'Save for offline reading: ' + (item.title || item.permlink)"
-            title="Save offline"
+            :aria-label="$t('saved.saveOfflineAria', { title: item.title || item.permlink })"
+            :title="$t('saved.saveOffline')"
             @click="saveBookmarkOffline(item)"
           />
           <q-btn
@@ -77,8 +77,8 @@
             dense
             round
             icon="delete_outline"
-            aria-label="Remove from saved"
-            title="Remove from saved"
+            :aria-label="$t('saved.removeFromSaved')"
+            :title="$t('saved.removeFromSaved')"
             @click="remove(item)"
           />
         </li>
@@ -87,10 +87,10 @@
       <section class="offline-library" aria-labelledby="offline-library-title">
         <div class="offline-library__head">
           <div>
-            <div class="home-eyebrow">Offline library</div>
-            <h2 id="offline-library-title" class="offline-library__title">Read without a connection</h2>
+            <div class="home-eyebrow">{{ $t('saved.offlineEyebrow') }}</div>
+            <h2 id="offline-library-title" class="offline-library__title">{{ $t('saved.offlineTitle') }}</h2>
             <p class="offline-library__sub">
-              Posts you explicitly saved on this device.
+              {{ $t('saved.offlineSub') }}
               <span v-if="offlineStatusText">{{ offlineStatusText }}</span>
             </p>
           </div>
@@ -100,7 +100,7 @@
               dense
               no-caps
               icon="delete_sweep"
-              label="Clear offline"
+              :label="$t('saved.clearOffline')"
               :disable="Boolean(offlineBusyKey)"
               @click="confirmClearOffline = true"
             />
@@ -119,28 +119,28 @@
 
         <div v-if="!offlineRecords.length && !offlineLoading" class="offline-empty home-card">
           <q-icon name="download_for_offline" size="28px" aria-hidden="true" />
-          <h3 class="offline-empty__title">No offline copies yet</h3>
+          <h3 class="offline-empty__title">{{ $t('saved.offlineEmptyTitle') }}</h3>
           <p class="offline-empty__text">
-            Open a post and choose Save offline, or use the download button next to a saved post above. Offline copies stay on this device and do not include private keys.
+            {{ $t('saved.offlineEmptyText') }}
           </p>
         </div>
         <p v-else-if="offlineLoading && !offlineRecords.length" class="offline-library__loading" role="status">
-          Loading offline copies…
+          {{ $t('saved.offlineLoading') }}
         </p>
 
         <ul v-else class="offline-list">
           <li v-for="record in offlineRecords" :key="record.key" class="offline-item home-card">
             <div class="offline-item__body">
               <router-link :to="postLink(record)" class="offline-item__title">
-                {{ record.title || 'Untitled post' }}
+                {{ record.title || $t('saved.untitledPost') }}
               </router-link>
               <div class="offline-item__meta">
                 <span>@{{ record.author }}</span>
                 <span aria-hidden="true">·</span>
-                <span>saved {{ savedLabel(record.savedAt) }}</span>
+                <span>{{ $t('saved.savedOn', { time: savedLabel(record.savedAt) }) }}</span>
                 <template v-if="record.updatedAt > record.savedAt">
                   <span aria-hidden="true">·</span>
-                  <span>refreshed {{ savedLabel(record.updatedAt) }}</span>
+                  <span>{{ $t('saved.refreshedOn', { time: savedLabel(record.updatedAt) }) }}</span>
                 </template>
                 <span aria-hidden="true">·</span>
                 <span>{{ formatBytes(record.bodyBytes) }}</span>
@@ -156,10 +156,10 @@
                 dense
                 no-caps
                 icon="menu_book"
-                label="Read offline"
+                :label="$t('saved.readOffline')"
                 :loading="offlineBusyKey === 'read:' + record.key"
                 :disable="Boolean(offlineBusyKey)"
-                :aria-label="'Read offline copy: ' + (record.title || record.permlink)"
+                :aria-label="$t('saved.readOfflineAria', { title: record.title || record.permlink })"
                 @click="openOffline(record)"
               />
               <q-btn
@@ -169,8 +169,8 @@
                 icon="refresh"
                 :loading="offlineBusyKey === 'refresh:' + record.key"
                 :disable="Boolean(offlineBusyKey)"
-                :aria-label="'Refresh offline copy: ' + (record.title || record.permlink)"
-                title="Refresh offline copy"
+                :aria-label="$t('saved.refreshOfflineAria', { title: record.title || record.permlink })"
+                :title="$t('saved.refreshOffline')"
                 @click="refreshOffline(record)"
               />
               <q-btn
@@ -180,8 +180,8 @@
                 icon="delete_outline"
                 :loading="offlineBusyKey === 'remove:' + record.key"
                 :disable="Boolean(offlineBusyKey)"
-                :aria-label="'Remove offline copy: ' + (record.title || record.permlink)"
-                title="Remove offline copy"
+                :aria-label="$t('saved.removeOfflineAria', { title: record.title || record.permlink })"
+                :title="$t('saved.removeOffline')"
                 @click="removeOffline(record)"
               />
             </div>
@@ -190,22 +190,22 @@
       </section>
 
       <p class="saved-note">
-        Saved locally in this browser. Clearing site data or using another device will not carry them over.
+        {{ $t('saved.note') }}
       </p>
     </div>
 
     <q-dialog v-model="confirmClear">
       <q-card class="saved-confirm">
         <q-card-section>
-          <div class="home-eyebrow">Clear reading list</div>
-          <h2 class="home-panel__title">Remove every saved post?</h2>
+          <div class="home-eyebrow">{{ $t('saved.clearListEyebrow') }}</div>
+          <h2 class="home-panel__title">{{ $t('saved.clearListTitle') }}</h2>
           <p class="saved-confirm__text">
-            This only clears the reading list on this device. The posts themselves are not affected.
+            {{ $t('saved.clearListText') }}
           </p>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Cancel" @click="confirmClear = false" />
-          <q-btn unelevated no-caps color="negative" icon="delete_sweep" label="Clear all" @click="clearAll" />
+          <q-btn flat no-caps :label="$t('common.cancel')" @click="confirmClear = false" />
+          <q-btn unelevated no-caps color="negative" icon="delete_sweep" :label="$t('saved.clearAll')" @click="clearAll" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -213,15 +213,15 @@
     <q-dialog v-model="confirmClearOffline">
       <q-card class="saved-confirm">
         <q-card-section>
-          <div class="home-eyebrow">Clear offline library</div>
-          <h2 class="home-panel__title">Remove every offline copy?</h2>
+          <div class="home-eyebrow">{{ $t('saved.clearOfflineEyebrow') }}</div>
+          <h2 class="home-panel__title">{{ $t('saved.clearOfflineTitle') }}</h2>
           <p class="saved-confirm__text">
-            This deletes the offline copies for {{ scopeLabel }} from this device. Your reading list and the posts themselves are not affected.
+            {{ $t('saved.clearOfflineText', { scope: scopeLabel }) }}
           </p>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Cancel" @click="confirmClearOffline = false" />
-          <q-btn unelevated no-caps color="negative" icon="delete_sweep" label="Clear offline" :loading="offlineBusyKey === 'clear'" @click="clearOffline" />
+          <q-btn flat no-caps :label="$t('common.cancel')" @click="confirmClearOffline = false" />
+          <q-btn unelevated no-caps color="negative" icon="delete_sweep" :label="$t('saved.clearOffline')" :loading="offlineBusyKey === 'clear'" @click="clearOffline" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -234,7 +234,7 @@
           no-caps
           color="negative"
           icon="delete_outline"
-          label="Remove offline copy"
+          :label="$t('saved.removeOffline')"
           :loading="offlineBusyKey === 'remove:' + readerRecord.key"
           @click="removeOffline(readerRecord)"
         />
@@ -245,6 +245,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import OfflineReader from 'components/offline/OfflineReader.vue'
 import { fetchPostContent } from 'src/services/chain/chainData'
@@ -285,7 +286,7 @@ export default {
       return this.$hiveStore?.user?.username || ''
     },
     scopeLabel () {
-      return this.viewer ? '@' + this.viewer : 'this device (guest)'
+      return this.viewer ? '@' + this.viewer : t('saved.scopeGuest')
     },
     items () {
       if (bookmarkState.scope !== bookmarkScope(this.viewer)) return []
@@ -312,18 +313,16 @@ export default {
     offlineStatusText () {
       const parts = []
       if (offlineLibraryState.durable) {
-        parts.push('Stored in this browser')
+        parts.push(t('saved.statusStored'))
       } else if (offlineLibraryState.backend === 'memory') {
-        parts.push('Temporary storage — copies clear when this tab closes')
+        parts.push(t('saved.statusTemporary'))
       }
-      if (offlineLibraryState.persisted) parts.push('persistent storage granted')
+      if (offlineLibraryState.persisted) parts.push(t('saved.statusPersisted'))
       if (offlineLibraryState.usage !== null && offlineLibraryState.quota) {
-        parts.push(
-          formatOfflineBytes(offlineLibraryState.usage) +
-          ' of ' +
-          formatOfflineBytes(offlineLibraryState.quota) +
-          ' browser storage used'
-        )
+        parts.push(t('saved.statusStorage', {
+          used: formatOfflineBytes(offlineLibraryState.usage),
+          total: formatOfflineBytes(offlineLibraryState.quota)
+        }))
       }
       return parts.join(' · ')
     }
@@ -339,8 +338,8 @@ export default {
     setBookmarkScope(this.viewer)
     this.refreshOfflineLibrary()
     setPageMeta({
-      title: 'Saved posts — banksia.io',
-      description: 'Your local Banksia reading list. Saved posts stay in this browser and are never published to Hive.',
+      title: t('saved.metaTitle'),
+      description: t('saved.metaDescription'),
       url: '/saved',
       noindex: true
     })
@@ -350,7 +349,7 @@ export default {
       return '/@' + item.author + '/' + item.permlink
     },
     savedLabel (savedAt) {
-      return savedAt ? dayjs(savedAt).fromNow() : 'recently'
+      return savedAt ? dayjs(savedAt).fromNow() : t('saved.recently')
     },
     formatBytes (bytes) {
       return formatOfflineBytes(bytes)
@@ -399,7 +398,7 @@ export default {
           this.$q.notify({
             type: 'warning',
             icon: 'wifi_off',
-            message: 'Could not load this post. Check your connection and try again.',
+            message: t('saved.loadFailed'),
             timeout: 5000
           })
           return
@@ -411,8 +410,8 @@ export default {
         this.$q.notify({
           type: 'positive',
           icon: 'download_done',
-          message: 'Saved for offline reading' + (evicted
-            ? `. Removed ${evicted} older offline ${evicted === 1 ? 'copy' : 'copies'} to make room.`
+          message: t('saved.savedOffline') + (evicted
+            ? t('saved.evictedSuffix', { count: evicted })
             : ''),
           timeout: 4000
         })
@@ -438,7 +437,7 @@ export default {
           this.$q.notify({
             type: 'warning',
             icon: 'info',
-            message: 'That offline copy is no longer available.',
+            message: t('saved.copyUnavailable'),
             timeout: 3500
           })
           await this.refreshOfflineLibrary()
@@ -467,7 +466,7 @@ export default {
           this.$q.notify({
             type: 'warning',
             icon: 'wifi_off',
-            message: 'Could not refresh this offline copy. Check your connection and try again.',
+            message: t('saved.refreshFailed'),
             timeout: 5000
           })
           return
@@ -483,8 +482,8 @@ export default {
         this.$q.notify({
           type: 'positive',
           icon: 'download_done',
-          message: 'Offline copy refreshed' + (evicted
-            ? `. Removed ${evicted} older offline ${evicted === 1 ? 'copy' : 'copies'} to make room.`
+          message: t('saved.offlineRefreshed') + (evicted
+            ? t('saved.evictedSuffix', { count: evicted })
             : ''),
           timeout: 4000
         })
@@ -511,7 +510,7 @@ export default {
         this.$q.notify({
           type: 'positive',
           icon: 'delete_outline',
-          message: 'Offline copy removed',
+          message: t('saved.copyRemoved'),
           timeout: 3000
         })
       } catch (error) {
@@ -538,7 +537,7 @@ export default {
         this.$q.notify({
           type: 'positive',
           icon: 'delete_sweep',
-          message: 'Offline library cleared',
+          message: t('saved.libraryCleared'),
           timeout: 3000
         })
       } catch (error) {

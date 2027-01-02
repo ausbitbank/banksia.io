@@ -2,13 +2,13 @@
   <q-card v-if="proposalId !== 0" flat bordered class="voter-overlap">
     <q-card-section>
       <div class="voter-overlap__head">
-        <h2 class="voter-overlap__title">Voter overlap</h2>
-        <q-badge v-if="!loading && !error" color="blue-grey-9">{{ overlap.sharedCount }} shared</q-badge>
+        <h2 class="voter-overlap__title">{{ $t('voterOverlapCard.title') }}</h2>
+        <q-badge v-if="!loading && !error" color="blue-grey-9">{{ $t('voterOverlapCard.shared', { count: overlap.sharedCount }) }}</q-badge>
       </div>
 
       <div v-if="loading" class="voter-overlap__state">
-        <q-spinner-puff color="primary" size="1.6em" aria-label="Loading return proposal voters" />
-        <span>Comparing with the return proposal…</span>
+        <q-spinner-puff color="primary" size="1.6em" :aria-label="$t('voterOverlapCard.loadingAria')" />
+        <span>{{ $t('voterOverlapCard.comparing') }}</span>
       </div>
 
       <div v-else-if="error" class="voter-overlap__state">
@@ -18,47 +18,46 @@
 
       <template v-else>
         <p class="voter-overlap__lead">
-          <strong>{{ formatPercent(overlap.overlapOfA * 100) }}</strong> of this proposal's
-          {{ overlap.countA.toLocaleString('en-US') }} recorded voters also vote for the return proposal.
+          <strong>{{ formatPercent(overlap.overlapOfA * 100) }}</strong>
+          {{ $t('voterOverlapCard.leadAfterPercent', { count: $formatNumber(overlap.countA) }) }}
         </p>
 
         <dl class="voter-overlap__pairs">
           <div>
-            <dt>Shared voters</dt>
-            <dd>{{ overlap.sharedCount.toLocaleString('en-US') }}</dd>
+            <dt>{{ $t('voterOverlapCard.sharedVoters') }}</dt>
+            <dd>{{ $formatNumber(overlap.sharedCount) }}</dd>
           </div>
           <div>
-            <dt>Jaccard</dt>
+            <dt>{{ $t('voterOverlapCard.jaccard') }}</dt>
             <dd>{{ formatPercent(overlap.jaccard * 100) }}</dd>
           </div>
           <div>
-            <dt>Return voters</dt>
-            <dd>{{ overlap.countB.toLocaleString('en-US') }}</dd>
+            <dt>{{ $t('voterOverlapCard.returnVoters') }}</dt>
+            <dd>{{ $formatNumber(overlap.countB) }}</dd>
           </div>
           <div>
-            <dt>Only this proposal</dt>
-            <dd>{{ overlap.onlyACount.toLocaleString('en-US') }}</dd>
+            <dt>{{ $t('voterOverlapCard.onlyThisProposal') }}</dt>
+            <dd>{{ $formatNumber(overlap.onlyACount) }}</dd>
           </div>
         </dl>
 
-        <div role="group" v-if="overlap.shared.length" class="voter-overlap__avatars" aria-label="Voters shared with the return proposal">
+        <div role="group" v-if="overlap.shared.length" class="voter-overlap__avatars" :aria-label="$t('voterOverlapCard.avatarsAria')">
           <router-link
             v-for="voter in overlap.shared.slice(0, 12)"
             :key="voter"
             :to="'/@' + voter"
             :title="'@' + voter"
-            :aria-label="'View shared voter @' + voter"
+            :aria-label="$t('voterOverlapCard.viewSharedVoterAria', { voter })"
           >
             <q-avatar size="26px">
-              <q-img :src="avatarUrl(voter)" :alt="'Avatar of @' + voter" />
+              <q-img :src="avatarUrl(voter)" :alt="$t('voterOverlapCard.avatarAlt', { voter })" />
             </q-avatar>
           </router-link>
-          <span v-if="overlap.shared.length > 12" class="voter-overlap__more">+{{ overlap.shared.length - 12 }} more</span>
+          <span v-if="overlap.shared.length > 12" class="voter-overlap__more">{{ $t('voterOverlapCard.more', { count: overlap.shared.length - 12 }) }}</span>
         </div>
 
         <p class="voter-overlap__note">
-          Uses the first 1,000 recorded voters on each side. Overlap is a signal of how a proposal sits relative to the funding threshold,
-          not a judgement about any voter.
+          {{ $t('voterOverlapCard.note') }}
         </p>
       </template>
     </q-card-section>
@@ -69,6 +68,7 @@
 import { listProposalVotes } from 'src/services/proposals'
 import { voteOverlap } from 'src/services/governance/governance'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { t } from 'src/i18n'
 
 export default {
   name: 'VoterOverlapCard',
@@ -114,7 +114,7 @@ export default {
       try {
         this.returnVotes = await listProposalVotes(0, { limit: 1000 })
       } catch {
-        this.error = 'Could not load the return proposal voters for comparison.'
+        this.error = t('voterOverlapCard.loadError')
         this.returnVotes = []
       } finally {
         this.loading = false

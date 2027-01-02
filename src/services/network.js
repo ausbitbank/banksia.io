@@ -1,5 +1,7 @@
 // Pure helpers for the network health dashboard and API node status page.
 
+import { t } from '../i18n'
+
 export const HBD_SOFT_LIMIT_PERCENT = 20
 export const HBD_HARD_LIMIT_PERCENT = 30
 export const PARTICIPATION_WINDOW = 128
@@ -35,13 +37,13 @@ export function medianPrice (history) {
 }
 
 export function debtStatus (ratio) {
-  if (ratio === null || ratio === undefined || ratio === '') return { key: 'unknown', label: 'Unknown', color: 'grey' }
+  if (ratio === null || ratio === undefined || ratio === '') return { key: 'unknown', label: t('healthPage.versionUnknown'), color: 'grey' }
   const value = Number(ratio)
-  if (!Number.isFinite(value)) return { key: 'unknown', label: 'Unknown', color: 'grey' }
-  if (value >= HBD_HARD_LIMIT_PERCENT) return { key: 'critical', label: 'Above hard limit', color: 'negative' }
-  if (value >= HBD_SOFT_LIMIT_PERCENT) return { key: 'warning', label: 'Above 20% threshold', color: 'orange' }
-  if (value >= 10) return { key: 'watch', label: 'Watch', color: 'amber' }
-  return { key: 'ok', label: 'Healthy', color: 'green' }
+  if (!Number.isFinite(value)) return { key: 'unknown', label: t('healthPage.versionUnknown'), color: 'grey' }
+  if (value >= HBD_HARD_LIMIT_PERCENT) return { key: 'critical', label: t('networkHealth.aboveHardLimit'), color: 'negative' }
+  if (value >= HBD_SOFT_LIMIT_PERCENT) return { key: 'warning', label: t('networkHealth.above20Threshold'), color: 'orange' }
+  if (value >= 10) return { key: 'watch', label: t('postPreview.watch'), color: 'amber' }
+  return { key: 'ok', label: t('widgetPulse.statusHealthy'), color: 'green' }
 }
 
 /**
@@ -81,12 +83,12 @@ export function participationRate (count, window = PARTICIPATION_WINDOW) {
 }
 
 export function participationStatus (rate) {
-  if (rate === null || rate === undefined || rate === '') return { key: 'unknown', label: 'Unknown', color: 'grey' }
+  if (rate === null || rate === undefined || rate === '') return { key: 'unknown', label: t('healthPage.versionUnknown'), color: 'grey' }
   const value = Number(rate)
-  if (!Number.isFinite(value)) return { key: 'unknown', label: 'Unknown', color: 'grey' }
-  if (value >= 95) return { key: 'ok', label: 'Healthy', color: 'green' }
-  if (value >= 80) return { key: 'warning', label: 'Degraded', color: 'orange' }
-  return { key: 'critical', label: 'Critical', color: 'negative' }
+  if (!Number.isFinite(value)) return { key: 'unknown', label: t('healthPage.versionUnknown'), color: 'grey' }
+  if (value >= 95) return { key: 'ok', label: t('widgetPulse.statusHealthy'), color: 'green' }
+  if (value >= 80) return { key: 'warning', label: t('widgetPulse.statusDegraded'), color: 'orange' }
+  return { key: 'critical', label: t('widgetPulse.statusCritical'), color: 'negative' }
 }
 
 export function resourcePool (globalProps, schedule = null) {
@@ -202,10 +204,10 @@ export function pickFastestHealthy (nodes, { maxLag = 3 } = {}) {
 }
 
 export function nodeStatus (node, { maxLag = 3 } = {}) {
-  if (!node) return { key: 'unknown', label: 'Unknown', color: 'grey' }
-  if (!node.ok) return { key: 'offline', label: 'Unreachable', color: 'negative' }
-  if (Number(node.lag) > Number(maxLag)) return { key: 'behind', label: 'Behind', color: 'warning' }
-  return { key: 'ok', label: 'Healthy', color: 'green' }
+  if (!node) return { key: 'unknown', label: t('healthPage.versionUnknown'), color: 'grey' }
+  if (!node.ok) return { key: 'offline', label: t('nodesPage.unreachable'), color: 'negative' }
+  if (Number(node.lag) > Number(maxLag)) return { key: 'behind', label: t('nodesPage.behind'), color: 'warning' }
+  return { key: 'ok', label: t('widgetPulse.statusHealthy'), color: 'green' }
 }
 
 export function versionStatus (version, expectedVersion) {
@@ -228,13 +230,13 @@ export function overallStatus (levels) {
 export function overallStatusLabel (status) {
   switch (status) {
     case 'critical':
-      return 'Needs attention'
+      return t('keyBackupVerifierCard.needsAttention')
     case 'warning':
-      return 'Degraded'
+      return t('widgetPulse.statusDegraded')
     case 'watch':
-      return 'Watch'
+      return t('postPreview.watch')
     default:
-      return 'Healthy'
+      return t('widgetPulse.statusHealthy')
   }
 }
 
@@ -318,11 +320,11 @@ export function parseBeaconNodes (payload) {
 }
 
 export function beaconStatus (entry) {
-  if (!entry) return { key: 'unknown', label: 'Not scored', color: 'grey' }
-  if (Number(entry.score) <= 0) return { key: 'critical', label: 'Down', color: 'negative' }
-  if (Number(entry.score) >= 90) return { key: 'ok', label: 'Reliable', color: 'green' }
-  if (Number(entry.score) >= 60) return { key: 'watch', label: 'Watch', color: 'amber' }
-  return { key: 'warning', label: 'Flaky', color: 'orange' }
+  if (!entry) return { key: 'unknown', label: t('networkHealth.notScored'), color: 'grey' }
+  if (Number(entry.score) <= 0) return { key: 'critical', label: t('networkHealth.down'), color: 'negative' }
+  if (Number(entry.score) >= 90) return { key: 'ok', label: t('networkHealth.reliable'), color: 'green' }
+  if (Number(entry.score) >= 60) return { key: 'watch', label: t('postPreview.watch'), color: 'amber' }
+  return { key: 'warning', label: t('networkHealth.flaky'), color: 'orange' }
 }
 
 export function beaconEntryFor (map, url) {
@@ -330,20 +332,21 @@ export function beaconEntryFor (map, url) {
 }
 
 const FEATURE_LABELS = {
-  get_account_history: 'Account history',
-  get_transaction: 'Transactions',
-  get_rc_stats: 'RC stats',
-  broadcast: 'Broadcast',
-  nft_tracker_api: 'NFT tracker',
-  balance_api: 'Balance API',
-  hafah_api: 'HAF account history',
-  hafbe_api: 'HAF block explorer',
-  reputation_api: 'Reputation',
-  hivesense_api: 'HiveSense API'
+  get_account_history: () => t('networkHealth.featureAccountHistory'),
+  get_transaction: () => t('networkHealth.featureTransactions'),
+  get_rc_stats: () => t('networkHealth.featureRcStats'),
+  broadcast: () => t('networkHealth.featureBroadcast'),
+  nft_tracker_api: () => t('networkHealth.featureNftTracker'),
+  balance_api: () => t('networkHealth.featureBalanceApi'),
+  hafah_api: () => t('networkHealth.featureHafah'),
+  hafbe_api: () => t('networkHealth.featureHafbe'),
+  reputation_api: () => t('networkHealth.featureReputation'),
+  hivesense_api: () => t('networkHealth.featureHivesense')
 }
 
 export function featureLabel (feature) {
-  if (FEATURE_LABELS[feature]) return FEATURE_LABELS[feature]
+  const label = FEATURE_LABELS[feature]
+  if (label) return label()
   if (!feature) return ''
   const words = String(feature)
     .replace(/_api$/, '')
@@ -376,7 +379,7 @@ export function featureMatrix (entries) {
 export function coverageLabel (feature, total) {
   const count = Number(feature?.nodes?.length) || 0
   const size = Number(total) || 0
-  if (!size) return count + ' node' + (count === 1 ? '' : 's')
+  if (!size) return t('networkHealth.coverageNodes', { count })
   return count + ' / ' + size
 }
 
@@ -389,11 +392,11 @@ export function featureCoverage (entries, feature) {
 // --- Sorting, filtering and comparison ------------------------------------
 
 export const NODE_SORT_OPTIONS = [
-  { label: 'Typical latency', value: 'latency' },
-  { label: 'Head lag', value: 'lag' },
-  { label: 'Beacon score', value: 'score' },
-  { label: 'Name', value: 'name' },
-  { label: 'Version', value: 'version' }
+  { get label () { return t('nodesPage.sortLatency') }, value: 'latency' },
+  { get label () { return t('nodesPage.sortLag') }, value: 'lag' },
+  { get label () { return t('nodesPage.sortScore') }, value: 'score' },
+  { get label () { return t('nodesPage.sortName') }, value: 'name' },
+  { get label () { return t('skinStudio.version') }, value: 'version' }
 ]
 
 // Layer-2 nodes have no beacon score, so keep the same ordering without the
@@ -401,10 +404,10 @@ export const NODE_SORT_OPTIONS = [
 export const LAYER2_SORT_OPTIONS = NODE_SORT_OPTIONS.filter(option => option.value !== 'score')
 
 export const NODE_FILTER_OPTIONS = [
-  { label: 'All nodes', value: 'all' },
-  { label: 'Healthy only', value: 'healthy' },
-  { label: 'Fallback nodes', value: 'fallback' },
-  { label: 'Problems', value: 'problems' }
+  { get label () { return t('nodesPage.filterAll') }, value: 'all' },
+  { get label () { return t('nodesPage.filterHealthy') }, value: 'healthy' },
+  { get label () { return t('nodesPage.filterFallback') }, value: 'fallback' },
+  { get label () { return t('nodesPage.filterProblems') }, value: 'problems' }
 ]
 
 /**

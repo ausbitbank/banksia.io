@@ -1,35 +1,33 @@
 <template>
   <wallet-action-dialog
     v-if="$hiveStore.accounts[username] !== undefined"
-    :eyebrow="network === 'hive' ? 'Staking' : 'Hive Engine'"
+    :eyebrow="network === 'hive' ? $t('stakingDialog.eyebrow') : 'Hive Engine'"
     :title="dialogTitle"
     icon="bolt"
     tone="positive"
-    :close-label="'Close ' + dialogTitle + ' dialog'"
+    :close-label="$t('stakingDialog.closeLabel', { title: dialogTitle })"
   >
     <div class="wa-stack">
       <div class="wa-note">
         <q-icon name="info_outline" size="16px" aria-hidden="true" />
         <span v-if="network === 'hive'">
-          Powering up converts liquid HIVE into Hive Power (HP). HP gives you voting
-          power and earns staking rewards.
+          {{ $t('stakingDialog.hiveNote') }}
         </span>
         <span v-else>
-          Staking {{ tokenName }} earns token rewards. Unstaking may have a cooldown
-          before the tokens become liquid again.
+          {{ $t('stakingDialog.tokenNote', { token: tokenName }) }}
         </span>
       </div>
 
       <user-search-box
         :username="toAccount"
-        :label="network === 'hive' ? 'Power up to' : 'Stake to'"
+        :label="network === 'hive' ? $t('stakingDialog.powerUpTo') : $t('stakingDialog.stakeTo')"
         style="width: 100%; max-width: none"
         @selectUsername="setUsername"
       />
 
       <div v-if="isOtherAccount" class="wa-note">
         <q-icon name="info_outline" size="16px" aria-hidden="true" />
-        <span>This powers up <strong>@{{ toAccount }}</strong>, not your own account.</span>
+        <span>{{ $t('stakingDialog.otherAccountLead') }} <strong>@{{ toAccount }}</strong>{{ $t('stakingDialog.otherAccountTail') }}</span>
       </div>
 
       <q-input
@@ -40,10 +38,10 @@
         inputmode="decimal"
         outlined
         dense
-        label="Amount"
+        :label="$t('stakingDialog.amount')"
         class="wa-field wa-amount-input"
         :error="amountInvalid"
-        :error-message="amountInvalid ? 'Enter a positive amount without commas.' : ''"
+        :error-message="amountInvalid ? $t('stakingDialog.amountError') : ''"
       >
         <template #append>
           <q-btn
@@ -51,9 +49,9 @@
             dense
             no-caps
             color="primary"
-            label="Max"
+            :label="$t('stakingDialog.max')"
             :disable="!sliderMax"
-            aria-label="Use available balance"
+            :aria-label="$t('stakingDialog.useAvailable')"
             @click="useMax"
           />
           <span class="wa-suffix">{{ tokenName }}</span>
@@ -62,7 +60,7 @@
 
       <div class="wa-hint staking__balance">
         <q-icon name="account_balance_wallet" size="15px" aria-hidden="true" />
-        <span>Available <strong>{{ availableLabel }}</strong> {{ tokenName }}</span>
+        <span>{{ $t('stakingDialog.available') }} <strong>{{ availableLabel }}</strong> {{ tokenName }}</span>
       </div>
 
       <q-slider
@@ -72,25 +70,25 @@
         :max="sliderMax"
         :step="0.001"
         label
-        :label-value="tokenName + ': ' + sliderLabel"
+        :label-value="$t('stakingDialog.sliderLabel', { token: tokenName, value: sliderLabel })"
         color="positive"
         class="staking__slider"
-        aria-label="Amount to stake"
+        :aria-label="$t('stakingDialog.amountToStake')"
         @update:model-value="setSliderAmount"
       />
 
       <div v-if="network === 'hive'" class="wa-card">
         <div class="wa-summary-row">
-          <span>You power up</span>
+          <span>{{ $t('stakingDialog.youPowerUp') }}</span>
           <strong>{{ amountLabel }}</strong>
         </div>
         <div class="wa-summary-row wa-summary-row--total">
-          <span>HP received</span>
+          <span>{{ $t('stakingDialog.hpReceived') }}</span>
           <strong>{{ amountLabel }}</strong>
         </div>
         <div class="wa-hint">
           <q-icon name="bolt" size="15px" aria-hidden="true" />
-          <span>1 HIVE powers up to 1 HP. Powering up is immediate.</span>
+          <span>{{ $t('stakingDialog.hiveRateHint') }}</span>
         </div>
       </div>
 
@@ -101,14 +99,14 @@
     </div>
 
     <template #actions>
-      <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+      <q-btn flat no-caps color="grey" :label="$t('common.cancel')" v-close-popup />
       <q-btn
         unelevated
         no-caps
         color="positive"
         text-color="black"
         icon="bolt"
-        :label="network === 'hive' ? 'Power up' : 'Stake'"
+        :label="network === 'hive' ? $t('stakingDialog.powerUp') : $t('stakingDialog.stake')"
         :disable="disableSend"
         @click="stake()"
         v-close-popup
@@ -118,6 +116,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import userSearchBox from 'components/UserSearchBox.vue'
 import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
 import { parseAssetAmount, hiveEngineOperation } from 'src/services/signingInputs'
@@ -168,7 +167,9 @@ export default {
   },
   computed: {
     dialogTitle () {
-      return this.network === 'hive' ? 'Power up HIVE' : 'Stake ' + this.tokenName
+      return this.network === 'hive'
+        ? t('stakingDialog.powerUpHive')
+        : t('stakingDialog.stakeToken', { token: this.tokenName })
     },
     isOtherAccount () {
       return Boolean(this.toAccount) && this.toAccount !== this.username

@@ -1,8 +1,8 @@
 <template>
-  <q-btn push label="Claim" color="primary" :disable="queued" @click="dialog = true; claimRewards()">
+  <q-btn push :label="$t('claimRewards.claim')" color="primary" :disable="queued" @click="dialog = true; claimRewards()">
     <q-dialog v-model="dialog">
       <q-card class="justify">
-        Claiming Rewards
+        {{ $t('claimRewards.claiming') }}
         <q-spinner-pie color="primary" v-if="loading" size="sm" />
       </q-card>
     </q-dialog>

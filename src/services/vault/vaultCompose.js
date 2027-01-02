@@ -8,6 +8,7 @@
 //
 // This module never persists plaintext, keys or the passphrase.
 
+import { t } from '../../i18n'
 import { maybeGzipBytes } from '../compression'
 import {
   CHUNK_PLAINTEXT_BYTES,
@@ -35,7 +36,6 @@ const SECTION_TITLE_MAX = 80
 const PAYWALL_BODY_MAX = 240
 const PAYWALL_BENEFITS_MAX = 6
 const PAYWALL_BENEFIT_MAX = 80
-const PAYWALL_TITLE = 'Members-only'
 const PERIOD_RE = /^\d{4}-\d{2}$/
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const IMAGE_MARKDOWN_RE = /!\[[^\]]*\]\(\s*(?:<)?(?:https?:\/\/|\/)[^)\s>]+/i
@@ -186,25 +186,28 @@ export function vaultDraftSplit ({ body = '', mode = 'section' } = {}) {
 export function buildVaultPaywall (settings) {
   const source = settings && typeof settings === 'object' ? settings : {}
   const account = accountFromSettings(source)
-  const who = account ? '@' + account : 'this blog'
+  const who = account ? '@' + account : t('subscriptionsPage.thisBlog')
   const body = clampText(
-    'Members of ' + who + ' get every members-only post and the full archive while subscribed.',
+    t('vaultCompose.paywallBody', { who }),
     PAYWALL_BODY_MAX
   )
 
   const benefits = []
-  if (source.archive === 'all') benefits.push('Full archive of members-only posts')
-  else benefits.push('New members-only posts while subscribed')
-  if (source.watermark) benefits.push('Watermarked copy for each member')
+  if (source.archive === 'all') benefits.push(t('vaultCompose.benefitArchive'))
+  else benefits.push(t('vaultCompose.benefitNew'))
+  if (source.watermark) benefits.push(t('vaultCompose.benefitWatermark'))
   if (typeof source.price === 'string' && source.price.trim()) {
-    benefits.push(source.price.trim() + ' per ' + vaultRecurrenceLabel(source.recurrence) + ', cancel anytime')
+    benefits.push(t('vaultCompose.benefitPrice', {
+      price: source.price.trim(),
+      recurrence: vaultRecurrenceLabel(source.recurrence)
+    }))
   }
-  benefits.push('Read in your browser with keys you hold')
-  benefits.push('Cancel anytime with a Hive recurring transfer')
+  benefits.push(t('vaultCompose.benefitRead'))
+  benefits.push(t('vaultCompose.benefitCancel'))
 
   const unique = [...new Set(benefits.map(item => clampText(item, PAYWALL_BENEFIT_MAX)).filter(Boolean))]
   return {
-    title: PAYWALL_TITLE,
+    title: t('vaultPaywall.membersOnly'),
     body,
     benefits: unique.slice(0, PAYWALL_BENEFITS_MAX)
   }
@@ -217,7 +220,7 @@ function formatBytes (value) {
 function compressionNote (compressedBytes, plaintextBytes) {
   if (!Number.isFinite(compressedBytes) || compressedBytes <= 0 || plaintextBytes <= 0) return ''
   if (compressedBytes >= plaintextBytes) return ''
-  return ', compressed to about ' + formatBytes(compressedBytes) + ' bytes'
+  return t('vaultCompose.compressedNote', { bytes: formatBytes(compressedBytes) })
 }
 
 /**
@@ -256,7 +259,7 @@ export function describeVaultSize ({
       plaintextBytes,
       ciphertextChars: 0,
       transport: 'inline',
-      message: 'No members-only content yet.',
+      message: t('vaultCompose.empty'),
       tone: 'ok'
     }
   }
@@ -265,7 +268,7 @@ export function describeVaultSize ({
       plaintextBytes,
       ciphertextChars: 0,
       transport: 'inline',
-      message: 'Measuring the compressed members-only size…',
+      message: t('vaultCompose.measuring'),
       tone: 'ok'
     }
   }
@@ -280,8 +283,11 @@ export function describeVaultSize ({
       plaintextBytes,
       ciphertextChars,
       transport,
-      message: plaintextBytes + ' bytes of members-only text' + note + ' · about ' + ciphertextChars +
-        ' ciphertext characters, fits inside the post.',
+      message: t('vaultCompose.inlineMessage', {
+        bytes: plaintextBytes,
+        note,
+        ciphertext: ciphertextChars
+      }),
       tone: 'ok'
     }
   }
@@ -290,8 +296,10 @@ export function describeVaultSize ({
       plaintextBytes,
       ciphertextChars,
       transport,
-      message: plaintextBytes + ' bytes of members-only text' + note +
-        ' · above the inline budget, so it travels as companion comments.',
+      message: t('vaultCompose.commentMessage', {
+        bytes: plaintextBytes,
+        note
+      }),
       tone: 'warn'
     }
   }
@@ -299,8 +307,10 @@ export function describeVaultSize ({
     plaintextBytes,
     ciphertextChars,
     transport: 'too-large',
-    message: plaintextBytes + ' bytes of members-only text · over the ' + formatBytes(MAX_PLAINTEXT_BYTES) +
-      '-byte limit. Split the post or shorten the locked section.',
+    message: t('vaultCompose.tooLarge', {
+      bytes: plaintextBytes,
+      limit: formatBytes(MAX_PLAINTEXT_BYTES)
+    }),
     tone: 'error'
   }
 }
@@ -405,11 +415,11 @@ async function prepareTieredVaultPublish ({
   }
   for (const section of extras) {
     if (!section.body.trim()) continue
-    if (section.id === 'main') throw new Error('A tier section cannot use the reserved id "main".')
+    if (section.id === 'main') throw new Error(t('vaultCompose.errorReservedMain'))
     sections.push(section)
   }
-  if (!sections.length) throw new Error('Add members-only content after the lock marker or in a tier section.')
-  if (sections.length > 12) throw new Error('A post supports at most 12 encrypted sections.')
+  if (!sections.length) throw new Error(t('vaultCompose.errorNoContentTiered'))
+  if (sections.length > 12) throw new Error(t('vaultCompose.errorTooManySections'))
 
   const companions = []
   const built = []
@@ -417,21 +427,23 @@ async function prepareTieredVaultPublish ({
   let ciphertextChars = 0
   for (const section of sections) {
     const tier = asString(section.tier).trim() || 'member'
-    if (!TIER_RE.test(tier)) throw new Error('The section tier "' + tier + '" is not a valid level id.')
+    if (!TIER_RE.test(tier)) throw new Error(t('vaultCompose.errorInvalidTier', { tier }))
     const kid = section.id === 'main' ? mainKid : sectionKid(vault, tier, mainKid)
     const key = sectionContentKey(vault, tier, kid)
     if (!key) {
-      throw new Error('The unlocked vault has no ' + tier + ' content key for ' + kid +
-        '. Create keys for that level in Vault settings before publishing this section.')
+      throw new Error(t('vaultCompose.errorMissingTierKey', { tier, kid }))
     }
     const measured = await measureVaultPayload(section.body)
     if (measured.transport === 'too-large') {
-      throw new Error('Section "' + (section.title || section.id) + '" is ' + measured.plaintextBytes +
-        ' bytes; the limit is ' + formatBytes(MAX_PLAINTEXT_BYTES) + ' bytes.')
+      throw new Error(t('vaultCompose.errorSectionTooLarge', {
+        section: section.title || section.id,
+        bytes: measured.plaintextBytes,
+        limit: formatBytes(MAX_PLAINTEXT_BYTES)
+      }))
     }
     plaintextBytes += measured.plaintextBytes
     if (plaintextBytes > MAX_PLAINTEXT_BYTES) {
-      throw new Error('The encrypted sections total more than ' + formatBytes(MAX_PLAINTEXT_BYTES) + ' bytes.')
+      throw new Error(t('vaultCompose.errorSectionsTotal', { limit: formatBytes(MAX_PLAINTEXT_BYTES) }))
     }
 
     const header = { blog, permlink: postPermlink, kid, mode, tier, section: section.id }
@@ -520,37 +532,37 @@ async function prepareTieredVaultPublish ({
  */
 export async function prepareVaultPublish ({ account, permlink, draft, vault, settings, now = new Date() } = {}) {
   const blog = normalizeAccount(account)
-  if (!ACCOUNT_RE.test(blog)) throw new Error('A valid Hive account is required to publish members-only content.')
+  if (!ACCOUNT_RE.test(blog)) throw new Error(t('vaultCompose.errorAccount'))
   const postPermlink = asString(permlink).trim()
-  if (!postPermlink) throw new Error('A permlink is required to encrypt members-only content.')
+  if (!postPermlink) throw new Error(t('vaultCompose.errorPermlink'))
 
   if (!settings || settings.enabled !== true) {
-    throw new Error('Vault is not enabled for this blog. Set it up in Settings → Blog before publishing.')
+    throw new Error(t('vaultCompose.errorVaultDisabled'))
   }
   if (typeof settings.product !== 'string' || !settings.product.trim()) {
-    throw new Error('Choose a membership product in Settings → Blog before publishing.')
+    throw new Error(t('vaultCompose.errorProductRequired'))
   }
   const productAuthor = normalizeAccount(settings.product.split('/')[0])
   if (productAuthor && productAuthor !== blog) {
-    throw new Error('The membership product must belong to @' + blog + '.')
+    throw new Error(t('vaultCompose.errorProductOwner', { blog }))
   }
   if (!vault || typeof vault !== 'object') {
-    throw new Error('Unlock your vault before publishing members-only content.')
+    throw new Error(t('vaultCompose.errorUnlock'))
   }
   if (vault.account && normalizeAccount(vault.account) !== blog) {
-    throw new Error('The unlocked vault belongs to @' + normalizeAccount(vault.account) + ', not @' + blog + '.')
+    throw new Error(t('vaultCompose.errorVaultOwner', { vault: normalizeAccount(vault.account), blog }))
   }
 
   const vaultDraft = normalizeVaultDraft(draft && draft.vault)
   const split = vaultDraftSplit({ body: draft && draft.body, mode: vaultDraft.mode })
   const premiumBody = split.premiumBody
   const extras = vaultDraft.sections.filter(section => section.body.trim())
-  if (!premiumBody.trim() && !extras.length) throw new Error('Add members-only content after the lock marker.')
+  if (!premiumBody.trim() && !extras.length) throw new Error(t('vaultCompose.errorNoContent'))
 
   const kid = resolveKid(draft, now)
   const key = creatorContentKey(vault, kid)
   if (!key) {
-    throw new Error('The unlocked vault has no content key for ' + kid + '. Rotate the vault period or unlock the right vault.')
+    throw new Error(t('vaultCompose.errorMissingKey', { kid }))
   }
 
   const publicBody = vaultDraft.mode === 'section'
@@ -573,8 +585,10 @@ export async function prepareVaultPublish ({ account, permlink, draft, vault, se
 
   const measured = await measureVaultPayload(premiumBody)
   if (measured.transport === 'too-large') {
-    throw new Error('Members-only content is ' + measured.plaintextBytes + ' bytes; the limit is ' +
-      formatBytes(MAX_PLAINTEXT_BYTES) + ' bytes. Split the post or shorten the locked section.')
+    throw new Error(t('vaultCompose.errorTooLarge', {
+      bytes: measured.plaintextBytes,
+      limit: formatBytes(MAX_PLAINTEXT_BYTES)
+    }))
   }
 
   const header = { blog, permlink: postPermlink, kid, mode: vaultDraft.mode }

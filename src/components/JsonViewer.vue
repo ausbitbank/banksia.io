@@ -45,6 +45,7 @@
 <script>
 import { h } from 'vue'
 import VueJsonPretty from 'vue-json-pretty'
+import { t } from 'src/i18n'
 import { vestToHive } from 'src/services/wallet/wallet'
 import 'vue-json-pretty/lib/styles.css'
 
@@ -149,7 +150,7 @@ export default {
       if (['vesting_shares', 'reward', 'reward_vests', 'withdrawn', 'vesting_shares_received', 'total_vesting_shares', 'pending_rewarded_vesting_shares'].includes(key)) {
         if (value.split(' ')[1] === 'VESTS' && !this.globalProps.empty) {
           const hp = this.vestToHive(value.split(' ')[0])
-          return hp ? { href: '/@' + (this.parsedData?.account || this.parsedData?.owner || ''), text: value, title: '≈ ' + hp + ' HP' } : null
+          return hp ? { href: '/@' + (this.parsedData?.account || this.parsedData?.owner || ''), text: value, title: t('jsonViewer.hpApprox', { hp }) } : null
         }
         return null
       }

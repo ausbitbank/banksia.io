@@ -491,6 +491,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate } from 'src/i18n'
 import { browserStorage } from 'src/utils/storage'
 import { fetchPostContent, fetchRankedPosts } from 'src/services/chain/chainData'
 import { createPostPermlink } from 'src/services/publish'
@@ -691,7 +692,7 @@ export default {
       if (!value) return ''
       const date = new Date(value)
       if (Number.isNaN(date.getTime())) return String(value)
-      return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+      return formatDate(date, { year: 'numeric', month: 'short', day: 'numeric' })
     },
     statusLabel (status) {
       if (status === WIRE_STATUSES.QUEUED) return 'In review queue'

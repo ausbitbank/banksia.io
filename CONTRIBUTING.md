@@ -89,6 +89,14 @@ For user-facing work, include a browser smoke of the affected routes and check
 axe at 1440px and 390px. Keep one page-level `h1`, semantic controls, visible
 focus and no horizontal overflow.
 
+## Translations
+
+Interface strings live in `src/i18n/messages/`. Read the
+[translation guide](docs/TRANSLATIONS.md) before changing a locale. Keep key
+order, placeholders, plural forms and the locale's established register and
+terminology intact, and run `node scripts/check-i18n.mjs` with the targeted
+i18n tests.
+
 ## Code and documentation conventions
 
 - Vue 3 Options API, Quasar 2 and Vite. Follow the structure and naming of the

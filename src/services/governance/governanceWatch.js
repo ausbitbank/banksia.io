@@ -16,6 +16,7 @@ import {
   voteValueHp
 } from '../proposals'
 import { governanceVoteExpiry } from './governance'
+import { t } from '../../i18n'
 
 const RETURN_PROPOSAL_ID = 0
 const STABILIZER_RECEIVER = 'hbdstabilizer'
@@ -42,7 +43,7 @@ function proposalRow (proposal, now, returnVotes, votedIds) {
   const dailyPay = dailyPayHbd(proposal)
   return {
     id,
-    subject: String(proposal?.subject || '').trim() || 'Proposal #' + id,
+    subject: String(proposal?.subject || '').trim() || t('governanceWatch.proposalFallback', { id }),
     daysLeft,
     dailyPayHbd: dailyPay,
     outlier: dailyPay > MAX_PLAUSIBLE_DAILY_HBD,
@@ -65,12 +66,12 @@ function voteExpirySummary (account, now) {
   let label
   if (days < 0) {
     daysLeft = 0
-    label = 'Your governance votes have expired.'
+    label = t('governanceWatch.voteExpiry.expired')
   } else if (days === 0) {
     daysLeft = 0
-    label = 'Your governance votes expire today.'
+    label = t('governanceWatch.voteExpiry.today')
   } else {
-    label = 'Your governance votes expire in ' + days + (days === 1 ? ' day.' : ' days.')
+    label = t('governanceWatch.voteExpiry.inDays', { count: days })
   }
 
   return {

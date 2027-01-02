@@ -3,8 +3,8 @@
     <q-card flat bordered class="wallet-card wallet-lightning">
       <q-card-section class="wallet-card__head">
         <div>
-          <div class="wallet-eyebrow">Sats bridge</div>
-          <h2 id="wallet-lightning-title" class="wallet-card__title">Lightning</h2>
+          <div class="wallet-eyebrow">{{ $t('lightningWalletPanel.eyebrow') }}</div>
+          <h2 id="wallet-lightning-title" class="wallet-card__title">{{ $t('lightningPage.title') }}</h2>
         </div>
 
         <div class="wallet-lightning__actions">
@@ -14,7 +14,7 @@
             no-caps
             color="primary"
             icon="bolt"
-            :label="loggedIn ? 'Receive sats' : 'Tip with Lightning'"
+            :label="loggedIn ? $t('lightningWalletPanel.receiveSats') : $t('blogPost.tipWithLightning')"
             @click="receiveOpen = true"
           />
           <q-btn
@@ -24,7 +24,7 @@
             no-caps
             color="primary"
             icon="send"
-            label="Pay invoice"
+            :label="$t('lightningWalletPanel.payInvoice')"
             @click="payOpen = true"
           />
           <q-btn
@@ -33,25 +33,23 @@
             round
             icon="open_in_new"
             :to="'/@' + account + '/lightning'"
-            aria-label="Open the Lightning page"
-            title="Open the Lightning page"
+            :aria-label="$t('lightningWalletPanel.openLightningPage')"
+            :title="$t('lightningWalletPanel.openLightningPage')"
           />
         </div>
       </q-card-section>
 
       <p class="wallet-lightning__intro">
         <template v-if="loggedIn">
-          Receive sats as HIVE or HBD, or pay any Lightning invoice with the HIVE/HBD in this
-          wallet. Payments queue as active-key approvals in the signing queue.
+          {{ $t('lightningWalletPanel.introLoggedIn') }}
         </template>
         <template v-else>
-          Any Lightning wallet can pay @{{ account }}. The bridge settles the payment as a Hive
-          transfer from @v4vapp.
+          {{ $t('lightningWalletPanel.introGuest', { account }) }}
         </template>
       </p>
 
       <div class="wallet-lightning__body">
-        <ul class="wallet-lightning__addresses" aria-label="Lightning addresses">
+        <ul class="wallet-lightning__addresses" :aria-label="$t('lightningWalletPanel.addressesAria')">
           <li
             v-for="option in addressOptions"
             :key="option.id"
@@ -62,7 +60,7 @@
               type="button"
               class="wallet-lightning__address-main"
               :aria-pressed="qrCurrency === option.id ? 'true' : 'false'"
-              :title="'Show the ' + option.label + ' QR code'"
+              :title="$t('lightningWalletPanel.showQrCode', { currency: option.label })"
               @click="qrCurrency = option.id"
             >
               <span class="wallet-lightning__address-label">{{ option.label }}</span>
@@ -75,8 +73,8 @@
               size="sm"
               icon="content_copy"
               color="blue-grey-4"
-              :aria-label="'Copy ' + option.label + ' Lightning address'"
-              title="Copy address"
+              :aria-label="$t('lightningWalletPanel.copyAddressAria', { currency: option.label })"
+              :title="$t('lightningPage.copyAddress')"
               @click="copyAddress(option)"
             />
           </li>
@@ -86,26 +84,25 @@
           <img
             v-if="!qrFailed"
             :src="qrUrl"
-            :alt="'QR code for Lightning address ' + qrAddress"
+            :alt="$t('lightningWalletPanel.qrAlt', { address: qrAddress })"
             width="132"
             height="132"
             loading="lazy"
             referrerpolicy="no-referrer"
             @error="qrFailed = true"
           />
-          <div v-else class="wallet-lightning__qr-fallback" role="img" :aria-label="'QR code unavailable. Lightning address ' + qrAddress">
+          <div v-else class="wallet-lightning__qr-fallback" role="img" :aria-label="$t('lightningWalletPanel.qrFallbackAria', { address: qrAddress })">
             <q-icon name="qr_code_2" size="38px" aria-hidden="true" />
-            <span>QR unavailable</span>
+            <span>{{ $t('lightningWalletPanel.qrUnavailable') }}</span>
           </div>
-          <figcaption>Scan to pay @{{ account }} as {{ qrLabel }}</figcaption>
+          <figcaption>{{ $t('lightningWalletPanel.scanToPay', { account, currency: qrLabel }) }}</figcaption>
         </figure>
       </div>
 
       <div class="wallet-lightning__foot">
         <span class="wallet-lightning__note">
-          Bridged by <a href="https://v4v.app" target="_blank" rel="noopener noreferrer">v4v.app</a>.
-          Keep invoices at {{ preferredSatsLabel }} sats or more; the fixed {{ feeFixedLabel }} sat
-          fee eats small amounts. Keepsats are held by v4v.app, not by banksia.io.
+          {{ $t('lightningWalletPanel.bridgedBy') }} <a href="https://v4v.app" target="_blank" rel="noopener noreferrer">v4v.app</a>.
+          {{ $t('lightningWalletPanel.bridgeNote', { min: preferredSatsLabel, fee: feeFixedLabel }) }}
         </span>
         <q-btn
           flat
@@ -113,7 +110,7 @@
           no-caps
           color="primary"
           icon="history"
-          label="Lightning activity"
+          :label="$t('lightningWalletPanel.activity')"
           class="wallet-lightning__activity"
           @click="$emit('navigate')"
         />
@@ -151,6 +148,7 @@ import { defineAsyncComponent } from 'vue'
 import { copyToClipboard } from 'quasar'
 import { KEEPSATS_ENABLED, lightningAddress, lightningAddressQrUrl, normalizeFeePolicy } from 'src/services/lightning'
 import { bridgeFeePolicy, getBridgeStatus } from 'src/services/v4vapp'
+import { formatNumber, t } from 'src/i18n'
 
 export default {
   name: 'LightningWalletPanel',
@@ -183,16 +181,16 @@ export default {
       return this.$hiveStore?.user?.loginType || ''
     },
     feeFixedLabel () {
-      return Number(this.feePolicy.fixed || 0).toLocaleString('en-US')
+      return formatNumber(Number(this.feePolicy.fixed || 0))
     },
     preferredSatsLabel () {
-      return Math.max(1000, Number(this.feePolicy.minSats) || 0).toLocaleString('en-US')
+      return formatNumber(Math.max(1000, Number(this.feePolicy.minSats) || 0))
     },
     addressOptions () {
       return [
         { id: 'hive', label: 'HIVE', address: lightningAddress(this.account, 'hive') },
         { id: 'hbd', label: 'HBD', address: lightningAddress(this.account, 'hbd') },
-        { id: 'sats', label: 'Sats', address: lightningAddress(this.account, 'sats') }
+        { id: 'sats', label: t('lightningReceiveForm.currencySats'), address: lightningAddress(this.account, 'sats') }
       ]
     },
     qrAddress () {
@@ -227,9 +225,9 @@ export default {
     },
     copyAddress (option) {
       Promise.resolve(copyToClipboard(option.address)).then(() => {
-        this.$q.notify({ message: 'Copied ' + option.address, color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
+        this.$q.notify({ message: t('lightningPage.copiedAddress', { address: option.address }), color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
       }).catch(() => {
-        this.$q.notify({ message: 'Could not copy the address.', color: 'negative', timeout: 3000, position: 'top' })
+        this.$q.notify({ message: t('lightningWalletPanel.copyFailed'), color: 'negative', timeout: 3000, position: 'top' })
       })
     }
   }

@@ -2,14 +2,14 @@
   <q-page class="rev-page">
     <div class="rev-wrap">
       <div class="rev-nav">
-        <q-btn flat dense no-caps icon="arrow_back" :label="'Back to ' + contentNoun" :to="postLink" />
+        <q-btn flat dense no-caps icon="arrow_back" :label="$t('revisionsPage.backTo', { noun: contentNoun })" :to="postLink" />
         <q-space />
         <q-btn
           flat
           dense
           no-caps
           icon="refresh"
-          label="Refresh"
+          :label="$t('revisionsPage.refresh')"
           :loading="loading"
           :disable="loading"
           @click="load(true)"
@@ -21,21 +21,20 @@
         <h1>{{ error.title }}</h1>
         <p>{{ error.message }}</p>
         <div class="rev-state__actions">
-          <q-btn unelevated no-caps color="primary" :label="'Back to ' + contentNoun" :to="postLink" />
-          <q-btn outline no-caps color="primary" icon="refresh" label="Try again" @click="load(true)" />
+          <q-btn unelevated no-caps color="primary" :label="$t('revisionsPage.backTo', { noun: contentNoun })" :to="postLink" />
+          <q-btn outline no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="load(true)" />
         </div>
       </div>
 
       <template v-else>
         <header class="rev-head">
-          <p class="rev-kicker">On-chain revision history</p>
+          <p class="rev-kicker">{{ $t('revisionsPage.kicker') }}</p>
           <h1 class="rev-title">
-            Revisions <span class="rev-title__of">of</span>
+            {{ $t('revisionsPage.title') }} <span class="rev-title__of">{{ $t('revisionsPage.titleOf') }}</span>
             {{ post ? postTitle : '@' + author + '/' + permlink }}
           </h1>
           <p class="rev-sub">
-            Every edit published for this {{ contentNoun }}, reconstructed from Hive blockchain operations as they happened.
-            Read any older version and see exactly what changed.
+            {{ $t('revisionsPage.sub', { noun: contentNoun }) }}
           </p>
 
           <div v-if="history && history.versions.length" class="rev-summary" role="status">
@@ -46,14 +45,14 @@
             <span class="rev-summary__dot" aria-hidden="true">·</span>
             <span class="rev-summary__item">{{ editsCountLabel }}</span>
             <span class="rev-summary__dot" aria-hidden="true">·</span>
-            <span class="rev-summary__item">Latest <time :datetime="latestTimestamp">{{ latestLabel }}</time></span>
+            <span class="rev-summary__item">{{ $t('revisionsPage.latest') }} <time :datetime="latestTimestamp">{{ latestLabel }}</time></span>
             <span class="rev-chip" :class="'rev-chip--' + summaryState.tone">
               <q-icon :name="summaryState.icon" size="15px" aria-hidden="true" />
               {{ summaryState.text }}
             </span>
           </div>
           <p v-if="history && history.truncated" class="rev-truncated">
-            Only the first 5,000 indexed operations were loaded, so older revisions may be missing.
+            {{ $t('revisionsPage.truncated') }}
           </p>
           <p v-if="refreshError" class="rev-refresh-error" role="alert">{{ refreshError }}</p>
         </header>
@@ -63,7 +62,7 @@
           class="rev-skeleton"
           role="status"
           aria-busy="true"
-          aria-label="Loading revision history"
+          :aria-label="$t('revisionsPage.loadingAria')"
         >
           <div class="rev-skeleton__top">
             <q-skeleton type="text" width="58%" />
@@ -78,23 +77,21 @@
 
         <div v-else-if="history && !history.versions.length" class="rev-state">
           <q-icon name="history" size="38px" aria-hidden="true" />
-          <h2>No edits are indexed for this {{ contentNoun }}</h2>
+          <h2>{{ $t('revisionsPage.noEditsTitle', { noun: contentNoun }) }}</h2>
           <p v-if="history.totalOperations > 0">
-            The revision index returned activity for this {{ contentNoun }}, but no usable edits could be reconstructed.
-            Try again in a moment — if it still fails, the index may be having trouble.
+            {{ $t('revisionsPage.noEditsActivity', { noun: contentNoun }) }}
           </p>
           <p v-else>
-            Indexing can lag right after publishing, or the edit may not be indexed yet.
-            This does not prove the {{ contentNoun }} was never edited.
+            {{ $t('revisionsPage.noEditsLag', { noun: contentNoun }) }}
           </p>
           <div class="rev-state__actions">
-            <q-btn unelevated no-caps color="primary" :label="'Read the current ' + contentNoun" :to="postLink" />
+            <q-btn unelevated no-caps color="primary" :label="$t('revisionsPage.readCurrent', { noun: contentNoun })" :to="postLink" />
             <q-btn
               outline
               no-caps
               color="primary"
               icon="refresh"
-              label="Refresh"
+              :label="$t('revisionsPage.refresh')"
               :loading="loading"
               @click="load(true)"
             />
@@ -112,30 +109,30 @@
                 <div class="rev-chips">
                   <span v-if="item.isLatest && verified" class="rev-chip rev-chip--verified">
                     <q-icon name="verified" size="15px" aria-hidden="true" />
-                    Matches current {{ contentNoun }}
+                    {{ $t('revisionsPage.matchesCurrent', { noun: contentNoun }) }}
                   </span>
-                  <span v-else-if="item.isLatest" class="rev-chip rev-chip--neutral">Latest indexed</span>
+                  <span v-else-if="item.isLatest" class="rev-chip rev-chip--neutral">{{ $t('revisionsPage.latestIndexed') }}</span>
                 </div>
               </div>
 
               <p class="rev-card__meta">
                 <time :datetime="item.timestamp">{{ formatTimestamp(item.timestamp) }}</time>
                 <span class="rev-card__sep" aria-hidden="true">·</span>
-                Block
+                {{ $t('revisionsPage.block') }}
                 <router-link :to="blockLink(item.block)" class="rev-link">{{ formatBlock(item.block) }}</router-link>
-                <span v-if="item.isFirst" class="rev-fact">Original version</span>
-                <span v-else-if="item.titleChanged" class="rev-fact">Changed the title</span>
-                <span v-else-if="item.metadataChanged" class="rev-fact">Changed metadata</span>
-                <span v-else-if="!item.bodyChanged" class="rev-fact">No visible text change</span>
+                <span v-if="item.isFirst" class="rev-fact">{{ $t('revisionsPage.originalVersion') }}</span>
+                <span v-else-if="item.titleChanged" class="rev-fact">{{ $t('revisionsPage.factTitleChanged') }}</span>
+                <span v-else-if="item.metadataChanged" class="rev-fact">{{ $t('revisionsPage.factMetadataChanged') }}</span>
+                <span v-else-if="!item.bodyChanged" class="rev-fact">{{ $t('revisionsPage.factNoTextChange') }}</span>
               </p>
 
               <p v-if="item.editReason" class="rev-reason">
-                <span>Editor’s note:</span> {{ item.editReason }}
+                <span>{{ $t('revisionsPage.editorNote') }}</span> {{ item.editReason }}
               </p>
 
               <div class="rev-card__actions">
                 <router-link :to="versionLink(item.version)" class="rev-view">
-                  <span>{{ item.isFirst ? 'Read original version' : 'Read this version' }}</span>
+                  <span>{{ item.isFirst ? $t('revisionsPage.readOriginal') : $t('revisionsPage.readVersion') }}</span>
                   <q-icon name="open_in_new" size="16px" aria-hidden="true" />
                 </router-link>
 
@@ -152,7 +149,7 @@
                       size="17px"
                       aria-hidden="true"
                     />
-                    {{ isExpanded(item.version) ? 'Hide changes' : 'Show changes' }}
+                    {{ isExpanded(item.version) ? $t('revisionsPage.hideChanges') : $t('revisionsPage.showChanges') }}
                   </button>
                   <span v-if="itemDiff(item.version)" class="rev-diff-summary" aria-hidden="true">
                     <span class="rev-diff-summary__add">+{{ itemDiff(item.version).added }}</span>
@@ -170,24 +167,24 @@
                   v-if="itemDiff(item.version)"
                   class="rev-diff__lines"
                   role="group"
-                  aria-label="Changes from the previous revision"
+                  :aria-label="$t('revisionsPage.diffAria')"
                 >
                   <template v-for="(line, lineIndex) in itemDiff(item.version).lines" :key="lineIndex">
                     <div v-if="line.op === 'gap'" class="rev-diff__gap">
-                      ··· {{ line.count }} unchanged lines ···
+                      {{ $t('revisionsPage.unchangedLines', { count: line.count }) }}
                     </div>
                     <div v-else class="rev-diff__line" :class="'rev-diff__line--' + line.op">
                       <span class="rev-diff__mark" aria-hidden="true">{{ diffMark(line.op) }}</span>
                       <code class="rev-diff__text">{{ line.text }}</code>
                       <span v-if="line.op !== 'equal'" class="sr-only">
-                        {{ line.op === 'add' ? 'Added line' : 'Removed line' }}
+                        {{ line.op === 'add' ? $t('revisionsPage.addedLine') : $t('revisionsPage.removedLine') }}
                       </span>
                     </div>
                   </template>
                 </div>
                 <p v-else class="rev-diff__error">
-                  The diff could not be rendered.
-                  <router-link :to="versionLink(item.version)" class="rev-link">Read this version</router-link>.
+                  {{ $t('revisionsPage.diffUnavailable') }}
+                  <router-link :to="versionLink(item.version)" class="rev-link">{{ $t('revisionsPage.readVersion') }}</router-link>.
                 </p>
               </div>
             </article>
@@ -199,6 +196,7 @@
 </template>
 
 <script>
+import { formatNumber, t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import { setPageMeta, stripHtml as stripHtmlForMeta, BASE_URL } from 'src/utils/pageMeta'
 import { fetchPostContent } from 'src/services/chain/chainData'
@@ -228,10 +226,10 @@ export default {
   },
   computed: {
     contentNoun () {
-      return this.isComment ? 'comment' : 'post'
+      return this.isComment ? t('revisionsPage.comment') : t('revisionsPage.post')
     },
     postTitle () {
-      return stripHtmlForMeta((this.post && this.post.title) || '', 120) || this.permlink || 'Post'
+      return stripHtmlForMeta((this.post && this.post.title) || '', 120) || this.permlink || t('revisionsPage.postFallback')
     },
     postLink () {
       return { name: 'post', params: { author: this.author, permlink: this.permlink } }
@@ -251,21 +249,21 @@ export default {
     summaryState () {
       const verification = (this.history && this.history.verification) || {}
       if (verification.checked && verification.matches) {
-        return { icon: 'verified', text: 'Verified against the current on-chain ' + this.contentNoun, tone: 'verified' }
+        return { icon: 'verified', text: t('revisionsPage.verifiedAgainst', { noun: this.contentNoun }), tone: 'verified' }
       }
       if (verification.checked && !verification.matches) {
-        return { icon: 'warning_amber', text: 'History may be incomplete', tone: 'warn' }
+        return { icon: 'warning_amber', text: t('revisionsPage.historyIncomplete'), tone: 'warn' }
       }
-      return { icon: 'info', text: 'Not checked against the current ' + this.contentNoun, tone: 'neutral' }
+      return { icon: 'info', text: t('revisionsPage.notChecked', { noun: this.contentNoun }), tone: 'neutral' }
     },
     versionCountLabel () {
       const count = (this.history && this.history.versions && this.history.versions.length) || 0
-      return `${count} ${count === 1 ? 'revision' : 'revisions'}`
+      return t('revisionsPage.revisionsCount', { count })
     },
     editsCountLabel () {
       const count = (this.history && this.history.versions && this.history.versions.length) || 0
       const edits = Math.max(0, count - 1)
-      return `${edits} ${edits === 1 ? 'edit' : 'edits'}`
+      return t('revisionsPage.editsCount', { count: edits })
     },
     latestTimestamp () {
       const versions = (this.history && this.history.versions) || []
@@ -301,8 +299,10 @@ export default {
     },
     updateMeta (title) {
       setPageMeta({
-        title: title ? `Revisions of ${title}` : (this.isComment ? 'Comment revisions' : 'Post revisions'),
-        description: `On-chain revision history for @${this.author}/${this.permlink} on Hive.`,
+        title: title
+          ? t('revisionsPage.metaTitleWithSubject', { title })
+          : (this.isComment ? t('revisionsPage.metaCommentTitle') : t('revisionsPage.metaPostTitle')),
+        description: t('revisionsPage.metaDescription', { author: this.author, permlink: this.permlink }),
         url: `${BASE_URL}/@${this.author}/${this.permlink}/revisions`,
         noindex: true
       })
@@ -310,8 +310,8 @@ export default {
     async load (force = false, token = ++this.requestToken) {
       if (!this.author || !this.permlink) {
         this.error = {
-          title: 'Content not available',
-          message: 'This revision link is missing an author or permlink.'
+          title: t('revisionsPage.contentUnavailableTitle'),
+          message: t('revisionsPage.missingAuthorMessage')
         }
         this.loading = false
         return
@@ -327,8 +327,8 @@ export default {
         if (postResult.status === 'rejected') {
           this.history = null
           this.error = {
-            title: 'Content not available',
-            message: 'This post or comment could not be loaded from the Hive blockchain. It may have been deleted, or the link may be mistyped.'
+            title: t('revisionsPage.contentUnavailableTitle'),
+            message: t('revisionsPage.contentLoadFailed')
           }
           return
         }
@@ -366,7 +366,7 @@ export default {
         this.refreshError = message
         return
       }
-      this.error = { title: 'Revision history unavailable', message }
+      this.error = { title: t('revisionsPage.historyUnavailable'), message }
     },
     applyHistory (history) {
       this.error = null
@@ -402,11 +402,11 @@ export default {
       this.expanded = { ...this.expanded, [version]: !this.expanded[version] }
     },
     revisionHeading (item) {
-      if (item.isFirst) return 'Original version'
-      if (item.titleChanged) return item.title ? 'Title changed' : 'Title removed'
-      if (item.bodyChanged) return 'Content edited'
-      if (item.metadataChanged) return 'Metadata changed'
-      return 'Revision recorded'
+      if (item.isFirst) return t('revisionsPage.originalVersion')
+      if (item.titleChanged) return item.title ? t('revisionsPage.headingTitleChanged') : t('revisionsPage.headingTitleRemoved')
+      if (item.bodyChanged) return t('revisionsPage.headingContentEdited')
+      if (item.metadataChanged) return t('revisionsPage.headingMetadataChanged')
+      return t('revisionsPage.headingRevisionRecorded')
     },
     diffId (version) {
       return `revision-diff-${version}`
@@ -427,7 +427,7 @@ export default {
     },
     formatBlock (block) {
       const value = Number(block)
-      return Number.isFinite(value) ? value.toLocaleString('en-US') : String(block || '')
+      return Number.isFinite(value) ? formatNumber(value) : String(block || '')
     },
     formatTimestamp (timestamp) {
       if (!timestamp) return ''

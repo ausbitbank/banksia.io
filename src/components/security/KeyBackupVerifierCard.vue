@@ -3,13 +3,13 @@
     <q-card-section>
       <div class="security-card__head">
         <div>
-          <div class="security-card__eyebrow">Local verification</div>
-          <h3 class="security-card__title">Verify a key backup file</h3>
+          <div class="security-card__eyebrow">{{ $t('keyBackupVerifierCard.eyebrow') }}</div>
+          <h3 class="security-card__title">{{ $t('keyBackupVerifierCard.title') }}</h3>
         </div>
       </div>
 
       <p class="security-card__hint">
-        Checks a local Banksia key backup against the current on-chain authorities. Parsing, key derivation and comparison happen in this tab; nothing is uploaded, displayed as a private key, or signed.
+        {{ $t('keyBackupVerifierCard.hint') }}
       </p>
 
       <div class="key-backup-verifier-card__controls">
@@ -17,8 +17,8 @@
           v-model.trim="accountName"
           dense
           outlined
-          label="Account name (optional)"
-          placeholder="alice"
+          :label="$t('keyBackupVerifierCard.accountLabel')"
+          :placeholder="$t('passkeyApprovals.placeholderAccount')"
           :disable="busy"
           @update:model-value="resetResult"
         />
@@ -27,7 +27,7 @@
           dense
           outlined
           accept=".json,.txt,application/json,text/plain"
-          label="Local key backup file"
+          :label="$t('keyBackupVerifierCard.fileLabel')"
           :disable="busy"
           @update:model-value="resetResult"
         />
@@ -38,7 +38,7 @@
         no-caps
         color="primary"
         icon="verified_user"
-        label="Verify backup locally"
+        :label="$t('keyBackupVerifierCard.verifyButton')"
         :loading="busy"
         :disable="!file"
         @click="verify"
@@ -50,9 +50,9 @@
 
       <template v-if="result">
         <div class="key-backup-verifier-card__summary q-mt-md" role="status">
-          <q-badge :color="result.match ? 'positive' : 'warning'" :label="result.match ? 'Matches on-chain keys' : 'Needs attention'" />
-          <span v-if="result.account">Account @{{ result.account }}</span>
-          <span>Format: {{ result.format || 'unknown' }}</span>
+          <q-badge :color="result.match ? 'positive' : 'warning'" :label="result.match ? $t('keyBackupVerifierCard.match') : $t('keyBackupVerifierCard.needsAttention')" />
+          <span v-if="result.account">{{ $t('keyBackupVerifierCard.accountValue', { account: '@' + result.account }) }}</span>
+          <span>{{ $t('keyBackupVerifierCard.formatValue', { format: result.format || $t('keyBackupVerifierCard.unknownFormat') }) }}</span>
         </div>
 
         <q-banner v-for="warning in result.warnings" :key="warning" dense rounded class="bg-orange-1 text-orange-10 q-mt-sm" role="status">
@@ -68,7 +68,7 @@
               <q-item-label>{{ row.label }} — {{ row.status }}</q-item-label>
               <q-item-label caption>{{ row.message }}</q-item-label>
               <q-item-label v-if="row.backupPublicKey" caption class="key-backup-verifier-card__key">
-                Backup public key: {{ row.backupPublicKey }}
+                {{ $t('keyBackupVerifierCard.backupPublicKey', { key: row.backupPublicKey }) }}
               </q-item-label>
             </q-item-section>
           </q-item>
@@ -76,13 +76,14 @@
       </template>
 
       <p class="security-card__hint">
-        The backup file is read into memory for this check only. Private keys are never shown, stored, or sent to a server.
+        {{ $t('keyBackupVerifierCard.localOnlyHint') }}
       </p>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { verifyBackupText } from 'src/services/security/keyBackupVerifier'
 
 export default {
@@ -120,7 +121,7 @@ export default {
       this.error = ''
       this.result = null
       try {
-        if (this.file.size > 1024 * 1024) throw new Error('That backup file is too large to be a Banksia key backup.')
+        if (this.file.size > 1024 * 1024) throw new Error(t('keyBackupVerifierCard.errorTooLarge'))
         const text = await this.file.text()
         let account = this.account
         let result = await verifyBackupText(text, { account, accountName: this.accountName })
@@ -136,14 +137,14 @@ export default {
               if (!account) {
                 result = {
                   ...result,
-                  warnings: [...result.warnings, '@' + result.account + ' was not found on-chain; only local key consistency was checked.']
+                  warnings: [...result.warnings, t('keyBackupVerifierCard.notFoundOnChain', { account: '@' + result.account })]
                 }
               }
             }
           } catch {
             result = {
               ...result,
-              warnings: [...result.warnings, 'On-chain authorities could not be loaded; only local key consistency was checked.']
+              warnings: [...result.warnings, t('keyBackupVerifierCard.errorChainLoad')]
             }
           }
           if (chainChecked) {
@@ -151,9 +152,9 @@ export default {
           }
         }
         this.result = result
-        if (!result.valid) this.error = result.error || 'The backup file could not be verified.'
+        if (!result.valid) this.error = result.error || t('keyBackupVerifierCard.errorVerify')
       } catch (error) {
-        this.error = error?.message || 'The backup file could not be verified.'
+        this.error = error?.message || t('keyBackupVerifierCard.errorVerify')
       } finally {
         this.busy = false
       }

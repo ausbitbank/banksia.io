@@ -3,12 +3,9 @@
     <q-card-section class="node-features__body">
       <div class="node-features__intro">
         <div>
-          <p class="node-features__hint">
-            Features each node advertises to the beacon monitor. A node without account history
-            still serves blocks and account lookups, so pick one that covers what you use.
-          </p>
+          <p class="node-features__hint">{{ $t('nodeFeatureCoverage.hint') }}</p>
         </div>
-        <span class="net-chip">{{ nodes.length }} node{{ nodes.length === 1 ? '' : 's' }} scored</span>
+        <span class="net-chip">{{ $t('nodeFeatureCoverage.scored', { count: nodes.length }) }}</span>
       </div>
 
       <ul v-if="matrix.length" class="node-features__list">
@@ -27,14 +24,14 @@
               class="node-features__host"
               :class="{ 'is-active': endpoint === activeNode }"
             >{{ prettyUrl(endpoint) }}</span>
-            <span v-if="!feature.nodes.length" class="node-features__host is-muted">none</span>
+            <span v-if="!feature.nodes.length" class="node-features__host is-muted">{{ $t('nodeFeatureCoverage.noHosts') }}</span>
           </div>
         </li>
       </ul>
 
       <div v-else class="node-features__empty">
         <q-icon name="cloud_off" size="1.5em" color="grey" aria-hidden="true" />
-        <div>Feature data is unavailable right now. Browser probes above still work.</div>
+        <div>{{ $t('nodeFeatureCoverage.unavailable') }}</div>
       </div>
     </q-card-section>
   </q-card>

@@ -2,10 +2,10 @@
   <div class="dw-wa">
     <q-card-section class="home-panel__head dw-wa__head">
       <div>
-        <div class="home-eyebrow">Wallet</div>
+        <div class="home-eyebrow">{{ $t('nav.links.wallet.title') }}</div>
         <h2 class="home-panel__title">
           <template v-if="accountName">@{{ accountName }}</template>
-          <template v-else>Waiting on the chain</template>
+          <template v-else>{{ $t('widgetWalletActions.title') }}</template>
         </h2>
       </div>
       <div class="home-panel__actions">
@@ -14,8 +14,8 @@
           dense
           round
           icon="refresh"
-          aria-label="Refresh pending wallet actions"
-          title="Refresh pending wallet actions"
+          :aria-label="$t('widgetWalletActions.refreshAria')"
+          :title="$t('widgetWalletActions.refreshAria')"
           :loading="loading || extrasLoading"
           @click="reload"
         />
@@ -25,8 +25,8 @@
     <dashboard-widget-state
       :state="displayState"
       :error="loadError"
-      guest-title="Log in to see pending wallet actions"
-      guest-text="Power-down, savings withdrawals, conversions, open orders, rewards and HBD interest."
+      :guest-title="$t('widgetWalletActions.guestTitle')"
+      :guest-text="$t('widgetWalletActions.guestText')"
       @retry="reload"
     />
 
@@ -38,13 +38,13 @@
 
       <p v-if="queuedAction" class="dw-wa__notice dw-wa__notice--queued" role="status">
         <q-icon name="playlist_add_check" size="16px" aria-hidden="true" />
-        <span>{{ queuedAction }} was added to the signing queue. Review and send it from the queue; errors stay on the queue item.</span>
+        <span>{{ $t('widgetWalletActions.queuedNotice', { action: queuedAction }) }}</span>
       </p>
 
       <div v-if="!summary.hasAnything" class="dw-wa__clear">
         <q-icon :name="checking ? 'hourglass_top' : 'check_circle'" size="22px" aria-hidden="true" />
         <div>
-          <strong>{{ checking ? 'Checking the chain…' : 'All clear.' }}</strong>
+          <strong>{{ checking ? $t('widgetWalletActions.checkingChain') : $t('widgetWalletActions.allClear') }}</strong>
           <span>{{ clearText }}</span>
         </div>
       </div>
@@ -52,30 +52,30 @@
       <div v-else-if="!visibleSections" class="dw-wa__clear">
         <q-icon name="visibility_off" size="22px" aria-hidden="true" />
         <div>
-          <strong>Pending actions are hidden.</strong>
-          <span>This widget's settings hide every section with activity.</span>
+          <strong>{{ $t('widgetWalletActions.hiddenTitle') }}</strong>
+          <span>{{ $t('widgetWalletActions.hiddenText') }}</span>
         </div>
       </div>
 
       <q-card-section v-else class="dw-wa__grid">
         <section v-if="showPowerDown && summary.powerdown.active" class="dw-wa__item" aria-labelledby="dw-wa-powerdown-title">
           <div class="dw-wa__item-head">
-            <h3 id="dw-wa-powerdown-title"><q-icon name="arrow_circle_down" aria-hidden="true" /> Power down</h3>
+            <h3 id="dw-wa-powerdown-title"><q-icon name="arrow_circle_down" aria-hidden="true" /> {{ $t('queue.op.powerDown') }}</h3>
             <span class="dw-wa__item-actions">
               <widget-action-button
                 v-if="canAct"
                 :action="actions.cancelPowerdown"
                 :account="accountName"
-                label="Cancel"
+                :label="$t('common.cancel')"
                 @queued="onQueued"
               />
-              <router-link :to="pendingPath" class="dw-wa__link" aria-label="Manage power down in the wallet">Wallet</router-link>
+              <router-link :to="pendingPath" class="dw-wa__link" :aria-label="$t('widgetWalletActions.managePowerDownAria')">{{ $t('nav.links.wallet.title') }}</router-link>
             </span>
           </div>
           <div class="dw-wa__facts">
-            <div><span>Total</span><strong>{{ amountLabel(summary.powerdown.toWithdraw) }}</strong></div>
-            <div><span>Withdrawn</span><strong>{{ amountLabel(summary.powerdown.withdrawn) }}</strong></div>
-            <div><span>Next payment</span><strong>{{ summary.powerdown.nextLabel }}</strong></div>
+            <div><span>{{ $t('widgetWalletActions.total') }}</span><strong>{{ amountLabel(summary.powerdown.toWithdraw) }}</strong></div>
+            <div><span>{{ $t('widgetWalletActions.withdrawn') }}</span><strong>{{ amountLabel(summary.powerdown.withdrawn) }}</strong></div>
+            <div><span>{{ $t('widgetWalletActions.nextPayment') }}</span><strong>{{ summary.powerdown.nextLabel }}</strong></div>
           </div>
           <div
             class="dw-wa__bar"
@@ -83,26 +83,26 @@
             aria-valuemin="0"
             aria-valuemax="100"
             :aria-valuenow="Math.round(summary.powerdown.progress * 100)"
-            aria-label="Power down progress"
+            :aria-label="$t('widgetWalletActions.powerDownProgressAria')"
           >
             <span :style="{ width: (summary.powerdown.progress * 100) + '%' }"></span>
           </div>
           <p class="dw-wa__hint">
-            {{ summary.powerdown.countdown || 'No countdown available' }} · {{ summary.powerdown.cyclesLeft }} weekly {{ summary.powerdown.cyclesLeft === 1 ? 'payment' : 'payments' }} left
+            {{ summary.powerdown.countdown || $t('widgetWalletActions.noCountdown') }} · {{ $t('widgetWalletActions.weeklyPaymentsLeft', { count: summary.powerdown.cyclesLeft }) }}
           </p>
         </section>
 
         <section v-if="showSavings && summary.savingsWithdrawals.length" class="dw-wa__item" aria-labelledby="dw-wa-savings-title">
           <div class="dw-wa__item-head">
-            <h3 id="dw-wa-savings-title"><q-icon name="savings" aria-hidden="true" /> Savings withdrawals</h3>
-            <router-link :to="pendingPath" class="dw-wa__link" aria-label="Manage savings withdrawals in the wallet">Wallet</router-link>
+            <h3 id="dw-wa-savings-title"><q-icon name="savings" aria-hidden="true" /> {{ $t('widgetWalletActions.savingsWithdrawals') }}</h3>
+            <router-link :to="pendingPath" class="dw-wa__link" :aria-label="$t('widgetWalletActions.manageSavingsAria')">{{ $t('nav.links.wallet.title') }}</router-link>
           </div>
           <ul class="dw-wa__list">
             <li v-for="item in summary.savingsWithdrawals" :key="'savings-' + item.id">
               <span class="dw-wa__row-main">
                 <strong>{{ item.amount }}</strong>
                 <span class="dw-wa__row-meta">
-                  <span>{{ item.to && item.to !== accountName ? 'to @' + item.to : 'to you' }}</span>
+                  <span>{{ item.to && item.to !== accountName ? $t('widgetWalletActions.toAccount', { account: item.to }) : $t('widgetWalletActions.toYou') }}</span>
                   <span>{{ item.countdown || '—' }}</span>
                 </span>
               </span>
@@ -110,7 +110,7 @@
                 v-if="canAct"
                 :action="actions.cancelSavings(item.id)"
                 :account="accountName"
-                label="Cancel"
+                :label="$t('common.cancel')"
                 @queued="onQueued"
               />
             </li>
@@ -119,8 +119,8 @@
 
         <section v-if="showConversions && summary.conversions.length" class="dw-wa__item" aria-labelledby="dw-wa-conversions-title">
           <div class="dw-wa__item-head">
-            <h3 id="dw-wa-conversions-title"><q-icon name="cached" aria-hidden="true" /> Conversions</h3>
-            <router-link :to="pendingPath" class="dw-wa__link" aria-label="Manage conversions in the wallet">Wallet</router-link>
+            <h3 id="dw-wa-conversions-title"><q-icon name="cached" aria-hidden="true" /> {{ $t('widgetWalletActions.conversions') }}</h3>
+            <router-link :to="pendingPath" class="dw-wa__link" :aria-label="$t('widgetWalletActions.manageConversionsAria')">{{ $t('nav.links.wallet.title') }}</router-link>
           </div>
           <ul class="dw-wa__list">
             <li v-for="item in summary.conversions" :key="'conversion-' + item.id">
@@ -132,8 +132,8 @@
 
         <section v-if="showOrders && summary.orders.length" class="dw-wa__item" aria-labelledby="dw-wa-orders-title">
           <div class="dw-wa__item-head">
-            <h3 id="dw-wa-orders-title"><q-icon name="store" aria-hidden="true" /> Open orders</h3>
-            <router-link :to="pendingPath" class="dw-wa__link" aria-label="Manage open market orders in the wallet">Wallet</router-link>
+            <h3 id="dw-wa-orders-title"><q-icon name="store" aria-hidden="true" /> {{ $t('widgetWalletActions.openOrders') }}</h3>
+            <router-link :to="pendingPath" class="dw-wa__link" :aria-label="$t('widgetWalletActions.manageOrdersAria')">{{ $t('nav.links.wallet.title') }}</router-link>
           </div>
           <ul class="dw-wa__list">
             <li v-for="order in summary.orders" :key="'order-' + order.id">
@@ -145,7 +145,7 @@
                 v-if="canAct"
                 :action="actions.cancelOrder(order.id)"
                 :account="accountName"
-                label="Cancel"
+                :label="$t('common.cancel')"
                 @queued="onQueued"
               />
             </li>
@@ -154,52 +154,52 @@
 
         <section v-if="showRewards && summary.rewards.has" class="dw-wa__item" aria-labelledby="dw-wa-rewards-title">
           <div class="dw-wa__item-head">
-            <h3 id="dw-wa-rewards-title"><q-icon name="stars" aria-hidden="true" /> Pending rewards</h3>
+            <h3 id="dw-wa-rewards-title"><q-icon name="stars" aria-hidden="true" /> {{ $t('widgetWalletActions.pendingRewards') }}</h3>
             <span class="dw-wa__value">{{ summary.rewards.usd }}</span>
           </div>
           <div class="dw-wa__chips">
             <span v-for="part in summary.rewards.parts" :key="part" class="dw-wa__chip">{{ part }}</span>
           </div>
           <p class="dw-wa__hint">
-            <router-link :to="pendingPath">Claim in the wallet</router-link>
+            <router-link :to="pendingPath">{{ $t('widgetWalletActions.claimInWallet') }}</router-link>
           </p>
           <widget-action-button
             v-if="canAct"
             :action="actions.claimRewards"
             :account="accountName"
-            label="Claim rewards"
+            :label="$t('queue.op.claimRewards')"
             @queued="onQueued"
           />
         </section>
 
         <section v-if="showSavings && summary.interest.amount > 0.01" class="dw-wa__item" aria-labelledby="dw-wa-interest-title">
           <div class="dw-wa__item-head">
-            <h3 id="dw-wa-interest-title"><q-icon name="trending_up" aria-hidden="true" /> HBD interest</h3>
+            <h3 id="dw-wa-interest-title"><q-icon name="trending_up" aria-hidden="true" /> {{ $t('widgetWalletActions.hbdInterest') }}</h3>
             <span class="dw-wa__status" :class="summary.interest.claimable ? 'is-claimable' : ''">
-              {{ summary.interest.claimable ? 'Claimable' : 'Accruing' }}
+              {{ summary.interest.claimable ? $t('widgetWalletActions.claimable') : $t('widgetWalletActions.accruing') }}
             </span>
           </div>
           <div class="dw-wa__facts">
-            <div><span>Pending</span><strong>{{ tidyNumber(summary.interest.amount, 3) }} HBD</strong></div>
-            <div><span>Next payout</span><strong>{{ summary.interest.nextLabel }}</strong></div>
+            <div><span>{{ $t('widgetWalletActions.pending') }}</span><strong>{{ tidyNumber(summary.interest.amount, 3) }} HBD</strong></div>
+            <div><span>{{ $t('widgetWalletActions.nextPayout') }}</span><strong>{{ summary.interest.nextLabel }}</strong></div>
           </div>
           <p class="dw-wa__hint">
-            Interest is paid once per month into HBD savings.
-            <router-link :to="pendingPath">Claim in the wallet</router-link>
+            {{ $t('widgetWalletActions.interestHint') }}
+            <router-link :to="pendingPath">{{ $t('widgetWalletActions.claimInWallet') }}</router-link>
           </p>
           <widget-action-button
             v-if="canAct"
             :action="actions.claimInterest"
             :account="accountName"
-            label="Claim interest"
+            :label="$t('widgetWalletActions.claimInterest')"
             @queued="onQueued"
           />
         </section>
       </q-card-section>
 
       <q-card-section class="home-panel__footer dw-wa__footer">
-        <router-link :to="pendingPath">Manage in wallet</router-link>
-        <span>{{ extrasLoading ? 'Refreshing…' : canAct ? 'Actions queue for signing' : 'Read-only · no signing' }}</span>
+        <router-link :to="pendingPath">{{ $t('widgetWalletActions.manageInWallet') }}</router-link>
+        <span>{{ extrasLoading ? $t('widgetWalletActions.refreshing') : canAct ? $t('widgetWalletActions.actionsQueue') : $t('widgetWalletActions.readOnly') }}</span>
       </q-card-section>
     </template>
   </div>
@@ -477,6 +477,7 @@ import {
   claimInterestAction,
   claimRewardsAction
 } from 'src/services/widgetActions'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WidgetWalletActions',
@@ -541,7 +542,7 @@ export default {
     },
     staleNotice () {
       if (this.state === 'stale') {
-        return this.loadError || 'Refresh failed — showing the last good account data.'
+        return this.loadError || t('widgetWalletActions.staleRefreshFailed')
       }
       return this.extrasError
     },
@@ -549,9 +550,9 @@ export default {
       return this.extrasLoading && !this.extrasLoaded
     },
     clearText () {
-      if (this.checking) return 'Fetching savings, conversions, orders and rewards.'
-      if (this.extrasFailed) return 'No account-based actions are pending, but wallet extras could not be loaded.'
-      return 'No power-down, savings withdrawals, conversions, open orders or rewards are pending.'
+      if (this.checking) return t('widgetWalletActions.fetchingExtras')
+      if (this.extrasFailed) return t('widgetWalletActions.extrasFailedClear')
+      return t('widgetWalletActions.nothingPending')
     },
     visibleSections () {
       return (this.showPowerDown && this.summary.powerdown.active) ||
@@ -613,14 +614,14 @@ export default {
     },
     tidyNumber,
     onQueued (action) {
-      this.queuedAction = action?.label || 'Action'
+      this.queuedAction = action?.label || t('widgetWalletActions.actionFallback')
     },
     amountLabel (value) {
       return tidyNumber(value, 2) + ' HIVE'
     },
     orderPrice (order) {
       if (!order || !Number.isFinite(Number(order.price)) || Number(order.price) <= 0) return '—'
-      return 'at ' + tidyNumber(order.price, 4)
+      return t('widgetWalletActions.orderAtPrice', { price: tidyNumber(order.price, 4) })
     },
     applyAccountData (result) {
       const name = result.accountName || this.targetAccount
@@ -677,14 +678,14 @@ export default {
         this.extrasFailed = failed
         this.extrasLoaded = true
         this.extrasError = failed
-          ? 'Pending wallet extras could not refresh — showing the last known values.'
+          ? t('widgetWalletActions.extrasRefreshFailed')
           : ''
       } catch (error) {
         if (token !== this.extrasRequest || this.extrasAccount !== name) return
         console.error('Failed to load pending wallet actions for @' + name, error)
         this.extrasFailed = true
         this.extrasLoaded = true
-        this.extrasError = 'Pending wallet extras could not refresh — showing the last known values.'
+        this.extrasError = t('widgetWalletActions.extrasRefreshFailed')
       } finally {
         if (token === this.extrasRequest && this.extrasAccount === name) this.extrasLoading = false
       }

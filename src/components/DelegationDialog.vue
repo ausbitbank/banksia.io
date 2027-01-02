@@ -2,37 +2,37 @@
   <q-card flat bordered class="delegation-dialog">
     <q-card-section class="delegation-dialog__head">
       <div>
-        <div class="delegation-dialog__eyebrow">Hive Power</div>
-        <h2 class="delegation-dialog__title">{{ isEditing ? 'Update delegation' : 'Delegate Hive Power' }}</h2>
+        <div class="delegation-dialog__eyebrow">{{ $t('delegationDialog.eyebrow') }}</div>
+        <h2 class="delegation-dialog__title">{{ isEditing ? $t('delegationDialog.updateTitle') : $t('delegationDialog.title') }}</h2>
       </div>
-      <q-btn flat round dense icon="close" aria-label="Close delegation dialog" v-close-popup />
+      <q-btn flat round dense icon="close" :aria-label="$t('delegationDialog.closeAria')" v-close-popup />
     </q-card-section>
 
     <q-card-section class="delegation-dialog__body">
       <div class="delegation-dialog__available">
-        <span class="delegation-dialog__available-label">Available to delegate</span>
+        <span class="delegation-dialog__available-label">{{ $t('delegationDialog.availableToDelegate') }}</span>
         <strong class="delegation-dialog__available-value">{{ tidyNumber(availableHp) }} <small>HP</small></strong>
         <span class="delegation-dialog__available-meta">
-          {{ maxHp > 0 ? 'Up to ' + tidyNumber(maxHp) + ' HP for this account' : 'No free Hive Power is available' }}
+          {{ maxHp > 0 ? $t('delegationDialog.upTo', { amount: tidyNumber(maxHp) }) : $t('delegationDialog.noFreeHp') }}
         </span>
       </div>
 
       <q-input
         v-model="to"
-        label="Delegate to"
+        :label="$t('delegationDialog.delegateTo')"
         outlined
         dense
         autocomplete="off"
         :disable="isEditing"
         :error="Boolean(toError)"
         :error-message="toError"
-        :hint="isEditing ? 'Remove this delegation to choose a different account.' : 'Hive account name, without the @'"
+        :hint="isEditing ? $t('delegationDialog.removeToChangeHint') : $t('delegationDialog.accountHint')"
         class="delegation-dialog__field"
       />
 
       <div v-if="currentDelegation" class="delegation-dialog__current">
         <div class="delegation-dialog__current-copy">
-          <span class="delegation-dialog__current-label">Currently delegated</span>
+          <span class="delegation-dialog__current-label">{{ $t('delegationDialog.currentlyDelegated') }}</span>
           <strong class="delegation-dialog__current-value">{{ tidyNumber(currentHp) }} <small>HP</small></strong>
           <span class="delegation-dialog__current-meta">{{ delegationAge(currentDelegation.min_delegation_time) }}</span>
         </div>
@@ -43,23 +43,23 @@
           no-caps
           color="red"
           icon="link_off"
-          label="Remove delegation"
+          :label="$t('delegationDialog.removeDelegation')"
           @click="confirmingCancel = true"
         />
         <div v-else class="delegation-dialog__confirm" role="alert">
           <p class="delegation-dialog__confirm-text">
-            Remove the {{ tidyNumber(currentHp) }} HP delegation to @{{ normalizedTo }}?
+            {{ $t('delegationDialog.removeConfirm', { amount: tidyNumber(currentHp), account: normalizedTo }) }}
           </p>
           <div class="delegation-dialog__confirm-actions">
-            <q-btn flat dense no-caps label="Keep" @click="confirmingCancel = false" />
-            <q-btn unelevated dense no-caps color="red" label="Remove" v-close-popup @click="cancelDelegation" />
+            <q-btn flat dense no-caps :label="$t('delegationDialog.keep')" @click="confirmingCancel = false" />
+            <q-btn unelevated dense no-caps color="red" :label="$t('common.remove')" v-close-popup @click="cancelDelegation" />
           </div>
         </div>
       </div>
 
       <div class="delegation-dialog__amount">
         <div class="delegation-dialog__amount-head">
-          <span class="delegation-dialog__amount-label">Amount</span>
+          <span class="delegation-dialog__amount-label">{{ $t('delegationDialog.amount') }}</span>
           <div class="delegation-dialog__amount-actions">
             <q-btn
               v-if="currentDelegation"
@@ -67,10 +67,10 @@
               dense
               no-caps
               color="primary"
-              label="Use current"
+              :label="$t('delegationDialog.useCurrent')"
               @click="amountHp = tidyNumberValue(currentHp)"
             />
-            <q-btn flat dense no-caps color="primary" label="Use max" :disable="maxHp <= 0" @click="amountHp = maxAmountHp" />
+            <q-btn flat dense no-caps color="primary" :label="$t('delegationDialog.useMax')" :disable="maxHp <= 0" @click="amountHp = maxAmountHp" />
           </div>
         </div>
 
@@ -82,7 +82,7 @@
           :disable="maxHp <= 0"
           color="primary"
           label
-          aria-label="Delegation amount in Hive Power"
+          :aria-label="$t('delegationDialog.amountAria')"
           :label-value="tidyNumber(amountHp) + ' HP'"
           class="delegation-dialog__slider"
         />
@@ -90,7 +90,7 @@
         <q-input
           v-model.number="amountHp"
           type="number"
-          label="Hive Power amount"
+          :label="$t('delegationDialog.amountLabel')"
           outlined
           dense
           min="0"
@@ -103,34 +103,34 @@
         />
 
         <p class="delegation-dialog__vests">
-          On chain: <span>{{ vestsPreview }}</span>
+          {{ $t('delegationDialog.onChain') }} <span>{{ vestsPreview }}</span>
         </p>
       </div>
 
-      <div v-if="stressPreview && stressPreview.available && stressPreview.ready" class="delegation-dialog__stress" role="group" aria-label="Delegation stress-test preview">
+      <div v-if="stressPreview && stressPreview.available && stressPreview.ready" class="delegation-dialog__stress" role="group" :aria-label="$t('delegationDialog.stressAria')">
         <div class="delegation-dialog__stress-head">
-          <span>Stress-test preview</span>
-          <q-badge v-if="stressPreview.exceedsRoom" color="orange-9" text-color="black">Exceeds room</q-badge>
+          <span>{{ $t('delegationDialog.stressTitle') }}</span>
+          <q-badge v-if="stressPreview.exceedsRoom" color="orange-9" text-color="black">{{ $t('delegationDialog.exceedsRoom') }}</q-badge>
         </div>
         <dl class="delegation-dialog__stress-grid">
           <div>
-            <dt>Effective HP</dt>
+            <dt>{{ $t('delegationDialog.effectiveHp') }}</dt>
             <dd>{{ stressNumber(stressPreview.effectiveHpBefore) }} → {{ stressNumber(stressPreview.effectiveHpAfter) }}</dd>
             <small>{{ signedStressHp(stressPreview.effectiveHpDelta) }}</small>
           </div>
           <div>
-            <dt>Available room</dt>
+            <dt>{{ $t('delegationDialog.availableRoom') }}</dt>
             <dd>{{ stressNumber(stressPreview.roomHpBefore) }} → {{ stressNumber(stressPreview.roomHpAfter) }} HP</dd>
-            <small>{{ stressPreview.exceedsRoom ? 'Above the available delegation room' : 'After this change' }}</small>
+            <small>{{ stressPreview.exceedsRoom ? $t('delegationDialog.aboveRoom') : $t('delegationDialog.afterChange') }}</small>
           </div>
           <div>
-            <dt>Voting weight</dt>
+            <dt>{{ $t('delegationDialog.votingWeight') }}</dt>
             <dd>{{ stressNumber(stressPreview.votingWeight.before.hp) }} → {{ stressNumber(stressPreview.votingWeight.after.hp) }} HP</dd>
-            <small>{{ stressNumber(stressPreview.votingWeight.before.percent, 4) }}% → {{ stressNumber(stressPreview.votingWeight.after.percent, 4) }}% of network HP</small>
+            <small>{{ $t('delegationDialog.networkPercent', { before: stressNumber(stressPreview.votingWeight.before.percent, 4), after: stressNumber(stressPreview.votingWeight.after.percent, 4) }) }}</small>
           </div>
         </dl>
         <p class="delegation-dialog__stress-note">
-          Preview uses current chain delegation rules. Nothing changes until the queued transaction is signed and broadcast.
+          {{ $t('delegationDialog.stressNote') }}
         </p>
       </div>
     </q-card-section>
@@ -138,10 +138,10 @@
     <q-card-section class="delegation-dialog__footer">
       <span class="delegation-dialog__authority">
         <q-icon name="key" aria-hidden="true" />
-        Signed with your active key
+        {{ $t('delegationDialog.signedActive') }}
       </span>
       <div class="delegation-dialog__footer-actions">
-        <q-btn flat no-caps label="Close" v-close-popup />
+        <q-btn flat no-caps :label="$t('common.close')" v-close-popup />
         <q-btn
           unelevated
           no-caps
@@ -162,6 +162,7 @@ import { availableDelegationVests, delegationOperation, hpToDelegationVests } fr
 import { delegationStressPreview } from 'src/services/delegationStress'
 import { parseAmount, relativeTime, vestsToHp } from 'src/services/witness/witnesses'
 import { tidyNumber } from 'src/services/wallet/wallet'
+import { t } from 'src/i18n'
 
 export default {
   name: 'delegationDialog',
@@ -202,8 +203,8 @@ export default {
     },
     toError () {
       if (!this.normalizedTo) return ''
-      if (!isValidHiveAccountName(this.normalizedTo)) return 'Enter a valid Hive account name.'
-      if (this.normalizedTo === String(this.username).toLowerCase()) return 'Choose a different account.'
+      if (!isValidHiveAccountName(this.normalizedTo)) return t('delegationDialog.invalidAccount')
+      if (this.normalizedTo === String(this.username).toLowerCase()) return t('delegationDialog.differentAccount')
       return ''
     },
     currentDelegation () {
@@ -242,17 +243,17 @@ export default {
     },
     amountError () {
       if (!this.normalizedTo) return ''
-      if (!this.globalProps || this.globalProps.empty) return 'Chain properties are still loading. Try again in a moment.'
-      if (!Number.isFinite(this.amountNumber) || this.amountNumber <= 0) return 'Enter an amount greater than zero.'
-      if (this.amountNumber > this.maxHp + 0.001) return 'You can delegate up to ' + tidyNumber(this.maxHp) + ' HP.'
-      if (!this.convertedVests) return 'The amount is too small to delegate.'
+      if (!this.globalProps || this.globalProps.empty) return t('delegationDialog.loadingProps')
+      if (!Number.isFinite(this.amountNumber) || this.amountNumber <= 0) return t('delegationDialog.amountPositive')
+      if (this.amountNumber > this.maxHp + 0.001) return t('delegationDialog.maxDelegation', { amount: tidyNumber(this.maxHp) })
+      if (!this.convertedVests) return t('delegationDialog.tooSmall')
       return ''
     },
     delegationButtonDisabled () {
       return !this.normalizedTo || Boolean(this.toError) || Boolean(this.amountError)
     },
     delegationButtonLabel () {
-      return this.isEditing ? 'Update delegation' : 'Delegate HP'
+      return this.isEditing ? t('delegationDialog.updateTitle') : t('delegationDialog.delegateHp')
     },
     maxAmountHp () {
       return Math.max(0, Math.floor(this.maxHp * 1000) / 1000)
@@ -292,7 +293,7 @@ export default {
     },
     signedStressHp (value) {
       const number = Number(value)
-      if (!Number.isFinite(number) || Math.abs(number) < 0.0001) return 'No change'
+      if (!Number.isFinite(number) || Math.abs(number) < 0.0001) return t('delegationDialog.noChange')
       return (number > 0 ? '+' : '−') + tidyNumber(Math.abs(number), 2) + ' HP'
     },
     tidyNumberValue (value) {
@@ -301,8 +302,8 @@ export default {
     relativeTime,
     delegationAge (timestamp) {
       const label = relativeTime(timestamp)
-      if (!label || label === 'never') return 'Start date unknown'
-      return (label.startsWith('in ') ? 'Starts ' : 'Started ') + label
+      if (!label || label === 'never') return t('delegationDialog.startDateUnknown')
+      return (label.startsWith('in ') ? t('delegationDialog.starts', { time: label }) : t('delegationDialog.started', { time: label }))
     },
     delegateHive () {
       if (this.delegationButtonDisabled) return
@@ -314,10 +315,10 @@ export default {
         ])
         this.$q.notify({
           type: 'positive',
-          message: (this.isEditing ? 'Delegation update' : 'Delegation') + ' queued for signing.'
+          message: this.isEditing ? t('delegationDialog.updateQueued') : t('delegationDialog.queued')
         })
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'The delegation could not be queued.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('delegationDialog.queueFailed') })
       }
     },
     cancelDelegation () {
@@ -328,9 +329,9 @@ export default {
           'active',
           delegationOperation(this.username, this.normalizedTo, 0)
         ])
-        this.$q.notify({ type: 'positive', message: 'Delegation removal queued for signing.' })
+        this.$q.notify({ type: 'positive', message: t('delegationDialog.removalQueued') })
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'The delegation could not be removed.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('delegationDialog.removeFailed') })
       }
     }
   },

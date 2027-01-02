@@ -5,6 +5,8 @@
 // both banksia.io and the original hive.ausbit.dev host; canonical URLs always
 // point at banksia.io while the legacy host remains fully functional.
 
+import { t } from '../i18n/index.js'
+
 export const BRAND = Object.freeze({
   name: 'Banksia',
   siteName: 'Banksia',
@@ -12,9 +14,9 @@ export const BRAND = Object.freeze({
   url: 'https://banksia.io',
   legacyHost: 'hive.ausbit.dev',
   legacyUrl: 'https://hive.ausbit.dev',
-  tagline: 'Rooted in Hive.',
-  description: 'A fast, local-first explorer, wallet and creator toolkit for the Hive blockchain: blocks, accounts, posts, communities, governance, markets, tokens and Lightning.',
-  shortDescription: 'A block explorer, wallet and creator toolkit for the Hive blockchain.',
+  get tagline () { return t('brand.tagline') },
+  get description () { return t('brand.description') },
+  get shortDescription () { return t('brand.shortDescription') },
   // New content is published with the Banksia app id. The legacy id is kept
   // readable so existing posts, drafts and imports still round-trip.
   appId: 'banksia.io',

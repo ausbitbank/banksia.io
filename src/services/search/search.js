@@ -1,6 +1,7 @@
 import { BRAND } from '../../config/brand'
 import { validateAccountName } from '../hive/hiveNames'
 import { isValidTag as isValidHiveTag } from '../../utils/hiveTag'
+import { t } from '../../i18n'
 
 const URL_HOSTS = [BRAND.domain, 'www.' + BRAND.domain, BRAND.legacyHost, 'hive.blog', 'peakd.com', 'ecency.com']
 const ACCOUNT_SUBPAGES = [
@@ -47,10 +48,10 @@ function lightningResult (value, kind) {
   if (!clean) return null
   return {
     path: '/lightning?pay=' + encodeURIComponent(clean),
-    label: kind === 'invoice' ? 'Lightning invoice' : 'Lightning address',
+    label: kind === 'invoice' ? t('lightningPayDialog.lightningInvoice') : t('lightningPayDialog.lightningAddress'),
     description: kind === 'invoice'
-      ? 'Open the invoice in the Hive ↔ Lightning pay dialog'
-      : 'Send sats or pay with Hive/HBD',
+      ? t('search.description.openInvoice')
+      : t('search.description.sendSats'),
     icon: 'bolt',
     kind: 'lightning',
     lightning: kind,
@@ -64,7 +65,7 @@ function tagResult (tag) {
   return {
     path: '/trending/' + clean,
     label: '#' + clean,
-    description: 'Trending posts tagged #' + clean,
+    description: t('search.description.trendingTag', { tag: clean }),
     icon: 'tag',
     kind: 'tag'
   }
@@ -75,7 +76,7 @@ function accountResult (user) {
   return {
     path: '/@' + user.toLowerCase(),
     label: '@' + user.toLowerCase(),
-    description: 'Hive account profile',
+    description: t('palette.account.profile.description'),
     icon: 'person',
     kind: 'account'
   }
@@ -85,7 +86,7 @@ function accountSubpageResult (user, page) {
   return {
     path: '/@' + user.toLowerCase() + '/' + page,
     label: '@' + user.toLowerCase() + ' / ' + page,
-    description: 'Account ' + page,
+    description: t('search.description.accountSubpage', { page }),
     icon: page === 'wallet' ? 'account_balance_wallet' : 'person',
     kind: page === 'wallet' ? 'wallet' : 'account'
   }
@@ -96,7 +97,7 @@ function postResult (user, permlink) {
   return {
     path: '/@' + user.toLowerCase() + '/' + permlink.toLowerCase(),
     label: user.toLowerCase() + '/' + permlink.toLowerCase(),
-    description: 'Hive post',
+    description: t('embedBuilder.typePost'),
     icon: 'article',
     kind: 'post'
   }
@@ -119,7 +120,7 @@ function parseUrl (raw) {
     .map(segment => safeDecode(segment))
     .filter(segment => segment !== '')
   if (segments.length === 0) {
-    return { path: '/', label: BRAND.name, description: 'Home', icon: 'home', kind: 'home' }
+    return { path: '/', label: BRAND.name, description: t('common.home'), icon: 'home', kind: 'home' }
   }
 
   const atIndex = segments.findIndex(segment => segment.startsWith('@'))
@@ -140,7 +141,7 @@ function parseUrl (raw) {
     return {
       path: '/' + first + '/' + segments[1].toLowerCase(),
       label: '#' + segments[1].toLowerCase(),
-      description: first + ' posts tagged #' + segments[1].toLowerCase(),
+      description: t('search.description.sortTagged', { sort: first, tag: segments[1].toLowerCase() }),
       icon: 'tag',
       kind: 'tag'
     }
@@ -174,10 +175,11 @@ export function searchJumpTarget (value) {
 function blockResult (value) {
   return {
     path: '/b/' + value,
-    label: 'Block ' + tidyNumber(value),
-    description: 'Open block details',
+    label: t('search.label.block', { number: tidyNumber(value) }),
+    description: t('search.description.openBlock'),
     icon: 'view_agenda',
-    kind: 'block'
+    kind: 'block',
+    number: String(value)
   }
 }
 
@@ -185,8 +187,8 @@ function txResult (value) {
   const id = String(value).toLowerCase()
   return {
     path: '/tx/' + id,
-    label: 'Transaction ' + id.slice(0, 10) + '…',
-    description: 'Open transaction details',
+    label: t('search.label.transaction', { id: id.slice(0, 10) + '…' }),
+    description: t('search.description.openTransaction'),
     icon: 'receipt_long',
     kind: 'tx'
   }
@@ -195,8 +197,8 @@ function txResult (value) {
 function proposalResult (value) {
   return {
     path: '/proposals/' + value,
-    label: 'Proposal #' + value,
-    description: 'DHF proposal details',
+    label: t('search.label.proposal', { id: value }),
+    description: t('search.description.proposalDetails'),
     icon: 'account_balance',
     kind: 'proposal'
   }

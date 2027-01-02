@@ -3,7 +3,7 @@
     <img
       v-if="dataUrl"
       :src="dataUrl"
-      :alt="label || 'QR code'"
+      :alt="label || t('devicePairingQr.alt')"
       draggable="false"
     >
     <span v-else class="device-pairing-qr__placeholder" aria-hidden="true" />
@@ -11,6 +11,8 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'DevicePairingQr',
   props: {
@@ -41,6 +43,9 @@ export default {
     this.renderToken += 1
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     async render (value) {
       const token = ++this.renderToken
       const text = String(value || '')

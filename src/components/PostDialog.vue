@@ -1,7 +1,7 @@
 <template>
   <q-card flat class="post-dialog">
     <div class="post-dialog__head">
-      <div class="post-dialog__eyebrow">Post preview</div>
+      <div class="post-dialog__eyebrow">{{ $t('postDialog.eyebrow') }}</div>
       <h2 class="post-dialog__title">
         <router-link :to="returnPostPath(post.author, post.permlink)">{{ post.title }}</router-link>
       </h2>

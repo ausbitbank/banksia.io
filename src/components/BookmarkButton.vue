@@ -8,7 +8,7 @@
     :round="!label"
     no-caps
     :icon="saved ? 'bookmark' : 'bookmark_border'"
-    :label="label ? (saved ? 'Saved' : 'Save') : undefined"
+    :label="label ? (saved ? $t('bookmarkButton.saved') : $t('common.save')) : undefined"
     :aria-label="ariaLabel"
     :title="ariaLabel"
     :aria-pressed="saved ? 'true' : 'false'"
@@ -17,6 +17,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   bookmarkKey,
   bookmarkState,
@@ -43,8 +44,10 @@ export default {
       return bookmarkState.items.some(item => item.key === this.key)
     },
     ariaLabel () {
-      const title = String(this.post?.title || this.post?.permlink || 'this post').slice(0, 90)
-      return (this.saved ? 'Remove from saved: ' : 'Save for later: ') + title
+      const title = String(this.post?.title || this.post?.permlink || t('bookmarkButton.thisPost')).slice(0, 90)
+      return this.saved
+        ? t('bookmarkButton.removeAria', { title })
+        : t('bookmarkButton.saveAria', { title })
     }
   },
   watch: {
@@ -61,9 +64,9 @@ export default {
       const saved = toggleBookmark(this.viewer, this.post)
       this.$q.notify({
         type: 'positive',
-        message: saved ? 'Saved to your reading list' : 'Removed from saved',
+        message: saved ? t('bookmarkButton.savedToast') : t('bookmarkButton.removedToast'),
         actions: saved
-          ? [{ label: 'View list', color: 'white', handler: () => this.$router.push('/saved') }]
+          ? [{ label: t('bookmarkButton.viewList'), color: 'white', handler: () => this.$router.push('/saved') }]
           : undefined,
         timeout: saved ? 4000 : 1800
       })

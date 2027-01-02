@@ -19,9 +19,9 @@
       <slot name="empty" />
     </div>
 
-    <div v-else class="ui-table__scroll" tabindex="0" role="region" :aria-label="caption || 'Data table'">
+    <div v-else class="ui-table__scroll" tabindex="0" role="region" :aria-label="caption || $t('dataTable.label')">
       <table class="ui-table">
-        <caption class="sr-only">{{ caption || 'Data table' }}</caption>
+        <caption class="sr-only">{{ caption || $t('dataTable.label') }}</caption>
         <thead>
           <tr>
             <th
@@ -59,6 +59,8 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'DataTable',
   props: {
@@ -69,7 +71,7 @@ export default {
     loading: { type: Boolean, default: false },
     skeletonRows: { type: Number, default: 5 },
     emptyIcon: { type: String, default: 'table_rows' },
-    emptyMessage: { type: String, default: 'No rows to show.' }
+    emptyMessage: { type: String, default: () => t('dataTable.empty') }
   },
   methods: {
     alignClass (align) {

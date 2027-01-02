@@ -3,7 +3,7 @@
     <q-card-section class="home-panel__head dw-magi__head">
       <div>
         <div class="home-eyebrow">Magi</div>
-        <h2 class="home-panel__title">Magi network</h2>
+        <h2 class="home-panel__title">{{ $t('widgetMagiNetwork.title') }}</h2>
       </div>
       <span class="dw-magi__badge" :class="'is-' + summary.status" role="status">
         <q-icon :name="statusIcon" size="14px" aria-hidden="true" />
@@ -16,7 +16,7 @@
     <dashboard-widget-state
       v-else-if="state === 'error'"
       state="error"
-      :error="loadError || 'The Magi network is unavailable right now.'"
+      :error="loadError || $t('widgetMagiNetwork.unavailableNow')"
       @retry="refresh"
     />
 
@@ -29,38 +29,38 @@
       <q-card-section class="dw-magi__body">
         <dl class="dw-magi__stats">
           <div>
-            <dt>Head</dt>
+            <dt>{{ $t('widgetMagiNetwork.head') }}</dt>
             <dd>{{ headLabel }}</dd>
           </div>
           <div>
-            <dt>Version</dt>
+            <dt>{{ $t('widgetMagiNetwork.version') }}</dt>
             <dd class="dw-magi__version" :title="summary.node?.version || ''">
               {{ summary.node?.version || '—' }}
             </dd>
           </div>
           <div>
-            <dt>Latency</dt>
+            <dt>{{ $t('widgetMagiNetwork.latency') }}</dt>
             <dd>{{ latencyLabel }}</dd>
           </div>
           <div>
-            <dt>Witnesses</dt>
+            <dt>{{ $t('widgetMagiNetwork.witnesses') }}</dt>
             <dd>
               {{ formatCount(summary.witnesses.count) }}
-              <small>{{ formatCount(summary.witnesses.enabled) }} enabled</small>
+              <small>{{ $t('widgetMagiNetwork.enabledCount', { count: formatCount(summary.witnesses.enabled) }) }}</small>
             </dd>
           </div>
         </dl>
 
         <div v-if="summary.node?.url" class="dw-magi__active">
-          <span class="dw-magi__label">Node</span>
+          <span class="dw-magi__label">{{ $t('widgetMagiNetwork.node') }}</span>
           <span class="dw-magi__url" :title="summary.node.url">{{ nodeUrlLabel }}</span>
         </div>
 
-        <section v-if="showContracts" class="dw-magi__section" aria-label="Recent Magi contracts">
+        <section v-if="showContracts" class="dw-magi__section" :aria-label="$t('widgetMagiNetwork.recentContractsAria')">
           <div class="dw-magi__section-head">
-            <span class="dw-magi__section-title">Recent contracts</span>
+            <span class="dw-magi__section-title">{{ $t('widgetMagiNetwork.recentContracts') }}</span>
             <span v-if="summary.contracts.length" class="dw-magi__section-meta">
-              {{ summary.contracts.length }} shown
+              {{ $t('widgetMagiNetwork.shownCount', { count: summary.contracts.length }) }}
             </span>
           </div>
           <ul v-if="summary.contracts.length" class="dw-magi__list">
@@ -72,19 +72,19 @@
                 <span class="dw-magi__contract-name">{{ contract.label }}</span>
                 <span class="dw-magi__contract-meta">
                   <span v-if="contract.owner">@{{ contract.owner }}</span>
-                  <span v-if="contract.height">block {{ formatCount(contract.height) }}</span>
+                  <span v-if="contract.height">{{ $t('widgetMagiNetwork.blockHeight', { height: formatCount(contract.height) }) }}</span>
                 </span>
               </router-link>
             </li>
           </ul>
-          <p v-else class="dw-magi__note">No recent contracts returned.</p>
+          <p v-else class="dw-magi__note">{{ $t('widgetMagiNetwork.noRecentContracts') }}</p>
         </section>
 
-        <section v-if="showTokens" class="dw-magi__section" aria-label="Magi token prices">
+        <section v-if="showTokens" class="dw-magi__section" :aria-label="$t('widgetMagiNetwork.tokenPricesAria')">
           <div class="dw-magi__section-head">
-            <span class="dw-magi__section-title">Token prices</span>
+            <span class="dw-magi__section-title">{{ $t('widgetMagiNetwork.tokenPrices') }}</span>
             <span v-if="summary.hbdPerHive" class="dw-magi__section-meta">
-              1 HIVE = {{ formatHbd(summary.hbdPerHive) }} HBD
+              {{ $t('widgetMagiNetwork.hiveHbdRate', { rate: formatHbd(summary.hbdPerHive) }) }}
             </span>
           </div>
           <ul v-if="summary.tokens.length" class="dw-magi__tokens">
@@ -93,12 +93,12 @@
               <span class="dw-magi__token-price">{{ formatHbd(token.priceHbd) }} HBD</span>
             </li>
           </ul>
-          <p v-else class="dw-magi__note">No DEX token prices right now.</p>
+          <p v-else class="dw-magi__note">{{ $t('widgetMagiNetwork.noTokenPrices') }}</p>
         </section>
       </q-card-section>
 
       <q-card-section class="home-panel__footer dw-magi__footer">
-        <router-link to="/magi">Magi contracts</router-link>
+        <router-link to="/magi">{{ $t('widgetMagiNetwork.magiContracts') }}</router-link>
         <q-btn
           flat
           dense
@@ -106,7 +106,7 @@
           size="sm"
           color="primary"
           icon="refresh"
-          label="Refresh"
+          :label="$t('widgetMagiNetwork.refresh')"
           :loading="loading"
           @click="refresh"
         />
@@ -383,6 +383,7 @@
 
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
+import { formatNumber, t } from 'src/i18n'
 import {
   MAGI_ENDPOINTS,
   fetchMagiTokenPrices,
@@ -469,7 +470,7 @@ export default {
       const number = Number(value)
       if (!Number.isFinite(number)) return '—'
       if (number > 0 && number < 0.0001) return '<0.0001'
-      return number.toLocaleString('en-US', {
+      return formatNumber(number, {
         maximumFractionDigits: number >= 100 ? 2 : 4
       })
     },
@@ -487,11 +488,11 @@ export default {
         probe = await probeMagiNode(endpoint)
       } catch (error) {
         console.error('Failed to probe the Magi node', error)
-        probe = { url: endpoint, ok: false, latency: null, error: 'Unreachable' }
+        probe = { url: endpoint, ok: false, latency: null, error: t('widgetMagiNetwork.unreachable') }
       }
 
       if (!probe?.ok) {
-        this.loadError = 'The Magi node is unreachable right now.'
+        this.loadError = t('widgetMagiNetwork.nodeUnreachable')
         this.loading = false
         return
       }
@@ -527,8 +528,8 @@ export default {
 
       if (failed) {
         this.loadError = wasLoaded
-          ? 'Some Magi data is unavailable — showing the last values.'
-          : 'Some Magi data is unavailable right now.'
+          ? t('widgetMagiNetwork.someUnavailableStale')
+          : t('widgetMagiNetwork.someUnavailableNow')
       }
 
       this.loaded = true
@@ -540,7 +541,7 @@ export default {
 
 function shortenUrl (url) {
   const bare = String(url || '').replace(/^https?:\/\//, '').replace(/\/+$/, '')
-  if (!bare) return 'No active node'
+  if (!bare) return t('widgetMagiNetwork.noActiveNode')
   if (bare.length <= 34) return bare
   return bare.slice(0, 17) + '…' + bare.slice(-14)
 }

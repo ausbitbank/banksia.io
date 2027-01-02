@@ -5,27 +5,27 @@
         <div class="market-ticker__pair">
           <div class="home-eyebrow">
             <span class="home-live-dot" :class="{ 'is-live': !loading && hasData }" aria-hidden="true"></span>
-            Live market
+            {{ $t('internalMarket.liveMarket') }}
           </div>
           <div class="market-ticker__pair-name">
             <q-icon name="img:/statics/hive.svg" size="20px" aria-hidden="true" />
             <span>HIVE / HBD</span>
           </div>
-          <span class="market-ticker__pair-note">HBD per HIVE</span>
+          <span class="market-ticker__pair-note">{{ $t('internalMarket.hbdPerHive') }}</span>
         </div>
 
         <div class="market-ticker__stat">
-          <span class="market-ticker__label">Last price</span>
+          <span class="market-ticker__label">{{ $t('internalMarket.lastPrice') }}</span>
           <span class="market-ticker__value">{{ formatPrice(stats.latest) }}</span>
           <span class="market-ticker__sub" :class="changeClass">{{ changeLabel }}</span>
         </div>
 
         <div class="market-ticker__stat">
-          <span class="market-ticker__label">Best bid / ask</span>
+          <span class="market-ticker__label">{{ $t('internalMarket.bestBidAsk') }}</span>
           <span class="market-ticker__value market-ticker__value--small">
             {{ formatPrice(stats.bestBid) }} / {{ formatPrice(stats.bestAsk) }}
           </span>
-          <span class="market-ticker__sub">Spread {{ spreadLabel }}</span>
+          <span class="market-ticker__sub">{{ $t('internalMarket.spread') }} {{ spreadLabel }}</span>
         </div>
 
         <div class="market-ticker__stat">
@@ -35,7 +35,7 @@
         </div>
 
         <div class="market-ticker__stat">
-          <span class="market-ticker__label">24h volume</span>
+          <span class="market-ticker__label">{{ $t('internalMarket.volume24h') }}</span>
           <span class="market-ticker__value market-ticker__value--small">{{ formatVolume(stats.hiveVolume) }} HIVE</span>
           <span class="market-ticker__sub">{{ formatVolume(stats.hbdVolume) }} HBD</span>
         </div>
@@ -52,8 +52,8 @@
           dense
           round
           icon="refresh"
-          aria-label="Refresh internal market data"
-          title="Refresh internal market data"
+          :aria-label="$t('internalMarket.refreshAria')"
+          :title="$t('internalMarket.refreshAria')"
           :loading="loading || refreshing"
           @click="loadMarketData()"
         />
@@ -63,13 +63,13 @@
     <div v-if="loadError && hasData" class="market-warning" role="status">
       <q-icon name="warning" size="15px" aria-hidden="true" />
       {{ loadError }}
-      <q-btn flat dense no-caps color="primary" label="Retry" @click="loadMarketData()" />
+      <q-btn flat dense no-caps color="primary" :label="$t('votesPage.retry')" @click="loadMarketData()" />
     </div>
 
     <q-card v-if="loadError && !hasData" flat bordered class="net-state net-state--error">
       <q-icon name="error_outline" size="2em" aria-hidden="true" />
       <div>{{ loadError }}</div>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadMarketData()" />
+      <q-btn flat dense no-caps color="primary" icon="refresh"           :label="$t('votesPage.retry')" @click="loadMarketData()" />
     </q-card>
 
     <div v-else class="market-layout">
@@ -109,7 +109,7 @@
         <div v-if="accountWarning" class="market-warning" role="status">
           <q-icon name="warning" size="15px" aria-hidden="true" />
           {{ accountWarning }}
-          <q-btn flat dense no-caps color="primary" label="Retry" @click="refreshAccount()" />
+          <q-btn flat dense no-caps color="primary" :label="$t('votesPage.retry')" @click="refreshAccount()" />
         </div>
 
         <market-open-orders
@@ -125,32 +125,32 @@
 
         <q-card flat bordered class="home-card home-panel market-info">
           <details class="market-info__details">
-            <summary>How the Hive exchange works</summary>
+            <summary>{{ $t('internalMarket.howItWorks') }}</summary>
             <div class="market-info__body">
               <ul class="market-info__list">
-                <li>HIVE and HBD trade natively on-chain. There is no trading fee, no deposit step and no intermediary.</li>
-                <li>Every trade is a limit order. The “Get it now” ticket walks the book, caps the price and sets all-or-nothing by default.</li>
-                <li>The book can be thin. Large orders may fill through arbitrage against external exchanges rather than resting orders.</li>
-                <li>Creating or cancelling an order uses the active key. Actions queue for review before broadcast.</li>
-                <li>External fair value combines the HIVE/USD quote with the HBD/USD quote. When that quote is unavailable it falls back to the on-chain median price. It is a reference, not a promise.</li>
+                <li>{{ $t('internalMarket.howNative') }}</li>
+                <li>{{ $t('internalMarket.howLimitOrder') }}</li>
+                <li>{{ $t('internalMarket.howThinBook') }}</li>
+                <li>{{ $t('internalMarket.howActiveKey') }}</li>
+                <li>{{ $t('internalMarket.howFairValue') }}</li>
               </ul>
               <p class="market-info__links">
-                <router-link to="/markets">Price charts and HBD tools</router-link>
-                <router-link to="/markets#price-alerts">Price alert center</router-link>
-                <a href="#dca-planner">DCA reminder planner</a>
-                <router-link to="/hbdstabilizer">HBD stabilizer</router-link>
-                <a href="https://wallet.hive.blog/market" target="_blank" rel="noopener noreferrer">Original market interface</a>
+                <router-link to="/markets">{{ $t('internalMarket.chartsAndTools') }}</router-link>
+                <router-link to="/markets#price-alerts">{{ $t('marketsPage.linkPriceAlerts') }}</router-link>
+                <a href="#dca-planner">{{ $t('marketsPage.linkDcaPlanner') }}</a>
+                <router-link to="/hbdstabilizer">{{ $t('marketsPage.hbdStabilizerLink') }}</router-link>
+                <a href="https://wallet.hive.blog/market" target="_blank" rel="noopener noreferrer">{{ $t('internalMarket.originalMarketInterface') }}</a>
               </p>
             </div>
           </details>
         </q-card>
       </div>
 
-      <aside class="market-side" aria-label="Order form and balances">
+      <aside class="market-side" :aria-label="$t('internalMarket.orderFormAria')">
         <div v-if="accountWarning" class="market-warning market-warning--side" role="status">
           <q-icon name="warning" size="15px" aria-hidden="true" />
           {{ accountWarning }}
-          <q-btn flat dense no-caps color="primary" label="Retry" @click="refreshAccount()" />
+          <q-btn flat dense no-caps color="primary" :label="$t('votesPage.retry')" @click="refreshAccount()" />
         </div>
 
         <market-trade-panel
@@ -172,14 +172,14 @@
       </aside>
     </div>
 
-    <div class="market-mobile-bar" role="group" aria-label="Quick trade">
+    <div class="market-mobile-bar" role="group" :aria-label="$t('internalMarket.quickTradeAria')">
       <button type="button" class="market-mobile-bar__btn is-buy" @click="openTicket('buy')">
         <q-icon name="trending_up" size="17px" aria-hidden="true" />
-        Get HIVE
+        {{ $t('internalMarket.getHive') }}
       </button>
       <button type="button" class="market-mobile-bar__btn is-sell" @click="openTicket('sell')">
         <q-icon name="trending_down" size="17px" aria-hidden="true" />
-        Get HBD
+        {{ $t('internalMarket.getHbd') }}
       </button>
     </div>
   </div>
@@ -187,6 +187,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { t } from '../i18n'
 import VueTimers from 'src/mixins/timers.js'
 import MarketDcaPlanner from 'components/market/MarketDcaPlanner.vue'
 import MarketDepthChart from 'components/market/MarketDepthChart.vue'
@@ -295,7 +296,7 @@ export default {
       return value > 0 ? value : null
     },
     fairSourceLabel () {
-      return this.prices?.source === 'hive-median' ? 'On-chain median' : 'External fair value'
+      return this.prices?.source === 'hive-median' ? t('internalMarket.onChainMedian') : t('internalMarket.externalFairValue')
     },
     fairPremium () {
       return this.fair ? premiumPercent(this.stats.latest, this.fair.price) : null
@@ -303,11 +304,11 @@ export default {
     fairPremiumLabel () {
       if (this.fairPremium === null) {
         return this.prices?.source === 'hive-median'
-          ? 'On-chain median unavailable'
-          : 'External quote unavailable'
+          ? t('internalMarket.onChainMedianUnavailable')
+          : t('internalMarket.externalQuoteUnavailable')
       }
-      const suffix = this.prices?.source === 'hive-median' ? ' vs median' : ' vs fair'
-      return 'Internal ' + formatSignedPercent(this.fairPremium) + suffix
+      const basis = this.prices?.source === 'hive-median' ? t('internalMarket.vsMedian') : t('internalMarket.vsFair')
+      return t('internalMarket.fairPremium', { percent: formatSignedPercent(this.fairPremium), basis })
     },
     fairClass () {
       if (this.fairPremium === null) return 'is-flat'
@@ -329,7 +330,7 @@ export default {
       return formatPrice(this.stats.spread) + ' · ' + this.stats.spreadPercent.toFixed(2) + '%'
     },
     updatedLabel () {
-      return this.lastUpdated ? dayjs.utc(this.lastUpdated).fromNow() : 'Not updated yet'
+      return this.lastUpdated ? dayjs.utc(this.lastUpdated).fromNow() : t('healthPage.notUpdated')
     },
     accountWarning () {
       return this.accountError || this.openOrdersError
@@ -412,7 +413,7 @@ export default {
           if (!this.account) {
             background.push(this.fetchAccount({
               force: true,
-              message: 'Account balances could not be loaded. Showing the latest available values.'
+              message: t('internalMarket.accountLoadError')
             }))
           }
           background.push(this.loadOpenOrders())
@@ -425,7 +426,7 @@ export default {
       const results = await Promise.all(core)
       if (current()) {
         if (results.some(ok => !ok)) {
-          this.loadError = 'Some market data could not be loaded. Showing the latest available values.'
+          this.loadError = t('internalMarket.marketDataError')
         } else {
           this.lastUpdated = Date.now()
         }
@@ -472,7 +473,7 @@ export default {
         await Promise.allSettled([
           this.fetchAccount({
             force: true,
-            message: 'Account balances could not be refreshed. Showing the latest available values.'
+            message: t('internalMarket.accountRefreshError')
           }),
           this.loadOpenOrders()
         ])
@@ -485,7 +486,7 @@ export default {
       if (typeof document !== 'undefined' && document.hidden) return
       await this.fetchAccount({
         force: true,
-        message: 'Account balances could not be refreshed. Showing the latest available values.'
+        message: t('internalMarket.accountRefreshError')
       })
     },
     async refreshOrders () {
@@ -497,7 +498,7 @@ export default {
       if (!this.loggedInUser || Date.now() > this.fastConfirmUntil) return
       await this.refreshBalances()
     },
-    fetchAccount ({ force = true, message = 'Account balances could not be loaded. Showing the latest available values.' } = {}) {
+    fetchAccount ({ force = true, message = t('internalMarket.accountLoadError') } = {}) {
       const user = this.loggedInUser
       if (!user) return Promise.resolve(true)
       if (this._accountRequest && this._accountRequest.user === user) return this._accountRequest.promise
@@ -547,7 +548,7 @@ export default {
           this.openOrdersError = ''
         } catch {
           if (this._ordersGeneration !== generation || this.loggedInUser !== user) return
-          this.openOrdersError = 'Open orders could not be loaded. Refresh before cancelling or replacing an order.'
+          this.openOrdersError = t('internalMarket.openOrdersError')
         } finally {
           if (this._ordersInflight === entry) this._ordersInflight = null
           if (this._ordersGeneration === generation && this.loggedInUser === user) this.ordersLoading = false
@@ -573,8 +574,8 @@ export default {
       this.$refs.tradePanel?.prefillPlan({ side: plan.side, amount: plan.amount })
       this.$nextTick(() => this.scrollToTicket())
       this.$q.notify({
-        message: `Ticket prefilled from “${plan.name}”. Review it yourself — nothing is signed or broadcast until you submit it.`,
-        caption: 'DCA reminder only',
+        message: t('internalMarket.dcaPrefill', { name: plan.name }),
+        caption: t('internalMarket.dcaPrefillCaption'),
         color: 'primary',
         textColor: 'black',
         icon: 'edit',
@@ -584,8 +585,8 @@ export default {
     },
     onAlert (alert) {
       this.$q.notify({
-        message: alert.message || ('Price ' + (alert.direction === 'above' ? 'rose above ' : 'fell below ') + formatPrice(alert.price) + '.'),
-        caption: 'Market alert',
+        message: alert.message || t(alert.direction === 'above' ? 'internalMarket.alertAbove' : 'internalMarket.alertBelow', { price: formatPrice(alert.price) }),
+        caption: t('internalMarket.marketAlertCaption'),
         color: 'primary',
         textColor: 'black',
         icon: 'notifications_active',
@@ -595,7 +596,7 @@ export default {
     },
     queueOrders (payload) {
       if (!this.loggedInUser) {
-        this.$q.notify({ message: 'Log in to place an order.', color: 'orange', icon: 'lock' })
+        this.$q.notify({ message: t('internalMarket.loginToOrder'), color: 'orange', icon: 'lock' })
         return
       }
       const orders = Array.isArray(payload?.orders) ? payload.orders : []
@@ -606,7 +607,7 @@ export default {
         const known = id => this.openOrders.some(row => String(row.orderid) === String(id) || String(row.id) === String(id))
         if (cancels.some(id => !known(id))) {
           this.$q.notify({
-            message: 'Open orders could not be loaded. Refresh your open orders before cancelling or replacing an order.',
+            message: t('internalMarket.openOrdersRefreshError'),
             color: 'orange',
             icon: 'warning'
           })
@@ -632,11 +633,11 @@ export default {
         spend[order.side === 'buy' ? 'HBD' : 'HIVE'] += Number(order.amountToSell) || 0
       }
       if (spend.HBD > available.HBD + 1e-9) {
-        this.$q.notify({ message: 'Not enough HBD for this order.', color: 'orange', icon: 'warning' })
+        this.$q.notify({ message: t('internalMarket.notEnoughHbd'), color: 'orange', icon: 'warning' })
         return
       }
       if (spend.HIVE > available.HIVE + 1e-9) {
-        this.$q.notify({ message: 'Not enough HIVE for this order.', color: 'orange', icon: 'warning' })
+        this.$q.notify({ message: t('internalMarket.notEnoughHive'), color: 'orange', icon: 'warning' })
         return
       }
 
@@ -654,11 +655,17 @@ export default {
       this.fastConfirmUntil = Date.now() + 30000
       this._refreshAccountTimer = setTimeout(() => { this.refreshAccount() }, 1200)
       if (payload.kind === 'single') this.$refs.tradePanel?.resetAmount()
-      const noun = queued.length === 1 ? 'order' : 'orders'
-      const prefix = cancels.length ? cancels.length + ' cancel' + (cancels.length === 1 ? '' : 's') + ' and ' : ''
+      const noun = t('internalMarket.orderNoun', { count: queued.length })
+      const queuedText = queued.length + ' ' + (payload.label ? payload.label + ' ' : '') + noun
+      const queuedMessage = cancels.length
+        ? t('internalMarket.queueQueuedWithCancels', {
+          cancels: t('internalMarket.cancelCount', { count: cancels.length }),
+          orders: queuedText
+        })
+        : t('internalMarket.queueQueued', { orders: queuedText })
       this.$q.notify({
-        message: prefix + queued.length + ' ' + (payload.label || '') + ' ' + noun + ' queued. Review and broadcast with your active key.',
-        caption: 'Expires ' + expiryLabel(orders[0].expirySeconds),
+        message: queuedMessage,
+        caption: t('internalMarket.expires', { time: expiryLabel(orders[0].expirySeconds) }),
         color: 'orange',
         icon: 'schedule',
         position: 'top',
@@ -670,7 +677,7 @@ export default {
       this.cancellingId = orderid
       this.$hiveStore.addToQueue(buildCancelOrder(this.loggedInUser, orderid))
       this.$q.notify({
-        message: 'Cancel queued. Review and broadcast it with your active key.',
+        message: t('internalMarket.cancelQueued'),
         color: 'orange',
         icon: 'schedule',
         position: 'top'
@@ -682,7 +689,7 @@ export default {
       this.cancellingAll = true
       orderids.forEach(orderid => this.$hiveStore.addToQueue(buildCancelOrder(this.loggedInUser, orderid)))
       this.$q.notify({
-        message: orderids.length + ' cancels queued. Review and broadcast them with your active key.',
+        message: t('internalMarket.cancelsQueued', { count: orderids.length }),
         color: 'orange',
         icon: 'schedule',
         position: 'top'

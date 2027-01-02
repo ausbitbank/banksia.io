@@ -2,16 +2,16 @@
   <div class="dw-news">
     <q-card-section class="home-panel__head dw-news__head">
       <div>
-        <div class="home-eyebrow">Curated digest</div>
-        <h2 class="home-panel__title">Hive news</h2>
+        <div class="home-eyebrow">{{ $t('widgetNewsDigest.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('widgetNewsDigest.title') }}</h2>
       </div>
       <q-btn
         flat
         dense
         round
         icon="refresh"
-        aria-label="Refresh the news digest"
-        title="Refresh the news digest"
+        :aria-label="$t('widgetNewsDigest.refreshAria')"
+        :title="$t('widgetNewsDigest.refreshAria')"
         :loading="loading"
         :disable="!curatedAccounts.length"
         @click="load(true)"
@@ -20,8 +20,8 @@
 
     <q-card-section v-if="!curatedAccounts.length" class="home-panel__state">
       <q-icon name="newspaper" size="24px" aria-hidden="true" />
-      <span>Add curated accounts in widget settings.</span>
-      <router-link to="/search" class="home-panel__link">Find accounts</router-link>
+      <span>{{ $t('widgetNewsDigest.addAccounts') }}</span>
+      <router-link to="/search" class="home-panel__link">{{ $t('widgetNewsDigest.findAccounts') }}</router-link>
     </q-card-section>
 
     <dashboard-widget-state
@@ -40,21 +40,21 @@
       <p v-if="state === 'stale' && loadError" class="dw-news__notice" role="status">
         <q-icon name="warning" size="16px" aria-hidden="true" />
         <span>{{ loadError }}</span>
-        <q-btn flat dense no-caps size="sm" color="primary" label="Retry" @click="load(true)" />
+        <q-btn flat dense no-caps size="sm" color="primary" :label="$t('widgetNewsDigest.retry')" @click="load(true)" />
       </p>
 
       <p v-if="summary.partial" class="dw-news__notice" role="status">
         <q-icon name="cloud_off" size="16px" aria-hidden="true" />
-        <span>{{ summary.failures.length }} source{{ summary.failures.length === 1 ? '' : 's' }} could not refresh; showing the other accounts.</span>
+        <span>{{ $t('widgetNewsDigest.partialFailures', { count: summary.failures.length }) }}</span>
       </p>
 
       <div v-if="!summary.hasData" class="dw-news__empty">
         <q-icon name="article" size="22px" aria-hidden="true" />
         <div>
-          <strong>No recent posts.</strong>
-          <span>The curated accounts have nothing new, or their feeds could not be read.</span>
+          <strong>{{ $t('widgetNewsDigest.noRecentTitle') }}</strong>
+          <span>{{ $t('widgetNewsDigest.noRecentBody') }}</span>
         </div>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load(true)" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('widgetNewsDigest.retry')" @click="load(true)" />
       </div>
 
       <ul v-else class="dw-news__list">
@@ -63,7 +63,7 @@
           <div class="dw-news__meta">
             <span class="dw-news__source">@{{ post.source }}</span>
             <span>{{ relativeTime(post.created) }}</span>
-            <span>{{ post.votes }} votes · {{ post.comments }} comments</span>
+            <span>{{ $t('widgetNewsDigest.votesComments', { votes: post.votes, comments: post.comments }) }}</span>
             <span v-if="showPayout" class="dw-news__payout">
               {{ payoutLabel(post) }}
             </span>
@@ -72,9 +72,9 @@
       </ul>
 
       <q-card-section class="home-panel__footer dw-news__footer">
-        <span class="dw-news__sources">Curated: {{ curatedAccounts.map(name => '@' + name).join(', ') }}</span>
-        <span v-if="summary.total > summary.posts.length">Showing {{ summary.posts.length }} of {{ summary.total }} merged posts</span>
-        <span v-else>{{ summary.total }} post{{ summary.total === 1 ? '' : 's' }} merged</span>
+        <span class="dw-news__sources">{{ $t('widgetNewsDigest.curatedList', { accounts: curatedAccounts.map(name => '@' + name).join(', ') }) }}</span>
+        <span v-if="summary.total > summary.posts.length">{{ $t('widgetNewsDigest.showingMerged', { shown: summary.posts.length, total: summary.total }) }}</span>
+        <span v-else>{{ $t('widgetNewsDigest.mergedPosts', { count: summary.total }) }}</span>
       </q-card-section>
     </template>
   </div>
@@ -214,6 +214,7 @@ import { fetchAccountPosts } from 'src/services/chain/chainData'
 import { newsDigestSummary, normaliseNewsAccounts } from 'src/services/newsDigest'
 import { tidyNumber } from 'src/services/wallet/wallet'
 import { relativeTime } from 'src/services/witness/witnesses'
+import { t } from 'src/i18n'
 
 const FEED_LIMIT = 3
 
@@ -279,8 +280,8 @@ export default {
     },
     payoutLabel (post) {
       const value = Number(post.payoutHbd)
-      if (!Number.isFinite(value) || value <= 0) return post.pending ? 'pending' : '—'
-      return tidyNumber(value, 2) + ' HBD' + (post.pending ? ' pending' : '')
+      if (!Number.isFinite(value) || value <= 0) return post.pending ? t('widgetNewsDigest.pending') : '—'
+      return tidyNumber(value, 2) + ' HBD' + (post.pending ? ' ' + t('widgetNewsDigest.pending') : '')
     },
     async load (force = false) {
       const accounts = this.curatedAccounts
@@ -305,13 +306,13 @@ export default {
           account: accounts[index],
           posts: result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : [],
           error: failed[index]
-            ? (result.reason?.message || 'Feed read failed')
+            ? (result.reason?.message || t('widgetNewsDigest.feedReadFailed'))
             : ''
         }))
         if (failed.every(Boolean)) {
           this.loadError = wasLoaded
-            ? 'None of the curated feeds could be read right now — showing the last loaded posts.'
-            : 'None of the curated feeds could be read right now.'
+            ? t('widgetNewsDigest.feedsErrorStale')
+            : t('widgetNewsDigest.feedsError')
           if (!wasLoaded) this.feeds = nextFeeds
           return
         }
@@ -321,8 +322,8 @@ export default {
         if (token !== this.requestToken) return
         console.error('Failed to load the news digest', error)
         this.loadError = wasLoaded
-          ? 'The curated feeds could not be read right now — showing the last loaded posts.'
-          : 'The curated feeds could not be read right now.'
+          ? t('widgetNewsDigest.digestErrorStale')
+          : t('widgetNewsDigest.digestError')
         if (!wasLoaded) this.feeds = []
       } finally {
         if (token === this.requestToken) this.loading = false

@@ -1,5 +1,5 @@
 <template>
-  <section class="connections" :aria-label="type === 'followers' ? 'Followers' : 'Following'">
+  <section class="connections" :aria-label="typeLabel">
     <div class="connections-toolbar">
       <q-input
         v-model="query"
@@ -7,8 +7,8 @@
         outlined
         clearable
         debounce="150"
-        label="Search loaded accounts"
-        aria-label="Search loaded accounts by name or profile text"
+        :label="$t('connections.searchLabel')"
+        :aria-label="$t('connections.searchAria')"
         class="connections-search"
         @clear="query = ''"
       >
@@ -25,12 +25,12 @@
         dense
         outlined
         options-dense
-        label="Sort"
-        aria-label="Sort accounts"
+        :label="$t('connections.sortLabel')"
+        :aria-label="$t('connections.sortAria')"
         class="connections-sort"
       />
 
-      <div class="connections-chips" role="group" aria-label="Filter accounts">
+      <div class="connections-chips" role="group" :aria-label="$t('connections.filterAria')">
         <button
           v-for="option in filterOptions"
           :key="option.value"
@@ -48,10 +48,10 @@
     <div v-if="error && !entries.length" class="connections-state">
       <q-icon name="error_outline" size="2em" color="orange" aria-hidden="true" />
       <p>{{ error }}</p>
-      <q-btn outline no-caps color="primary" icon="refresh" label="Try again" @click="load({ force: true })" />
+      <q-btn outline no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="load({ force: true })" />
     </div>
 
-    <div role="status" v-else-if="loading && !entries.length" class="connections-grid" aria-label="Loading accounts">
+    <div role="status" v-else-if="loading && !entries.length" class="connections-grid" :aria-label="$t('connections.loadingAria')">
       <div v-for="i in 8" :key="i" class="connection-card connection-card--skeleton">
         <q-skeleton type="circle" size="42px" />
         <q-skeleton type="text" width="55%" />
@@ -61,12 +61,12 @@
 
     <div v-else-if="!visible.length" class="connections-state">
       <q-icon name="person_search" size="2em" aria-hidden="true" />
-      <p>{{ entries.length ? 'No loaded account matches this search or filter.' : 'No accounts to show yet.' }}</p>
-      <q-btn v-if="entries.length" flat no-caps color="primary" label="Clear search and filters" @click="clearFilters" />
+      <p>{{ entries.length ? $t('connections.noMatch') : $t('connections.empty') }}</p>
+      <q-btn v-if="entries.length" flat no-caps color="primary" :label="$t('connections.clearFilters')" @click="clearFilters" />
       <div v-else class="connections-state__actions">
-        <q-btn outline no-caps color="primary" icon="forum" label="Find communities" to="/communities" />
-        <q-btn outline no-caps color="primary" icon="explore" label="Browse posts" to="/created" />
-        <q-btn flat no-caps color="primary" icon="search" label="Search people" to="/search?type=accounts" />
+        <q-btn outline no-caps color="primary" icon="forum" :label="$t('connections.findCommunities')" to="/communities" />
+        <q-btn outline no-caps color="primary" icon="explore" :label="$t('connections.browsePosts')" to="/created" />
+        <q-btn flat no-caps color="primary" icon="search" :label="$t('connections.searchPeople')" to="/search?type=accounts" />
       </div>
     </div>
 
@@ -84,11 +84,11 @@
 
     <p class="connections-count">
       <template v-if="entries.length">
-        Showing {{ visible.length }} of {{ entries.length }} loaded
-        <template v-if="total !== null"> · {{ formattedTotal }} {{ type }} in total</template>
+        {{ $t('connections.showingLoaded', { visible: visible.length, total: entries.length }) }}
+        <template v-if="total !== null"> · {{ $t('connections.totalInTotal', { total: formattedTotal, type: typeLabel }) }}</template>
       </template>
-      <template v-else>No connections loaded yet.</template>
-      <template v-if="query || filter !== 'all'"> · {{ filteredCount }} match the current filters</template>
+      <template v-else>{{ $t('connections.noneLoaded') }}</template>
+      <template v-if="query || filter !== 'all'"> · {{ $t('connections.filteredMatch', { count: filteredCount }) }}</template>
     </p>
   </section>
 </template>
@@ -97,18 +97,19 @@
 import { defineAsyncComponent } from 'vue'
 import { fetchConnections, fetchFollowingNames } from 'src/services/chain/chainData'
 import { vestToHive } from 'src/services/wallet/wallet'
+import { formatNumber, t } from 'src/i18n'
 
 const SORTS = [
-  { value: 'name', label: 'Name A–Z' },
-  { value: 'hp', label: 'Hive Power' },
-  { value: 'reputation', label: 'Reputation' },
-  { value: 'active', label: 'Recently active' }
+  { value: 'name', key: 'connections.sortName' },
+  { value: 'hp', key: 'connections.sortHp' },
+  { value: 'reputation', key: 'connections.sortReputation' },
+  { value: 'active', key: 'connections.sortActive' }
 ]
 
 const FILTERS = [
-  { value: 'all', label: 'All' },
-  { value: 'profile', label: 'With profile' },
-  { value: 'active', label: 'Active 30d' }
+  { value: 'all', key: 'connections.filterAll' },
+  { value: 'profile', key: 'connections.filterProfile' },
+  { value: 'active', key: 'connections.filterActive' }
 ]
 
 function timestamp (value) {
@@ -146,12 +147,19 @@ export default {
       query: '',
       sort: 'name',
       filter: 'all',
-      limit: 60,
-      sortOptions: SORTS,
-      filterOptions: FILTERS
+      limit: 60
     }
   },
   computed: {
+    typeLabel () {
+      return this.type === 'following' ? t('connections.following') : t('connections.followers')
+    },
+    sortOptions () {
+      return SORTS.map(option => ({ ...option, label: t(option.key) }))
+    },
+    filterOptions () {
+      return FILTERS.map(option => ({ ...option, label: t(option.key) }))
+    },
     globalProps () {
       return this.$hiveStore.globalProps
     },
@@ -165,7 +173,7 @@ export default {
       return count === undefined || count === null ? null : Number(count)
     },
     formattedTotal () {
-      return this.total === null ? '' : this.total.toLocaleString('en-US')
+      return this.total === null ? '' : formatNumber(this.total)
     },
     people () {
       return this.entries.map(name => this.personFor(name))
@@ -273,7 +281,7 @@ export default {
         if (this.total === null) this.$hiveStore.getFollowCount(this.username)
       } catch (error) {
         console.error('Failed to load ' + this.type, error)
-        this.error = 'Could not load ' + this.type + ' for @' + this.username + '.'
+        this.error = t('connections.loadError', { type: this.typeLabel, username: this.username })
       } finally {
         this.loading = false
       }

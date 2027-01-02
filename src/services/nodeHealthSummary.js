@@ -6,6 +6,8 @@
 // session, cooldowns, missing global properties, absent L2 probes) are testable
 // without mounting Vue.
 
+import { t } from '../i18n'
+
 function numberOrNull (value) {
   if (value === null || value === undefined || value === '') return null
   const parsed = Number(value)
@@ -20,13 +22,13 @@ function counter (node, key) {
 function statusLabelFor (status) {
   switch (status) {
     case 'critical':
-      return 'Needs attention'
+      return t('keyBackupVerifierCard.needsAttention')
     case 'warning':
-      return 'Degraded'
+      return t('widgetPulse.statusDegraded')
     case 'healthy':
-      return 'Healthy'
+      return t('widgetPulse.statusHealthy')
     default:
-      return 'Unknown'
+      return t('healthPage.versionUnknown')
   }
 }
 
@@ -35,10 +37,10 @@ function probeStatus (probe) {
   const configured = probe.configured === undefined ? Boolean(probe.url) : Boolean(probe.configured)
   const ok = Boolean(probe.ok)
   const latency = numberOrNull(probe.latency)
-  let label = 'Offline'
-  if (ok) label = 'Online'
+  let label = t('common.offline')
+  if (ok) label = t('widgetNodeHealth.online')
   else if (probe.error) label = String(probe.error)
-  else if (!configured) label = 'Not configured'
+  else if (!configured) label = t('widgetNodeHealth.notConfigured')
   return {
     configured,
     ok,

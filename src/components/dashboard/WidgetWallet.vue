@@ -3,8 +3,8 @@
     <dashboard-widget-state
       :state="state"
       :error="loadError"
-      guest-title="Log in to see your wallet"
-      guest-text="Portfolio value, liquid balances and claimable rewards for your account."
+      :guest-title="$t('widgetWallet.guestTitle')"
+      :guest-text="$t('widgetWallet.guestText')"
       @retry="refresh"
     />
 
@@ -12,7 +12,7 @@
       <q-card-section v-if="summary" class="dw-wallet__body">
         <div class="dw-wallet__hero">
           <div>
-            <span class="dw-wallet__label">Portfolio<template v-if="accountName"> · @{{ accountName }}</template></span>
+            <span class="dw-wallet__label">{{ $t('widgetWallet.portfolio') }}<template v-if="accountName"> · @{{ accountName }}</template></span>
             <span class="dw-wallet__total">{{ totalLabel }}</span>
           </div>
           <span
@@ -41,7 +41,7 @@
 
         <div v-if="summary.rewards.has" class="dw-wallet__rewards">
           <div>
-            <span class="dw-wallet__label">Claimable rewards</span>
+            <span class="dw-wallet__label">{{ $t('widgetWallet.claimableRewards') }}</span>
             <span class="dw-wallet__reward-parts">{{ summary.rewards.parts.join(' · ') }}</span>
           </div>
           <span class="dw-wallet__reward-usd">{{ pricesReady ? money(summary.portfolio.pendingUsd) : '—' }}</span>
@@ -49,20 +49,20 @@
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
-        <router-link :to="walletPath">Open wallet</router-link>
+        <router-link :to="walletPath">{{ $t('widgetWallet.openWallet') }}</router-link>
         <template v-if="includeHiveEngine">
-          <span v-if="heLoading">Loading Hive-Engine…</span>
+          <span v-if="heLoading">{{ $t('widgetWallet.loadingHiveEngine') }}</span>
           <span v-else-if="heError" class="dw-wallet__note">{{ heError }}</span>
         </template>
         <template v-if="includeMagi">
-          <span v-if="magiLoading">Loading Magi…</span>
+          <span v-if="magiLoading">{{ $t('widgetWallet.loadingMagi') }}</span>
           <span v-else-if="magiError" class="dw-wallet__note">{{ magiError }}</span>
           <span v-if="magiTokenNote" class="dw-wallet__note">{{ magiTokenNote }}</span>
         </template>
         <span v-if="forexError" class="dw-wallet__note">{{ forexError }}</span>
         <span>
-          {{ pricesReady ? 'Prices from CoinGecko' : 'Prices unavailable' }}
-          <template v-if="magiPricedTokenCount"> · Magi token prices from DEX pools</template>
+          {{ pricesReady ? $t('widgetWallet.pricesFrom') : $t('widgetWallet.pricesUnavailable') }}
+          <template v-if="magiPricedTokenCount"> {{ $t('widgetWallet.magiPoolPrices') }}</template>
         </span>
       </q-card-section>
     </template>
@@ -204,6 +204,7 @@
 </style>
 
 <script>
+import { formatNumber, t } from 'src/i18n'
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { price, walletWidgetSummary } from 'src/services/dashboard/dashboardWidgets'
@@ -299,10 +300,10 @@ export default {
     magiTokenNote () {
       if (this.magiTokensError) return this.magiTokensError
       if (!this.magiTokens.length) return ''
-      if (this.magiPricesError) return 'Magi token prices unavailable'
+      if (this.magiPricesError) return t('widgetWallet.magiTokenPricesUnavailable')
       const unpriced = this.magiTokens.length - this.magiPricedTokenCount
       if (unpriced > 0) {
-        return unpriced + ' Magi token' + (unpriced === 1 ? '' : 's') + ' unpriced'
+        return t('widgetWallet.magiUnpriced', { count: unpriced })
       }
       return ''
     },
@@ -316,7 +317,7 @@ export default {
         rows.push({
           id: 'hive-engine',
           label: 'Hive-Engine',
-          amount: this.heTokens.length + (this.heTokens.length === 1 ? ' token' : ' tokens'),
+          amount: t('widgetWallet.tokenCount', { count: this.heTokens.length }),
           usd: this.money(this.heValueUsd)
         })
       }
@@ -345,8 +346,8 @@ export default {
       if (this.includeMagi && this.magiTokens.length) {
         rows.push({
           id: 'magi-tokens',
-          label: 'Magi tokens',
-          amount: this.magiTokens.length + (this.magiTokens.length === 1 ? ' token' : ' tokens'),
+          label: t('widgetWallet.magiTokens'),
+          amount: t('widgetWallet.tokenCount', { count: this.magiTokens.length }),
           usd: this.magiTokenValueLabel
         })
       }
@@ -393,7 +394,7 @@ export default {
       const number = Number(value)
       if (!Number.isFinite(number)) return '—'
       const symbol = this.forexError ? '$' : this.symbol
-      return symbol + (number * this.rate).toLocaleString('en-US', {
+      return symbol + formatNumber(number * this.rate, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       })
@@ -436,7 +437,7 @@ export default {
         // Keep the USD value with a `$` symbol rather than labelling it `A$`.
         if (token !== this.forexToken || currency !== this.currency) return
         this.forexRate = 1
-        this.forexError = 'Exchange rate unavailable — showing USD'
+        this.forexError = t('widgetWallet.forexUnavailable')
       }
     },
     async loadMagi (name) {
@@ -469,7 +470,7 @@ export default {
           this.magi = accountResult.value?.balances || null
         } else {
           console.error('Failed to load Magi balances', accountResult.reason)
-          this.magiError = 'Magi Network unavailable'
+          this.magiError = t('widgetWallet.magiUnavailable')
           this.magi = null
         }
 
@@ -478,7 +479,7 @@ export default {
         } else {
           console.error('Failed to load Magi token balances', tokensResult.reason)
           this.magiTokens = []
-          this.magiTokensError = 'Magi tokens unavailable'
+          this.magiTokensError = t('widgetWallet.magiTokensUnavailable')
         }
 
         if (pricesResult.status === 'fulfilled') {
@@ -486,7 +487,7 @@ export default {
         } else {
           console.error('Failed to load Magi token prices', pricesResult.reason)
           this.magiTokenPrices = {}
-          this.magiPricesError = 'Magi token prices unavailable'
+          this.magiPricesError = t('widgetWallet.magiTokenPricesUnavailable')
         }
       } catch (error) {
         if (request !== this.magiRequest || this.targetAccount !== account || !this.includeMagi) return
@@ -494,7 +495,7 @@ export default {
         this.magi = null
         this.magiTokens = []
         this.magiTokenPrices = {}
-        this.magiError = 'Magi Network unavailable'
+        this.magiError = t('widgetWallet.magiUnavailable')
       } finally {
         if (request === this.magiRequest && this.targetAccount === account) this.magiLoading = false
       }
@@ -529,7 +530,7 @@ export default {
       } catch (error) {
         if (request !== this.heRequest || this.targetAccount !== account || !this.includeHiveEngine) return
         console.error('Failed to load Hive-Engine balances', error)
-        this.heError = 'Hive-Engine balances unavailable.'
+        this.heError = t('widgetWallet.hiveEngineUnavailable')
         this.heTokens = []
         this.heTotalHive = 0
         this.heValueUsd = 0

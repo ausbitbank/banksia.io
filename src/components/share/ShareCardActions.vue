@@ -5,7 +5,7 @@
       no-caps
       color="primary"
       icon="download"
-      label="Download PNG"
+      :label="$t('shareCardActions.downloadPng')"
       :loading="busy"
       @click="download"
     />
@@ -14,13 +14,13 @@
       outline
       no-caps
       icon="smartphone"
-      label="9:16 Story PNG"
+      :label="$t('shareCardActions.storyPng')"
       :loading="storyBusy"
       @click="downloadStory"
     />
-    <q-btn outline no-caps icon="share" label="Share" :loading="busy">
+    <q-btn outline no-caps icon="share" :label="$t('shareCardActions.share')" :loading="busy">
       <q-menu auto-close>
-        <q-list dense class="share-card-actions__menu" role="menu" aria-label="Share card">
+        <q-list dense class="share-card-actions__menu" role="menu" :aria-label="$t('shareCardActions.menuAria')">
           <q-item
             v-for="network in networks"
             :key="network.id"
@@ -32,21 +32,21 @@
               <q-icon :name="network.icon" size="18px" aria-hidden="true" />
             </q-item-section>
             <q-item-section>
-              {{ network.id === 'discord' ? 'Copy for Discord' : 'Share to ' + network.label }}
+              {{ network.id === 'discord' ? $t('shareCardActions.copyForDiscord') : $t('shareCardActions.shareTo', { network: network.label }) }}
             </q-item-section>
           </q-item>
           <q-separator />
           <q-item clickable role="menuitem" @click="copyImage">
             <q-item-section avatar><q-icon name="content_copy" size="18px" aria-hidden="true" /></q-item-section>
-            <q-item-section>Copy image</q-item-section>
+            <q-item-section>{{ $t('shareCardActions.copyImage') }}</q-item-section>
           </q-item>
           <q-item clickable role="menuitem" @click="copyLink">
             <q-item-section avatar><q-icon name="link" size="18px" aria-hidden="true" /></q-item-section>
-            <q-item-section>Copy link</q-item-section>
+            <q-item-section>{{ $t('shareCardActions.copyLink') }}</q-item-section>
           </q-item>
           <q-item v-if="nativeSupported" clickable role="menuitem" @click="nativeShare">
             <q-item-section avatar><q-icon name="ios_share" size="18px" aria-hidden="true" /></q-item-section>
-            <q-item-section>Share…</q-item-section>
+            <q-item-section>{{ $t('shareCardActions.shareNative') }}</q-item-section>
           </q-item>
         </q-list>
       </q-menu>
@@ -56,6 +56,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { t } from 'src/i18n'
 import {
   SHARE_NETWORKS,
   canNativeShareFile,
@@ -100,7 +101,7 @@ export default {
     async resolveBlob () {
       if (this.cachedBlob) return this.cachedBlob
       const blob = await this.getBlob()
-      if (!(blob instanceof Blob)) throw new Error('The card renderer did not return a PNG.')
+      if (!(blob instanceof Blob)) throw new Error(t('shareCardActions.errorRendererPng'))
       this.cachedBlob = blob
       return blob
     },
@@ -111,10 +112,10 @@ export default {
       this.busy = true
       try {
         const blob = await this.resolveBlob()
-        if (!downloadBlob(blob, this.filename)) throw new Error('Download failed')
-        this.notify('PNG downloaded.', 'green', 'download')
+        if (!downloadBlob(blob, this.filename)) throw new Error(t('shareCardActions.errorDownloadFailed'))
+        this.notify(t('shareCardActions.pngDownloaded'), 'green', 'download')
       } catch (error) {
-        this.notify(error?.message || 'Could not generate the PNG.', 'negative', 'warning')
+        this.notify(error?.message || t('shareCardActions.errorGeneratePng'), 'negative', 'warning')
       } finally {
         this.busy = false
       }
@@ -122,7 +123,7 @@ export default {
     async resolveStoryBlob () {
       if (this.cachedStoryBlob) return this.cachedStoryBlob
       const blob = await this.getStoryBlob()
-      if (!(blob instanceof Blob)) throw new Error('The story renderer did not return a PNG.')
+      if (!(blob instanceof Blob)) throw new Error(t('shareCardActions.errorStoryRendererPng'))
       this.cachedStoryBlob = blob
       return blob
     },
@@ -130,10 +131,10 @@ export default {
       this.storyBusy = true
       try {
         const blob = await this.resolveStoryBlob()
-        if (!downloadBlob(blob, this.storyFilename)) throw new Error('Download failed')
-        this.notify('Story PNG downloaded.', 'green', 'download')
+        if (!downloadBlob(blob, this.storyFilename)) throw new Error(t('shareCardActions.errorDownloadFailed'))
+        this.notify(t('shareCardActions.storyDownloaded'), 'green', 'download')
       } catch (error) {
-        this.notify(error?.message || 'Could not generate the story PNG.', 'negative', 'warning')
+        this.notify(error?.message || t('shareCardActions.errorGenerateStory'), 'negative', 'warning')
       } finally {
         this.storyBusy = false
       }
@@ -143,10 +144,10 @@ export default {
       try {
         const blob = await this.resolveBlob()
         const copied = await copyImageBlob(blob)
-        if (!copied) throw new Error('This browser cannot copy images. Download the PNG instead.')
-        this.notify('Image copied. Paste it into your post.', 'green', 'content_copy')
+        if (!copied) throw new Error(t('shareCardActions.errorCannotCopyImages'))
+        this.notify(t('shareCardActions.imageCopied'), 'green', 'content_copy')
       } catch (error) {
-        this.notify(error?.message || 'Could not copy the image.', 'negative', 'warning')
+        this.notify(error?.message || t('shareCardActions.errorCopyImage'), 'negative', 'warning')
       } finally {
         this.busy = false
       }
@@ -154,9 +155,9 @@ export default {
     async copyLink () {
       try {
         await copyToClipboard(this.shareUrl)
-        this.notify('Link copied.', 'green', 'link')
+        this.notify(t('shareCardActions.linkCopied'), 'green', 'link')
       } catch {
-        this.notify('Could not copy the link.', 'negative', 'warning')
+        this.notify(t('shareCardActions.errorCopyLink'), 'negative', 'warning')
       }
     },
     async share (network) {
@@ -175,17 +176,17 @@ export default {
           await copyToClipboard([this.text, this.shareUrl].filter(Boolean).join('\n\n'))
           this.notify(
             copied
-              ? 'Image and caption copied. Paste them into Discord.'
+              ? t('shareCardActions.discordImageCaption')
               : downloaded
-                ? 'PNG downloaded and caption copied. Attach them in Discord.'
-                : 'Caption copied. Download the PNG to attach it.',
+                ? t('shareCardActions.discordPngCaption')
+                : t('shareCardActions.discordCaption'),
             'green',
             'content_copy'
           )
           return
         }
         const href = shareIntentUrl(network.id, { text: this.text, url: this.shareUrl })
-        if (!href) throw new Error('This network has no share link.')
+        if (!href) throw new Error(t('shareCardActions.errorNoShareLink'))
         if (win && !win.closed) {
           win.opener = null
           win.location.replace(href)
@@ -193,13 +194,13 @@ export default {
           window.open(href, '_blank', 'noopener,noreferrer')
         }
         this.notify(
-          downloaded ? 'PNG downloaded — attach it to your post.' : 'Opening the composer.',
+          downloaded ? t('shareCardActions.pngDownloadedAttach') : t('shareCardActions.openingComposer'),
           'green',
           'download'
         )
       } catch (error) {
         if (win && !win.closed) win.close()
-        this.notify(error?.message || 'Could not open the share composer.', 'negative', 'warning')
+        this.notify(error?.message || t('shareCardActions.errorShareComposer'), 'negative', 'warning')
       } finally {
         this.busy = false
       }
@@ -211,7 +212,7 @@ export default {
         const file = new File([blob], this.filename, { type: 'image/png' })
         if (!canNativeShareFile(file)) {
           downloadBlob(blob, this.filename)
-          this.notify('This browser cannot attach files. The PNG was downloaded.', 'green', 'download')
+          this.notify(t('shareCardActions.errorCannotAttach'), 'green', 'download')
           return
         }
         await navigator.share({

@@ -270,6 +270,7 @@ import { fetchCommunityRecentPosts } from 'src/services/feed/communityVisits'
 import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { formatNumber } from 'src/i18n'
 
 const ROLE_ORDER = ['owner', 'admin', 'mod', 'member', 'guest']
 
@@ -475,12 +476,12 @@ export default {
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     },
     formatHbd (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0 HBD'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' HBD'
+      return formatNumber(number, { maximumFractionDigits: 1 }) + ' HBD'
     },
     clearFilters () {
       this.role = 'all'

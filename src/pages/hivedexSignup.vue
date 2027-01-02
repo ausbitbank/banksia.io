@@ -2,12 +2,12 @@
   <q-page class="hivedex-page">
     <div class="hivedex-shell">
       <page-header
-        eyebrow="Join Hive"
-        title="Create an account with Hivedex"
-        intro="Generate your keys in this browser, pay Hivedex in crypto, and keep the private keys. Hivedex only receives your public keys. Payment is handled by Hivedex on its own checkout page."
+        :eyebrow="$t('hivedexSignup.eyebrow')"
+        :title="$t('hivedexSignup.title')"
+        :intro="$t('hivedexSignup.intro')"
       >
         <template #actions>
-          <q-btn no-caps flat color="primary" icon="arrow_back" label="Back to join" to="/join" />
+          <q-btn no-caps flat color="primary" icon="arrow_back" :label="$t('hivedexSignup.backToJoin')" to="/join" />
         </template>
       </page-header>
 
@@ -15,11 +15,11 @@
         <template #avatar><q-icon name="verified_user" color="primary" aria-hidden="true" /></template>
         <div class="hivedex-banner__row">
           <div>
-            <strong>Provided by Hivedex.</strong>
+            <strong>{{ $t('hivedexSignup.providedBy') }}</strong>
             <div class="hivedex-banner__copy">
-              Anonymous crypto signup. Current price
+              {{ $t('hivedexSignup.providerCopyBefore') }}
               <strong>{{ priceLoading ? '…' : priceLabel }}</strong><span v-if="priceAssetsLabel"> · {{ priceAssetsLabel }}</span>.
-              Banksia does not process the payment and never sees your private keys.
+              {{ $t('hivedexSignup.providerCopyAfter') }}
             </div>
           </div>
           <q-btn
@@ -39,15 +39,14 @@
         <template #avatar><q-icon name="restore" color="primary" aria-hidden="true" /></template>
         <div class="hivedex-banner__row">
           <div>
-            <strong>Unfinished Hivedex order for @{{ savedOrder.username }}.</strong>
+            <strong>{{ $t('hivedexSignup.unfinishedOrderTitle', { username: savedOrder.username }) }}</strong>
             <div class="hivedex-banner__copy">
-              The payment link and order status are saved in this browser. Your keys are not saved;
-              use the backup you downloaded when you created them.
+              {{ $t('hivedexSignup.unfinishedOrderBody') }}
             </div>
           </div>
           <div class="hivedex-banner__actions">
-            <q-btn no-caps unelevated color="primary" label="Resume order" @click="resumeOrder()" />
-            <q-btn no-caps flat color="primary" label="Forget" @click="forgetSavedOrder()" />
+            <q-btn no-caps unelevated color="primary" :label="$t('hivedexSignup.resumeOrder')" @click="resumeOrder()" />
+            <q-btn no-caps flat color="primary" :label="$t('hivedexSignup.forget')" @click="forgetSavedOrder()" />
           </div>
         </div>
       </q-banner>
@@ -59,15 +58,15 @@
               <div class="hivedex-step">
                 <span class="hivedex-step__num">1</span>
                 <div>
-                  <h2 class="hivedex-step__title">Choose your username</h2>
-                  <p class="hivedex-step__copy">Your username is permanent. It cannot be changed after creation.</p>
+                  <h2 class="hivedex-step__title">{{ $t('hivedexSignup.stepUsernameTitle') }}</h2>
+                  <p class="hivedex-step__copy">{{ $t('hivedexSignup.stepUsernameCopy') }}</p>
                 </div>
               </div>
 
               <div class="hivedex-username">
                 <q-input
                   v-model="username"
-                  label="Username"
+                  :label="$t('hivedexSignup.usernameLabel')"
                   outlined
                   dense
                   autocomplete="off"
@@ -85,7 +84,7 @@
                   no-caps
                   outline
                   color="primary"
-                  label="Check availability"
+                  :label="$t('hivedexSignup.checkAvailability')"
                   :loading="checking"
                   :disable="Boolean(invoice) || Boolean(validateUsername(username))"
                   @click="checkUsernameAvailability()"
@@ -94,11 +93,11 @@
 
               <div v-if="available === true" class="hivedex-status hivedex-status--ok" role="status">
                 <q-icon name="check_circle" size="16px" aria-hidden="true" />
-                <strong>@{{ username }}</strong> is available.
+                <strong>@{{ username }}</strong> {{ $t('hivedexSignup.isAvailable') }}
               </div>
               <div v-else-if="available === false" class="hivedex-status hivedex-status--bad" role="status">
                 <q-icon name="error" size="16px" aria-hidden="true" />
-                <strong>@{{ username }}</strong> is already registered.
+                <strong>@{{ username }}</strong> {{ $t('hivedexSignup.isRegistered') }}
               </div>
             </q-card-section>
 
@@ -108,8 +107,8 @@
               <div class="hivedex-step">
                 <span class="hivedex-step__num">2</span>
                 <div>
-                  <h2 class="hivedex-step__title">Create your keys</h2>
-                  <p class="hivedex-step__copy">Keys are generated locally. Hivedex receives only the public keys.</p>
+                  <h2 class="hivedex-step__title">{{ $t('hivedexSignup.stepKeysTitle') }}</h2>
+                  <p class="hivedex-step__copy">{{ $t('hivedexSignup.stepKeysCopy') }}</p>
                 </div>
               </div>
 
@@ -119,11 +118,11 @@
                 unelevated
                 color="primary"
                 icon="enhanced_encryption"
-                label="Generate keys"
+                :label="$t('hivedexSignup.generateKeys')"
                 :disable="available !== true"
                 @click="generateKeysForUser()"
               />
-              <p v-else class="hivedex-step__copy">Keys generated for <strong>@{{ keys.username }}</strong>.</p>
+              <p v-else class="hivedex-step__copy">{{ $t('hivedexSignup.keysGeneratedFor') }} <strong>@{{ keys.username }}</strong>.</p>
             </q-card-section>
 
             <template v-if="keys">
@@ -132,44 +131,44 @@
                 <div class="hivedex-step">
                   <span class="hivedex-step__num">3</span>
                   <div>
-                    <h2 class="hivedex-step__title">Save your backup</h2>
-                    <p class="hivedex-step__copy">This is the only copy. Hive has no password reset.</p>
+                    <h2 class="hivedex-step__title">{{ $t('hivedexSignup.stepSaveTitle') }}</h2>
+                    <p class="hivedex-step__copy">{{ $t('hivedexSignup.stepSaveCopy') }}</p>
                   </div>
                 </div>
 
                 <q-banner class="hivedex-banner hivedex-banner--warning" rounded>
                   <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-                  <strong>Download the backup before you pay.</strong>
+                  <strong>{{ $t('hivedexSignup.downloadBeforePay') }}</strong>
                   <div class="hivedex-banner__copy">
-                    Hivedex never sees your password or private keys. Banksia cannot recover them.
+                    {{ $t('hivedexSignup.privacyNote') }}
                   </div>
                 </q-banner>
 
-                <div role="group" class="hivedex-key-list" aria-label="New account credentials">
+                <div role="group" class="hivedex-key-list" :aria-label="$t('hivedexSignup.credentialsAria')">
                   <div v-for="row in keyRows" :key="row.label" class="hivedex-key-row">
                     <span class="hivedex-key-row__label">{{ row.label }}</span>
                     <code class="hivedex-key-row__value">{{ row.value }}</code>
-                    <q-btn dense flat round icon="content_copy" :aria-label="'Copy ' + row.label" @click="copy(row.value, row.label)" />
+                    <q-btn dense flat round icon="content_copy"                   :aria-label="$t('hivedexSignup.copyLabelAria', { label: row.label })" @click="copy(row.value, row.label)" />
                   </div>
                 </div>
 
                 <div class="hivedex-actions">
-                  <q-btn no-caps outline color="primary" icon="download" label="Download backup" @click="downloadKeys()" />
-                  <q-btn no-caps outline color="primary" icon="content_copy" label="Copy all" @click="copy(JSON.stringify(keys, null, 2), 'keys')" />
+                  <q-btn no-caps outline color="primary" icon="download" :label="$t('hivedexSignup.downloadBackup')" @click="downloadKeys()" />
+                  <q-btn no-caps outline color="primary" icon="content_copy" :label="$t('hivedexSignup.copyAll')" @click="copy(JSON.stringify(keys, null, 2), 'keys')" />
                   <q-btn
                     no-caps
                     outline
                     color="primary"
                     icon="img:/statics/hive-keychain.svg"
-                    label="Import keys to Hive Keychain"
+                    :label="$t('hivedexSignup.importKeychain')"
                     :loading="keychainImporting"
                     @click="importToKeychain()"
                   />
                 </div>
 
-                <q-checkbox v-model="confirmedSaved" label="I saved my password and keys in a secure place" class="hivedex-confirm" />
+                <q-checkbox v-model="confirmedSaved" :label="$t('hivedexSignup.confirmedSaved')" class="hivedex-confirm" />
                 <div class="hivedex-fingerprint">
-                  Key fingerprint <code>{{ fingerprint || '…' }}</code>
+                  {{ $t('hivedexSignup.keyFingerprint') }} <code>{{ fingerprint || '…' }}</code>
                 </div>
               </q-card-section>
 
@@ -178,10 +177,9 @@
                 <div class="hivedex-step">
                   <span class="hivedex-step__num">4</span>
                   <div>
-                    <h2 class="hivedex-step__title">Create the payment invoice</h2>
+                    <h2 class="hivedex-step__title">{{ $t('hivedexSignup.stepInvoiceTitle') }}</h2>
                     <p class="hivedex-step__copy">
-                      Hivedex will show a crypto checkout. Pay there and return to this tab; it
-                      checks the chain and confirms the account.
+                      {{ $t('hivedexSignup.stepInvoiceCopy') }}
                     </p>
                   </div>
                 </div>
@@ -197,17 +195,16 @@
                     unelevated
                     color="primary"
                     icon="paid"
-                    :label="!priceInfo ? 'Create invoice' : 'Create invoice for ' + priceLabel"
+                    :label="!priceInfo ? $t('hivedexSignup.createInvoice') : $t('hivedexSignup.createInvoiceFor', { price: priceLabel })"
                     :loading="creatingInvoice"
                     :disable="!confirmedSaved || creatingInvoice || !priceInfo"
                     @click="createPaymentInvoice()"
                   />
-                  <q-btn no-caps flat color="primary" icon="refresh" label="Refresh price" :loading="priceLoading" @click="loadPrice(true)" />
+                  <q-btn no-caps flat color="primary" icon="refresh" :label="$t('hivedexSignup.refreshPrice')" :loading="priceLoading" @click="loadPrice(true)" />
                 </div>
 
                 <p class="hivedex-hint">
-                  The invoice is created with your public keys. Creating an invoice does not charge
-                  you; the payment page is the next step.
+                  {{ $t('hivedexSignup.invoiceHint') }}
                 </p>
               </q-card-section>
             </template>
@@ -217,11 +214,11 @@
             <q-card-section>
               <div class="hivedex-order-head">
                 <div>
-                  <div class="hivedex-eyebrow">Hivedex order</div>
+                  <div class="hivedex-eyebrow">{{ $t('hivedexSignup.orderEyebrow') }}</div>
                   <h2 class="hivedex-order-title">@{{ username }}</h2>
                   <div class="hivedex-order-meta">
-                    <span>Order <code>{{ invoice.trackId }}</code></span>
-                    <span v-if="fingerprint">Key fingerprint <code>{{ fingerprint }}</code></span>
+                    <span>{{ $t('hivedexSignup.orderLabel') }} <code>{{ invoice.trackId }}</code></span>
+                    <span v-if="fingerprint">{{ $t('hivedexSignup.keyFingerprint') }} <code>{{ fingerprint }}</code></span>
                   </div>
                 </div>
                 <q-badge :color="statusColor" class="hivedex-status-badge">{{ statusLabel }}</q-badge>
@@ -229,11 +226,9 @@
 
               <q-banner class="hivedex-banner hivedex-banner--warning" rounded>
                 <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-                <strong>Keep this tab open.</strong>
+                <strong>{{ $t('hivedexSignup.keepTabOpenTitle') }}</strong>
                 <div class="hivedex-banner__copy">
-                  Pay on the Hivedex checkout page. This tab polls the order and the Hive chain. If
-                  you close it, use “Resume order” later; your downloaded backup is still required
-                  to import the account.
+                  {{ $t('hivedexSignup.keepTabOpenCopy') }}
                 </div>
               </q-banner>
 
@@ -251,7 +246,7 @@
                   unelevated
                   color="primary"
                   icon="open_in_new"
-                  label="Open Hivedex payment page"
+                  :label="$t('hivedexSignup.openPaymentPage')"
                   :href="invoice.payLink"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -259,9 +254,9 @@
               </div>
 
               <div class="hivedex-actions">
-                <q-btn no-caps outline color="primary" icon="refresh" label="Check status now" :loading="checkingStatus" @click="checkStatus()" />
-                <q-btn v-if="status === 'expired'" no-caps flat color="primary" icon="restart_alt" label="Create a new invoice" :loading="creatingInvoice" @click="replaceInvoice()" />
-                <q-btn no-caps flat color="primary" icon="delete_sweep" label="Start over" @click="startOver()" />
+                <q-btn no-caps outline color="primary" icon="refresh" :label="$t('hivedexSignup.checkStatusNow')" :loading="checkingStatus" @click="checkStatus()" />
+                <q-btn v-if="status === 'expired'" no-caps flat color="primary" icon="restart_alt" :label="$t('hivedexSignup.createNewInvoice')" :loading="creatingInvoice" @click="replaceInvoice()" />
+                <q-btn no-caps flat color="primary" icon="delete_sweep" :label="$t('hivedexSignup.startOver')" @click="startOver()" />
               </div>
 
               <q-banner v-if="statusError" class="hivedex-banner hivedex-banner--error" rounded>
@@ -272,45 +267,44 @@
               <div v-if="status === 'paid' && !accountExists" class="hivedex-waiting">
                 <q-spinner color="primary" size="20px" />
                 <div>
-                  <strong>Payment received. Waiting for Hivedex to create the account.</strong>
-                  <div class="hivedex-banner__copy">This can take a short while. This page checks the chain every few seconds.</div>
+                  <strong>{{ $t('hivedexSignup.paidWaitingTitle') }}</strong>
+                  <div class="hivedex-banner__copy">{{ $t('hivedexSignup.paidWaitingCopy') }}</div>
                 </div>
               </div>
 
               <div v-if="accountExists" class="hivedex-result" :class="keysMatch === false ? 'hivedex-result--bad' : 'hivedex-result--ok'">
                 <q-icon :name="keysMatch === true ? 'check_circle' : keysMatch === false ? 'report' : 'help_outline'" size="24px" aria-hidden="true" />
                 <div>
-                  <strong v-if="keysMatch === false">The account exists, but its keys do not match this order.</strong>
-                  <strong v-else-if="keysMatch === true">Account created with your keys.</strong>
-                  <strong v-else>Account exists — keys not verified.</strong>
+                  <strong v-if="keysMatch === false">{{ $t('hivedexSignup.keysMismatchTitle') }}</strong>
+                  <strong v-else-if="keysMatch === true">{{ $t('hivedexSignup.createdTitle') }}</strong>
+                  <strong v-else>{{ $t('hivedexSignup.existsUnverifiedTitle') }}</strong>
                   <p v-if="keysMatch === false">
-                    Do not reuse this order. Choose another username and create a new invoice.
+                    {{ $t('hivedexSignup.mismatchCopy') }}
                   </p>
                   <p v-else-if="keysMatch === true">
-                    @{{ username }} is live. The new owner should import their backup into SmartLock
-                    or Hive Keychain and keep the owner key offline.
+                    {{ $t('hivedexSignup.createdCopy', { username }) }}
                   </p>
                   <p v-else>
-                    Verify the account keys against the saved order before treating this as complete.
+                    {{ $t('hivedexSignup.unverifiedCopy') }}
                   </p>
                   <div class="hivedex-actions">
-                    <q-btn no-caps outline color="primary" :to="'/@' + username" :label="'View @' + username" />
-                    <q-btn v-if="keys" no-caps flat color="primary" icon="lock" label="Import to SmartLock" @click="importToSmartlock()" />
-                    <q-btn v-if="keys" no-caps flat color="primary" icon="img:/statics/hive-keychain.svg" label="Import keys to Hive Keychain" :loading="keychainImporting" @click="importToKeychain()" />
+                    <q-btn no-caps outline color="primary" :to="'/@' + username" :label="$t('hivedexSignup.viewProfile', { username })" />
+                    <q-btn v-if="keys" no-caps flat color="primary" icon="lock" :label="$t('hivedexSignup.importSmartLock')" @click="importToSmartlock()" />
+                    <q-btn v-if="keys" no-caps flat color="primary" icon="img:/statics/hive-keychain.svg" :label="$t('hivedexSignup.importKeychain')" :loading="keychainImporting" @click="importToKeychain()" />
                   </div>
                 </div>
               </div>
 
-              <q-expansion-item v-if="keys" class="hivedex-keys-expand" dense icon="key" label="Your keys (still only in this browser)">
+              <q-expansion-item v-if="keys" class="hivedex-keys-expand" dense icon="key" :label="$t('hivedexSignup.keysExpand')">
                 <div class="hivedex-key-list">
                   <div v-for="row in keyRows" :key="row.label" class="hivedex-key-row">
                     <span class="hivedex-key-row__label">{{ row.label }}</span>
                     <code class="hivedex-key-row__value">{{ row.value }}</code>
-                    <q-btn dense flat round icon="content_copy" :aria-label="'Copy ' + row.label" @click="copy(row.value, row.label)" />
+                    <q-btn dense flat round icon="content_copy"                   :aria-label="$t('hivedexSignup.copyLabelAria', { label: row.label })" @click="copy(row.value, row.label)" />
                   </div>
                 </div>
                 <div class="hivedex-actions">
-                  <q-btn no-caps outline color="primary" icon="download" label="Download backup again" @click="downloadKeys()" />
+                  <q-btn no-caps outline color="primary" icon="download" :label="$t('hivedexSignup.downloadBackupAgain')" @click="downloadKeys()" />
                 </div>
               </q-expansion-item>
             </q-card-section>
@@ -320,44 +314,41 @@
         <aside class="hivedex-aside">
           <q-card flat bordered class="hivedex-aside-card">
             <q-card-section>
-              <div class="hivedex-eyebrow">How it works</div>
+              <div class="hivedex-eyebrow">{{ $t('hivedexSignup.howItWorksTitle') }}</div>
               <ol class="hivedex-aside-list">
-                <li>You generate a password and keys in this browser.</li>
-                <li>Hivedex receives the four public keys and a payment link.</li>
-                <li>You pay on the Hivedex checkout page.</li>
-                <li>Hivedex creates the account; this page verifies the chain and shows the account.</li>
+                <li>{{ $t('hivedexSignup.howItWorksStep1') }}</li>
+                <li>{{ $t('hivedexSignup.howItWorksStep2') }}</li>
+                <li>{{ $t('hivedexSignup.howItWorksStep3') }}</li>
+                <li>{{ $t('hivedexSignup.howItWorksStep4') }}</li>
               </ol>
             </q-card-section>
           </q-card>
 
           <q-card flat bordered class="hivedex-aside-card">
             <q-card-section>
-              <div class="hivedex-eyebrow">Safety</div>
+              <div class="hivedex-eyebrow">{{ $t('hivedexSignup.safetyTitle') }}</div>
               <p class="hivedex-aside-copy">
-                Banksia never sees your private keys. Hivedex never receives them either. Never
-                paste your password or private keys into a chat, email or website.
+                {{ $t('hivedexSignup.safetyCopy') }}
               </p>
             </q-card-section>
           </q-card>
 
           <q-card flat bordered class="hivedex-aside-card">
             <q-card-section>
-              <div class="hivedex-eyebrow">Price</div>
+              <div class="hivedex-eyebrow">{{ $t('hivedexSignup.priceTitle') }}</div>
               <div class="hivedex-aside-price">{{ priceLoading ? '…' : priceLabel }}</div>
               <p class="hivedex-aside-copy">
-                Dynamic price from Hivedex. Payment assets and network fees are shown on the
-                checkout page. Banksia does not add a fee.
+                {{ $t('hivedexSignup.priceCopy') }}
               </p>
               <p v-if="priceError" class="hivedex-aside-copy hivedex-aside-copy--error">{{ priceError }}</p>
-              <q-btn no-caps flat color="primary" icon="refresh" label="Refresh price" :loading="priceLoading" @click="loadPrice(true)" />
+              <q-btn no-caps flat color="primary" icon="refresh" :label="$t('hivedexSignup.refreshPrice')" :loading="priceLoading" @click="loadPrice(true)" />
             </q-card-section>
           </q-card>
         </aside>
       </div>
 
       <p class="hivedex-footnote">
-        Hivedex is an independent community service. Banksia does not operate it, does not process
-        payments, and cannot issue refunds. Always keep a copy of the master password and keys.
+        {{ $t('hivedexSignup.footnote') }}
       </p>
     </div>
   </q-page>
@@ -386,13 +377,13 @@ const STATUS_POLL_ATTEMPTS = 120
 const ACCOUNT_POLL_MS = 5000
 const ACCOUNT_POLL_ATTEMPTS = 24
 
-const STATUS_LABELS = {
-  [HIVEDEX_STATUS.NEW]: 'Waiting for payment',
-  [HIVEDEX_STATUS.WAITING]: 'Waiting for payment',
-  [HIVEDEX_STATUS.PAYING]: 'Payment processing',
-  [HIVEDEX_STATUS.PAID]: 'Paid',
-  [HIVEDEX_STATUS.EXPIRED]: 'Invoice expired',
-  [HIVEDEX_STATUS.UNKNOWN]: 'Checking order'
+const STATUS_LABEL_KEYS = {
+  [HIVEDEX_STATUS.NEW]: 'hivedexSignup.statusWaiting',
+  [HIVEDEX_STATUS.WAITING]: 'hivedexSignup.statusWaiting',
+  [HIVEDEX_STATUS.PAYING]: 'hivedexSignup.statusProcessing',
+  [HIVEDEX_STATUS.PAID]: 'hivedexSignup.statusPaid',
+  [HIVEDEX_STATUS.EXPIRED]: 'hivedexSignup.statusExpired',
+  [HIVEDEX_STATUS.UNKNOWN]: 'hivedexSignup.statusChecking'
 }
 
 const STATUS_COLORS = {
@@ -445,7 +436,7 @@ export default {
   computed: {
     priceLabel () {
       const price = Number(this.priceInfo?.price)
-      if (!Number.isFinite(price) || price <= 0) return 'price unavailable'
+      if (!Number.isFinite(price) || price <= 0) return this.$t('hivedexSignup.priceUnavailable')
       return '$' + price.toFixed(2)
     },
     priceAssetsLabel () {
@@ -454,10 +445,10 @@ export default {
       const names = assets.map(asset => asset?.currency).filter(Boolean)
       if (!names.length) return ''
       const shown = names.slice(0, 6).join(', ')
-      return shown + (names.length > 6 ? ' +' + (names.length - 6) + ' more' : '')
+      return shown + (names.length > 6 ? ' ' + this.$t('hivedexSignup.moreAssets', { count: names.length - 6 }) : '')
     },
     statusLabel () {
-      return STATUS_LABELS[this.status] || 'Waiting for payment'
+      return this.$t(STATUS_LABEL_KEYS[this.status] || 'hivedexSignup.statusWaiting')
     },
     statusColor () {
       return STATUS_COLORS[this.status] || 'primary'
@@ -465,11 +456,11 @@ export default {
     keyRows () {
       if (!this.keys) return []
       return [
-        { label: 'Master password', value: this.keys.password },
-        { label: 'Owner key', value: this.keys.owner },
-        { label: 'Active key', value: this.keys.active },
-        { label: 'Posting key', value: this.keys.posting },
-        { label: 'Memo key', value: this.keys.memo }
+        { label: this.$t('hivedexSignup.masterPassword'), value: this.keys.password },
+        { label: this.$t('hivedexSignup.ownerKey'), value: this.keys.owner },
+        { label: this.$t('hivedexSignup.activeKey'), value: this.keys.active },
+        { label: this.$t('hivedexSignup.postingKey'), value: this.keys.posting },
+        { label: this.$t('hivedexSignup.memoKey'), value: this.keys.memo }
       ]
     }
   },
@@ -484,8 +475,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Create a Hive account with Hivedex — Banksia',
-      description: 'Generate keys locally and pay Hivedex in crypto to create a Hive account. Hivedex receives public keys only; Banksia never sees private keys.',
+      title: this.$t('hivedexSignup.metaTitle'),
+      description: this.$t('hivedexSignup.metaDescription'),
       url: '/join/hivedex'
     })
     this.loadPrice()
@@ -509,7 +500,7 @@ export default {
         const price = await getPrice({ force })
         this.priceInfo = price
       } catch (error) {
-        this.priceError = error?.message || 'Could not load the Hivedex price.'
+        this.priceError = error?.message || this.$t('hivedexSignup.priceLoadError')
       } finally {
         this.priceLoading = false
       }
@@ -530,7 +521,7 @@ export default {
         return this.available
       } catch {
         this.available = null
-        this.usernameError = 'Could not check that username. Try again.'
+        this.usernameError = this.$t('hivedexSignup.checkError')
         return false
       } finally {
         this.checking = false
@@ -553,7 +544,7 @@ export default {
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'Could not generate keys.',
+          message: error?.message || this.$t('hivedexSignup.generateError'),
           position: 'top'
         })
       }
@@ -598,14 +589,14 @@ export default {
         this.$q.localStorage.set(ORDER_KEY, order)
         this.startStatusPolling()
         this.$q.notify({
-          message: 'Invoice created. Open the Hivedex payment page to pay.',
+          message: this.$t('hivedexSignup.invoiceCreated'),
           color: 'primary',
           icon: 'paid',
           position: 'top',
           timeout: 6000
         })
       } catch (error) {
-        this.invoiceError = error?.message || 'Could not create a Hivedex invoice.'
+        this.invoiceError = error?.message || this.$t('hivedexSignup.createInvoiceError')
       } finally {
         this.creatingInvoice = false
       }
@@ -688,7 +679,7 @@ export default {
           this.stopStatusPolling()
         }
       } catch (error) {
-        this.statusError = error?.message || 'Could not check the Hivedex order.'
+        this.statusError = error?.message || this.$t('hivedexSignup.statusError')
       } finally {
         this.checkingStatus = false
       }
@@ -773,7 +764,7 @@ export default {
           this.keys.memo
         )
         this.$q.notify({
-          message: 'Imported @' + this.keys.username + ' into SmartLock. Keep the owner key offline.',
+          message: this.$t('hivedexSignup.importedSmartLock', { username: this.keys.username }),
           color: 'green',
           icon: 'lock',
           position: 'top',
@@ -781,7 +772,7 @@ export default {
         })
       } catch (error) {
         this.$q.notify({
-          message: error?.message || 'Could not import into SmartLock.',
+          message: error?.message || this.$t('hivedexSignup.importError'),
           color: 'negative',
           icon: 'error',
           position: 'top'
@@ -812,28 +803,28 @@ export default {
         return
       }
       this.$q.dialog({
-        title: 'Start over?',
-        message: 'This clears the saved Hivedex order in this browser. A paid order is not refunded here; check the Hivedex checkout page first.',
+        title: this.$t('hivedexSignup.startOverTitle'),
+        message: this.$t('hivedexSignup.startOverMessage'),
         cancel: true,
         persistent: true,
-        ok: { label: 'Start over', color: 'negative' }
+        ok: { label: this.$t('hivedexSignup.startOver'), color: 'negative' }
       }).onOk(reset)
     },
     downloadKeys () {
       if (!this.keys) return
       const status = exportFile(this.keys.username + '-HiveKeys.txt', JSON.stringify(this.keys, null, 2))
       if (status === true) {
-        this.$q.notify({ message: 'Downloaded ' + this.keys.username + '-HiveKeys.txt', color: 'primary', icon: 'download', position: 'top' })
+        this.$q.notify({ message: this.$t('hivedexSignup.downloaded', { file: this.keys.username + '-HiveKeys.txt' }), color: 'primary', icon: 'download', position: 'top' })
       } else {
-        this.$q.notify({ message: 'Could not download the backup: ' + status, color: 'negative', icon: 'error', position: 'top' })
+        this.$q.notify({ message: this.$t('hivedexSignup.downloadError', { status }), color: 'negative', icon: 'error', position: 'top' })
       }
     },
     async copy (value, label) {
       try {
         await copyToClipboard(String(value || ''))
-        this.$q.notify({ message: label + ' copied.', color: 'primary', icon: 'content_copy', position: 'top', timeout: 1600 })
+        this.$q.notify({ message: this.$t('hivedexSignup.copiedLabel', { label }), color: 'primary', icon: 'content_copy', position: 'top', timeout: 1600 })
       } catch {
-        this.$q.notify({ message: 'Could not copy ' + label + '. Select it and copy manually.', color: 'negative', icon: 'error', position: 'top' })
+        this.$q.notify({ message: this.$t('hivedexSignup.copyError', { label }), color: 'negative', icon: 'error', position: 'top' })
       }
     }
   }

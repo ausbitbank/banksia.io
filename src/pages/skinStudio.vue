@@ -3,23 +3,23 @@
     <div class="studio-shell">
       <customise-panel-header
         icon="brush"
-        eyebrow="Profile skin"
-        scope="Public profile"
-        title="Skin Studio"
-        lede="Design the public skin for your profile and post pages. Every control on the left updates the live preview, and the Blog preview tab shows the blog stylesheet generated from the same skin. Nothing is public until you publish it with your posting key."
+        :eyebrow="$t('skinStudio.eyebrow')"
+        :scope="$t('skinStudio.scope')"
+        :title="$t('skinStudio.title')"
+        :lede="$t('skinStudio.lede')"
       >
         <template #actions>
-          <q-btn outline no-caps icon="input" label="Import code" @click="openImport" />
-          <q-btn v-if="username" outline no-caps icon="visibility" label="View my profile" :to="'/@' + username" />
+          <q-btn outline no-caps icon="input" :label="$t('skinStudio.importCode')" @click="openImport" />
+          <q-btn v-if="username" outline no-caps icon="visibility" :label="$t('skinStudio.viewMyProfile')" :to="'/@' + username" />
         </template>
       </customise-panel-header>
 
       <q-card v-if="!username" flat bordered class="studio-empty">
         <q-icon name="login" size="2rem" color="primary" aria-hidden="true" />
-        <h2>Sign in to design a skin</h2>
-        <p>Your skin belongs to your Hive account. Sign in, then come back to this page.</p>
+        <h2>{{ $t('skinStudio.signInHeading') }}</h2>
+        <p>{{ $t('skinStudio.signInBody') }}</p>
         <div class="studio-empty__actions">
-          <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
+          <q-btn unelevated no-caps color="primary" icon="login" :label="$t('userLogin.signIn')" @click="signIn" />
         </div>
       </q-card>
 
@@ -32,8 +32,8 @@
         <div class="studio-controls">
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Start from</h2>
-              <span class="studio-section__hint">Applying a preset replaces the palette, type, shape and effects.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.startFrom') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.presetHint') }}</span>
             </div>
             <div class="studio-row">
               <q-select
@@ -43,46 +43,46 @@
                 outlined
                 emit-value
                 map-options
-                label="Preset"
+                :label="$t('skinStudio.preset')"
                 class="studio-grow"
                 @update:model-value="applyPreset"
               />
-              <q-btn outline no-caps icon="auto_awesome" label="Palette from my avatar" :loading="busy" @click="paletteFromAvatar" />
+              <q-btn outline no-caps icon="auto_awesome" :label="$t('skinStudio.paletteFromAvatar')" :loading="busy" @click="paletteFromAvatar" />
             </div>
           </section>
 
           <section class="studio-section">
-            <h2 class="studio-section__title">Identity</h2>
+            <h2 class="studio-section__title">{{ $t('skinStudio.identity') }}</h2>
             <div class="studio-row">
-              <q-input v-model="draft.name" dense outlined label="Skin name" maxlength="40" class="studio-grow" />
+              <q-input v-model="draft.name" dense outlined :label="$t('skinStudio.skinName')" maxlength="40" class="studio-grow" />
               <q-btn-toggle
                 v-model="modePlan"
-                :options="[{ label: 'Dark', value: 'dark' }, { label: 'Light', value: 'light' }, { label: 'Both', value: 'both' }]"
+                :options="[{ label: $t('skinStudio.optDark'), value: 'dark' }, { label: $t('skinStudio.optLight'), value: 'light' }, { label: $t('skinStudio.optBoth'), value: 'both' }]"
                 dense
                 no-caps
                 toggle-color="primary"
                 color="grey-9"
                 text-color="grey-3"
-                aria-label="Skin mode or mode variants"
+                :aria-label="$t('skinStudio.modeAria')"
               />
             </div>
-            <q-input v-model="draft.mood" dense outlined label="Mood" maxlength="80" class="q-mt-sm" />
+            <q-input v-model="draft.mood" dense outlined :label="$t('skinStudio.mood')" maxlength="80" class="q-mt-sm" />
             <div class="studio-row q-mt-sm">
-              <q-input v-model="draft.designer" dense outlined label="Designer (Hive account)" maxlength="32" class="studio-grow" />
-              <q-input v-model="draft.version" dense outlined label="Version" maxlength="20" class="studio-grow" />
-              <q-input v-model="draft.license" dense outlined label="License" maxlength="40" class="studio-grow" />
+              <q-input v-model="draft.designer" dense outlined :label="$t('skinStudio.designer')" maxlength="32" class="studio-grow" />
+              <q-input v-model="draft.version" dense outlined :label="$t('skinStudio.version')" maxlength="20" class="studio-grow" />
+              <q-input v-model="draft.license" dense outlined :label="$t('skinStudio.license')" maxlength="40" class="studio-grow" />
             </div>
-            <p class="studio-section__hint q-mt-xs">Designer and version appear in the Skin by badge. They are optional; the publisher stays the account that signs the metadata.</p>
+            <p class="studio-section__hint q-mt-xs">{{ $t('skinStudio.designerHint') }}</p>
             <p v-if="isBoth" class="studio-section__hint q-mt-xs">
-              Visitors get the variant that matches their light or dark preference. Use the preview switch to check both.
+              {{ $t('skinStudio.bothHint') }}
             </p>
             <div v-if="legacyNote" class="studio-legacy" role="note">{{ legacyNote }}</div>
             <div v-if="remixNote" class="studio-remix" role="note">
               {{ remixNote }}
-              <q-btn v-if="remixOriginal" flat dense no-caps icon="undo" label="Reset to original" @click="resetRemix" />
+              <q-btn v-if="remixOriginal" flat dense no-caps icon="undo" :label="$t('skinStudio.resetToOriginal')" @click="resetRemix" />
             </div>
             <div class="studio-row q-mt-sm">
-              <q-input v-model="draft.profile.status.text" dense outlined label="Status line (optional)" maxlength="80" class="studio-grow" />
+              <q-input v-model="draft.profile.status.text" dense outlined :label="$t('skinStudio.statusLine')" maxlength="80" class="studio-grow" />
               <q-select
                 v-model="draft.profile.status.icon"
                 :options="statusIconOptions"
@@ -91,22 +91,22 @@
                 outlined
                 emit-value
                 map-options
-                label="Status icon"
+                :label="$t('skinStudio.statusIcon')"
                 class="studio-grow"
               />
             </div>
             <p class="studio-section__hint q-mt-xs">
-              Shown as one centered line under your header tabs, above the Profile Shelf. Add status text first; the icon sits before the text.
+              {{ $t('skinStudio.statusHint') }}
             </p>
             <p v-if="!statusText && draft.profile.status.icon !== 'none'" class="studio-warning-note" role="note">
-              The icon does not appear on its own. Add status text to show it.
+              {{ $t('skinStudio.statusIconWarning') }}
             </p>
           </section>
 
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Palette</h2>
-              <span class="studio-section__hint">Every value is a hex colour; each variant is contrast checked independently.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.palette') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.paletteHint') }}</span>
             </div>
             <div v-if="isBoth" class="studio-row q-mb-sm">
               <q-select
@@ -116,13 +116,13 @@
                 outlined
                 emit-value
                 map-options
-                label="Editing palette"
+                :label="$t('skinStudio.editingPalette')"
                 class="studio-grow"
               />
-              <span class="studio-section__hint">The preview switches to the palette you edit.</span>
+              <span class="studio-section__hint">{{ $t('skinStudio.editingPaletteHint') }}</span>
             </div>
             <p v-else class="studio-section__hint q-mb-sm">
-              One palette for every visitor. Choose <strong>Both</strong> under Identity to design light and dark variants.
+              {{ $t('skinStudio.onePaletteBefore') }} <strong>{{ $t('skinStudio.optBoth') }}</strong> {{ $t('skinStudio.onePaletteAfter') }}
             </p>
             <div class="studio-palette">
               <label v-for="field in colorFields" :key="field.key" class="studio-color">
@@ -132,7 +132,7 @@
                     type="color"
                     class="studio-color__input"
                     :value="activeTokens[field.key]"
-                    :aria-label="field.label + ' colour'"
+                    :aria-label="$t('skinStudio.colorAria', { label: field.label })"
                     @input="setColor(field.key, $event.target.value)"
                   />
                   <input
@@ -141,26 +141,26 @@
                     :value="activeTokens[field.key]"
                     maxlength="7"
                     spellcheck="false"
-                    :aria-label="field.label + ' hex value'"
+                    :aria-label="$t('skinStudio.hexAria', { label: field.label })"
                     @input="setColor(field.key, $event.target.value)"
                     @change="commitColor(field.key, $event)"
                   />
                 </span>
               </label>
             </div>
-            <p class="studio-section__hint q-mt-sm">Pick a swatch or type a hex value; the preview updates as you type.</p>
+            <p class="studio-section__hint q-mt-sm">{{ $t('skinStudio.palettePickHint') }}</p>
             <div class="studio-meter">
               <span class="studio-meter__item" :class="contrastClass(contrastText)">
-                Text on surface {{ contrastText.toFixed(2) }}:1
+                {{ $t('skinStudio.contrastText', { ratio: contrastText.toFixed(2) }) }}
               </span>
               <span class="studio-meter__item" :class="contrastClass(contrastMuted)">
-                Muted {{ contrastMuted.toFixed(2) }}:1
+                {{ $t('skinStudio.contrastMuted', { ratio: contrastMuted.toFixed(2) }) }}
               </span>
               <span class="studio-meter__item" :class="contrastClass(contrastPrimary)">
-                Primary {{ contrastPrimary.toFixed(2) }}:1
+                {{ $t('skinStudio.contrastPrimary', { ratio: contrastPrimary.toFixed(2) }) }}
               </span>
             </div>
-            <div role="group" v-if="isBoth" class="studio-meter" aria-label="Variant contrast summary">
+            <div role="group" v-if="isBoth" class="studio-meter" :aria-label="$t('skinStudio.variantContrastAria')">
               <span v-for="variant in variantMeters" :key="variant.mode" class="studio-meter__item" :class="contrastClass(variant.ratio)">
                 {{ variant.label }} {{ variant.ratio.toFixed(2) }}:1
               </span>
@@ -169,55 +169,55 @@
 
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Type and shape</h2>
-              <span class="studio-section__hint">Body sets text, display sets headings. Corners, borders and depth apply to cards.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.typeAndShape') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.typeAndShapeHint') }}</span>
             </div>
             <div class="studio-row">
-              <q-select v-model="draft.type.body" :options="typeBodyOptions" dense outlined emit-value map-options label="Body type" class="studio-grow" />
-              <q-select v-model="draft.type.display" :options="typeDisplayOptions" dense outlined emit-value map-options label="Display type" class="studio-grow" />
+              <q-select v-model="draft.type.body" :options="typeBodyOptions" dense outlined emit-value map-options :label="$t('skinStudio.bodyType')" class="studio-grow" />
+              <q-select v-model="draft.type.display" :options="typeDisplayOptions" dense outlined emit-value map-options :label="$t('skinStudio.displayType')" class="studio-grow" />
             </div>
             <div class="studio-row q-mt-sm">
-              <q-select v-model="draft.shape.radius" :options="radiusOptions" dense outlined emit-value map-options label="Corners" class="studio-grow" />
-              <q-select v-model="draft.shape.border" :options="borderOptions" dense outlined emit-value map-options label="Borders" class="studio-grow" />
-              <q-select v-model="draft.shape.shadow" :options="shadowOptions" dense outlined emit-value map-options label="Depth" class="studio-grow" />
+              <q-select v-model="draft.shape.radius" :options="radiusOptions" dense outlined emit-value map-options :label="$t('skinStudio.corners')" class="studio-grow" />
+              <q-select v-model="draft.shape.border" :options="borderOptions" dense outlined emit-value map-options :label="$t('skinStudio.borders')" class="studio-grow" />
+              <q-select v-model="draft.shape.shadow" :options="shadowOptions" dense outlined emit-value map-options :label="$t('skinStudio.depth')" class="studio-grow" />
             </div>
           </section>
 
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Backdrop and personality</h2>
-              <span class="studio-section__hint">Backdrops are app-owned patterns; ambient adds slow movement to the pattern.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.backdropAndPersonality') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.backdropHint') }}</span>
             </div>
             <div class="studio-row">
-              <q-select v-model="draft.profile.background" :options="backgroundOptions" dense outlined emit-value map-options label="Backdrop" class="studio-grow" />
-              <q-select v-model="draft.effects.texture" :options="textureOptions" dense outlined emit-value map-options label="Texture overlay" class="studio-grow" />
-              <q-select v-model="draft.effects.ambient" :options="ambientOptions" dense outlined emit-value map-options label="Ambient motion" class="studio-grow" />
+              <q-select v-model="draft.profile.background" :options="backgroundOptions" dense outlined emit-value map-options :label="$t('skinStudio.backdrop')" class="studio-grow" />
+              <q-select v-model="draft.effects.texture" :options="textureOptions" dense outlined emit-value map-options :label="$t('skinStudio.textureOverlay')" class="studio-grow" />
+              <q-select v-model="draft.effects.ambient" :options="ambientOptions" dense outlined emit-value map-options :label="$t('skinStudio.ambientMotion')" class="studio-grow" />
             </div>
             <div class="studio-row q-mt-sm">
-              <q-select v-model="draft.profile.avatarFrame" :options="avatarOptions" dense outlined emit-value map-options label="Avatar frame" class="studio-grow" />
-              <q-select v-model="draft.profile.nameplate" :options="nameplateOptions" dense outlined emit-value map-options label="Nameplate" class="studio-grow" />
-              <q-select v-model="draft.profile.card" :options="cardOptions" dense outlined emit-value map-options label="Cards" class="studio-grow" />
+              <q-select v-model="draft.profile.avatarFrame" :options="avatarOptions" dense outlined emit-value map-options :label="$t('skinStudio.avatarFrame')" class="studio-grow" />
+              <q-select v-model="draft.profile.nameplate" :options="nameplateOptions" dense outlined emit-value map-options :label="$t('skinStudio.nameplate')" class="studio-grow" />
+              <q-select v-model="draft.profile.card" :options="cardOptions" dense outlined emit-value map-options :label="$t('skinStudio.cards')" class="studio-grow" />
             </div>
             <p class="studio-section__hint q-mt-xs">
-              Site-wide page texture and reading motion stay under Appearance.
+              {{ $t('skinStudio.appearanceHint') }}
             </p>
           </section>
 
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Atmosphere</h2>
-              <span class="studio-section__hint">Your own cover or a three-image collage. The readability scrim is always applied.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.atmosphere') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.atmosphereHint') }}</span>
             </div>
             <div class="studio-row">
-              <q-select v-model="draft.profile.atmosphere.source" :options="atmosphereSourceOptions" dense outlined emit-value map-options label="Source" class="studio-grow" />
-              <q-select v-model="draft.profile.atmosphere.treatment" :options="atmosphereTreatmentOptions" dense outlined emit-value map-options label="Treatment" class="studio-grow" />
-              <q-select v-model="draft.profile.atmosphere.intensity" :options="atmosphereIntensityOptions" dense outlined emit-value map-options label="Intensity" class="studio-grow" />
-              <q-select v-model="draft.profile.atmosphere.focus" :options="focusOptions" dense outlined emit-value map-options label="Focal point" class="studio-grow" />
+              <q-select v-model="draft.profile.atmosphere.source" :options="atmosphereSourceOptions" dense outlined emit-value map-options :label="$t('skinStudio.source')" class="studio-grow" />
+              <q-select v-model="draft.profile.atmosphere.treatment" :options="atmosphereTreatmentOptions" dense outlined emit-value map-options :label="$t('skinStudio.treatment')" class="studio-grow" />
+              <q-select v-model="draft.profile.atmosphere.intensity" :options="atmosphereIntensityOptions" dense outlined emit-value map-options :label="$t('skinStudio.intensity')" class="studio-grow" />
+              <q-select v-model="draft.profile.atmosphere.focus" :options="focusOptions" dense outlined emit-value map-options :label="$t('skinStudio.focalPoint')" class="studio-grow" />
             </div>
             <p v-if="draft.profile.atmosphere.source === 'cover' && coverWarning" class="studio-warning-note" role="note">{{ coverWarning }}</p>
             <div v-if="draft.profile.atmosphere.source === 'collage'" class="studio-atmosphere">
               <div class="studio-atmosphere__head">
-                <span>Choose up to 3 of your own images</span>
+                <span>{{ $t('skinStudio.chooseImages') }}</span>
                 <span>{{ selectedCollage.length }} / 3</span>
               </div>
               <div v-if="atmosphereImages.length" class="studio-atmosphere__grid">
@@ -235,70 +235,70 @@
                   <span>{{ image.label }}</span>
                 </button>
               </div>
-              <p v-else class="studio-section__hint">No safe images found in your recent posts yet.</p>
+              <p v-else class="studio-section__hint">{{ $t('skinStudio.noAtmosphereImages') }}</p>
             </div>
             <div v-if="draft.profile.atmosphere.source !== 'none'" class="studio-atmosphere-preview">
               <div class="studio-atmosphere-preview__head">
-                <span>Atmosphere preview</span>
+                <span>{{ $t('skinStudio.atmospherePreview') }}</span>
                 <span>{{ atmospherePreviewLabel }}</span>
               </div>
               <div class="studio-atmosphere-preview__frame" :style="atmospherePreviewStyle">
                 <atmosphere :theme="previewTheme" :account="account" />
               </div>
               <p class="studio-section__hint q-mt-xs">
-                It sits behind your header and fades into the background under the readability scrim.
+                {{ $t('skinStudio.atmospherePreviewHint') }}
               </p>
             </div>
           </section>
 
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Visual language</h2>
-              <span class="studio-section__hint">Closed enums only; the app owns all layout and geometry.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.visualLanguage') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.visualLanguageHint') }}</span>
             </div>
             <div class="studio-row">
-              <q-select v-model="draft.profile.visual.link" :options="linkOptions" dense outlined emit-value map-options label="Links" class="studio-grow" />
-              <q-select v-model="draft.profile.visual.button" :options="buttonOptions" dense outlined emit-value map-options label="Buttons" class="studio-grow" />
-              <q-select v-model="draft.profile.visual.chip" :options="chipOptions" dense outlined emit-value map-options label="Chips" class="studio-grow" />
+              <q-select v-model="draft.profile.visual.link" :options="linkOptions" dense outlined emit-value map-options :label="$t('skinStudio.links')" class="studio-grow" />
+              <q-select v-model="draft.profile.visual.button" :options="buttonOptions" dense outlined emit-value map-options :label="$t('skinStudio.buttons')" class="studio-grow" />
+              <q-select v-model="draft.profile.visual.chip" :options="chipOptions" dense outlined emit-value map-options :label="$t('skinStudio.chips')" class="studio-grow" />
             </div>
             <div class="studio-row q-mt-sm">
-              <q-select v-model="draft.profile.visual.divider" :options="dividerOptions" dense outlined emit-value map-options label="Dividers" class="studio-grow" />
-              <q-select v-model="draft.profile.visual.image" :options="imageOptions" dense outlined emit-value map-options label="Post images" class="studio-grow" />
-              <q-select v-model="draft.profile.visual.gradient" :options="gradientOptions" dense outlined emit-value map-options label="Gradient" class="studio-grow" />
+              <q-select v-model="draft.profile.visual.divider" :options="dividerOptions" dense outlined emit-value map-options :label="$t('skinStudio.dividers')" class="studio-grow" />
+              <q-select v-model="draft.profile.visual.image" :options="imageOptions" dense outlined emit-value map-options :label="$t('skinStudio.postImages')" class="studio-grow" />
+              <q-select v-model="draft.profile.visual.gradient" :options="gradientOptions" dense outlined emit-value map-options :label="$t('skinStudio.gradient')" class="studio-grow" />
             </div>
             <p class="studio-section__hint q-mt-xs">
-              The preview includes a link, button, chip, rule and image so each choice is visible.
+              {{ $t('skinStudio.visualLanguagePreviewHint') }}
             </p>
           </section>
 
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Blog site</h2>
-              <span class="studio-section__hint">Generate the matching blog stylesheet from this skin, then apply it to your blog with the posting key. The preview header can show the blog before you publish.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.blogSite') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.blogSiteHint') }}</span>
             </div>
             <div class="studio-row">
-              <q-select v-model="blogWidth" :options="blogWidthOptions" dense outlined emit-value map-options label="Blog width" class="studio-grow" />
-              <q-select v-model="blogHero" :options="blogHeroOptions" dense outlined emit-value map-options label="Blog hero" class="studio-grow" />
-              <q-select v-if="blogHero === 'cover'" v-model="blogFocus" :options="focusOptions" dense outlined emit-value map-options label="Hero focal point" class="studio-grow" />
+              <q-select v-model="blogWidth" :options="blogWidthOptions" dense outlined emit-value map-options :label="$t('skinStudio.blogWidth')" class="studio-grow" />
+              <q-select v-model="blogHero" :options="blogHeroOptions" dense outlined emit-value map-options :label="$t('skinStudio.blogHero')" class="studio-grow" />
+              <q-select v-if="blogHero === 'cover'" v-model="blogFocus" :options="focusOptions" dense outlined emit-value map-options :label="$t('skinStudio.heroFocalPoint')" class="studio-grow" />
             </div>
             <p class="studio-section__hint q-mt-xs">
-              Generated CSS: {{ Math.round(generatedBlogBytes / 1024) }} KB. The blog keeps its existing content, nav, memberships and custom domain.
+              {{ $t('skinStudio.generatedCss', { size: Math.round(generatedBlogBytes / 1024) }) }}
             </p>
             <div class="studio-row q-mt-sm">
-              <q-btn flat no-caps icon="visibility" label="Preview blog" @click="previewTarget = 'blog'" />
-              <q-btn outline no-caps icon="collections" label="Apply generated blog skin" :loading="blogBusy" :disable="!validation.ok || !username" @click="applyGeneratedBlog" />
-              <q-btn v-if="importPack?.blog" unelevated no-caps color="primary" icon="inventory_2" label="Apply pack to my blog" :loading="blogBusy" @click="applyPackBlog" />
-              <q-btn v-if="importPack?.blog && importPack?.theme" unelevated no-caps color="primary" icon="publish" label="Publish skin + blog" :loading="blogBusy" :disable="!validation.ok" @click="publishPack" />
+              <q-btn flat no-caps icon="visibility" :label="$t('skinStudio.previewBlog')" @click="previewTarget = 'blog'" />
+              <q-btn outline no-caps icon="collections" :label="$t('skinStudio.applyGeneratedBlogSkin')" :loading="blogBusy" :disable="!validation.ok || !username" @click="applyGeneratedBlog" />
+              <q-btn v-if="importPack?.blog" unelevated no-caps color="primary" icon="inventory_2" :label="$t('skinStudio.applyPackToBlog')" :loading="blogBusy" @click="applyPackBlog" />
+              <q-btn v-if="importPack?.blog && importPack?.theme" unelevated no-caps color="primary" icon="publish" :label="$t('skinStudio.publishSkinAndBlog')" :loading="blogBusy" :disable="!validation.ok" @click="publishPack" />
             </div>
             <p v-if="importPack?.blog" class="studio-section__hint q-mt-xs">
-              This imported pack includes {{ importPackSummary }}. Applying it merges the pack's blog settings with your current blog.
+              {{ $t('skinStudio.importPackHint', { summary: importPackSummary }) }}
             </p>
           </section>
 
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Profile Shelf</h2>
-              <span class="studio-section__hint">Optional modules under your header. The layout stays fixed.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.profileShelf') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.profileShelfHint') }}</span>
             </div>
             <div class="studio-row">
               <q-select
@@ -310,30 +310,30 @@
                 use-chips
                 dense
                 outlined
-                label="Hive Circle (up to 6 accounts you follow)"
+                :label="$t('skinStudio.hiveCircle')"
                 class="studio-grow"
                 @filter="filterCircle"
               />
             </div>
             <div v-for="(link, index) in draft.profile.links || []" :key="'link-' + index" class="studio-row q-mt-sm">
-              <q-input v-model="link.label" dense outlined label="Link label" maxlength="24" class="studio-grow" />
+              <q-input v-model="link.label" dense outlined :label="$t('skinStudio.linkLabel')" maxlength="24" class="studio-grow" />
               <q-input v-model="link.href" dense outlined label="https://…" maxlength="300" class="studio-grow" />
-              <q-select v-model="link.icon" :options="linkIconOptions" dense outlined emit-value map-options label="Icon" class="studio-link-icon" />
-              <q-btn flat dense no-caps icon="delete_outline" aria-label="Remove link" @click="removeLink(index)" />
+              <q-select v-model="link.icon" :options="linkIconOptions" dense outlined emit-value map-options :label="$t('skinStudio.icon')" class="studio-link-icon" />
+              <q-btn flat dense no-caps icon="delete_outline" :aria-label="$t('skinStudio.removeLink')" @click="removeLink(index)" />
             </div>
-            <q-btn v-if="(draft.profile.links || []).length < 5" flat dense no-caps icon="add_link" label="Add a profile link" class="q-mt-sm" @click="addLink" />
+            <q-btn v-if="(draft.profile.links || []).length < 5" flat dense no-caps icon="add_link" :label="$t('skinStudio.addProfileLink')" class="q-mt-sm" @click="addLink" />
             <div class="studio-row q-mt-sm">
-              <q-select v-model="draft.profile.post" :options="postOptions" dense outlined emit-value map-options label="Profile Shelf posts" class="studio-grow" />
+              <q-select v-model="draft.profile.post" :options="postOptions" dense outlined emit-value map-options :label="$t('skinStudio.profileShelfPosts')" class="studio-grow" />
             </div>
             <p class="studio-section__hint q-mt-xs">
-              Circle accounts come from your public following list. Links are https-only and open in a new tab. The preview uses sample content; your real account and posts load on your profile.
+              {{ $t('skinStudio.profileShelfLinksHint') }}
             </p>
           </section>
 
           <section class="studio-section">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Badges</h2>
-              <span class="studio-section__hint">Issued by PeakD or HiveBuzz. Verification is never self-claimed.</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.badges') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.badgesHint') }}</span>
             </div>
             <badge-picker
               :badges="earnedBadges"
@@ -352,21 +352,21 @@
 
           <section class="studio-section studio-publish">
             <div class="studio-section__head">
-              <h2 class="studio-section__title">Publish</h2>
-              <span class="studio-section__hint">{{ size }} / 6000 bytes</span>
+              <h2 class="studio-section__title">{{ $t('skinStudio.publish') }}</h2>
+              <span class="studio-section__hint">{{ $t('skinStudio.publishSize', { size }) }}</span>
             </div>
             <div class="studio-publish__state" role="status">
               <span v-if="isDirty" class="studio-publish__dirty">
                 <q-icon name="edit_note" size="15px" aria-hidden="true" />
-                Unpublished changes — only the preview shows them.
+                {{ $t('skinStudio.unpublishedChanges') }}
               </span>
               <span v-else-if="publishedFingerprint" class="studio-publish__saved">
                 <q-icon name="check_circle" size="15px" aria-hidden="true" />
-                Matches your published skin.
+                {{ $t('skinStudio.matchesPublished') }}
               </span>
               <span v-else class="studio-publish__saved">
                 <q-icon name="cloud_off" size="15px" aria-hidden="true" />
-                Not published yet — visitors still see their own theme.
+                {{ $t('skinStudio.notPublishedYetLong') }}
               </span>
               <q-btn
                 v-if="isDirty"
@@ -374,7 +374,7 @@
                 dense
                 no-caps
                 icon="undo"
-                label="Discard changes"
+                :label="$t('skinStudio.discardChanges')"
                 @click="resetDraft"
               />
             </div>
@@ -385,26 +385,26 @@
               <div v-for="warning in validation.warnings" :key="warning">{{ warning }}</div>
             </div>
             <div class="studio-publish__actions">
-              <q-btn outline no-caps icon="content_copy" label="Copy theme code" @click="copyThemeCode" />
-              <q-btn outline no-caps icon="code" label="Copy JSON" @click="copyJson" />
-              <q-btn outline no-caps icon="download" label="Download" @click="downloadJson" />
-              <q-btn outline no-caps icon="inventory_2" label="Download pack" @click="downloadPack" />
-              <q-btn outline no-caps color="negative" icon="delete_outline" label="Unpublish" @click="openUnpublish" />
-              <q-btn unelevated no-caps color="primary" icon="publish" label="Publish to Hive" :disable="!canPublish" @click="openPublish" />
+              <q-btn outline no-caps icon="content_copy" :label="$t('skinStudio.copyThemeCode')" @click="copyThemeCode" />
+              <q-btn outline no-caps icon="code" :label="$t('skinStudio.copyJson')" @click="copyJson" />
+              <q-btn outline no-caps icon="download" :label="$t('skinStudio.download')" @click="downloadJson" />
+              <q-btn outline no-caps icon="inventory_2" :label="$t('skinStudio.downloadPack')" @click="downloadPack" />
+              <q-btn outline no-caps color="negative" icon="delete_outline" :label="$t('skinStudio.unpublish')" @click="openUnpublish" />
+              <q-btn unelevated no-caps color="primary" icon="publish" :label="$t('skinStudio.publishToHive')" :disable="!canPublish" @click="openPublish" />
             </div>
             <p class="studio-publish__note">
-              Publishing queues an <code>account_update2</code> signed with your posting key.
-              Your other profile fields are preserved.
+              {{ $t('skinStudio.publishNoteBefore') }} <code>account_update2</code>
+              {{ $t('skinStudio.publishNoteAfter') }}
             </p>
           </section>
         </div>
 
         <div v-if="previewExpanded" class="studio-preview__backdrop" aria-hidden="true" @click="previewExpanded = false"></div>
-        <aside class="studio-preview" :class="{ 'is-expanded': previewExpanded, 'is-collapsed': previewCollapsed }" aria-label="Live skin preview">
+        <aside class="studio-preview" :class="{ 'is-expanded': previewExpanded, 'is-collapsed': previewCollapsed }" :aria-label="$t('skinStudio.previewAria')">
           <div class="studio-preview__head">
             <div class="studio-preview__title">
-              <span>Live preview</span>
-              <span class="studio-preview__hint">Updates as you edit</span>
+              <span>{{ $t('skinStudio.livePreview') }}</span>
+              <span class="studio-preview__hint">{{ $t('skinStudio.updatesAsYouEdit') }}</span>
             </div>
             <div class="studio-preview__controls">
               <q-btn
@@ -413,55 +413,55 @@
                 dense
                 round
                 :icon="previewCollapsed ? 'expand_more' : 'expand_less'"
-                :aria-label="previewCollapsed ? 'Expand preview' : 'Collapse preview'"
+                :aria-label="previewCollapsed ? $t('skinStudio.expandPreview') : $t('skinStudio.collapsePreview')"
                 @click="previewCollapsed = !previewCollapsed"
               />
               <q-btn-toggle
                 v-model="previewTarget"
-                :options="[{ label: 'Profile', value: 'profile' }, { label: 'Blog', value: 'blog' }]"
+                :options="[{ label: $t('skinStudio.optProfile'), value: 'profile' }, { label: $t('skinStudio.optBlog'), value: 'blog' }]"
                 dense
                 no-caps
                 toggle-color="primary"
                 color="transparent"
                 text-color="grey-6"
-                aria-label="Preview target"
+                :aria-label="$t('skinStudio.previewTargetAria')"
               />
               <q-btn-toggle
                 v-if="isBoth"
                 v-model="previewMode"
-                :options="[{ label: 'Dark', value: 'dark' }, { label: 'Light', value: 'light' }]"
+                :options="[{ label: $t('skinStudio.optDark'), value: 'dark' }, { label: $t('skinStudio.optLight'), value: 'light' }]"
                 dense
                 no-caps
                 toggle-color="primary"
                 color="transparent"
                 text-color="grey-6"
-                aria-label="Preview mode"
+                :aria-label="$t('skinStudio.previewModeAria')"
               />
               <q-btn
                 flat
                 dense
                 round
                 :icon="previewExpanded ? 'fullscreen_exit' : 'fullscreen'"
-                :aria-label="previewExpanded ? 'Close full preview' : 'Open full preview'"
+                :aria-label="previewExpanded ? $t('skinStudio.closeFullPreview') : $t('skinStudio.openFullPreview')"
                 @click="previewExpanded = !previewExpanded"
               />
             </div>
           </div>
           <div class="studio-preview__meta">
-            <span class="studio-preview__pill">{{ previewTarget === 'blog' ? 'Blog preview' : 'Profile preview' }}</span>
+            <span class="studio-preview__pill">{{ previewTarget === 'blog' ? $t('skinStudio.blogPreview') : $t('skinStudio.profilePreview') }}</span>
             <span class="studio-preview__pill">{{ previewModeLabel }}</span>
-            <span v-if="isBoth" class="studio-preview__editing">Editing the {{ variantTargetLabel }}</span>
+            <span v-if="isBoth" class="studio-preview__editing">{{ $t('skinStudio.editingThe', { variant: variantTargetLabel }) }}</span>
             <span v-if="isDirty" class="studio-preview__dirty">
               <q-icon name="edit_note" size="13px" aria-hidden="true" />
-              Unpublished
+              {{ $t('skinStudio.unpublished') }}
             </span>
             <span v-else-if="publishedFingerprint" class="studio-preview__saved">
               <q-icon name="check_circle" size="13px" aria-hidden="true" />
-              Published
+              {{ $t('skinStudio.published') }}
             </span>
             <span v-else class="studio-preview__saved">
               <q-icon name="cloud_off" size="13px" aria-hidden="true" />
-              Not published yet
+              {{ $t('skinStudio.notPublishedYet') }}
             </span>
           </div>
           <div class="studio-preview__body">
@@ -496,32 +496,32 @@
                 <div class="studio-mock__hero">
                   <div class="account-header__avatar studio-mock__avatar-wrap">
                     <q-avatar size="76px" class="studio-mock__avatar">
-                      <q-img :src="avatar" :alt="'Avatar of @' + username" />
+                      <q-img :src="avatar" :alt="$t('skinStudio.avatarAlt', { account: username })" />
                     </q-avatar>
                   </div>
                   <h2 class="account-header__name studio-mock__name">@{{ username }}</h2>
-                  <p class="studio-mock__bio">A corner of the Hive with a look of its own.</p>
+                  <p class="studio-mock__bio">{{ $t('skinStudio.mockBio') }}</p>
                   <div class="studio-mock__tabs">
-                    <span class="is-active">Blog</span><span>Posts</span><span>Wallet</span>
+                    <span class="is-active">{{ $t('skinStudio.optBlog') }}</span><span>{{ $t('skinStudio.mockTabPosts') }}</span><span>{{ $t('skinStudio.mockTabWallet') }}</span>
                   </div>
                 </div>
                 <profile-shelf v-if="theme" :theme="theme" :account="account" :preview-badges="previewBadges" preview />
                 <div class="studio-mock__grid">
                   <article class="studio-mock__card account-card">
-                    <div class="studio-mock__eyebrow">From your blog</div>
-                    <h3>What I am building this week</h3>
-                    <p>A short preview of a post, with the skin's links, borders and card material.</p>
+                    <div class="studio-mock__eyebrow">{{ $t('skinStudio.mockFromBlog') }}</div>
+                    <h3>{{ $t('skinStudio.mockPostTitle') }}</h3>
+                    <p>{{ $t('skinStudio.mockPostBody') }}</p>
                     <div class="studio-mock__image postbody">
                       <img :src="previewImage" alt="" />
                     </div>
-                    <span class="studio-mock__caption">Post image · {{ imageLabel }}</span>
-                    <span class="studio-mock__link studio-mock__link--static">Read the post →</span>
+                    <span class="studio-mock__caption">{{ $t('skinStudio.mockImageCaption', { image: imageLabel }) }}</span>
+                    <span class="studio-mock__link studio-mock__link--static">{{ $t('skinStudio.mockReadPost') }}</span>
                   </article>
                   <article class="studio-mock__card account-card">
-                    <div class="studio-mock__eyebrow">About</div>
-                    <p>This is how your bio and links can feel. The layout stays the same; only the language changes.</p>
+                    <div class="studio-mock__eyebrow">{{ $t('skinStudio.mockAbout') }}</div>
+                    <p>{{ $t('skinStudio.mockAboutBody') }}</p>
                     <div class="studio-mock__actions">
-                      <span class="studio-mock__button studio-mock__button--static">Follow</span>
+                      <span class="studio-mock__button studio-mock__button--static">{{ $t('skinStudio.mockFollow') }}</span>
                       <span class="skin-badge-chip studio-mock__chip">Hive</span>
                     </div>
                     <hr class="studio-mock__divider" />
@@ -539,17 +539,17 @@
     <q-dialog v-model="publishOpen" persistent>
       <q-card class="studio-dialog">
         <q-card-section>
-          <div class="studio-eyebrow">Confirm</div>
-          <h2 class="studio-dialog__title">Publish this skin?</h2>
+          <div class="studio-eyebrow">{{ $t('skinStudio.confirm') }}</div>
+          <h2 class="studio-dialog__title">{{ $t('skinStudio.publishDialogTitle') }}</h2>
           <p class="studio-dialog__text">
-            This queues one <code>account_update2</code> with posting authority. It updates only
-            the <code>banksia.io</code> key inside your posting metadata.
+            {{ $t('skinStudio.publishDialogBefore') }} <code>account_update2</code> {{ $t('skinStudio.publishDialogMiddle') }}
+            <code>banksia.io</code> {{ $t('skinStudio.publishDialogAfter') }}
           </p>
           <pre class="studio-diff">{{ publishDiff }}</pre>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Cancel" v-close-popup />
-          <q-btn unelevated no-caps color="primary" icon="publish" label="Queue publish" @click="confirmPublish" />
+          <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup />
+          <q-btn unelevated no-caps color="primary" icon="publish" :label="$t('skinStudio.queuePublish')" @click="confirmPublish" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -557,16 +557,16 @@
     <q-dialog v-model="unpublishOpen" persistent>
       <q-card class="studio-dialog">
         <q-card-section>
-          <div class="studio-eyebrow">Confirm</div>
-          <h2 class="studio-dialog__title">Remove your skin?</h2>
+          <div class="studio-eyebrow">{{ $t('skinStudio.confirm') }}</div>
+          <h2 class="studio-dialog__title">{{ $t('skinStudio.unpublishDialogTitle') }}</h2>
           <p class="studio-dialog__text">
-            This queues an <code>account_update2</code> that removes the
-            <code>banksia.io</code> key. Visitors will see your profile with their own theme again.
+            {{ $t('skinStudio.unpublishDialogBefore') }} <code>account_update2</code> {{ $t('skinStudio.unpublishDialogMiddle') }}
+            <code>banksia.io</code> {{ $t('skinStudio.unpublishDialogAfter') }}
           </p>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Cancel" v-close-popup />
-          <q-btn unelevated no-caps color="negative" icon="delete_outline" label="Queue unpublish" @click="confirmUnpublish" />
+          <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup />
+          <q-btn unelevated no-caps color="negative" icon="delete_outline" :label="$t('skinStudio.queueUnpublish')" @click="confirmUnpublish" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -574,16 +574,16 @@
     <q-dialog v-model="importOpen">
       <q-card class="studio-dialog studio-import">
         <q-card-section>
-          <div class="studio-eyebrow">Import</div>
-          <h2 class="studio-dialog__title">Import a theme or pack</h2>
-          <p class="studio-dialog__text">Paste a theme code or JSON, or load a theme-pack URL. Nothing is applied until you confirm the preview.</p>
+          <div class="studio-eyebrow">{{ $t('skinStudio.importEyebrow') }}</div>
+          <h2 class="studio-dialog__title">{{ $t('skinStudio.importDialogTitle') }}</h2>
+          <p class="studio-dialog__text">{{ $t('skinStudio.importDialogBody') }}</p>
           <q-input v-model="importUrl" dense outlined label="https://…/theme-pack.json" class="q-mt-sm" spellcheck="false" />
           <q-input
             v-model="importCode"
             type="textarea"
             autogrow
             outlined
-            label="hive-theme:1:… or JSON"
+            :label="$t('skinStudio.importCodePlaceholder')"
             class="q-mt-sm"
             spellcheck="false"
           />
@@ -595,8 +595,8 @@
             <profile-skin :preview-theme="importPreview" :preview-mode="importPreview.mode" :account="account" :author="importPreview.author || username" context="profile">
               <div class="studio-import__mock">
                 <span class="studio-import__name">{{ importPreview.name }}</span>
-                <span class="studio-import__mode">{{ importPreview.mode === 'light' ? 'Light' : 'Dark' }} · {{ importPreview.mood }}</span>
-                <span v-if="importPackSummary" class="studio-import__mode">Pack: {{ importPackSummary }} · {{ Math.round(importPackBytes / 1024) }} KB</span>
+                <span class="studio-import__mode">{{ importPreview.mode === 'light' ? $t('skinStudio.optLight') : $t('skinStudio.optDark') }} · {{ importPreview.mood }}</span>
+                <span v-if="importPackSummary" class="studio-import__mode">{{ $t('skinStudio.importPackLine', { summary: importPackSummary, size: Math.round(importPackBytes / 1024) }) }}</span>
                 <span class="studio-import__swatches">
                   <span v-for="swatch in importSwatches" :key="swatch" :style="{ background: swatch }"></span>
                 </span>
@@ -605,9 +605,9 @@
           </div>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Cancel" v-close-popup />
-          <q-btn outline no-caps icon="translate" label="Check code" :loading="importBusy" @click="decodeImport" />
-          <q-btn unelevated no-caps color="primary" icon="check" label="Use this theme" :disable="!importPreview" @click="applyImport" />
+          <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup />
+          <q-btn outline no-caps icon="translate" :label="$t('skinStudio.checkCode')" :loading="importBusy" @click="decodeImport" />
+          <q-btn unelevated no-caps color="primary" icon="check" :label="$t('skinStudio.useThisTheme')" :disable="!importPreview" @click="applyImport" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -1411,6 +1411,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { safeJsonParse } from 'src/utils/safeHtml'
 import { contrast, ensureContrast, hslToHex, hueFor, isHexColor, mix, rgbToHsl } from 'src/themes/color'
 import { tokensFor } from 'src/themes/tokens'
+import { t } from 'src/i18n'
 
 function clone (value) {
   return JSON.parse(JSON.stringify(value))
@@ -1434,8 +1435,8 @@ function baseDraft (username) {
     schema: THEME_SCHEMA,
     scope: 'profile',
     id: String(username || 'my').toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40),
-    name: 'My Hive skin',
-    mood: 'My corner of the Hive',
+    name: t('skinStudio.defaultName'),
+    mood: t('skinStudio.defaultMood'),
     description: '',
     author: username,
     designer: '',
@@ -1605,216 +1606,216 @@ export default {
       coverUrl: '',
       coverMeta: { width: 0, height: 0 },
       atmosphereSourceOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Profile cover', value: 'cover' },
-        { label: 'Image collage', value: 'collage' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optProfileCover'), value: 'cover' },
+        { label: t('skinStudio.optImageCollage'), value: 'collage' }
       ],
       atmosphereTreatmentOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Duotone', value: 'duotone' },
-        { label: 'Gradient', value: 'gradient' },
-        { label: 'Grain', value: 'grain' },
-        { label: 'Halftone', value: 'halftone' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optDuotone'), value: 'duotone' },
+        { label: t('skinStudio.optGradient'), value: 'gradient' },
+        { label: t('skinStudio.optGrain'), value: 'grain' },
+        { label: t('skinStudio.optHalftone'), value: 'halftone' }
       ],
       atmosphereIntensityOptions: [
-        { label: 'Subtle', value: 'subtle' },
-        { label: 'Medium', value: 'medium' },
-        { label: 'Strong', value: 'strong' }
+        { label: t('skinStudio.optSubtle'), value: 'subtle' },
+        { label: t('skinStudio.optMedium'), value: 'medium' },
+        { label: t('skinStudio.optStrong'), value: 'strong' }
       ],
       linkOptions: [
-        { label: 'Underline', value: 'underline' },
-        { label: 'Glow', value: 'glow' },
-        { label: 'Highlighter', value: 'highlighter' },
-        { label: 'Brackets', value: 'bracket' }
+        { label: t('skinStudio.optUnderline'), value: 'underline' },
+        { label: t('skinStudio.optGlow'), value: 'glow' },
+        { label: t('skinStudio.optHighlighter'), value: 'highlighter' },
+        { label: t('skinStudio.optBrackets'), value: 'bracket' }
       ],
       buttonOptions: [
-        { label: 'Solid', value: 'solid' },
-        { label: 'Outline', value: 'outline' },
-        { label: 'Pill', value: 'pill' },
-        { label: 'Square', value: 'square' },
-        { label: 'Ticket', value: 'ticket' }
+        { label: t('skinStudio.optSolid'), value: 'solid' },
+        { label: t('skinStudio.optOutline'), value: 'outline' },
+        { label: t('skinStudio.optPill'), value: 'pill' },
+        { label: t('skinStudio.optSquare'), value: 'square' },
+        { label: t('skinStudio.optTicket'), value: 'ticket' }
       ],
       chipOptions: [
-        { label: 'Pill', value: 'pill' },
-        { label: 'Square', value: 'square' },
-        { label: 'Stamp', value: 'stamp' },
-        { label: 'Ticket', value: 'ticket' }
+        { label: t('skinStudio.optPill'), value: 'pill' },
+        { label: t('skinStudio.optSquare'), value: 'square' },
+        { label: t('skinStudio.optStamp'), value: 'stamp' },
+        { label: t('skinStudio.optTicket'), value: 'ticket' }
       ],
       dividerOptions: [
-        { label: 'Hairline', value: 'hairline' },
-        { label: 'Dots', value: 'dots' },
-        { label: 'Wave', value: 'wave' },
-        { label: 'Hex', value: 'hex' }
+        { label: t('skinStudio.optHairline'), value: 'hairline' },
+        { label: t('skinStudio.optDots'), value: 'dots' },
+        { label: t('skinStudio.optWave'), value: 'wave' },
+        { label: t('skinStudio.optHex'), value: 'hex' }
       ],
       imageOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Rounded', value: 'rounded' },
-        { label: 'Polaroid', value: 'polaroid' },
-        { label: 'Stamp', value: 'stamp' },
-        { label: 'Duotone', value: 'duotone' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optRounded'), value: 'rounded' },
+        { label: t('skinStudio.optPolaroid'), value: 'polaroid' },
+        { label: t('skinStudio.optStamp'), value: 'stamp' },
+        { label: t('skinStudio.optDuotone'), value: 'duotone' }
       ],
       gradientOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Left to right', value: 'to-right' },
-        { label: 'Top to bottom', value: 'to-bottom' },
-        { label: 'Diagonal', value: 'diagonal' },
-        { label: 'Radial', value: 'radial' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optLeftToRight'), value: 'to-right' },
+        { label: t('skinStudio.optTopToBottom'), value: 'to-bottom' },
+        { label: t('skinStudio.optDiagonal'), value: 'diagonal' },
+        { label: t('skinStudio.optRadial'), value: 'radial' }
       ],
       statusIconOptions: [
-        { label: 'No icon', value: 'none' },
-        { label: 'Spark', value: 'spark' },
-        { label: 'Hammer', value: 'hammer' },
-        { label: 'Coffee', value: 'coffee' },
-        { label: 'Moon', value: 'moon' },
-        { label: 'Leaf', value: 'leaf' },
-        { label: 'Antenna', value: 'antenna' },
-        { label: 'Heart', value: 'heart' }
+        { label: t('skinStudio.optNoIcon'), value: 'none' },
+        { label: t('skinStudio.optSpark'), value: 'spark' },
+        { label: t('skinStudio.optHammer'), value: 'hammer' },
+        { label: t('skinStudio.optCoffee'), value: 'coffee' },
+        { label: t('skinStudio.optMoon'), value: 'moon' },
+        { label: t('skinStudio.optLeaf'), value: 'leaf' },
+        { label: t('skinStudio.optAntenna'), value: 'antenna' },
+        { label: t('skinStudio.optHeart'), value: 'heart' }
       ],
       postOptions: [
-        { label: 'No post card', value: 'none' },
-        { label: 'Latest post', value: 'latest' },
-        { label: 'Pinned post', value: 'pinned' },
-        { label: 'Latest + pinned', value: 'both' }
+        { label: t('skinStudio.optNoPostCard'), value: 'none' },
+        { label: t('skinStudio.optLatestPost'), value: 'latest' },
+        { label: t('skinStudio.optPinnedPost'), value: 'pinned' },
+        { label: t('skinStudio.optLatestPlusPinned'), value: 'both' }
       ],
       textureOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Hexagons', value: 'hex' },
-        { label: 'Line grid', value: 'grid' },
-        { label: 'Scanlines', value: 'scanlines' },
-        { label: 'Grain', value: 'grain' },
-        { label: 'Paper', value: 'paper' },
-        { label: 'Leaves', value: 'leaves' },
-        { label: 'Aurora', value: 'aurora' },
-        { label: 'Stars', value: 'stars' },
-        { label: 'Damask', value: 'damask' },
-        { label: 'Topography', value: 'topography' },
-        { label: 'Circuit', value: 'circuit' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optHexagons'), value: 'hex' },
+        { label: t('skinStudio.optLineGrid'), value: 'grid' },
+        { label: t('skinStudio.optScanlines'), value: 'scanlines' },
+        { label: t('skinStudio.optGrain'), value: 'grain' },
+        { label: t('skinStudio.optPaper'), value: 'paper' },
+        { label: t('skinStudio.optLeaves'), value: 'leaves' },
+        { label: t('skinStudio.optAurora'), value: 'aurora' },
+        { label: t('skinStudio.optStars'), value: 'stars' },
+        { label: t('skinStudio.optDamask'), value: 'damask' },
+        { label: t('skinStudio.optTopography'), value: 'topography' },
+        { label: t('skinStudio.optCircuit'), value: 'circuit' }
       ],
       focusOptions: [
-        { label: 'Center', value: 'center' },
-        { label: 'Top', value: 'top' },
-        { label: 'Bottom', value: 'bottom' },
-        { label: 'Left', value: 'left' },
-        { label: 'Right', value: 'right' },
-        { label: 'Top left', value: 'top left' },
-        { label: 'Top right', value: 'top right' },
-        { label: 'Bottom left', value: 'bottom left' },
-        { label: 'Bottom right', value: 'bottom right' }
+        { label: t('skinStudio.optCenter'), value: 'center' },
+        { label: t('skinStudio.optTop'), value: 'top' },
+        { label: t('skinStudio.optBottom'), value: 'bottom' },
+        { label: t('skinStudio.optLeft'), value: 'left' },
+        { label: t('skinStudio.optRight'), value: 'right' },
+        { label: t('skinStudio.optTopLeft'), value: 'top left' },
+        { label: t('skinStudio.optTopRight'), value: 'top right' },
+        { label: t('skinStudio.optBottomLeft'), value: 'bottom left' },
+        { label: t('skinStudio.optBottomRight'), value: 'bottom right' }
       ],
       linkIconOptions: [
-        { label: 'Link', value: 'link' },
-        { label: 'Website', value: 'public' },
-        { label: 'Chat', value: 'chat' },
-        { label: 'Photos', value: 'photo_camera' },
-        { label: 'Code', value: 'code' },
-        { label: 'Shop', value: 'shopping_bag' },
-        { label: 'Document', value: 'description' },
-        { label: 'Email', value: 'email' },
-        { label: 'RSS', value: 'rss_feed' },
-        { label: 'Language', value: 'language' }
+        { label: t('skinStudio.optLink'), value: 'link' },
+        { label: t('skinStudio.optWebsite'), value: 'public' },
+        { label: t('skinStudio.optChat'), value: 'chat' },
+        { label: t('skinStudio.optPhotos'), value: 'photo_camera' },
+        { label: t('skinStudio.optCode'), value: 'code' },
+        { label: t('skinStudio.optShop'), value: 'shopping_bag' },
+        { label: t('skinStudio.optDocument'), value: 'description' },
+        { label: t('skinStudio.optEmail'), value: 'email' },
+        { label: t('skinStudio.optRss'), value: 'rss_feed' },
+        { label: t('skinStudio.optLanguage'), value: 'language' }
       ],
       blogWidthOptions: [
-        { label: 'Narrow', value: 'narrow' },
-        { label: 'Comfortable', value: 'comfortable' },
-        { label: 'Wide', value: 'wide' }
+        { label: t('skinStudio.optNarrow'), value: 'narrow' },
+        { label: t('skinStudio.optComfortable'), value: 'comfortable' },
+        { label: t('skinStudio.optWide'), value: 'wide' }
       ],
       blogHeroOptions: [
-        { label: 'Cover image', value: 'cover' },
-        { label: 'Minimal', value: 'minimal' }
+        { label: t('skinStudio.optCoverImage'), value: 'cover' },
+        { label: t('skinStudio.optMinimal'), value: 'minimal' }
       ],
       colorFields: [
-        { key: 'bg', label: 'Background' },
-        { key: 'surface', label: 'Surface' },
-        { key: 'surfaceAlt', label: 'Surface alt' },
-        { key: 'text', label: 'Text' },
-        { key: 'muted', label: 'Muted' },
-        { key: 'border', label: 'Border' },
-        { key: 'primary', label: 'Primary' },
-        { key: 'secondary', label: 'Secondary' },
-        { key: 'accent', label: 'Accent' },
-        { key: 'positive', label: 'Positive' },
-        { key: 'negative', label: 'Negative' },
-        { key: 'warning', label: 'Warning' },
-        { key: 'info', label: 'Info' }
+        { key: 'bg', label: t('skinStudio.optBackground') },
+        { key: 'surface', label: t('skinStudio.optSurface') },
+        { key: 'surfaceAlt', label: t('skinStudio.optSurfaceAlt') },
+        { key: 'text', label: t('skinStudio.optText') },
+        { key: 'muted', label: t('skinStudio.optMuted') },
+        { key: 'border', label: t('skinStudio.optBorder') },
+        { key: 'primary', label: t('skinStudio.optPrimary') },
+        { key: 'secondary', label: t('skinStudio.optSecondary') },
+        { key: 'accent', label: t('skinStudio.optAccent') },
+        { key: 'positive', label: t('skinStudio.optPositive') },
+        { key: 'negative', label: t('skinStudio.optNegative') },
+        { key: 'warning', label: t('skinStudio.optWarning') },
+        { key: 'info', label: t('skinStudio.optInfo') }
       ],
       typeBodyOptions: [
-        { label: 'Sans', value: 'sans' },
-        { label: 'Serif', value: 'serif' },
-        { label: 'Mono', value: 'mono' },
-        { label: 'Rounded', value: 'rounded' },
-        { label: 'Editorial', value: 'editorial' },
-        { label: 'Clean', value: 'clean' }
+        { label: t('skinStudio.optSans'), value: 'sans' },
+        { label: t('skinStudio.optSerif'), value: 'serif' },
+        { label: t('skinStudio.optMono'), value: 'mono' },
+        { label: t('skinStudio.optRounded'), value: 'rounded' },
+        { label: t('skinStudio.optEditorial'), value: 'editorial' },
+        { label: t('skinStudio.optClean'), value: 'clean' }
       ],
       typeDisplayOptions: [
-        { label: 'Sans', value: 'sans' },
-        { label: 'Serif', value: 'serif' },
-        { label: 'Condensed', value: 'grotesk' },
-        { label: 'Mono', value: 'mono' },
-        { label: 'Editorial', value: 'editorial' },
-        { label: 'Clean', value: 'clean' }
+        { label: t('skinStudio.optSans'), value: 'sans' },
+        { label: t('skinStudio.optSerif'), value: 'serif' },
+        { label: t('skinStudio.optCondensed'), value: 'grotesk' },
+        { label: t('skinStudio.optMono'), value: 'mono' },
+        { label: t('skinStudio.optEditorial'), value: 'editorial' },
+        { label: t('skinStudio.optClean'), value: 'clean' }
       ],
       radiusOptions: [
-        { label: 'Sharp corners', value: 'sharp' },
-        { label: 'Soft', value: 'soft' },
-        { label: 'Round', value: 'round' },
-        { label: 'Pill', value: 'pill' }
+        { label: t('skinStudio.optSharpCorners'), value: 'sharp' },
+        { label: t('skinStudio.optSoft'), value: 'soft' },
+        { label: t('skinStudio.optRound'), value: 'round' },
+        { label: t('skinStudio.optPill'), value: 'pill' }
       ],
       borderOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Hairline', value: 'hairline' },
-        { label: '2px', value: '2px' },
-        { label: 'Double', value: 'double' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optHairline'), value: 'hairline' },
+        { label: t('skinStudio.opt2px'), value: '2px' },
+        { label: t('skinStudio.optDouble'), value: 'double' }
       ],
       shadowOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Soft', value: 'soft' },
-        { label: 'Crisp', value: 'crisp' },
-        { label: 'Glow', value: 'glow' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optSoft'), value: 'soft' },
+        { label: t('skinStudio.optCrisp'), value: 'crisp' },
+        { label: t('skinStudio.optGlow'), value: 'glow' }
       ],
       backgroundOptions: [
-        { label: 'Solid', value: 'solid' },
-        { label: 'Mesh glow', value: 'mesh' },
-        { label: 'Aurora', value: 'aurora' },
-        { label: 'Horizon lines', value: 'horizon' },
-        { label: 'Starfield', value: 'starfield' },
-        { label: 'Hexagons', value: 'hex' },
-        { label: 'Line grid', value: 'grid' },
-        { label: 'Scanlines', value: 'scanlines' },
-        { label: 'Grain', value: 'grain' },
-        { label: 'Paper', value: 'paper' },
-        { label: 'Leaves', value: 'leaves' },
-        { label: 'Damask', value: 'damask' },
-        { label: 'Topography', value: 'topography' },
-        { label: 'Circuit', value: 'circuit' }
+        { label: t('skinStudio.optSolid'), value: 'solid' },
+        { label: t('skinStudio.optMeshGlow'), value: 'mesh' },
+        { label: t('skinStudio.optAurora'), value: 'aurora' },
+        { label: t('skinStudio.optHorizonLines'), value: 'horizon' },
+        { label: t('skinStudio.optStarfield'), value: 'starfield' },
+        { label: t('skinStudio.optHexagons'), value: 'hex' },
+        { label: t('skinStudio.optLineGrid'), value: 'grid' },
+        { label: t('skinStudio.optScanlines'), value: 'scanlines' },
+        { label: t('skinStudio.optGrain'), value: 'grain' },
+        { label: t('skinStudio.optPaper'), value: 'paper' },
+        { label: t('skinStudio.optLeaves'), value: 'leaves' },
+        { label: t('skinStudio.optDamask'), value: 'damask' },
+        { label: t('skinStudio.optTopography'), value: 'topography' },
+        { label: t('skinStudio.optCircuit'), value: 'circuit' }
       ],
       avatarOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Ring', value: 'ring' },
-        { label: 'Hexagon', value: 'hex' },
-        { label: 'Halo', value: 'halo' },
-        { label: 'Orbit', value: 'orbit' },
-        { label: 'Pixel', value: 'pixel' },
-        { label: 'Ticket', value: 'ticket' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optRing'), value: 'ring' },
+        { label: t('skinStudio.optHexagon'), value: 'hex' },
+        { label: t('skinStudio.optHalo'), value: 'halo' },
+        { label: t('skinStudio.optOrbit'), value: 'orbit' },
+        { label: t('skinStudio.optPixel'), value: 'pixel' },
+        { label: t('skinStudio.optTicket'), value: 'ticket' }
       ],
       nameplateOptions: [
-        { label: 'Plain', value: 'plain' },
-        { label: 'Gradient', value: 'gradient' },
-        { label: 'Neon', value: 'neon' },
-        { label: 'Embossed', value: 'emboss' },
-        { label: 'Stamp', value: 'stamp' }
+        { label: t('skinStudio.optPlain'), value: 'plain' },
+        { label: t('skinStudio.optGradient'), value: 'gradient' },
+        { label: t('skinStudio.optNeon'), value: 'neon' },
+        { label: t('skinStudio.optEmbossed'), value: 'emboss' },
+        { label: t('skinStudio.optStamp'), value: 'stamp' }
       ],
       cardOptions: [
-        { label: 'Flat', value: 'flat' },
-        { label: 'Glass', value: 'glass' },
-        { label: 'Paper', value: 'paper' },
-        { label: 'Terminal', value: 'terminal' },
-        { label: 'Ticket', value: 'ticket' }
+        { label: t('skinStudio.optFlat'), value: 'flat' },
+        { label: t('skinStudio.optGlass'), value: 'glass' },
+        { label: t('skinStudio.optPaper'), value: 'paper' },
+        { label: t('skinStudio.optTerminal'), value: 'terminal' },
+        { label: t('skinStudio.optTicket'), value: 'ticket' }
       ],
       ambientOptions: [
-        { label: 'None', value: 'none' },
-        { label: 'Drift', value: 'drift' },
-        { label: 'Shimmer', value: 'shimmer' },
-        { label: 'Pulse', value: 'pulse' }
+        { label: t('skinStudio.optNone'), value: 'none' },
+        { label: t('skinStudio.optDrift'), value: 'drift' },
+        { label: t('skinStudio.optShimmer'), value: 'shimmer' },
+        { label: t('skinStudio.optPulse'), value: 'pulse' }
       ]
     }
   },
@@ -1852,18 +1853,18 @@ export default {
     },
     remixNote () {
       if (!this.draft.remixedFrom) return ''
-      return 'Remix of @' + this.draft.remixedFrom + ' — not yet published.'
+      return t('skinStudio.remixNote', { account: this.draft.remixedFrom })
     },
     statusText () {
       return String(this.draft.profile?.status?.text || '').trim()
     },
     imageLabel () {
-      return this.imageOptions.find(option => option.value === this.draft.profile.visual.image)?.label || 'None'
+      return this.imageOptions.find(option => option.value === this.draft.profile.visual.image)?.label || t('skinStudio.optNone')
     },
     atmospherePreviewLabel () {
-      const source = this.atmosphereSourceOptions.find(option => option.value === this.draft.profile.atmosphere.source)?.label || 'None'
-      const treatment = this.atmosphereTreatmentOptions.find(option => option.value === this.draft.profile.atmosphere.treatment)?.label || 'None'
-      const intensity = this.atmosphereIntensityOptions.find(option => option.value === this.draft.profile.atmosphere.intensity)?.label || 'Medium'
+      const source = this.atmosphereSourceOptions.find(option => option.value === this.draft.profile.atmosphere.source)?.label || t('skinStudio.optNone')
+      const treatment = this.atmosphereTreatmentOptions.find(option => option.value === this.draft.profile.atmosphere.treatment)?.label || t('skinStudio.optNone')
+      const intensity = this.atmosphereIntensityOptions.find(option => option.value === this.draft.profile.atmosphere.intensity)?.label || t('skinStudio.optMedium')
       return `${source} · ${treatment} · ${intensity}`
     },
     atmospherePreviewStyle () {
@@ -1920,18 +1921,18 @@ export default {
     },
     variantTargetOptions () {
       return [
-        { label: 'Dark palette', value: 'dark' },
-        { label: 'Light palette', value: 'light' }
+        { label: t('skinStudio.optDarkPalette'), value: 'dark' },
+        { label: t('skinStudio.optLightPalette'), value: 'light' }
       ].filter(option => Boolean(this.draft.variants?.[option.value]))
     },
     variantTargetLabel () {
-      if (this.variantTarget === 'light') return 'light palette'
-      if (this.variantTarget === 'dark') return 'dark palette'
-      return 'palette'
+      if (this.variantTarget === 'light') return t('skinStudio.variantLightPalette')
+      if (this.variantTarget === 'dark') return t('skinStudio.variantDarkPalette')
+      return t('skinStudio.variantPalette')
     },
     previewModeLabel () {
-      if (this.isBoth) return this.previewMode === 'light' ? 'Light variant' : 'Dark variant'
-      return this.draft.mode === 'light' ? 'Light skin' : 'Dark skin'
+      if (this.isBoth) return this.previewMode === 'light' ? t('skinStudio.lightVariant') : t('skinStudio.darkVariant')
+      return this.draft.mode === 'light' ? t('skinStudio.lightSkin') : t('skinStudio.darkSkin')
     },
     isDirty () {
       if (!this.publishedFingerprint) return false
@@ -1953,7 +1954,7 @@ export default {
       const rows = []
       for (const mode of ['dark', 'light']) {
         const tokens = this.draft.variants?.[mode]?.tokens
-        if (tokens) rows.push({ mode, label: mode === 'dark' ? 'Dark' : 'Light', ratio: contrast(tokens.text, tokens.surface) })
+        if (tokens) rows.push({ mode, label: mode === 'dark' ? t('skinStudio.optDark') : t('skinStudio.optLight'), ratio: contrast(tokens.text, tokens.surface) })
       }
       return rows
     },
@@ -1961,10 +1962,10 @@ export default {
       return Array.isArray(this.draft.profile.banner?.images) ? this.draft.profile.banner.images : []
     },
     coverWarning () {
-      if (!this.coverUrl) return 'No profile cover was found. The existing backdrop stays in place.'
+      if (!this.coverUrl) return t('skinStudio.noCoverWarning')
       const { width, height } = this.coverMeta
-      if (width && width < 1200) return 'This cover is small (' + width + 'px wide); it may look soft behind a page.'
-      if (width && height && height > width) return 'This cover is portrait-shaped; the atmosphere crops it to a wide strip.'
+      if (width && width < 1200) return t('skinStudio.coverSmallWarning', { width })
+      if (width && height && height > width) return t('skinStudio.coverPortraitWarning')
       return ''
     },
     presetOptions () {
@@ -1980,7 +1981,7 @@ export default {
       return this.validation.theme || this.draft
     },
     previewBlogTitle () {
-      return String(this.draft.name || this.username || 'Your blog')
+      return String(this.draft.name || this.username || t('skinStudio.defaultBlogTitle'))
     },
     size () {
       try {
@@ -1999,9 +2000,9 @@ export default {
       if (!this.importPack) return ''
       const blogCss = this.importPack.blog?.css || ''
       return [
-        this.importPack.blog ? 'blog settings' : '',
-        blogCss ? `${Math.round(blogCss.length / 1024)} KB blog CSS` : '',
-        this.importPack.assets?.length ? `${this.importPack.assets.length} assets` : ''
+        this.importPack.blog ? t('skinStudio.packBlogSettings') : '',
+        blogCss ? t('skinStudio.packBlogCss', { size: Math.round(blogCss.length / 1024) }) : '',
+        this.importPack.assets?.length ? t('skinStudio.packAssets', { count: this.importPack.assets.length }) : ''
       ].filter(Boolean).join(' · ')
     },
     canPublish () {
@@ -2043,7 +2044,7 @@ export default {
     'draft.profile.circle' (value) {
       if (Array.isArray(value) && value.length > 6) {
         this.draft.profile.circle = value.slice(0, 6)
-        this.$q.notify({ message: 'Hive Circle supports up to 6 accounts.', color: 'primary', timeout: 2200 })
+        this.$q.notify({ message: t('skinStudio.circleLimit'), color: 'primary', timeout: 2200 })
       }
     },
     'draft.profile.atmosphere.source' (value) {
@@ -2054,7 +2055,7 @@ export default {
     'draft.profile.badges.selected' (value) {
       if (Array.isArray(value) && value.length > 6) {
         this.draft.profile.badges.selected = value.slice(0, 6)
-        this.$q.notify({ message: 'The badge shelf supports up to 6 selected badges.', color: 'primary', timeout: 2200 })
+        this.$q.notify({ message: t('skinStudio.badgeLimit'), color: 'primary', timeout: 2200 })
       }
     },
     '$hiveStore.user.username' (value) {
@@ -2068,8 +2069,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Skin Studio — design your Hive profile skin',
-      description: 'Design a palette, backdrop, avatar frame, profile shelf and the matching blog skin, with profile and blog previews, then publish with posting authority.',
+      title: t('skinStudio.pageTitle'),
+      description: t('skinStudio.pageDescription'),
       url: '/customise/profile'
     })
     this.loadAccount()
@@ -2107,7 +2108,7 @@ export default {
           this.draft.scope = 'profile'
           this.ensureDraftShape()
           this.legacyNote = stored.legacy?.stickers
-            ? 'Legacy stickers are no longer displayed; use the Profile Shelf instead.'
+            ? t('skinStudio.legacyStickersNote')
             : ''
         } else {
           this.draft = baseDraft(this.username)
@@ -2121,7 +2122,7 @@ export default {
         this.loadBadges()
         this.loadAtmosphereImages()
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not load your account' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('skinStudio.loadAccountError') })
       } finally {
         this.busy = false
       }
@@ -2160,7 +2161,7 @@ export default {
       if (!result.ok) {
         this.$q.notify({
           type: 'negative',
-          message: result.error || 'Could not load that theme-pack link.'
+          message: result.error || t('skinStudio.loadPackLinkError')
         })
         return
       }
@@ -2175,7 +2176,7 @@ export default {
         this.remixOriginal = clone(this.draft)
         this.syncVariantTarget()
         this.$q.notify({
-          message: 'Theme pack loaded from the link. Review it before publishing.',
+          message: t('skinStudio.packLoadedToast'),
           color: 'primary',
           timeout: 3600
         })
@@ -2183,7 +2184,7 @@ export default {
       }
       if (result.pack?.blog) {
         this.$q.notify({
-          message: 'This pack contains blog settings only. Use “Apply pack to my blog” below.',
+          message: t('skinStudio.packBlogOnlyToast'),
           color: 'primary',
           timeout: 4200
         })
@@ -2191,7 +2192,7 @@ export default {
       }
       this.importPack = null
       this.importPackBytes = 0
-      this.$q.notify({ type: 'negative', message: 'That pack contains no theme or blog settings.' })
+      this.$q.notify({ type: 'negative', message: t('skinStudio.packEmptyToast') })
     },
     addLink () {
       if (!Array.isArray(this.draft.profile.links)) this.draft.profile.links = []
@@ -2213,14 +2214,14 @@ export default {
           css: this.importPack.blog.css || ''
         })
         if (!result.ok || !result.operation) {
-          this.$q.notify({ type: 'negative', message: result.error || 'Could not prepare the blog pack.' })
+          this.$q.notify({ type: 'negative', message: result.error || t('skinStudio.prepareBlogPackError') })
           return
         }
         this.$hiveStore.addToQueue([this.username, 'posting', result.operation])
         this.$q.notify({
           type: 'positive',
-          message: 'Blog pack queued for broadcast.',
-          caption: 'The profile theme is separate; publish it above when you are ready.'
+          message: t('skinStudio.blogPackQueued'),
+          caption: t('skinStudio.blogPackQueuedCaption')
         })
       } finally {
         this.blogBusy = false
@@ -2243,19 +2244,19 @@ export default {
           license: this.validation.theme.license
         })
         if (!pack.ok) {
-          this.$q.notify({ type: 'negative', message: pack.errors[0] || 'Could not build the pack.' })
+          this.$q.notify({ type: 'negative', message: pack.errors[0] || t('skinStudio.buildPackError') })
           return
         }
         const result = await buildThemePackOperation(fresh, pack.pack)
         if (!result.ok || !result.operation) {
-          this.$q.notify({ type: 'negative', message: result.error || 'Could not prepare the pack.' })
+          this.$q.notify({ type: 'negative', message: result.error || t('skinStudio.preparePackError') })
           return
         }
         this.$hiveStore.addToQueue([this.username, 'posting', result.operation])
         this.$q.notify({
           type: 'positive',
-          message: 'Theme and blog pack queued in one transaction.',
-          caption: `${result.size} bytes of posting metadata.`
+          message: t('skinStudio.packQueued'),
+          caption: t('skinStudio.packQueuedCaption', { size: result.size })
         })
       } finally {
         this.blogBusy = false
@@ -2278,14 +2279,14 @@ export default {
           css: this.generatedBlogCss
         })
         if (!result.ok || !result.operation) {
-          this.$q.notify({ type: 'negative', message: result.error || 'Could not prepare the blog skin.' })
+          this.$q.notify({ type: 'negative', message: result.error || t('skinStudio.prepareBlogSkinError') })
           return
         }
         this.$hiveStore.addToQueue([this.username, 'posting', result.operation])
         this.$q.notify({
           type: 'positive',
-          message: 'Generated blog skin queued for broadcast.',
-          caption: 'It uses the same palette and visual language as this profile skin.'
+          message: t('skinStudio.blogSkinQueued'),
+          caption: t('skinStudio.blogSkinQueuedCaption')
         })
       } finally {
         this.blogBusy = false
@@ -2311,21 +2312,21 @@ export default {
       try {
         const value = String(this.importCode || '').trim()
         if (!value && !this.importUrl.trim()) {
-          this.importError = 'Paste a theme code, JSON pack or https theme-pack URL.'
+          this.importError = t('skinStudio.importEmptyError')
           return
         }
         let result
         if (this.importUrl.trim()) {
           result = await fetchThemePack(this.importUrl.trim())
           if (!result.ok) {
-            this.importError = result.error || 'Could not load that theme-pack URL.'
+            this.importError = result.error || t('skinStudio.loadPackUrlError')
             return
           }
           this.importPack = result.pack
         } else if (/^https:\/\//i.test(value)) {
           result = await fetchThemePack(value)
           if (!result.ok) {
-            this.importError = result.error || 'Could not load that theme-pack URL.'
+            this.importError = result.error || t('skinStudio.loadPackUrlError')
             return
           }
           this.importPack = result.pack
@@ -2355,7 +2356,7 @@ export default {
         }
         const theme = result.theme || result.pack?.theme || null
         if (!theme) {
-          this.importError = 'That pack does not include a profile theme.'
+          this.importError = t('skinStudio.packNoThemeError')
           return
         }
         this.importPreview = theme
@@ -2363,7 +2364,7 @@ export default {
         this.importPackBytes = this.importPack ? JSON.stringify(this.importPack).length : 0
         this.importWarnings = result.warnings || []
       } catch (error) {
-        this.importError = error?.message || 'Could not read that theme.'
+        this.importError = error?.message || t('skinStudio.readThemeError')
       } finally {
         this.importBusy = false
       }
@@ -2379,17 +2380,22 @@ export default {
       this.remixOriginal = clone(this.draft)
       this.importOpen = false
       this.syncVariantTarget()
-      const packNote = this.importPack?.blog ? ' This pack also includes blog settings — use “Apply pack to my blog” below.' : ''
-      this.$q.notify({ message: 'Theme imported into the Studio. Review it before publishing.' + packNote, color: 'primary', timeout: 4200 })
+      this.$q.notify({
+        message: this.importPack?.blog
+          ? t('skinStudio.themeImportedWithBlog')
+          : t('skinStudio.themeImported'),
+        color: 'primary',
+        timeout: 4200
+      })
     },
     async copyThemeCode () {
       if (!this.validation.theme) return
       try {
         const code = await encodeThemeCode(this.validation.theme)
         await navigator.clipboard.writeText(code)
-        this.$q.notify({ message: 'Theme code copied.', color: 'primary', timeout: 1800 })
+        this.$q.notify({ message: t('skinStudio.themeCodeCopied'), color: 'primary', timeout: 1800 })
       } catch {
-        this.$q.notify({ type: 'negative', message: 'Could not create a theme code.' })
+        this.$q.notify({ type: 'negative', message: t('skinStudio.themeCodeError') })
       }
     },
     ensureDraftShape () {
@@ -2468,7 +2474,7 @@ export default {
         : safeJsonParse(this.account?.posting_json_metadata, {}).profile || {}
       this.coverUrl = isHttpsImageUrl(profile.cover_image) ? profile.cover_image : ''
       if (this.coverUrl) {
-        rows.set(this.coverUrl, 'Profile cover')
+        rows.set(this.coverUrl, t('skinStudio.atmosphereLabelProfileCover'))
         const image = new Image()
         image.onload = () => { this.coverMeta = { width: image.naturalWidth, height: image.naturalHeight } }
         image.src = this.coverUrl
@@ -2478,7 +2484,7 @@ export default {
       try {
         const uploads = readUploadHistory(typeof localStorage !== 'undefined' ? localStorage : null, this.username)
         for (const entry of uploads) {
-          if (isHttpsImageUrl(entry.url) && !rows.has(entry.url)) rows.set(entry.url, 'Recent upload')
+          if (isHttpsImageUrl(entry.url) && !rows.has(entry.url)) rows.set(entry.url, t('skinStudio.atmosphereLabelRecentUpload'))
         }
       } catch {
         // Upload history is optional.
@@ -2489,7 +2495,7 @@ export default {
           const metadata = postMetadata(post)
           const images = Array.isArray(metadata.image) ? metadata.image : [metadata.image]
           for (const url of images) {
-            if (isHttpsImageUrl(url) && !rows.has(url)) rows.set(url, 'From a recent post')
+            if (isHttpsImageUrl(url) && !rows.has(url)) rows.set(url, t('skinStudio.atmosphereLabelRecentPost'))
           }
         }
       } catch {
@@ -2503,7 +2509,7 @@ export default {
       if (current.includes(url)) next = current.filter(item => item !== url)
       else if (current.length < 3) next = [...current, url]
       else {
-        this.$q.notify({ message: 'Choose up to 3 collage images.', color: 'primary', timeout: 2200 })
+        this.$q.notify({ message: t('skinStudio.collageLimit'), color: 'primary', timeout: 2200 })
         return
       }
       this.draft.profile.banner = { layout: 'mosaic', images: next }
@@ -2538,7 +2544,7 @@ export default {
           : (this.isBoth && this.variantTarget === 'dark' ? 'dark' : this.draft.mode)
         this.applyPalette(paletteFor(average, this.username, mode))
         this.$q.notify({
-          message: average ? 'Palette generated from your avatar.' : 'Palette generated from your account name.',
+          message: average ? t('skinStudio.paletteFromAvatarToast') : t('skinStudio.paletteFromNameToast'),
           color: 'primary',
           timeout: 2200
         })
@@ -2585,7 +2591,7 @@ export default {
       this.remixOriginal = null
       this.legacyNote = ''
       this.syncVariantTarget()
-      this.$q.notify({ message: 'Changes discarded. The published skin is back in the preview.', color: 'primary', timeout: 2400 })
+      this.$q.notify({ message: t('skinStudio.changesDiscarded'), color: 'primary', timeout: 2400 })
     },
     applyPalette (tokens) {
       if (this.isBoth && this.variantTarget !== 'base') {
@@ -2630,20 +2636,20 @@ export default {
       if (!this.canPublish) return
       const fresh = await this.freshAccount()
       if (!fresh) {
-        this.$q.notify({ type: 'negative', message: 'Could not refresh your account before publishing.' })
+        this.$q.notify({ type: 'negative', message: t('skinStudio.refreshAccountError') })
         return
       }
       if ((fresh.posting_json_metadata || '') !== this.loadedRaw) {
         this.$q.notify({
           type: 'warning',
-          message: 'Your profile metadata changed on chain. Reload the studio before publishing.',
+          message: t('skinStudio.metadataChangedWarning'),
           timeout: 6000
         })
         return
       }
       const merged = mergeThemeMetadata(fresh.posting_json_metadata, this.validation.theme)
       if (!merged.ok) {
-        this.$q.notify({ type: 'negative', message: merged.error || 'Could not merge the theme.' })
+        this.$q.notify({ type: 'negative', message: merged.error || t('skinStudio.mergeThemeError') })
         return
       }
       this.pendingOperation = buildThemeOperation(fresh, merged.text)
@@ -2661,8 +2667,8 @@ export default {
       this.setPublished(this.validation.theme)
       this.$q.notify({
         type: 'positive',
-        message: 'Skin queued for broadcast.',
-        caption: 'It will be visible after your signer confirms the transaction.'
+        message: t('skinStudio.skinQueued'),
+        caption: t('skinStudio.skinQueuedCaption')
       })
       this.pendingOperation = null
       this.pendingMerged = ''
@@ -2672,7 +2678,7 @@ export default {
       if (!fresh) return
       const removed = removeThemeMetadata(fresh.posting_json_metadata)
       if (!removed.ok) {
-        this.$q.notify({ type: 'negative', message: removed.error || 'Could not read your profile metadata.' })
+        this.$q.notify({ type: 'negative', message: removed.error || t('skinStudio.readMetadataError') })
         return
       }
       this.pendingUnpublish = buildThemeOperation(fresh, removed.text)
@@ -2686,8 +2692,8 @@ export default {
       this.setPublished(null)
       this.$q.notify({
         type: 'positive',
-        message: 'Unpublish queued.',
-        caption: 'Your profile will use visitors’ themes after the transaction confirms.'
+        message: t('skinStudio.unpublishQueued'),
+        caption: t('skinStudio.unpublishQueuedCaption')
       })
       this.pendingUnpublish = null
     },
@@ -2695,9 +2701,9 @@ export default {
       if (!this.validation.theme) return
       try {
         await navigator.clipboard.writeText(JSON.stringify(this.validation.theme, null, 2))
-        this.$q.notify({ message: 'Theme JSON copied.', color: 'primary', timeout: 1800 })
+        this.$q.notify({ message: t('skinStudio.themeJsonCopied'), color: 'primary', timeout: 1800 })
       } catch {
-        this.$q.notify({ type: 'negative', message: 'Could not copy to the clipboard.' })
+        this.$q.notify({ type: 'negative', message: t('skinStudio.copyClipboardError') })
       }
     },
     downloadJson () {
@@ -2732,7 +2738,7 @@ export default {
         license: this.validation.theme.license
       })
       if (!pack.ok) {
-        this.$q.notify({ type: 'negative', message: pack.errors[0] || 'Could not build the theme pack.' })
+        this.$q.notify({ type: 'negative', message: pack.errors[0] || t('skinStudio.buildThemePackError') })
         return
       }
       const blob = new Blob([JSON.stringify(pack.pack, null, 2)], { type: 'application/json' })

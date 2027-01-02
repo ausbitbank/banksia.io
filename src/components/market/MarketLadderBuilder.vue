@@ -1,23 +1,23 @@
 <template>
   <div class="ladder-builder">
-    <div class="ticket__segmented" role="group" aria-label="Ladder direction">
+    <div class="ticket__segmented" role="group" :aria-label="$t('marketLadderBuilder.directionAria')">
       <button
         type="button"
         :class="{ 'is-active': ladderSide === 'buy' }"
         :aria-pressed="ladderSide === 'buy'"
         @click="setSide('buy')"
-      >Buy ladder</button>
+      >{{ $t('marketLadderBuilder.buyLadder') }}</button>
       <button
         type="button"
         :class="{ 'is-active': ladderSide === 'sell' }"
         :aria-pressed="ladderSide === 'sell'"
         @click="setSide('sell')"
-      >Sell ladder</button>
+      >{{ $t('marketLadderBuilder.sellLadder') }}</button>
     </div>
 
     <div class="ladder-builder__fields">
       <label class="ticket__compact">
-        <span>Total HIVE</span>
+        <span>{{ $t('marketLadderBuilder.totalHive') }}</span>
         <input
           :value="totalHive"
           type="text"
@@ -27,7 +27,7 @@
         >
       </label>
       <label class="ticket__compact">
-        <span>Levels</span>
+        <span>{{ $t('marketLadderBuilder.levels') }}</span>
         <input
           :value="levels"
           type="number"
@@ -38,7 +38,7 @@
         >
       </label>
       <label class="ticket__compact">
-        <span>Start price</span>
+        <span>{{ $t('marketLadderBuilder.startPrice') }}</span>
         <input
           :value="startPrice"
           type="text"
@@ -48,7 +48,7 @@
         >
       </label>
       <label class="ticket__compact">
-        <span>Step %</span>
+        <span>{{ $t('marketLadderBuilder.stepPercent') }}</span>
         <input
           :value="stepPercent"
           type="text"
@@ -60,10 +60,10 @@
 
     <div v-if="rows.length" class="ladder-builder__preview">
       <table>
-        <caption class="sr-only">Ladder orders to review</caption>
+        <caption class="sr-only">{{ $t('marketLadderBuilder.tableCaption') }}</caption>
         <thead>
           <tr>
-            <th scope="col">Price</th>
+            <th scope="col">{{ $t('tokenPage.price') }}</th>
             <th scope="col">HIVE</th>
             <th scope="col">HBD</th>
           </tr>
@@ -77,8 +77,10 @@
         </tbody>
       </table>
       <p class="ladder-builder__total">
-        {{ rows.length }} orders · {{ formatAmount(totalHive) }} HIVE ·
-        {{ ladderSide === 'buy' ? formatAmount(totalHbd) + ' HBD to spend' : formatAmount(totalHbd) + ' HBD to receive' }}
+        {{ $t(
+          ladderSide === 'buy' ? 'marketLadderBuilder.totalBuy' : 'marketLadderBuilder.totalSell',
+          { count: rows.length, hive: formatAmount(totalHive), hbd: formatAmount(totalHbd) }
+        ) }}
       </p>
     </div>
 
@@ -87,13 +89,15 @@
     <label v-if="replaceableOrders.length" class="ladder-builder__replace">
       <input v-model="replaceOpen" type="checkbox">
       <span>
-        Cancel my {{ ladderSide === 'buy' ? 'open bids' : 'open asks' }} first
+        {{ $t('marketLadderBuilder.cancelFirst', {
+          side: ladderSide === 'buy' ? $t('marketLadderBuilder.openBids') : $t('marketLadderBuilder.openAsks'),
+          count: replaceableOrders.length
+        }) }}
         ({{ replaceableOrders.length }})
       </span>
     </label>
     <p v-if="replaceOpen" class="ladder-builder__replace-hint">
-      Queues {{ replaceableOrders.length }} cancel{{ replaceableOrders.length === 1 ? '' : 's' }} before the new orders.
-      The freed funds are available to this review, but there is a moment when the old orders are gone and the new ones are not on the book.
+      {{ $t('marketLadderBuilder.replaceHint', { count: replaceableOrders.length }) }}
     </p>
 
     <p v-if="balanceError" class="ladder-builder__error">{{ balanceError }}</p>
@@ -105,7 +109,7 @@
       :color="ladderSide === 'buy' ? 'green' : 'red'"
       text-color="black"
       :disable="!canSubmit"
-      :label="rows.length ? 'Review ' + rows.length + (rows.length === 1 ? ' order' : ' orders') : 'Add a size to build a ladder'"
+      :label="rows.length ? $t('marketOrderBasket.reviewCount', { count: rows.length }) : $t('marketLadderBuilder.submitEmpty')"
       @click="submit"
     />
   </div>
@@ -123,6 +127,7 @@ import {
   sanitizeDecimal
 } from 'src/services/market/market'
 import MarketExpiryPicker from 'components/market/MarketExpiryPicker.vue'
+import { t } from 'src/i18n'
 
 export default {
   name: 'MarketLadderBuilder',
@@ -209,14 +214,14 @@ export default {
       return this.orders.reduce((sum, order) => sum + (order.side === 'buy' ? order.amountToSell : order.minToReceive), 0)
     },
     balanceError () {
-      if (!this.loggedIn) return 'Log in to place a ladder.'
+      if (!this.loggedIn) return t('marketLadderBuilder.loginRequired')
       if (this.orders.length === 0) return ''
       if (this.ladderSide === 'buy' && this.totalHbd > this.balanceHbd + this.freedHbd + 1e-9) {
-        return 'Not enough HBD for this ladder. It needs ' + formatAmount(this.totalHbd) + ' HBD.'
+        return t('marketLadderBuilder.insufficientHbd', { amount: formatAmount(this.totalHbd) })
       }
       const hive = this.orders.reduce((sum, order) => sum + (order.side === 'sell' ? order.amountToSell : 0), 0)
       if (this.ladderSide === 'sell' && hive > this.balanceHive + this.freedHive + 1e-9) {
-        return 'Not enough HIVE for this ladder. It needs ' + formatAmount(hive) + ' HIVE.'
+        return t('marketLadderBuilder.insufficientHive', { amount: formatAmount(hive) })
       }
       return ''
     },
@@ -267,7 +272,7 @@ export default {
       if (!this.canSubmit) return
       this.$emit('submit', {
         kind: 'batch',
-        label: this.ladderSide === 'buy' ? 'buy ladder' : 'sell ladder',
+        label: this.ladderSide === 'buy' ? t('marketLadderBuilder.actionBuy') : t('marketLadderBuilder.actionSell'),
         orders: this.orders,
         cancels: this.cancelIds
       })

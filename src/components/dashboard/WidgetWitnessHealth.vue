@@ -3,8 +3,8 @@
     <dashboard-widget-state
       :state="viewState"
       :error="loadError || witnessesError"
-      guest-title="Log in to see your witness health"
-      guest-text="Check the witnesses you vote for: signing keys, price feeds and versions."
+      :guest-title="$t('widgetWitnessHealth.guestTitle')"
+      :guest-text="$t('widgetWitnessHealth.guestText')"
       @retry="retryAll"
     />
 
@@ -19,60 +19,60 @@
           />
           <div>
             <div class="dw-whealth__title">
-              <template v-if="witnessesLoading && !witnesses.length">Checking witness health…</template>
-              <template v-else-if="witnessesError && !witnesses.length">Witness health unavailable</template>
-              <template v-else-if="!summary.votesUsed">No witness votes yet</template>
-              <template v-else-if="!summary.total">Voted witnesses are not in the ranked list</template>
-              <template v-else-if="summary.notHealthy">{{ summary.notHealthy }} of {{ summary.total }} voted witness{{ summary.total === 1 ? '' : 'es' }} need attention</template>
-              <template v-else-if="summary.missing">{{ summary.total }} ranked vote{{ summary.total === 1 ? '' : 's' }} healthy · {{ summary.missing }} not in ranked list</template>
-              <template v-else>All {{ summary.total }} voted witness{{ summary.total === 1 ? '' : 'es' }} healthy</template>
+              <template v-if="witnessesLoading && !witnesses.length">{{ $t('widgetWitnessHealth.checking') }}</template>
+              <template v-else-if="witnessesError && !witnesses.length">{{ $t('widgetWitnessHealth.unavailable') }}</template>
+              <template v-else-if="!summary.votesUsed">{{ $t('widgetWitnessHealth.noVotes') }}</template>
+              <template v-else-if="!summary.total">{{ $t('widgetWitnessHealth.notRanked') }}</template>
+              <template v-else-if="summary.notHealthy">{{ $t('widgetWitnessHealth.notHealthy', { notHealthy: summary.notHealthy, total: summary.total }) }}</template>
+              <template v-else-if="summary.missing">{{ $t('widgetWitnessHealth.rankedHealthy', { total: summary.total, missing: summary.missing }) }}</template>
+              <template v-else>{{ $t('widgetWitnessHealth.allHealthy', { total: summary.total }) }}</template>
             </div>
             <div class="dw-whealth__sub">
               <template v-if="witnessesError">
                 {{ witnessesError }}
-                <button type="button" class="dw-whealth__retry" @click="loadWitnesses">Retry</button>
+                <button type="button" class="dw-whealth__retry" @click="loadWitnesses">{{ $t('common.retry') }}</button>
               </template>
               <template v-else>
-                {{ summary.votesUsed }} of {{ summary.votesMax }} votes used · weight {{ summary.weightLabel }}
+                {{ $t('widgetWitnessHealth.votesUsed', { used: summary.votesUsed, max: summary.votesMax, weight: summary.weightLabel }) }}
               </template>
             </div>
           </div>
         </div>
 
         <p v-if="!witnessesLoading && !witnessesError && !summary.votesUsed" class="dw-whealth__zero">
-          No witness votes yet. Vote for up to {{ summary.votesMax }} witnesses to see their signing keys, price feeds, missed blocks and versions here.
-          <router-link to="/witnesses">Review witnesses</router-link>
+          {{ $t('widgetWitnessHealth.zeroVotes', { count: summary.votesMax }) }}
+          <router-link to="/witnesses">{{ $t('governance.voteReminder.action') }}</router-link>
         </p>
 
         <dl class="dw-whealth__stats">
           <div>
-            <dt>Healthy</dt>
+            <dt>{{ $t('widgetWitnessHealth.healthy') }}</dt>
             <dd class="is-good">{{ summary.ok }}</dd>
           </div>
           <div>
-            <dt>Warning</dt>
+            <dt>{{ $t('widgetWitnessHealth.warning') }}</dt>
             <dd :class="{ 'is-warn': summary.warning }">{{ summary.warning }}</dd>
           </div>
           <div>
-            <dt>Critical</dt>
+            <dt>{{ $t('widgetWitnessHealth.critical') }}</dt>
             <dd :class="{ 'is-bad': summary.critical }">{{ summary.critical }}</dd>
           </div>
           <div>
-            <dt>Stale feeds</dt>
+            <dt>{{ $t('widgetWitnessHealth.staleFeeds') }}</dt>
             <dd :class="{ 'is-warn': summary.staleFeeds }">{{ summary.staleFeeds }}</dd>
           </div>
         </dl>
 
         <div class="dw-whealth__slate">
-          <span class="dw-whealth__slate-label">Vote slate</span>
-          <div class="dw-whealth__bar" role="img" :aria-label="summary.votesUsed + ' of ' + summary.votesMax + ' witness votes used'">
+          <span class="dw-whealth__slate-label">{{ $t('widgetWitnessHealth.voteSlate') }}</span>
+          <div class="dw-whealth__bar" role="img" :aria-label="$t('widgetWitnessHealth.votesUsedAria', { used: summary.votesUsed, max: summary.votesMax })">
             <span class="dw-whealth__bar-fill" :style="{ width: slatePercent + '%' }"></span>
           </div>
           <span class="dw-whealth__slate-count">{{ summary.votesUsed }}/{{ summary.votesMax }}</span>
         </div>
 
         <div v-if="summary.issues.length" class="dw-whealth__issues-wrap">
-          <div class="dw-whealth__issues-title">What needs attention</div>
+          <div class="dw-whealth__issues-title">{{ $t('widgetWitnessHealth.needsAttention') }}</div>
           <ul class="dw-whealth__issues">
             <li v-for="row in summary.issues" :key="row.owner" class="dw-whealth__issue">
               <router-link :to="{ name: 'witnesses', query: { search: row.owner } }" class="dw-whealth__owner">@{{ row.owner }}</router-link>
@@ -89,17 +89,17 @@
           </ul>
         </div>
         <p v-else-if="summary.notHealthy" class="dw-whealth__note">
-          {{ summary.notHealthy }} vote{{ summary.notHealthy === 1 ? '' : 's' }} need attention but no warning details were available. Open Review votes to inspect the witness records.
+          {{ $t('widgetWitnessHealth.notHealthyNoDetails', { count: summary.notHealthy }) }}
         </p>
 
         <p v-if="!witnessesLoading && !witnessesError && summary.missing" class="dw-whealth__note">
-          {{ summary.missing }} voted witness{{ summary.missing === 1 ? '' : 'es' }} are not in the ranked list.
+          {{ $t('widgetWitnessHealth.missingRanked', { count: summary.missing }) }}
         </p>
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
-        <router-link to="/witnesses">Review votes</router-link>
-        <router-link to="/witness">Witness console</router-link>
+        <router-link to="/witnesses">{{ $t('widgetWitnessHealth.reviewVotes') }}</router-link>
+        <router-link to="/witness">{{ $t('widgetWitnessHealth.witnessConsole') }}</router-link>
       </q-card-section>
     </template>
   </div>
@@ -309,6 +309,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { fetchWitnessSnapshot } from 'src/services/chain/chainData'
 import { voteHealthSummary } from 'src/services/dashboard/dashboardWidgets'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WidgetWitnessHealth',
@@ -381,7 +382,7 @@ export default {
        } catch (error) {
          if (token !== this.witnessRequest) return
          console.error('Failed to load witnesses for the witness-health widget', error)
-         this.witnessesError = 'Could not load the witness list.'
+         this.witnessesError = t('widgetWitnessHealth.loadFailed')
        } finally {
          if (token === this.witnessRequest) this.witnessesLoading = false
        }

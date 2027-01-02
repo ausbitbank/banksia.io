@@ -4,11 +4,13 @@
 // every comment carry `replies` arrays, so rendering can flatten the tree into
 // a predictable list and paginate it without recursing in the template.
 
+import { t } from '../i18n'
+
 export const COMMENT_SORT_OPTIONS = [
-  { label: 'Best', value: 'best' },
-  { label: 'Newest', value: 'new' },
-  { label: 'Oldest', value: 'old' },
-  { label: 'Most replies', value: 'replies' }
+  { get label () { return t('comments.sort.best') }, value: 'best' },
+  { get label () { return t('proposals.sortNewest') }, value: 'new' },
+  { get label () { return t('comments.sort.oldest') }, value: 'old' },
+  { get label () { return t('comments.sort.mostReplies') }, value: 'replies' }
 ]
 
 const SORTERS = {
@@ -250,7 +252,7 @@ export function deleteCommentQueueItem ({ username, author, permlink }) {
   const owner = String(username || '').trim().replace(/^@/, '').toLowerCase()
   const target = String(author || owner).trim().replace(/^@/, '').toLowerCase()
   if (!owner || !target || target !== owner) {
-    throw new Error('Only the signed-in author can queue a delete for this post.')
+    throw new Error(t('comments.error.deleteOwn'))
   }
   return [owner, 'posting', ['delete_comment', { author: owner, permlink: String(permlink || '').trim() }]]
 }

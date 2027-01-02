@@ -508,6 +508,7 @@ import {
   upsertRoom,
   writeRooms
 } from '../services/publishing/draftRooms'
+import { formatDate } from 'src/i18n'
 import { draftDisplayTitle, normalizeBeneficiaries, readDrafts } from '../services/drafts'
 import { browserStorage } from '../utils/storage'
 import { setPageMeta } from '../utils/pageMeta'
@@ -1149,7 +1150,7 @@ export default {
       const time = Number(value)
       if (!Number.isFinite(time) || time <= 0) return '—'
       try {
-        return new Date(time).toLocaleString()
+        return formatDate(time)
       } catch {
         return '—'
       }

@@ -9,6 +9,7 @@
 
 <script>
 import DOMPurify from 'dompurify'
+import { t } from 'src/i18n'
 import { IFRAME_SANDBOX, directVideoHref, isAllowedEmbedUrl, isAllowedVideoUrl } from 'src/utils/embedHosts'
 import { extractBodyImages } from 'src/utils/media'
 import { renderDetailsAware } from 'src/utils/postDetails'
@@ -302,12 +303,12 @@ function installPurifyHooks () {
         node.removeAttribute('target')
         node.removeAttribute('rel')
         node.setAttribute('data-blocked-link', blockedHost)
-        node.setAttribute('title', 'Blocked phishing link: ' + blockedHost)
+        node.setAttribute('title', t('render.blockedPhishingLink', { host: blockedHost }))
         // The destination is gone, so the anchor is no longer a link. A note
         // role keeps the warning name while allowing aria-label on the node.
         node.setAttribute('role', 'note')
         const text = (node.textContent || '').trim()
-        node.setAttribute('aria-label', (text ? text + ' — ' : '') + 'Blocked phishing link: ' + blockedHost)
+        node.setAttribute('aria-label', (text ? text + ' — ' : '') + t('render.blockedPhishingLink', { host: blockedHost }))
       }
       if (node.getAttribute('target') === '_blank') {
         node.setAttribute('rel', 'noopener noreferrer')
@@ -322,7 +323,7 @@ function installPurifyHooks () {
         node.setAttribute('class', nextClasses.join(' '))
       }
       if (isVideo) {
-        node.setAttribute('aria-label', 'Play video')
+        node.setAttribute('aria-label', t('render.playVideo'))
         node.setAttribute('role', 'button')
         if (!node.hasAttribute('href')) node.setAttribute('tabindex', '0')
       }
@@ -341,10 +342,12 @@ function installPurifyHooks () {
           if (alt) {
             node.setAttribute('aria-label', alt)
           } else {
-            let label = 'Open link'
+            let label = t('render.openLink')
             try {
               const url = new URL(href, window.location.origin)
-              label = 'Open ' + url.hostname + (url.pathname === '/' ? '' : url.pathname)
+              label = t('render.openLinkTarget', {
+                target: url.hostname + (url.pathname === '/' ? '' : url.pathname)
+              })
             } catch {
               // Keep the generic label when the URL cannot be parsed.
             }
@@ -445,7 +448,9 @@ export default {
         try {
           host = new URL(frame.getAttribute('src') || '', 'https://banksia.io').hostname.replace(/^www\./, '')
         } catch {}
-        frame.setAttribute('title', host ? 'Embedded media from ' + host : 'Embedded media')
+        frame.setAttribute('title', host
+          ? t('render.embeddedMediaFrom', { host })
+          : t('render.embeddedMedia'))
         changed = true
       }
       return changed ? doc.body.innerHTML : html
@@ -503,8 +508,8 @@ export default {
         anchor.removeAttribute('data-video-href')
         anchor.setAttribute('data-links-disabled', '1')
         anchor.setAttribute('role', 'note')
-        anchor.setAttribute('title', 'Links are disabled for this account')
-        anchor.setAttribute('aria-label', (text ? text + ' — ' : '') + 'Link disabled for this account')
+        anchor.setAttribute('title', t('render.linksDisabledTitle'))
+        anchor.setAttribute('aria-label', (text ? text + ' — ' : '') + t('render.linkDisabled'))
         const classes = (anchor.getAttribute('class') || '').split(/\s+/).filter(Boolean)
         classes.push('markdown-blocked-link')
         anchor.setAttribute('class', [...new Set(classes)].join(' '))
@@ -622,7 +627,7 @@ export default {
           const grid = doc.createElement('div')
           grid.className = 'postbody-gallery'
           grid.setAttribute('role', 'group')
-          grid.setAttribute('aria-label', 'Image gallery')
+          grid.setAttribute('aria-label', t('render.imageGallery'))
           let consumed = 0
           let sibling = block.nextSibling
           while (sibling && consumed < gallery.images.length) {
@@ -720,7 +725,7 @@ export default {
         if (!anchor.querySelector('img')) classes.push('markdown-video-link--text')
         anchor.setAttribute('class', classes.join(' '))
         anchor.setAttribute('role', 'button')
-        anchor.setAttribute('aria-label', 'Play video')
+        anchor.setAttribute('aria-label', t('render.playVideo'))
       }
       return doc.body.innerHTML
     },
@@ -766,7 +771,7 @@ export default {
         link.setAttribute('href', src)
         link.setAttribute('target', '_blank')
         link.setAttribute('rel', 'noopener noreferrer')
-        link.textContent = 'Open embedded media'
+        link.textContent = t('render.openEmbeddedMedia')
         node.replaceWith(link)
       })
       for (const anchor of doc.querySelectorAll('a.markdown-video-link')) {
@@ -794,8 +799,8 @@ export default {
         anchor.removeAttribute('tabindex')
         anchor.setAttribute('target', '_blank')
         anchor.setAttribute('rel', 'noopener noreferrer')
-        anchor.setAttribute('aria-label', 'Open video')
-        anchor.textContent = 'Watch video'
+        anchor.setAttribute('aria-label', t('render.openVideo'))
+        anchor.textContent = t('render.watchVideo')
       }
       return doc.body.innerHTML
     },

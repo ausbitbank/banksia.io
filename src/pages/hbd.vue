@@ -2,35 +2,35 @@
   <q-page class="hbd-page">
     <div class="hbd-shell">
       <page-header
-        eyebrow="Stablecoin"
-        title="Hive Backed Dollars"
+        :eyebrow="$t('hbd.eyebrow')"
+        :title="$t('hbd.title')"
         :live="!loading && propsReady"
-        intro="HBD is Hive's dollar-pegged asset. Track the 20% soft limit, the 30% haircut cutoff, redemption value, print rate and savings yield."
+        :intro="$t('hbd.intro')"
       >
         <template #actions>
-          <q-btn no-caps outline color="primary" icon="show_chart" label="Markets" to="/markets#hbd-tools" />
-          <q-btn no-caps outline color="primary" icon="swap_horiz" label="HBD stabilizer" to="/hbdstabilizer" />
-          <q-btn flat round dense icon="refresh" aria-label="Refresh HBD data" title="Refresh HBD data" :loading="loading" @click="load({ force: true })" />
+          <q-btn no-caps outline color="primary" icon="show_chart" :label="$t('hbd.markets')" to="/markets#hbd-tools" />
+          <q-btn no-caps outline color="primary" icon="swap_horiz" :label="$t('hbd.hbdStabilizer')" to="/hbdstabilizer" />
+          <q-btn flat round dense icon="refresh" :aria-label="$t('hbd.refreshAria')" :title="$t('hbd.refreshAria')" :loading="loading" @click="load({ force: true })" />
         </template>
       </page-header>
 
       <empty-state
         v-if="loadError && !propsReady && !loading"
         icon="error_outline"
-        title="HBD data unavailable"
+        :title="$t('hbd.unavailableTitle')"
         :message="loadError"
-        action-label="Retry"
+        :action-label="$t('common.retry')"
         action-icon="refresh"
         @action="load({ force: true })"
       />
 
-      <skeleton v-else-if="showLoadingSkeleton" :rows="5" label="Loading HBD data" />
+      <skeleton v-else-if="showLoadingSkeleton" :rows="5" :label="$t('hbd.loadingData')" />
 
       <template v-else>
         <div v-if="loadError && !loading" class="hbd-warning" role="status">
           <q-icon name="warning" size="15px" aria-hidden="true" />
           {{ loadError }}
-          <q-btn flat dense no-caps color="primary" label="Retry" @click="load({ force: true })" />
+          <q-btn flat dense no-caps color="primary" :label="$t('common.retry')" @click="load({ force: true })" />
         </div>
 
         <section
@@ -46,23 +46,23 @@
             <h2 id="hbd-state-title" class="hbd-state__title">{{ stateTitle }}</h2>
             <p class="hbd-state__copy">{{ stateCopy }}</p>
             <div class="hbd-state__facts">
-              <span class="hbd-state__fact"><strong>{{ redemptionHiveLabel }}</strong> HIVE per HBD</span>
-              <span v-if="redemptionValueUsd !== null" class="hbd-state__fact"><strong>{{ redemptionValueLabel }}</strong> HIVE value</span>
-              <span class="hbd-state__fact"><strong>{{ marketRatioLabel }}</strong> debt ratio</span>
-              <span class="hbd-state__fact"><strong>{{ printRateLabel }}</strong> print rate</span>
+              <span class="hbd-state__fact"><strong>{{ redemptionHiveLabel }}</strong> {{ $t('hbd.hivePerHbd') }}</span>
+              <span v-if="redemptionValueUsd !== null" class="hbd-state__fact"><strong>{{ redemptionValueLabel }}</strong> {{ $t('hbd.hiveValue') }}</span>
+              <span class="hbd-state__fact"><strong>{{ marketRatioLabel }}</strong> {{ $t('hbd.debtRatio') }}</span>
+              <span class="hbd-state__fact"><strong>{{ printRateLabel }}</strong> {{ $t('hbd.printRate') }}</span>
             </div>
           </div>
           <div class="hbd-state__actions">
-            <q-btn no-caps unelevated color="primary" icon="local_fire_department" label="HBD stabilizer" to="/hbdstabilizer" />
-            <q-btn flat no-caps class="hbd-state__secondary" label="How it works" @click="scrollToConditions" />
+            <q-btn no-caps unelevated color="primary" icon="local_fire_department" :label="$t('hbd.hbdStabilizer')" to="/hbdstabilizer" />
+            <q-btn flat no-caps class="hbd-state__secondary" :label="$t('hbd.howItWorks')" @click="scrollToConditions" />
           </div>
         </section>
 
         <q-card flat bordered class="home-card home-panel hbd-gauge-card" id="hbd-conditions">
           <q-card-section class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Debt ratio</div>
-              <h2 class="home-panel__title">Distance to the haircut</h2>
+              <div class="home-eyebrow">{{ $t('hbd.debtRatio') }}</div>
+              <h2 class="home-panel__title">{{ $t('hbd.distanceToHaircut') }}</h2>
             </div>
             <q-badge :color="condition.state.color" text-color="black">{{ condition.state.label }}</q-badge>
           </q-card-section>
@@ -75,24 +75,23 @@
               <span v-if="chainGaugePercent !== null" class="hbd-gauge__marker is-chain" :style="{ left: chainGaugePercent + '%' }" aria-hidden="true"></span>
             </div>
             <div class="hbd-gauge__legend">
-              <span><i class="is-normal"></i>Below {{ softLimit }}%: normal</span>
-              <span><i class="is-warning"></i>{{ softLimit }}–{{ hardLimit }}%: printing halted</span>
-              <span><i class="is-danger"></i>{{ hardLimit }}%+: haircut</span>
+              <span><i class="is-normal"></i>{{ $t('hbd.legendNormal', { limit: softLimit }) }}</span>
+              <span><i class="is-warning"></i>{{ $t('hbd.legendHalted', { soft: softLimit, hard: hardLimit }) }}</span>
+              <span><i class="is-danger"></i>{{ $t('hbd.legendHaircut', { hard: hardLimit }) }}</span>
             </div>
             <div class="hbd-gauge__markers">
-              <span><i class="is-market"></i>Market debt {{ marketRatioLabel }}</span>
-              <span v-if="chainRatio !== null"><i class="is-chain"></i>Chain-capped {{ chainRatioLabel }}</span>
+              <span><i class="is-market"></i>{{ $t('hbd.legendMarketDebt', { ratio: marketRatioLabel }) }}</span>
+              <span v-if="chainRatio !== null"><i class="is-chain"></i>{{ $t('hbd.legendChainCapped', { ratio: chainRatioLabel }) }}</span>
             </div>
             <p class="hbd-gauge__note">
-              The market marker uses the uncorrected witness median. The chain marker is the ratio
-              after the haircut correction and sits at the {{ hardLimit }}% cutoff while the haircut is active.
+              {{ $t('hbd.gaugeNote', { limit: hardLimit }) }}
             </p>
           </div>
         </q-card>
 
         <div class="ui-stat-grid hbd-stat-grid">
           <stat-card
-            label="1 HBD redeems for"
+            :label="$t('hbd.redeemsFor')"
             :value="redemptionHiveLabel"
             unit="HIVE"
             icon="swap_horiz"
@@ -101,17 +100,17 @@
             :hint="redemptionHint"
           />
           <stat-card
-            label="HBD debt ratio"
+            :label="$t('hbd.hbdDebtRatio')"
             :value="marketRatioLabel"
             icon="account_balance"
             :status-label="condition.state.label"
             :status-color="condition.state.color"
             :progress="debtProgress"
-            :aria-label="'HBD debt ratio ' + marketRatioLabel + ' at the witness median'"
-            :hint="'Witness median · chain cap ' + chainRatioLabel + ' · hard limit ' + hardLimit + '%'"
+            :aria-label="$t('hbd.debtRatioAria', { ratio: marketRatioLabel })"
+            :hint="$t('hbd.debtRatioHint', { cap: chainRatioLabel, limit: hardLimit })"
           />
           <stat-card
-            label="Print rate"
+            :label="$t('hbd.printRate')"
             :value="printRateLabel"
             icon="print"
             :status-label="printStatusLabel"
@@ -119,22 +118,22 @@
             :hint="printHint"
           />
           <stat-card
-            label="HBD savings APR"
+            :label="$t('hbd.savingsApr')"
             :value="hbdAprLabel"
             icon="savings"
-            :status-label="hbdApr === null ? 'Unavailable' : 'Paid in HBD'"
+            :status-label="hbdApr === null ? $t('hbd.unavailable') : $t('hbd.paidInHbd')"
             :status-color="hbdApr === null ? 'grey' : 'green'"
-            :hint="savingsAmountLabel + ' earns ' + formatAmount(projection.annual, 2) + ' HBD/year'"
+            :hint="$t('hbd.savingsEarns', { amount: savingsAmountLabel, annual: formatAmount(projection.annual, 2) })"
           />
           <stat-card
-            label="HBD supply"
+            :label="$t('hbd.hbdSupply')"
             :value="formatCompactNumber(condition.debt.totalHbd, 2)"
             unit="HBD"
             icon="toll"
-            :hint="'Debt-bearing ' + formatCompactNumber(condition.debt.debtHbd, 2) + ' · treasury excluded ' + formatCompactNumber(condition.debt.treasuryHbd, 2)"
+            :hint="$t('hbd.supplyHint', { debt: formatCompactNumber(condition.debt.debtHbd, 2), treasury: formatCompactNumber(condition.debt.treasuryHbd, 2) })"
           />
           <stat-card
-            label="External HBD price"
+            :label="$t('hbd.externalPrice')"
             :value="externalHbdLabel"
             icon="public"
             :status-label="externalHbdStatus"
@@ -147,8 +146,8 @@
           <q-card flat bordered class="home-card home-panel">
             <q-card-section class="home-panel__head">
               <div>
-                <div class="home-eyebrow">Redemption</div>
-                <h2 class="home-panel__title">Haircut conditions</h2>
+                <div class="home-eyebrow">{{ $t('hbd.redemptionEyebrow') }}</div>
+                <h2 class="home-panel__title">{{ $t('hbd.haircutConditions') }}</h2>
               </div>
               <q-badge :color="condition.state.color" text-color="black">{{ condition.state.label }}</q-badge>
             </q-card-section>
@@ -156,64 +155,62 @@
               <p>{{ conditionsIntro }}</p>
               <dl class="hbd-facts">
                 <div class="hbd-facts__row">
-                  <dt>Witness median (uncorrected)</dt>
+                  <dt>{{ $t('hbd.witnessMedianUncorrected') }}</dt>
                   <dd>{{ witnessMedianLabel }}</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Haircut cutoff ({{ hardLimit }}%)</dt>
+                  <dt>{{ $t('hbd.haircutCutoff', { limit: hardLimit }) }}</dt>
                   <dd>{{ cutoffLabel }}</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Gap to cutoff</dt>
+                  <dt>{{ $t('hbd.gapToCutoff') }}</dt>
                   <dd :class="{ 'is-warn': condition.haircutActive }">{{ gapToCutoffLabel }}</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Chain median (corrected)</dt>
+                  <dt>{{ $t('hbd.chainMedianCorrected') }}</dt>
                   <dd>{{ chainMedianLabel }}</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Chain correction</dt>
+                  <dt>{{ $t('hbd.chainCorrection') }}</dt>
                   <dd :class="{ 'is-warn': condition.haircutActive }">{{ correctionLabel }}</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Debt-bearing HBD</dt>
+                  <dt>{{ $t('hbd.debtBearingHbd') }}</dt>
                   <dd>{{ formatCompactNumber(condition.debt.debtHbd, 2) }} HBD</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>HIVE value at witness median</dt>
+                  <dt>{{ $t('hbd.hiveValueAtMedian') }}</dt>
                   <dd>{{ formatCompactNumber(condition.debt.hiveAsHbdAtWitness, 2) }} HBD</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Total HBD supply</dt>
+                  <dt>{{ $t('hbd.totalHbdSupply') }}</dt>
                   <dd>{{ formatCompactNumber(condition.debt.totalHbd, 2) }} HBD</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Internal HIVE price</dt>
+                  <dt>{{ $t('hbd.internalHivePrice') }}</dt>
                   <dd>{{ internalHiveLabel }} HBD</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Internal HBD value</dt>
+                  <dt>{{ $t('hbd.internalHbdValue') }}</dt>
                   <dd>{{ internalHbdLabel }}</dd>
                 </div>
               </dl>
               <p class="hbd-note">
                 <q-icon name="info" size="14px" aria-hidden="true" />
-                Debt ratio = debt-bearing HBD / (debt-bearing HBD + HIVE supply × median). The
-                @hive.fund treasury ({{ formatCompactNumber(condition.debt.treasuryHbd, 2) }} HBD) is excluded.
-                Internal HBD is valued at {{ internalHbdReference }}.
+                {{ $t('hbd.debtRatioFormula', { treasury: formatCompactNumber(condition.debt.treasuryHbd, 2), reference: internalHbdReference }) }}
               </p>
             </div>
             <q-card-section class="home-panel__footer">
-              <span>Witness median vs chain-corrected median</span>
-              <router-link to="/hbdstabilizer">HBD stabilizer</router-link>
+              <span>{{ $t('hbd.footerMedianCompare') }}</span>
+              <router-link to="/hbdstabilizer">{{ $t('hbd.hbdStabilizer') }}</router-link>
             </q-card-section>
           </q-card>
 
           <q-card flat bordered class="home-card home-panel">
             <q-card-section class="home-panel__head">
               <div>
-                <div class="home-eyebrow">Impact</div>
-                <h2 class="home-panel__title">What this means</h2>
+                <div class="home-eyebrow">{{ $t('hbd.impactEyebrow') }}</div>
+                <h2 class="home-panel__title">{{ $t('hbd.whatThisMeans') }}</h2>
               </div>
             </q-card-section>
             <div class="hbd-copy">
@@ -228,8 +225,8 @@
               </ul>
             </div>
             <q-card-section class="home-panel__footer">
-              <span>HBD peg · debt ratio · savings</span>
-              <router-link to="/markets#hbd-tools">Conversion calculator</router-link>
+              <span>{{ $t('hbd.footerPeg') }}</span>
+              <router-link to="/markets#hbd-tools">{{ $t('hbd.conversionCalculator') }}</router-link>
             </q-card-section>
           </q-card>
         </div>
@@ -238,19 +235,18 @@
           <q-card flat bordered class="home-card home-panel">
             <q-card-section class="home-panel__head">
               <div>
-                <div class="home-eyebrow">Yield</div>
-                <h2 class="home-panel__title">HBD savings</h2>
+                <div class="home-eyebrow">{{ $t('hbd.yieldEyebrow') }}</div>
+                <h2 class="home-panel__title">{{ $t('hbd.hbdSavings') }}</h2>
               </div>
-              <q-badge :color="hbdApr === null ? 'orange' : 'green'" text-color="black">{{ hbdApr === null ? 'No yield' : 'Paid in HBD' }}</q-badge>
+              <q-badge :color="hbdApr === null ? 'orange' : 'green'" text-color="black">{{ hbdApr === null ? $t('hbd.noYield') : $t('hbd.paidInHbd') }}</q-badge>
             </q-card-section>
             <div class="hbd-copy">
               <div class="hbd-apr">{{ hbdAprLabel }} <span>APR</span></div>
               <p>
-                The savings rate is set by witness consensus and paid in HBD from the HBD interest
-                pool. Savings stays denominated in HBD with a three-day withdrawal window.
+                {{ $t('hbd.savingsRateBody') }}
               </p>
               <div class="hbd-planner">
-                <label class="hbd-planner__label" for="hbd-savings-hypothetical">Hypothetical savings balance (HBD)</label>
+                <label class="hbd-planner__label" for="hbd-savings-hypothetical">{{ $t('hbd.hypotheticalBalance') }}</label>
                 <div class="hbd-planner__row">
                   <input
                     id="hbd-savings-hypothetical"
@@ -260,7 +256,7 @@
                     inputmode="decimal"
                     min="0"
                     step="0.001"
-                    placeholder="e.g. 1000"
+                    :placeholder="$t('hbd.balancePlaceholder')"
                     aria-describedby="hbd-savings-mode"
                   >
                   <button
@@ -269,10 +265,10 @@
                     class="hbd-planner__reset"
                     @click="savingsHypothetical = ''"
                   >
-                    Reset
+                    {{ $t('hbd.reset') }}
                   </button>
                 </div>
-                <div class="hbd-planner__chips" role="group" aria-label="Scenario amounts">
+                <div class="hbd-planner__chips" role="group" :aria-label="$t('hbd.scenarioAmountsAria')">
                   <button
                     v-for="amount in savingsScenarios"
                     :key="amount"
@@ -291,69 +287,66 @@
               </div>
               <dl class="hbd-facts">
                 <div class="hbd-facts__row">
-                  <dt>{{ savingsAmountLabel }} earns</dt>
+                  <dt>{{ $t('hbd.earns', { amount: savingsAmountLabel }) }}</dt>
                   <dd>{{ formatAmount(projection.annual, 2) }} HBD / year</dd>
                 </div>
                 <div class="hbd-facts__row">
-                  <dt>Monthly estimate</dt>
+                  <dt>{{ $t('hbd.monthlyEstimate') }}</dt>
                   <dd>{{ formatAmount(projection.monthly, 2) }} HBD</dd>
                 </div>
                 <div v-if="savingsValueUsd !== null" class="hbd-facts__row">
-                  <dt>Market value of interest</dt>
+                  <dt>{{ $t('hbd.marketValueOfInterest') }}</dt>
                   <dd>{{ savingsValueLabel }}</dd>
                 </div>
               </dl>
               <p v-if="condition.state.key === 'haircut'" class="hbd-note hbd-note--warn">
                 <q-icon name="warning" size="14px" aria-hidden="true" />
-                Interest is paid in HBD. In haircut mode, {{ savingsAmountLabel }} is worth about
-                {{ savingsPrincipalValueLabel }} on the external market, not {{ formatMoney(savingsAmount) }}.
+                {{ $t('hbd.haircutInterestNote', { amount: savingsAmountLabel, principal: savingsPrincipalValueLabel, face: formatMoney(savingsAmount) }) }}
               </p>
               <p class="hbd-planner__disclaimer">
-                Simple projection: balance × APR, before compounding or future rate changes.
+                {{ $t('hbd.projectionDisclaimer') }}
               </p>
-              <router-link :to="walletLink" class="hbd-link">Open wallet savings</router-link>
+              <router-link :to="walletLink" class="hbd-link">{{ $t('hbd.openWalletSavings') }}</router-link>
             </div>
             <q-card-section class="home-panel__footer">
-              <span>Interest is applied to HBD savings balances</span>
-              <router-link to="/markets#hbd-tools">APR tools</router-link>
+              <span>{{ $t('hbd.footerInterest') }}</span>
+              <router-link to="/markets#hbd-tools">{{ $t('hbd.aprTools') }}</router-link>
             </q-card-section>
           </q-card>
 
           <q-card flat bordered class="home-card home-panel">
             <q-card-section class="home-panel__head">
               <div>
-                <div class="home-eyebrow">Get HBD</div>
-                <h2 class="home-panel__title">Where to acquire HBD</h2>
+                <div class="home-eyebrow">{{ $t('hbd.getHbdEyebrow') }}</div>
+                <h2 class="home-panel__title">{{ $t('hbd.whereToAcquire') }}</h2>
               </div>
             </q-card-section>
             <div class="hbd-get-grid">
               <div class="hbd-get-item">
-                <h3>Earn it</h3>
+                <h3>{{ $t('hbd.earnItTitle') }}</h3>
                 <p v-if="printRate === 0">
-                  Post rewards are paid in HIVE while HBD printing is halted. HBD printing resumes
-                  when the debt ratio falls back below the soft limit.
+                  {{ $t('hbd.earnHaltedBody') }}
                 </p>
                 <p v-else>
-                  Publish original content and receive HBD as part of your post rewards.
+                  {{ $t('hbd.earnNormalBody') }}
                 </p>
-                <router-link to="/created">Browse posts</router-link>
+                <router-link to="/created">{{ $t('home.links.browse') }}</router-link>
               </div>
               <div class="hbd-get-item">
-                <h3>Trade on-chain</h3>
+                <h3>{{ $t('hbd.tradeOnChainTitle') }}</h3>
                 <p v-if="condition.state.key === 'haircut'">
-                  Conversions use the corrected median, so 1 HBD returns {{ redemptionHiveLabel }} HIVE
-                  — not $1.00 of HIVE.
+                  {{ $t('hbd.tradeHaircutBody', { redemption: redemptionHiveLabel }) }}
                 </p>
                 <p v-else>
-                  Use the internal market or convert HIVE and HBD from your wallet.
+                  {{ $t('hbd.tradeNormalBody') }}
                 </p>
-                <router-link to="/market">Internal market</router-link>
-                <router-link :to="walletLink">Wallet conversions</router-link>
-                <router-link to="/markets#hbd-tools">Conversion calculator</router-link>
+                <router-link to="/market">{{ $t('hbd.internalMarket') }}</router-link>
+                <router-link :to="walletLink">{{ $t('hbd.walletConversions') }}</router-link>
+                <router-link to="/markets#hbd-tools">{{ $t('hbd.conversionCalculator') }}</router-link>
               </div>
             </div>
             <q-card-section class="home-panel__footer">
-              <span>Witness median · chain median · savings APR · external quote</span>
+              <span>{{ $t('hbd.footerSources') }}</span>
               <span v-if="updatedLabel">{{ updatedLabel }}</span>
             </q-card-section>
           </q-card>
@@ -364,6 +357,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import VueTimers from 'src/mixins/timers.js'
 import PageHeader from 'components/ui/PageHeader.vue'
@@ -494,10 +488,10 @@ export default {
       return this.condition.redemption.discountPercent
     },
     redemptionStatusLabel () {
-      if (this.condition.state.key === 'unknown') return 'Unavailable'
-      if (this.redemptionValueUsd === null) return this.condition.haircutActive ? 'Haircut' : 'At median'
-      if (Math.abs(this.redemptionDiscount) < 0.1) return 'At $1.00'
-      return formatSignedPercent(-this.redemptionDiscount, 1) + ' vs $1'
+      if (this.condition.state.key === 'unknown') return t('hbd.unavailable')
+      if (this.redemptionValueUsd === null) return this.condition.haircutActive ? t('hbd.statusHaircut') : t('hbd.statusAtMedian')
+      if (Math.abs(this.redemptionDiscount) < 0.1) return t('hbd.statusAtPar')
+      return t('hbd.statusVsDollar', { value: formatSignedPercent(-this.redemptionDiscount, 1) })
     },
     redemptionStatusColor () {
       if (this.redemptionValueUsd === null) return 'grey'
@@ -506,11 +500,11 @@ export default {
       return 'green'
     },
     redemptionHint () {
-      if (this.condition.state.key === 'unknown') return 'Waiting for the witness median and debt data.'
+      if (this.condition.state.key === 'unknown') return t('hbd.hintWaiting')
       if (this.condition.haircutActive) {
-        return 'Chain uses the corrected median. The uncorrected median would imply ' + this.witnessHivePerHbdLabel + ' HIVE.'
+        return t('hbd.hintHaircut', { value: this.witnessHivePerHbdLabel })
       }
-      return 'At the 3.5-day witness median.'
+      return t('hbd.hintMedian')
     },
     printRate () {
       return this.condition.printRate
@@ -519,10 +513,10 @@ export default {
       return this.condition.printRateLabel
     },
     printStatusLabel () {
-      if (this.printRate === null) return 'Unavailable'
-      if (this.printRate <= 0) return 'Halted'
-      if (this.printRate >= 100) return 'Full'
-      return 'Reduced'
+      if (this.printRate === null) return t('hbd.unavailable')
+      if (this.printRate <= 0) return t('hbd.statusHalted')
+      if (this.printRate >= 100) return t('hbd.statusFull')
+      return t('hbd.statusReduced')
     },
     printStatusColor () {
       if (this.printRate === null) return 'grey'
@@ -531,9 +525,9 @@ export default {
       return 'orange'
     },
     printHint () {
-      if (this.printRate === null) return 'Chain print rate unavailable'
-      if (this.printRate <= 0) return 'Post rewards are paid in HIVE; no new HBD is printed'
-      return 'Share of HBD rewards the chain is printing'
+      if (this.printRate === null) return t('hbd.hintPrintUnavailable')
+      if (this.printRate <= 0) return t('hbd.hintPrintHalted')
+      return t('hbd.hintPrintShare')
     },
     hbdApr () {
       return savingsApr(this.globalProps)
@@ -568,12 +562,12 @@ export default {
     },
     savingsModeLabel () {
       if (this.savingsPlan.mode === 'account') {
-        return 'Using your HBD savings balance: ' + formatAmount(this.savingsAmount, 2) + ' HBD'
+        return t('hbd.modeAccount', { amount: formatAmount(this.savingsAmount, 2) })
       }
       if (this.savingsPlan.mode === 'custom') {
-        return 'Hypothetical scenario: ' + formatAmount(this.savingsAmount, 2) + ' HBD (not your balance)'
+        return t('hbd.modeCustom', { amount: formatAmount(this.savingsAmount, 2) })
       }
-      return 'Illustrative example (1,000 HBD) — sign in to project your real savings balance'
+      return t('hbd.modeIllustrative')
     },
     projection () {
       return this.savingsPlan.projection
@@ -600,7 +594,7 @@ export default {
       return this.internalHiveUsd === null ? '—' : formatAmount(this.internalHiveUsd, 4)
     },
     internalHbdReference () {
-      return this.external?.hiveUsd ? 'the external HIVE price' : 'the witness median'
+      return this.external?.hiveUsd ? t('hbd.referenceExternal') : t('hbd.referenceMedian')
     },
     internalHbdUsd () {
       const reference = this.external?.hiveUsd || this.condition.witnessMedian
@@ -616,8 +610,8 @@ export default {
       return this.external?.hbdUsd ? formatMoney(this.external.hbdUsd) : '—'
     },
     externalHbdStatus () {
-      if (!this.external?.hbdUsd) return 'Unavailable'
-      return formatSignedPercent((this.external.hbdUsd - 1) * 100, 1) + ' vs $1'
+      if (!this.external?.hbdUsd) return t('hbd.unavailable')
+      return t('hbd.statusVsDollar', { value: formatSignedPercent((this.external.hbdUsd - 1) * 100, 1) })
     },
     externalHbdColor () {
       if (!this.external?.hbdUsd) return 'grey'
@@ -628,8 +622,8 @@ export default {
     },
     externalHint () {
       return this.external
-        ? 'CoinGecko · HIVE ' + this.externalHiveLabel
-        : 'External quote unavailable; chain medians are shown.'
+        ? t('hbd.externalHintLive', { price: this.externalHiveLabel })
+        : t('hbd.externalHintUnavailable')
     },
     debtProgress () {
       if (this.marketRatio === null) return null
@@ -648,35 +642,38 @@ export default {
       return this.gaugePercent(this.chainRatio)
     },
     gaugeAriaLabel () {
-      return 'HBD debt ratio ' + this.marketRatioLabel + ' at the witness median, chain-capped at ' +
-        this.chainRatioLabel + '. Printing stops at ' + this.softLimit + '% and the haircut activates at ' +
-        this.hardLimit + '%.'
+      return t('hbd.gaugeAria', {
+        market: this.marketRatioLabel,
+        chain: this.chainRatioLabel,
+        soft: this.softLimit,
+        hard: this.hardLimit
+      })
     },
     stateEyebrow () {
       switch (this.condition.state.key) {
         case 'haircut':
-          return 'Protection active'
+          return t('hbd.stateHaircutEyebrow')
         case 'printing-halted':
         case 'printing-reduced':
-          return 'Debt pressure'
+          return t('hbd.statePressureEyebrow')
         case 'normal':
-          return 'Normal conditions'
+          return t('hbd.stateNormalEyebrow')
         default:
-          return 'Status unavailable'
+          return t('hbd.stateUnknownEyebrow')
       }
     },
     stateTitle () {
       switch (this.condition.state.key) {
         case 'haircut':
-          return 'HBD haircut is active'
+          return t('hbd.stateHaircutTitle')
         case 'printing-halted':
-          return 'HBD printing is halted'
+          return t('hbd.stateHaltedTitle')
         case 'printing-reduced':
-          return 'HBD printing is reduced'
+          return t('hbd.stateReducedTitle')
         case 'normal':
-          return 'Haircut rule is inactive'
+          return t('hbd.stateNormalTitle')
         default:
-          return 'Haircut status unavailable'
+          return t('hbd.stateUnknownTitle')
       }
     },
     stateIcon () {
@@ -695,48 +692,52 @@ export default {
     },
     stateCopy () {
       const printing = this.printRate === null
-        ? 'the chain print rate is unavailable'
-        : 'HBD printing is at ' + this.printRateLabel
+        ? t('hbd.statePrintingUnavailable')
+        : t('hbd.statePrintingAt', { rate: this.printRateLabel })
       switch (this.condition.state.key) {
         case 'haircut':
-          return 'The witness median (' + this.witnessMedianLabel + ') is below the ' + this.hardLimit +
-            '% haircut cutoff (' + this.cutoffLabel + '). The chain is using the corrected median, so ' +
-            '1 HBD redeems for ' + this.redemptionHiveLabel + ' HIVE instead of $1.00 of HIVE. ' +
-            'New HBD printing is halted.'
+          return t('hbd.stateHaircutBody', {
+            median: this.witnessMedianLabel,
+            limit: this.hardLimit,
+            cutoff: this.cutoffLabel,
+            redemption: this.redemptionHiveLabel
+          })
         case 'printing-halted':
-          return 'The debt ratio is ' + this.marketRatioLabel + ' at the witness median — above the ' +
-            this.softLimit + '% soft limit — so post rewards are paid in HIVE instead of HBD. The ' +
-            this.hardLimit + '% haircut cutoff is ' + this.distanceToHardLabel + ' away; conversions ' +
-            'still use the full witness median.'
+          return t('hbd.stateHaltedBody', {
+            ratio: this.marketRatioLabel,
+            soft: this.softLimit,
+            hard: this.hardLimit,
+            distance: this.distanceToHardLabel
+          })
         case 'printing-reduced':
-          return 'The debt ratio is ' + this.marketRatioLabel + ', so the chain is printing HBD at ' +
-            this.printRateLabel + ' of the normal rate. The ' + this.hardLimit + '% haircut cutoff is ' +
-            this.distanceToHardLabel + ' away.'
+          return t('hbd.stateReducedBody', {
+            ratio: this.marketRatioLabel,
+            rate: this.printRateLabel,
+            hard: this.hardLimit,
+            distance: this.distanceToHardLabel
+          })
         case 'normal':
-          return 'The witness median (' + this.witnessMedianLabel + ') is above the ' + this.hardLimit +
-            '% haircut cutoff. 1 HBD redeems for $1.00 of HIVE at the 3.5-day median, and ' +
-            printing + '.'
+          return t('hbd.stateNormalBody', {
+            median: this.witnessMedianLabel,
+            hard: this.hardLimit,
+            printing
+          })
         default:
-          return 'The witness median or debt data did not load, so the haircut state cannot be verified. ' +
-            'Refresh to try again.'
+          return t('hbd.stateUnknownBody')
       }
     },
     conditionsIntro () {
       switch (this.condition.state.key) {
         case 'haircut':
-          return 'The uncorrected witness median is at or below the ' + this.hardLimit +
-            '% cutoff, so the chain is using the corrected median for conversions. Both prices are shown below.'
+          return t('hbd.conditionsHaircut', { hard: this.hardLimit })
         case 'printing-halted':
-          return 'The debt ratio is above the ' + this.softLimit + '% soft limit, so new HBD printing is halted. ' +
-            'The ' + this.hardLimit + '% haircut cutoff is still ' + this.distanceToHardLabel + ' away.'
+          return t('hbd.conditionsHalted', { soft: this.softLimit, hard: this.hardLimit, distance: this.distanceToHardLabel })
         case 'printing-reduced':
-          return 'The debt ratio is above the ' + this.softLimit + '% soft limit, so HBD printing is reduced. ' +
-            'The ' + this.hardLimit + '% haircut cutoff is ' + this.distanceToHardLabel + ' away.'
+          return t('hbd.conditionsReduced', { soft: this.softLimit, hard: this.hardLimit, distance: this.distanceToHardLabel })
         case 'normal':
-          return 'The debt ratio is below both limits. Conversions use the full 3.5-day witness median.'
+          return t('hbd.conditionsNormal')
         default:
-          return 'The witness median or debt data did not load. This page does not claim normal conditions ' +
-            'until it can verify the ' + this.hardLimit + '% cutoff.'
+          return t('hbd.conditionsUnknown', { hard: this.hardLimit })
       }
     },
     impactItems () {
@@ -745,27 +746,33 @@ export default {
         return [
           {
             icon: 'swap_horiz',
-            title: 'Conversions return less HIVE',
-            body: '1 HBD redeems for ' + this.redemptionHiveLabel + ' HIVE at the corrected median. ' +
-              'The uncorrected witness median would imply ' + this.witnessHivePerHbdLabel + ' HIVE.'
+            title: t('hbd.impactHaircut1Title'),
+            body: t('hbd.impactHaircut1Body', {
+              redemption: this.redemptionHiveLabel,
+              witness: this.witnessHivePerHbdLabel
+            })
           },
           {
             icon: 'savings',
-            title: 'Savings still earns HBD',
+            title: t('hbd.impactHaircut2Title'),
             body: this.savingsPrincipalValueUsd === null
-              ? 'The ' + this.hbdAprLabel + ' APR keeps accruing in HBD, but each HBD is worth less than $1 on the market.'
-              : 'The ' + this.hbdAprLabel + ' APR keeps accruing in HBD. At the external HBD price, ' + this.savingsAmountLabel + ' is worth about ' +
-                this.savingsPrincipalValueLabel + ', not ' + formatMoney(this.savingsAmount) + '.'
+              ? t('hbd.impactHaircut2BodyNoMarket', { apr: this.hbdAprLabel })
+              : t('hbd.impactHaircut2Body', {
+                apr: this.hbdAprLabel,
+                amount: this.savingsAmountLabel,
+                value: this.savingsPrincipalValueLabel,
+                face: formatMoney(this.savingsAmount)
+              })
           },
           {
             icon: 'payments',
-            title: 'New HBD is not being printed',
-            body: 'Post rewards are paid in HIVE while the print rate is 0%. Printing resumes when the debt ratio falls back below the soft limit.'
+            title: t('hbd.impactHaircut3Title'),
+            body: t('hbd.impactHaircut3Body')
           },
           {
             icon: 'local_fire_department',
-            title: 'The stabilizer is reducing supply',
-            body: 'The HBD Stabilizer uses DAO HBD to buy and burn HBD, pushing the ratio back toward normal. Open the stabilizer to see the current proposal.'
+            title: t('hbd.impactHaircut4Title'),
+            body: t('hbd.impactHaircut4Body')
           }
         ]
       }
@@ -773,20 +780,23 @@ export default {
         return [
           {
             icon: 'payments',
-            title: 'Rewards are paid in HIVE',
-            body: 'HBD printing is ' + (this.printRate === 0 ? 'halted' : 'reduced') +
-              ' while the debt ratio is above the soft limit.'
+            title: t('hbd.impactRewardsTitle'),
+            body: t('hbd.impactRewardsBody', {
+              state: this.printRate === 0 ? t('hbd.printHaltedWord') : t('hbd.printReducedWord')
+            })
           },
           {
             icon: 'swap_horiz',
-            title: 'Conversions still use the witness median',
-            body: 'The ' + this.hardLimit + '% haircut cutoff is ' + this.distanceToHardLabel +
-              ' away, so conversions are not haircut yet.'
+            title: t('hbd.impactConversionsTitle'),
+            body: t('hbd.impactConversionsBody', {
+              hard: this.hardLimit,
+              distance: this.distanceToHardLabel
+            })
           },
           {
             icon: 'savings',
-            title: 'Savings APR is unchanged',
-            body: 'HBD savings keeps earning ' + this.hbdAprLabel + ' in HBD.'
+            title: t('hbd.impactSavingsTitle'),
+            body: t('hbd.impactSavingsBody', { apr: this.hbdAprLabel })
           }
         ]
       }
@@ -794,26 +804,26 @@ export default {
         return [
           {
             icon: 'check_circle',
-            title: 'HBD redeems at the median',
-            body: '1 HBD redeems for $1.00 of HIVE at the 3.5-day witness median (' + this.witnessMedianLabel + ').'
+            title: t('hbd.impactNormal1Title'),
+            body: t('hbd.impactNormal1Body', { median: this.witnessMedianLabel })
           },
           {
             icon: 'payments',
-            title: 'HBD printing is running',
-            body: 'The print rate is ' + this.printRateLabel + ', so post rewards include HBD.'
+            title: t('hbd.impactNormal2Title'),
+            body: t('hbd.impactNormal2Body', { rate: this.printRateLabel })
           },
           {
             icon: 'savings',
-            title: 'Savings earns HBD',
-            body: 'HBD savings keeps earning ' + this.hbdAprLabel + ' in HBD.'
+            title: t('hbd.impactNormal3Title'),
+            body: t('hbd.impactSavingsBody', { apr: this.hbdAprLabel })
           }
         ]
       }
       return [
         {
           icon: 'help_outline',
-          title: 'State cannot be verified',
-          body: 'Refresh after the witness median and debt data load. The page will not claim normal conditions without both.'
+          title: t('hbd.impactUnknownTitle'),
+          body: t('hbd.impactUnknownBody')
         }
       ]
     },
@@ -828,8 +838,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Hive Backed Dollars (HBD) — haircut, debt ratio, APR and peg',
-      description: 'Track HBD debt, the 20% soft limit, the 30% haircut cutoff, redemption value in HIVE, print rate, savings APR, witness and corrected medians and the external HBD quote.',
+      title: t('hbd.metaTitle'),
+      description: t('hbd.metaDescription'),
       url: '/hbd'
     })
   },
@@ -885,15 +895,15 @@ export default {
         }
 
         if (!this.propsReady) {
-          this.loadError = 'The chain did not return global properties. Please retry.'
+          this.loadError = t('hbd.errorNoProps')
         } else if (feed.status === 'rejected' || median.status === 'rejected' || ticker.status === 'rejected') {
-          this.loadError = 'Some HBD data could not be loaded. Showing the latest available values.'
+          this.loadError = t('hbd.errorPartial')
         } else {
           this.loadError = ''
         }
         this.lastUpdated = Date.now()
       } catch {
-        this.loadError = 'Could not load HBD data. Please retry.'
+        this.loadError = t('hbd.errorLoad')
       } finally {
         this.loading = false
       }

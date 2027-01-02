@@ -1,16 +1,16 @@
 <template>
   <div class="blog-home">
-    <section v-if="!blog.claimed" class="blog-claim" aria-label="Claim this blog">
+    <section v-if="!blog.claimed" class="blog-claim" :aria-label="$t('blogHome.claimAria')">
       <div>
-        <h2 class="blog-claim__title">This blog is a preview</h2>
+        <h2 class="blog-claim__title">{{ $t('blogHome.previewTitle') }}</h2>
         <p class="blog-claim__text">
-          @{{ accountName }} has not claimed this address yet. The posts are public Hive content.
-          <template v-if="canEdit">Claiming is free and lets you choose a theme, title and pinned posts.</template>
-          <template v-else>If this is your account, you can claim the address for free.</template>
+          {{ $t('blogHome.previewBody', { account: accountName }) }}
+          <template v-if="canEdit">{{ $t('blogHome.previewCanEdit') }}</template>
+          <template v-else>{{ $t('blogHome.previewOther') }}</template>
         </p>
       </div>
       <a class="blog-claim__button" :href="claimUrl">
-        {{ canEdit ? 'Claim this blog' : 'Is this your account?' }}
+        {{ canEdit ? $t('blogHome.claimButton') : $t('blogHome.isThisYou') }}
       </a>
     </section>
 
@@ -55,14 +55,14 @@
             <p class="blog-hero__handle">
               <a :href="apexAccountUrl">@{{ accountName }}</a>
               <span aria-hidden="true"> · </span>
-              Hive blog
+              {{ $t('blogHome.hiveBlog') }}
             </p>
             <p v-if="description" class="blog-hero__description">{{ description }}</p>
             <div class="blog-hero__links">
-              <router-link to="/about">About</router-link>
-              <router-link to="/contact">Contact</router-link>
-              <a :href="rssUrl">RSS</a>
-              <a v-if="website" :href="website" target="_blank" rel="noopener noreferrer">Website</a>
+              <router-link to="/about">{{ $t('blogHome.aboutLink') }}</router-link>
+              <router-link to="/contact">{{ $t('blogHome.contactLink') }}</router-link>
+              <a :href="rssUrl">{{ $t('blogHome.rssLink') }}</a>
+              <a v-if="website" :href="website" target="_blank" rel="noopener noreferrer">{{ $t('blogHome.websiteLink') }}</a>
             </div>
           </div>
         </div>
@@ -70,7 +70,7 @@
 
       <section v-else-if="block.type === 'pinned' && pinnedPosts.length" class="blog-section">
         <div class="blog-section__head">
-          <h2>{{ block.title || 'Start here' }}</h2>
+          <h2>{{ block.title || $t('blogHome.startHere') }}</h2>
         </div>
         <div class="blog-grid" :class="{ 'blog-grid--list': block.layout === 'list' }">
           <blog-post-card
@@ -88,45 +88,45 @@
 
       <section v-else-if="block.type === 'archive'" class="blog-section">
         <div class="blog-section__head">
-          <h2>{{ block.title || (hasPinnedBlock ? 'Archive' : 'Latest posts') }}</h2>
+          <h2>{{ block.title || (hasPinnedBlock ? $t('blogHome.archiveTitle') : $t('blogHome.latestPosts')) }}</h2>
           <div class="blog-section__actions">
             <q-toggle
               v-if="hasMemberPosts"
               v-model="membersOnly"
               dense
               color="primary"
-              label="Members only"
+              :label="$t('blogHome.membersOnly')"
             />
-            <span v-if="blog.postCount" class="blog-section__count">{{ blog.postCount }} loaded</span>
+            <span v-if="blog.postCount" class="blog-section__count">{{ $t('blogHome.loadedCount', { count: blog.postCount }) }}</span>
           </div>
         </div>
 
-        <div v-if="archivePosts.length || hasFilters" class="blog-discovery" role="search" aria-label="Search and filter posts">
+        <div v-if="archivePosts.length || hasFilters" class="blog-discovery" role="search" :aria-label="$t('blogHome.searchFilterAria')">
           <div class="blog-discovery__controls">
             <label class="blog-discovery__field" for="blog-search">
-              <span>Search posts</span>
+              <span>{{ $t('blogHome.searchPosts') }}</span>
               <input
                 id="blog-search"
                 v-model="search"
                 class="blog-discovery__input"
                 type="search"
                 autocomplete="off"
-                placeholder="Title, text, tag or author"
+                :placeholder="$t('blogHome.searchPlaceholder')"
               />
             </label>
             <label class="blog-discovery__field" for="blog-tag">
-              <span>Tag</span>
+              <span>{{ $t('blogHome.tagLabel') }}</span>
               <select id="blog-tag" v-model="activeTag" class="blog-discovery__input">
-                <option value="">All tags</option>
+                <option value="">{{ $t('blogHome.allTags') }}</option>
                 <option v-for="option in tagChoices" :key="option.tag" :value="option.tag">
                   #{{ option.tag }} ({{ option.count }})
                 </option>
               </select>
             </label>
             <label class="blog-discovery__field" for="blog-author">
-              <span>Contributor</span>
+              <span>{{ $t('blogHome.contributorLabel') }}</span>
               <select id="blog-author" v-model="activeAuthor" class="blog-discovery__input">
-                <option value="">All contributors</option>
+                <option value="">{{ $t('blogHome.allContributors') }}</option>
                 <option v-for="option in authorChoices" :key="option.author" :value="option.author">
                   @{{ option.author }} ({{ option.count }})
                 </option>
@@ -138,13 +138,13 @@
               :disabled="!hasFilters"
               @click="clearFilters"
             >
-              Clear filters
+              {{ $t('blogHome.clearFilters') }}
             </button>
           </div>
           <p class="blog-discovery__summary" role="status">{{ resultsLabel }}</p>
         </div>
 
-        <div role="status" v-if="blog.postsLoading && !blog.posts.length" class="blog-grid" aria-busy="true" aria-label="Loading posts">
+        <div role="status" v-if="blog.postsLoading && !blog.posts.length" class="blog-grid" aria-busy="true" :aria-label="$t('blogHome.loadingPostsAria')">
           <div v-for="n in 4" :key="n" class="blog-card-skeleton">
             <div class="blog-card-skeleton__media"></div>
             <div class="blog-card-skeleton__line"></div>
@@ -154,12 +154,12 @@
 
         <p v-else-if="!visibleArchivePosts.length" class="blog-empty">
           <template v-if="hasFilters">
-            No posts match these filters in the loaded archive.
-            <template v-if="blog.hasMore"> Older posts are not loaded yet — load more below.</template>
-            <button type="button" class="blog-empty__clear" @click="clearFilters">Clear filters</button>
+            {{ $t('blogHome.noMatches') }}
+            <template v-if="blog.hasMore"> {{ $t('blogHome.olderNotLoaded') }}</template>
+            <button type="button" class="blog-empty__clear" @click="clearFilters">{{ $t('blogHome.clearFilters') }}</button>
           </template>
           <template v-else>
-            No posts yet. When @{{ accountName }} publishes on Hive, it will appear here.
+            {{ $t('blogHome.noPostsYet', { account: accountName }) }}
           </template>
         </p>
 
@@ -186,10 +186,10 @@
 
         <div v-if="blog.hasMore" class="blog-more">
           <p class="blog-more__gap">
-            Archive paging: {{ archivePosts.length }} posts loaded so far. Search, tag, contributor and related-post matching only cover loaded posts.
+            {{ $t('blogHome.archivePaging', { count: archivePosts.length }) }}
           </p>
           <button type="button" class="blog-more__button" :disabled="blog.postsLoading" @click="loadMore">
-            {{ blog.postsLoading ? 'Loading…' : 'Load more posts' }}
+            {{ blog.postsLoading ? $t('blogHome.loadingMore') : $t('blogHome.loadMore') }}
           </button>
         </div>
         <p v-if="blog.postsError" class="blog-error" role="alert">{{ blog.postsError }}</p>
@@ -197,22 +197,22 @@
 
       <section v-else-if="block.type === 'about'" class="blog-section blog-custom-section">
         <div class="blog-section__head">
-          <h2>{{ block.title || 'About' }}</h2>
+          <h2>{{ block.title || $t('blogHome.aboutTitle') }}</h2>
         </div>
         <p class="blog-custom-section__text">
-          {{ about || ('@' + accountName + ' has not written a profile description yet.') }}
+          {{ about || $t('blogHome.noDescription', { account: accountName }) }}
         </p>
-        <router-link to="/about" class="blog-custom-section__link">Read the full about page</router-link>
+        <router-link to="/about" class="blog-custom-section__link">{{ $t('blogHome.readFullAbout') }}</router-link>
       </section>
 
       <section v-else-if="block.type === 'contact'" class="blog-section blog-custom-section">
         <div class="blog-section__head">
-          <h2>{{ block.title || 'Contact' }}</h2>
+          <h2>{{ block.title || $t('blogHome.contactTitle') }}</h2>
         </div>
         <p class="blog-custom-section__text">
-          Find @{{ accountName }} on Hive, or open the contact page for profile and tipping links.
+          {{ $t('blogHome.contactBody', { account: accountName }) }}
         </p>
-        <router-link to="/contact" class="blog-custom-section__link">Open contact</router-link>
+        <router-link to="/contact" class="blog-custom-section__link">{{ $t('blogHome.openContact') }}</router-link>
       </section>
 
       <section v-else-if="block.type === 'text'" class="blog-section blog-custom-section">
@@ -605,6 +605,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 import { simpleMarkdownToHtml } from 'src/utils/safeHtml'
 import { trustedHtml } from 'src/utils/trustedHtml'
 import { useBlogStore } from 'src/stores/blog'
@@ -735,10 +736,10 @@ export default {
       const shown = this.visibleArchivePosts.length
       if (!total) return ''
       let label = shown === total
-        ? total + ' loaded ' + (total === 1 ? 'post' : 'posts')
-        : 'Showing ' + shown + ' of ' + total + ' loaded posts'
+        ? t('blogHome.loadedPosts', { count: total })
+        : t('blogHome.showingPosts', { shown, total })
       if (this.blog.hasMore) {
-        label += ' · Older posts are not loaded yet; load more to include them.'
+        label += ' ' + t('blogHome.olderNotLoadedResults')
       }
       return label
     },
@@ -794,7 +795,7 @@ export default {
     updateMeta () {
       if (typeof window === 'undefined') return
       const origin = window.location.origin
-      const description = this.description || ('Posts by @' + this.accountName + ' on Hive.')
+      const description = this.description || t('blogHome.metaDescription', { account: this.accountName })
       setPageMeta({
         title: this.title,
         description,

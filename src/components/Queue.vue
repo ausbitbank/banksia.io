@@ -6,8 +6,8 @@
         <q-card flat bordered class="home-card home-panel queue-panel">
           <q-card-section class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Signing queue</div>
-              <h2 class="home-panel__title">Action queue</h2>
+              <div class="home-eyebrow">{{ t('queue.eyebrow') }}</div>
+              <h2 class="home-panel__title">{{ t('queue.title') }}</h2>
             </div>
             <div class="home-panel__actions">
               <q-btn
@@ -16,8 +16,8 @@
                 round
                 :icon="autoSendActive ? 'pause_circle' : 'play_circle'"
                 :color="autoSendActive ? 'green' : 'orange'"
-                :aria-label="autoSendBlockedBySigner ? 'SmartLock requires individual review' : (timerEnabled ? 'Pause auto-send' : 'Resume auto-send')"
-                :title="autoSendBlockedBySigner ? 'SmartLock requires individual review' : (timerEnabled ? 'Pause auto-send' : 'Resume auto-send')"
+                :aria-label="autoSendToggleLabel"
+                :title="autoSendToggleLabel"
                 :disable="offline || autoSendBlockedBySigner || recoveryModeActive"
                 @click="toggleTimer"
               />
@@ -27,32 +27,32 @@
                 round
                 icon="refresh"
                 color="primary"
-                aria-label="Refresh queue status"
-                title="Refresh queue status"
+                :aria-label="t('queue.refreshStatus')"
+                :title="t('queue.refreshStatus')"
                 @click="refreshQueueMeta"
               />
             </div>
           </q-card-section>
 
           <div class="queue-summary">
-            <span class="queue-chip queue-chip--pending">Queued {{ counts.pending }}</span>
-            <span v-if="counts.failed" class="queue-chip queue-chip--failed">Failed {{ counts.failed }}</span>
-            <span v-if="counts.sent" class="queue-chip queue-chip--sent">Sent {{ counts.sent }}</span>
+            <span class="queue-chip queue-chip--pending">{{ t('queue.chipPending', { count: counts.pending }) }}</span>
+            <span v-if="counts.failed" class="queue-chip queue-chip--failed">{{ t('queue.chipFailed', { count: counts.failed }) }}</span>
+            <span v-if="counts.sent" class="queue-chip queue-chip--sent">{{ t('queue.chipSent', { count: counts.sent }) }}</span>
             <span class="queue-auto" :class="{ 'queue-auto--paused': !autoSendActive }">
               <q-icon :name="autoSendActive ? 'bolt' : 'pause'" size="13px" aria-hidden="true" />
-              {{ recoveryModeActive ? 'Review each action' : (autoSendBlockedBySigner ? 'Review each action' : 'Auto-send ' + (timerEnabled ? 'on' : 'paused')) }}
+              {{ recoveryModeActive || autoSendBlockedBySigner ? t('queue.reviewEach') : t(timerEnabled ? 'queue.autoSendOn' : 'queue.autoSendPaused') }}
             </span>
           </div>
 
           <div v-if="recoveryModeActive" class="queue-recovery">
             <q-icon name="health_and_safety" size="14px" aria-hidden="true" />
-            <span>Recovery mode is active. Auto-send is paused; every action needs explicit review.</span>
+            <span>{{ t('queue.recoveryBanner') }}</span>
           </div>
 
           <div v-if="offline" class="queue-offline">
             <data-notice
               variant="offline"
-              message="Offline — reviewing is available, signing is blocked until the connection returns."
+              :message="t('queue.offlineNotice')"
             />
           </div>
 
@@ -63,11 +63,11 @@
           </div>
           <div v-else-if="loginType === 'hiveauth' && timerEnabled" class="queue-hiveauth queue-hiveauth--hint">
             <q-icon name="smartphone" size="14px" aria-hidden="true" />
-            <span>Keep Keychain Mobile open in the foreground. Each request has a 60-second approval window, and auto-send waits for each approval.</span>
+            <span>{{ t('queue.hiveauthHint') }}</span>
           </div>
           <div v-else-if="autoSendBlockedBySigner" class="queue-signer-hint">
             <q-icon name="lock" size="14px" aria-hidden="true" />
-            <span>SmartLock signs on this device, so auto-send is off. Press send on each action to review it.</span>
+            <span>{{ t('queue.smartlockHint') }}</span>
           </div>
 
           <div class="queue-toolbar">
@@ -77,7 +77,7 @@
               outline
               color="primary"
               icon="send"
-              label="Send all"
+              :label="t('queue.sendAll')"
               :loading="bulkSending"
               :disable="offline || !canSendAll || recoveryModeActive || guardCheckingIndex !== null"
               @click="sendAll"
@@ -88,7 +88,7 @@
               outline
               color="green"
               icon="done_all"
-              label="Clear sent"
+              :label="t('queue.clearSent')"
               :disable="counts.sent === 0"
               @click="clearCompleted"
             />
@@ -98,7 +98,7 @@
               flat
               color="red"
               icon="delete_sweep"
-              label="Clear queue"
+              :label="t('queue.clearQueue')"
               :disable="queue.length === 0"
               @click="confirmClearAll"
             />
@@ -108,7 +108,7 @@
 
           <div v-if="queue.length === 0" class="home-panel__state">
             <q-icon name="playlist_add_check" size="26px" color="grey" aria-hidden="true" />
-            <span>No queued actions. Actions you vote, post, transfer or trade will appear here for review.</span>
+            <span>{{ t('queue.empty') }}</span>
           </div>
 
           <q-scroll-area v-else class="queue-scroll" :thumb-style="{ width: '5px', borderRadius: '5px', opacity: 0.25, backgroundColor: 'var(--c-link)' }">
@@ -116,7 +116,7 @@
               <q-item v-for="(action, index) in queue" :key="actionKey(action, index)" class="queue-item">
                 <q-item-section avatar>
                   <q-avatar size="30px">
-                    <q-img :src="avatarUrl(action[0])" :alt="'Avatar of @' + action[0]" />
+                    <q-img :src="avatarUrl(action[0])" :alt="t('queue.avatarAlt', { user: action[0] })" />
                   </q-avatar>
                 </q-item-section>
 
@@ -124,13 +124,13 @@
                   <div class="queue-item__top">
                     <span class="queue-item__title">{{ operationLabel(action) }}</span>
                     <q-badge :color="keyFor(action).color" text-color="black">
-                      {{ keyFor(action).shortLabel }} key
+                      {{ t('queue.keyBadge', { key: keyFor(action).shortLabel }) }}
                     </q-badge>
                     <q-badge :color="statusFor(metaFor(index).status).color" text-color="black">
                       {{ statusFor(metaFor(index).status).label }}
                     </q-badge>
-                    <q-badge v-if="metaFor(index).manualOnly" color="orange" text-color="black" title="This action must be reviewed and sent individually">
-                      Review
+                    <q-badge v-if="metaFor(index).manualOnly" color="orange" text-color="black" :title="t('queue.reviewBadgeTitle')">
+                      {{ t('queue.reviewBadge') }}
                     </q-badge>
                   </div>
 
@@ -142,7 +142,7 @@
                     <span>{{ timeAgo(metaFor(index).addedAt) }}</span>
                     <template v-if="metaFor(index).txId">
                       <span aria-hidden="true">·</span>
-                      <span>tx {{ shortTx(metaFor(index).txId) }}</span>
+                      <span>{{ t('queue.tx', { tx: shortTx(metaFor(index).txId) }) }}</span>
                     </template>
                   </div>
 
@@ -153,12 +153,12 @@
 
                   <div v-if="metaFor(index).status === QUEUE_STATUS.FAILED && action[1] === 'active'" class="queue-item__error" role="status">
                     <q-icon name="warning_amber" size="14px" aria-hidden="true" />
-                    A failed active broadcast may already have landed. Banksia checks
-                    <router-link :to="'/@' + action[0]">@{{ action[0] }} activity</router-link>
-                    before retrying.
+                    {{ t('queue.failedActiveBefore') }}
+                    <router-link :to="'/@' + action[0]">{{ t('queue.failedActiveLink', { account: action[0] }) }}</router-link>
+                    {{ t('queue.failedActiveAfter') }}
                   </div>
 
-                  <q-expansion-item dense icon="code" label="Details" class="queue-details">
+                  <q-expansion-item dense icon="code" :label="t('queue.details')" class="queue-details">
                     <jsonViewer :data="action[2]" />
                   </q-expansion-item>
                 </q-item-section>
@@ -171,13 +171,13 @@
                     round
                     :icon="metaFor(index).status === QUEUE_STATUS.FAILED ? 'refresh' : 'send'"
                     :color="metaFor(index).status === QUEUE_STATUS.FAILED ? 'orange' : 'primary'"
-                    :aria-label="(metaFor(index).status === QUEUE_STATUS.FAILED ? 'Retry ' : 'Broadcast ') + operationLabel(action)"
-                    :title="metaFor(index).status === QUEUE_STATUS.FAILED ? 'Retry action' : 'Broadcast now'"
+                    :aria-label="metaFor(index).status === QUEUE_STATUS.FAILED ? t('queue.retryActionLabel', { action: operationLabel(action) }) : t('queue.broadcastActionLabel', { action: operationLabel(action) })"
+                    :title="metaFor(index).status === QUEUE_STATUS.FAILED ? t('queue.retryAction') : t('queue.broadcastNow')"
                     :loading="metaFor(index).status === QUEUE_STATUS.BROADCASTING || reconcilingIndex === index || guardCheckingIndex === index"
                     :disable="offline || broadcastingIndex !== null || reconcilingIndex !== null || guardCheckingIndex !== null"
                     @click="manualBroadcast(index)"
                   />
-                  <q-spinner-dots v-if="metaFor(index).status === QUEUE_STATUS.BROADCASTING" color="primary" size="20px" aria-label="Broadcasting" />
+                  <q-spinner-dots v-if="metaFor(index).status === QUEUE_STATUS.BROADCASTING" color="primary" size="20px" :aria-label="t('queue.broadcasting')" />
                   <q-btn
                     v-if="canRemove(metaFor(index).status)"
                     flat
@@ -185,8 +185,8 @@
                     round
                     icon="cancel"
                     color="red"
-                    :aria-label="'Remove ' + operationLabel(action) + ' from queue'"
-                    title="Remove from queue"
+                    :aria-label="t('queue.removeLabel', { action: operationLabel(action) })"
+                    :title="t('queue.removeTitle')"
                     @click="removeItem(index)"
                   />
                 </q-item-section>
@@ -195,9 +195,9 @@
           </q-scroll-area>
 
           <q-card-section class="home-panel__footer queue-footer">
-            <span><strong>Posting key</strong> · votes, comments and notifications</span>
-            <span><strong>Active key</strong> · funds and account authority</span>
-            <router-link to="/guard" class="queue-guard-link" @click="queueOpen = false">Banksia Guard</router-link>
+            <span><strong>{{ t('queue.postingKey') }}</strong> · {{ t('queue.postingHint') }}</span>
+            <span><strong>{{ t('queue.activeKey') }}</strong> · {{ t('queue.activeHint') }}</span>
+            <router-link to="/guard" class="queue-guard-link" @click="queueOpen = false">{{ t('nav.links.guard.title') }}</router-link>
           </q-card-section>
         </q-card>
       </q-popup-proxy>
@@ -239,6 +239,7 @@ import { invalidateOperationCaches } from 'src/services/cacheInvalidation'
 import DataNotice from 'components/ui/DataNotice.vue'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { consumePendingSigningQueue } from 'src/utils/openSigningQueue'
+import { formatRelativeTime, t } from 'src/i18n'
 
 let hiveauthPromise = null
 function loadHiveAuth () {
@@ -309,23 +310,31 @@ export default {
     },
     queueButtonLabel () {
       const active = this.badgeCount
-      return active > 0 ? active + ' queued action' + (active === 1 ? '' : 's') : 'Action queue'
+      return active > 0
+        ? t('queue.buttonLabel', { count: active })
+        : t('queue.title')
+    },
+    autoSendToggleLabel () {
+      if (this.autoSendBlockedBySigner) return t('queue.smartlockReviewOnly')
+      return t(this.timerEnabled ? 'queue.togglePause' : 'queue.toggleResume')
     },
     hiveauthStatusAnnouncement () {
       if (this.hiveauthStatus?.state === 'reconnecting') {
-        const attempt = this.hiveauthStatus.attempt ? ' (attempt ' + this.hiveauthStatus.attempt + ')' : ''
-        return 'Waiting for wallet… reconnecting' + attempt + '.'
+        const attempt = this.hiveauthStatus.attempt
+          ? ' ' + t('queue.hiveauthAttempt', { attempt: this.hiveauthStatus.attempt })
+          : ''
+        return t('queue.hiveauthReconnecting') + attempt + '.'
       }
       if (this.hiveauthStatus?.state === 'resumed') {
-        return 'Wallet connected. Waiting for approval in your phone wallet.'
+        return t('queue.hiveauthConnected')
       }
-      if (this.hiveauthStatus?.state === 'expired') return 'The HiveAuth request expired.'
-      return 'Waiting for wallet… approve on your phone.'
+      if (this.hiveauthStatus?.state === 'expired') return t('queue.hiveauthExpired')
+      return t('queue.hiveauthWaiting')
     },
     hiveauthCountdown () {
       if (!this.hiveauthStatus?.expiresAt || this.hiveauthStatus?.state === 'expired') return ''
       const seconds = Math.max(0, Math.ceil((this.hiveauthStatus.expiresAt - this.hiveauthClock) / 1000))
-      return ' · expires in ' + seconds + 's'
+      return ' · ' + t('queue.expiresIn', { seconds })
     }
   },
   watch: {
@@ -339,7 +348,7 @@ export default {
     if (this.$hiveStore.queueRestored) {
       const count = this.$hiveStore.restoredQueueCount || this.queue.length
       this.$q.notify({
-        message: 'Restored ' + count + ' queued action' + (count === 1 ? '' : 's') + '. Auto-send is paused.',
+        message: t('queue.restored', { count }),
         color: 'orange',
         icon: 'restore',
         position: 'top',
@@ -362,6 +371,9 @@ export default {
     this.dismissHiveauthToast()
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     openQueuePopup () {
       consumePendingSigningQueue(0)
       this.queueOpen = true
@@ -386,11 +398,13 @@ export default {
       return text.length > 12 ? text.slice(0, 8) + '…' + text.slice(-4) : text
     },
     timeAgo (value) {
-      return value ? dayjs.utc(value).fromNow() : 'just now'
+      if (!value) return t('time.justNow')
+      const date = dayjs.utc(value)
+      return date.isValid() ? formatRelativeTime(date.toDate()) : t('time.justNow')
     },
     refreshQueueMeta () {
       this.$hiveStore.refreshQueueMeta()
-      this.$q.notify({ message: 'Queue status refreshed.', color: 'primary', icon: 'refresh', timeout: 1500 })
+      this.$q.notify({ message: t('queue.statusRefreshed'), color: 'primary', icon: 'refresh', timeout: 1500 })
     },
     clearBroadcastTimer () {
       if (this.broadcastTimer) {
@@ -413,10 +427,10 @@ export default {
       this.hiveauthStatus = status
       this.hiveauthClock = Date.now()
       const message = status?.state === 'reconnecting'
-        ? 'HiveAuth: reconnecting to your wallet…'
+        ? t('queue.hiveauthToastReconnecting')
         : status?.state === 'resumed'
-          ? 'HiveAuth: wallet connected. Waiting for approval…'
-          : 'HiveAuth: waiting for approval on your phone…'
+          ? t('queue.hiveauthToastResumed')
+          : t('queue.hiveauthToastWaiting')
       this.hiveauthToast?.()
       this.hiveauthToast = this.$q.notify({
         group: 'hiveauth-status',
@@ -425,7 +439,7 @@ export default {
         timeout: 0,
         position: 'top',
         message,
-        caption: 'Keep Keychain Mobile in the foreground.'
+        caption: t('queue.hiveauthToastCaption')
       })
     },
     dismissHiveauthToast () {
@@ -442,7 +456,7 @@ export default {
       if (this.nextAutoIndex() < 0) {
         if (this.manualPendingCount > 0) {
           this.$q.notify({
-            message: this.manualPendingCount + ' action' + (this.manualPendingCount === 1 ? '' : 's') + ' need individual review. Open the queue and press send.',
+            message: t('queue.manualReview', { count: this.manualPendingCount }),
             color: 'orange',
             icon: 'bolt',
             position: 'top',
@@ -452,7 +466,7 @@ export default {
         if (this.bulkSending) {
           this.bulkSending = false
           if (this.manualPendingCount === 0) {
-            this.$q.notify({ message: 'All queued actions have been sent.', color: 'green', icon: 'done_all', timeout: 2500 })
+            this.$q.notify({ message: t('queue.allSent'), color: 'green', icon: 'done_all', timeout: 2500 })
           }
         }
         return
@@ -468,7 +482,7 @@ export default {
         this.scheduleNext()
       } else {
         this.clearBroadcastTimer()
-        this.$q.notify({ message: 'Auto-send paused. Queued actions stay available.', color: 'orange', icon: 'pause', timeout: 2000 })
+        this.$q.notify({ message: t('queue.autoSendPausedToast'), color: 'orange', icon: 'pause', timeout: 2000 })
       }
     },
     nextAutoIndex () {
@@ -505,11 +519,11 @@ export default {
     confirmRecoveryModeSend (action) {
       return new Promise(resolve => {
         this.$q.dialog({
-          title: 'Recovery mode: review this action',
-          message: operationSummary(action) + ' Review the exact operation in the queue details before approving it in your wallet.',
+          title: t('queue.recoveryDialogTitle'),
+          message: t('queue.recoveryDialogMessage', { summary: operationSummary(action) }),
           persistent: true,
-          ok: { label: 'Continue to wallet', color: 'primary', noCaps: true },
-          cancel: { label: 'Cancel', noCaps: true, flat: true }
+          ok: { label: t('queue.continueToWallet'), color: 'primary', noCaps: true },
+          cancel: { label: t('common.cancel'), noCaps: true, flat: true }
         }).onOk(() => resolve(true)).onCancel(() => resolve(false))
       })
     },
@@ -537,8 +551,8 @@ export default {
           invalidateOperationCaches(action, { signer: action[0] })
           this.refreshAfterAction(action)
           this.$q.notify({
-            message: 'Already sent as ' + operationSummary(action) + '. Nothing was re-broadcast.',
-            caption: result.txId ? 'Transaction ' + this.shortTx(result.txId) : undefined,
+            message: t('queue.alreadySent', { summary: operationSummary(action) }),
+            caption: result.txId ? t('queue.transactionCaption', { tx: this.shortTx(result.txId) }) : undefined,
             color: 'green',
             icon: 'verified',
             position: 'top',
@@ -548,8 +562,8 @@ export default {
         }
         if (result.verdict === 'uncertain') {
           this.$q.notify({
-            message: 'Could not verify the earlier broadcast, so nothing was sent.',
-            caption: (result.reason || 'Retry when the chain lookup responds.') + ' Check @' + action[0] + ' activity first.',
+            message: t('queue.verifyFailed'),
+            caption: (result.reason || t('queue.retryWhenLookup')) + ' ' + t('queue.checkActivity', { account: action[0] }),
             color: 'orange',
             icon: 'help_outline',
             position: 'top',
@@ -563,8 +577,8 @@ export default {
         // fail closed instead of risking a second transaction.
         if (isBatchAction(action) && result.verdict !== 'absent') {
           this.$q.notify({
-            message: 'Could not verify whether this batch landed, so nothing was sent.',
-            caption: (result.reason || 'A batch cannot be matched safely against history.') + ' Check @' + action[0] + ' activity first.',
+            message: t('queue.batchVerifyFailed'),
+            caption: (result.reason || t('queue.batchNoHistory')) + ' ' + t('queue.checkActivity', { account: action[0] }),
             color: 'orange',
             icon: 'help_outline',
             position: 'top',
@@ -624,7 +638,7 @@ export default {
       if (this.broadcastingIndex !== null || this.guardCheckingIndex !== null) return
       if (auto && this.recoveryModeActive) {
         this.$q.notify({
-          message: 'Recovery mode is active. Auto-send is paused; send each action explicitly.',
+          message: t('queue.recoveryAutoPaused'),
           color: 'orange',
           icon: 'health_and_safety',
           position: 'top',
@@ -635,8 +649,8 @@ export default {
         return
       }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        this.$hiveStore.setQueueStatus(index, QUEUE_STATUS.FAILED, 'You are offline. Reconnect and retry.')
-        this.$q.notify({ message: 'You are offline. Reconnect before broadcasting.', color: 'orange', icon: 'cloud_off', position: 'top', timeout: 5000 })
+        this.$hiveStore.setQueueStatus(index, QUEUE_STATUS.FAILED, t('queue.offlineRetry'))
+        this.$q.notify({ message: t('queue.offlineBroadcast'), color: 'orange', icon: 'cloud_off', position: 'top', timeout: 5000 })
         this.timerEnabled = false
         this.bulkSending = false
         return
@@ -683,8 +697,8 @@ export default {
           icon: 'smartphone',
           position: 'top',
           timeout: 10000,
-          message: 'HiveAuth auto-send: keep Keychain Mobile open in the foreground.',
-          caption: 'Each request has a 60-second approval window and is approved one at a time.'
+          message: t('queue.hiveauthAutoToast'),
+          caption: t('queue.hiveauthAutoCaption')
         })
       }
 
@@ -703,7 +717,7 @@ export default {
           this.$hiveStore.setQueueTxId(currentIndex, result.txId)
           invalidateOperationCaches(action, { signer: action[0] })
           this.$q.notify({
-            message: 'Sent ' + operationSummary(action) + '.',
+            message: t('queue.sentToast', { summary: operationSummary(action) }),
             color: 'green',
             avatar: this.avatarUrl(action[0]),
             icon: 'check_circle',
@@ -712,9 +726,9 @@ export default {
           })
           this.refreshAfterAction(action)
         } else {
-          this.$hiveStore.setQueueStatus(currentIndex, QUEUE_STATUS.FAILED, result.error || 'Broadcast failed.')
+          this.$hiveStore.setQueueStatus(currentIndex, QUEUE_STATUS.FAILED, result.error || t('queue.broadcastFailed'))
           this.$q.notify({
-            message: result.error || 'Broadcast failed.',
+            message: result.error || t('queue.broadcastFailed'),
             color: 'red',
             icon: 'error',
             position: 'top',
@@ -726,8 +740,8 @@ export default {
       } catch (error) {
         const outcomeUnknown = error?.outcomeUnknown === true
         const message = outcomeUnknown
-          ? 'The node did not confirm this broadcast. Banksia will check the chain before retrying.'
-          : (error?.message || 'Broadcast failed.')
+          ? t('queue.outcomeUnknown')
+          : (error?.message || t('queue.broadcastFailed'))
         const currentIndex = this.queue.indexOf(action)
         if (currentIndex >= 0) {
           this.$hiveStore.setQueueStatus(currentIndex, QUEUE_STATUS.FAILED, message)
@@ -747,7 +761,7 @@ export default {
       const user = this.loggedInUser
       const keyType = action[1]
       const operations = JSON.parse(JSON.stringify(queueOperations(action)))
-      if (!operations.length) return { success: false, error: 'Malformed queue item.' }
+      if (!operations.length) return { success: false, error: t('queue.malformedItem') }
       if (!guardChecked) {
         const gate = typeof this.checkSigningGuard === 'function'
           ? await this.checkSigningGuard(action, { auto })
@@ -755,7 +769,7 @@ export default {
         if (!gate.ok) {
           return {
             success: false,
-            error: 'Banksia Guard did not approve this action: ' + (gate.evaluation?.reasons?.[0] || 'signing policy blocked it.')
+            error: t('queue.guardNotApproved', { reason: gate.evaluation?.reasons?.[0] || t('queue.guardDefaultReason') })
           }
         }
       }
@@ -770,7 +784,7 @@ export default {
       if (this.loginType === 'hiveauth') {
         return this.sendWithHiveAuth(user, keyType, operations, { batch })
       }
-      return { success: false, error: 'Log in with Keychain, SmartLock or HiveAuth before broadcasting.' }
+      return { success: false, error: t('queue.loginRequired') }
     },
     checkSigningGuard (action, options = {}) {
       return runGuardGate(this, action, {
@@ -851,17 +865,17 @@ export default {
       return this.normalizeKeychainResult(result)
     },
     normalizeKeychainResult (result) {
-      if (!result) return { success: false, error: 'Keychain did not respond.' }
+      if (!result) return { success: false, error: t('queue.keychainNoRespond') }
       if (result.success) {
         return {
           success: true,
           txId: result.result?.id || result.tx_id || result.txId || ''
         }
       }
-      if (result.cancel) return { success: false, error: 'Cancelled in Keychain.' }
-      if (result.notInstalled) return { success: false, error: 'Hive Keychain extension is not installed.' }
-      if (result.notActive) return { success: false, error: 'Allow Hive Keychain to access this site.' }
-      return { success: false, error: result.message || result.msg || result.error || 'Keychain did not approve the action.' }
+      if (result.cancel) return { success: false, error: t('queue.keychainCancelled') }
+      if (result.notInstalled) return { success: false, error: t('queue.keychainNotInstalled') }
+      if (result.notActive) return { success: false, error: t('queue.keychainNotActive') }
+      return { success: false, error: result.message || result.msg || result.error || t('queue.keychainNotApproved') }
     },
     async sendWithHiveAuth (user, keyType, operations, { batch = false } = {}) {
       this.hiveauthStatus = { state: 'waiting', attempt: 0, expiresAt: 0 }
@@ -880,7 +894,7 @@ export default {
       } catch (error) {
         return {
           success: false,
-          error: error?.message || 'HiveAuth did not broadcast the action.'
+          error: error?.message || t('queue.hiveauthNotBroadcast')
         }
       } finally {
         this.hiveauthStatus = null
@@ -895,9 +909,9 @@ export default {
       if (keyType === 'posting') {
         if (!smartlock.isAccountUnlocked(user, this.smartlockTimeoutMs)) {
           if (auto) {
-            return { success: false, error: 'SmartLock is locked. Unlock it and press retry.' }
+            return { success: false, error: t('queue.smartlockLocked') }
           }
-          const auth = await this.promptSmartlockAuth(user, 'Unlock SmartLock')
+          const auth = await this.promptSmartlockAuth(user, t('queue.unlockSmartlock'))
           if (auth.method === 'passkey') {
             await smartlock.unlockAccountWithPasskey(user)
           } else {
@@ -908,17 +922,17 @@ export default {
         return {
           success: Boolean(result?.success),
           txId: result?.result?.id || '',
-          error: result?.success ? '' : 'SmartLock did not broadcast the action.'
+          error: result?.success ? '' : t('queue.smartlockNoBroadcast')
         }
       }
 
       if (auto) {
         return {
           success: false,
-          error: 'SmartLock needs individual review. Press send on this action.'
+          error: t('queue.smartlockReview')
         }
       }
-      const auth = await this.promptSmartlockAuth(user, 'Confirm active key')
+      const auth = await this.promptSmartlockAuth(user, t('queue.confirmActiveKey'))
       const result = auth.method === 'passkey'
         ? await smartlock.api.broadcastAsync(user, operationList, 'active', undefined, {
           passkey: true
@@ -927,14 +941,14 @@ export default {
       return {
         success: Boolean(result?.success),
         txId: result?.result?.id || '',
-        error: result?.success ? '' : 'SmartLock did not broadcast the action.'
+        error: result?.success ? '' : t('queue.smartlockNoBroadcast')
       }
     },
     promptSmartlockAuth (user, title) {
       return promptSmartlockUnlock(this.$q, {
         username: user,
         title,
-        passwordMessage: 'Enter the SmartLock password for @' + user + '. The password is only used to decrypt the key for this action.'
+        passwordMessage: t('queue.smartlockPasswordPrompt', { user })
       })
     },
     /**
@@ -1002,19 +1016,19 @@ export default {
     clearCompleted () {
       const count = this.counts.sent
       this.$hiveStore.clearCompletedQueue()
-      this.$q.notify({ message: 'Cleared ' + count + ' sent action' + (count === 1 ? '' : 's') + '.', color: 'primary', icon: 'done_all', timeout: 2000 })
+      this.$q.notify({ message: t('queue.clearedSent', { count }), color: 'primary', icon: 'done_all', timeout: 2000 })
     },
     confirmClearAll () {
       this.$q.dialog({
-        title: 'Clear the action queue?',
-        message: 'This removes every queued action, including failed and sent items. It does not cancel anything already broadcast.',
+        title: t('queue.clearConfirmTitle'),
+        message: t('queue.clearConfirmMessage'),
         cancel: true,
         persistent: true
       }).onOk(() => {
         this.$hiveStore.clearQueue()
         this.bulkSending = false
         this.clearBroadcastTimer()
-        this.$q.notify({ message: 'Action queue cleared.', color: 'orange', icon: 'delete_sweep', timeout: 2000 })
+        this.$q.notify({ message: t('queue.clearedToast'), color: 'orange', icon: 'delete_sweep', timeout: 2000 })
       })
     },
     removeItem (index) {

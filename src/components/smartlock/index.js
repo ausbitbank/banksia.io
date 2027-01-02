@@ -36,6 +36,7 @@ import {
 import { registerPrfCredential } from 'src/services/passkeyPrf'
 import { addPasskeySlot } from 'src/services/smartlockPasskey'
 import api from './api'
+import { t } from '../../i18n'
 
 // Remove plaintext unlocked keys left behind by older SmartLock versions.
 purgeLegacyUnlockedKeyCache()
@@ -55,11 +56,11 @@ const isAccountUnlocked = (username, timeoutMs = DEFAULT_SESSION_TIMEOUT_MS) => 
 const unlockAccount = async (username, password, keepUnlocked = false) => {
   // validate params
   if (!username || typeof username !== 'string' || validateAccountName(username)) {
-    throw new Error('Invalid username')
+    throw new Error(t('smartlock.invalidUsername'))
   }
   // Existing accounts may have shorter passwords; accept any non-empty value.
   if (!password || typeof password !== 'string' || password.length === 0) {
-    throw new Error('Invalid password')
+    throw new Error(t('smartlock.invalidPassword'))
   }
 
   return unlock(username, password, keepUnlocked)
@@ -71,14 +72,14 @@ const lockAccount = async username => {
 
 const validateUsername = username => {
   if (!username || typeof username !== 'string' || validateAccountName(username)) {
-    throw new Error('Invalid username')
+    throw new Error(t('smartlock.invalidUsername'))
   }
   return username
 }
 
 const validatePassword = password => {
   if (!password || typeof password !== 'string' || password.length === 0) {
-    throw new Error('Invalid password')
+    throw new Error(t('smartlock.invalidPassword'))
   }
   return password
 }
@@ -104,7 +105,9 @@ const enrollPasskey = async (username, password, { label = '' } = {}) => {
   const credential = await registerPrfCredential({
     username,
     label,
-    displayName: label ? '@' + username + ' · ' + label : '@' + username,
+    displayName: label
+      ? t('smartlock.passkey.displayNameWithLabel', { username, label })
+      : t('smartlock.passkey.displayName', { username }),
     prfSalt: sharedSalt
   })
   const record = await addPasskeySlot({
@@ -118,7 +121,7 @@ const enrollPasskey = async (username, password, { label = '' } = {}) => {
     transports: credential.transports
   })
   if (!writePasskeyRecord(username, record)) {
-    throw new Error('The browser blocked local storage, so the passkey could not be saved. Allow site data for this site and try again.')
+    throw new Error(t('smartlock.passkey.saveBlocked'))
   }
   const enrolled = listPasskeySlots(username).find(slot => slot.credentialId === credential.credentialId)
   return enrolled || { credentialId: credential.credentialId, label: credential.label, createdAt: Date.now(), transports: [] }
@@ -133,21 +136,21 @@ const removePasskeySlot = async (username, credentialId, password) => {
   validateUsername(username)
   validatePassword(password)
   if (!credentialId || typeof credentialId !== 'string') {
-    throw new Error('A passkey is required.')
+    throw new Error(t('smartlock.passkey.required'))
   }
   // Verify the password before changing the stored passkey list.
   await readAccountKeys(username, password)
   const record = getPasskeyRecord(username)
   if (!record) {
-    throw new Error('No passkey is enrolled for this SmartLock account.')
+    throw new Error(t('smartlock.passkey.noneEnrolled'))
   }
   if (!record.slots.some(slot => slot.credentialId === credentialId)) {
-    throw new Error('That passkey is not enrolled for this SmartLock account.')
+    throw new Error(t('smartlock.passkey.notEnrolled'))
   }
   const slots = record.slots.filter(slot => slot.credentialId !== credentialId)
   const next = slots.length ? { v: record.v, slots } : null
   if (!writePasskeyRecord(username, next)) {
-    throw new Error('The browser blocked local storage, so the passkey could not be removed.')
+    throw new Error(t('smartlock.passkey.removeBlocked'))
   }
   return slots.length
 }
@@ -177,23 +180,23 @@ const exportAccountForTransfer = async (username, password) => {
  */
 const importAccountForTransfer = async (payload, password, { label = '' } = {}) => {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new Error('The pairing reply did not contain a SmartLock account.')
+    throw new Error(t('smartlock.transfer.missingAccount'))
   }
   if (Number(payload.v) !== 1 || payload.scope !== 'smartlock') {
-    throw new Error('The pairing reply did not contain a SmartLock account.')
+    throw new Error(t('smartlock.transfer.missingAccount'))
   }
   const username = String(payload.username || '').trim().replace(/^@/, '').toLowerCase()
   validateUsername(username)
   validatePassword(password)
   if (password.length < MIN_PASSWORD_LENGTH) {
-    throw new Error('Use at least ' + MIN_PASSWORD_LENGTH + ' characters for the new SmartLock password.')
+    throw new Error(t('smartlock.transfer.passwordTooShort', { min: MIN_PASSWORD_LENGTH }))
   }
   if (allUsers().some(name => String(name).trim().replace(/^@/, '').toLowerCase() === username)) {
-    throw new Error('A SmartLock account for @' + username + ' is already stored on this device. Remove it before receiving another.')
+    throw new Error(t('smartlock.transfer.accountExists', { username }))
   }
   const rawKeys = payload.keys
   if (!rawKeys || typeof rawKeys !== 'object' || Array.isArray(rawKeys)) {
-    throw new Error('The pairing reply did not contain SmartLock keys.')
+    throw new Error(t('smartlock.transfer.missingKeys'))
   }
   const keys = {}
   for (const role of ['posting', 'active', 'memo']) {
@@ -201,7 +204,7 @@ const importAccountForTransfer = async (payload, password, { label = '' } = {}) 
     if (typeof value === 'string' && value) keys[role] = value
   }
   if (!keys.posting) {
-    throw new Error('The pairing reply did not contain a SmartLock posting key.')
+    throw new Error(t('smartlock.transfer.missingPostingKey'))
   }
 
   const credential = await registerPrfCredential({
@@ -220,7 +223,7 @@ const importAccountForTransfer = async (payload, password, { label = '' } = {}) 
     transports: credential.transports
   })
   if (!(await saveWithPasskey(username, password, keys, record))) {
-    throw new Error('The browser blocked local storage, so the SmartLock account could not be saved.')
+    throw new Error(t('smartlock.transfer.saveBlocked'))
   }
   const slot = listPasskeySlots(username).find(item => item.credentialId === credential.credentialId)
   return slot || { credentialId: credential.credentialId, label: credential.label, createdAt: Date.now(), transports: [] }
@@ -229,31 +232,31 @@ const importAccountForTransfer = async (payload, password, { label = '' } = {}) 
 const importAccount = async (username, password, posting, active, memo) => {
   // validate params
   if (!username || typeof username !== 'string' || validateAccountName(username)) {
-    throw new Error('Invalid account name')
+    throw new Error(t('smartlock.invalidAccountName'))
   }
   if (!password || typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
-    throw new Error('Invalid password')
+    throw new Error(t('smartlock.invalidPassword'))
   }
   if (!posting) {
-    throw new Error('Posting key is required')
+    throw new Error(t('smartlock.postingKeyRequired'))
   }
 
   // validate account
   const accounts = await hive.api.getAccountsAsync([username])
   if (!accounts || !Array.isArray(accounts) || accounts.length !== 1) {
-    throw new Error('Account not found')
+    throw new Error(t('smartlock.accountNotFound'))
   }
 
   // validate keys
   const account = accounts[0]
   if (!(await isValidWif(posting)) || !(await validateKey(account, 'posting', posting))) {
-    throw new Error('Posting key not valid or not matching the current key for this account')
+    throw new Error(t('smartlock.postingKeyMismatch'))
   }
   if (active && (!(await isValidWif(active)) || !(await validateKey(account, 'active', active)))) {
-    throw new Error('Active key not valid or not matching the current key for this account')
+    throw new Error(t('smartlock.activeKeyMismatch'))
   }
   if (memo && (!(await isValidWif(memo)) || !(await validateKey(account, 'memo', memo)))) {
-    throw new Error('Memo key not valid or not matching the current key for this account')
+    throw new Error(t('smartlock.memoKeyMismatch'))
   }
   return save(username, password, { posting: posting, active: active, memo: memo })
 }
@@ -272,11 +275,11 @@ const updateAccountKey = async (username, password, role, key) => {
 
 const createBackup = async passphrase => {
   if (typeof passphrase !== 'string' || passphrase.length < BACKUP_MIN_PASSPHRASE) {
-    throw new Error('Use a backup passphrase of at least ' + BACKUP_MIN_PASSPHRASE + ' characters.')
+    throw new Error(t('smartlock.backup.passphraseTooShort', { min: BACKUP_MIN_PASSPHRASE }))
   }
   const records = exportLockerRecords()
   if (!Object.keys(records).length) {
-    throw new Error('No SmartLock accounts are stored on this device to back up.')
+    throw new Error(t('smartlock.backup.nothingToBackUp'))
   }
   return createEncryptedBackup(records, passphrase)
 }
@@ -303,7 +306,7 @@ const validateKey = async (account, role, privateKey) => {
     // Never log the key or the parser error: a malformed WIF can appear inside
     // the message, and the browser console is readable to any same-origin
     // script.
-    console.error('SmartLock could not validate the imported private key.')
+    console.error(t('smartlock.validateKeyFailed'))
   }
 
   return false

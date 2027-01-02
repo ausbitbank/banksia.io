@@ -2,6 +2,7 @@
 // binary are created only after the writer enables grammar checking.
 
 import { bestEffort, ignoreError } from 'src/utils/bestEffort'
+import { t } from '../../i18n'
 
 let nextId = 1
 
@@ -37,7 +38,7 @@ export class GrammarController {
     }
     if (message.type === 'status') return
     if (message.type === 'error') {
-      const error = new Error(message.message || 'Grammar check failed.')
+      const error = new Error(message.message || t('grammar.checkFailed'))
       if (!this._ready) {
         this._settleReady(error)
         return
@@ -58,7 +59,7 @@ export class GrammarController {
   }
 
   _handleError (event) {
-    const error = new Error(event.message || 'The grammar worker failed to start.')
+    const error = new Error(event.message || t('grammar.workerFailedToStart'))
     this._ready = false
     this._settleReady(error)
     for (const entry of this._pending.values()) {
@@ -90,7 +91,7 @@ export class GrammarController {
 
     let timer
     const timeout = new Promise((resolve, reject) => {
-      timer = setTimeout(() => reject(new Error('The grammar model took too long to load.')), 60_000)
+      timer = setTimeout(() => reject(new Error(t('grammar.modelLoadTimeout'))), 60_000)
     })
     try {
       await Promise.race([this._readyPromise, timeout])
@@ -105,12 +106,12 @@ export class GrammarController {
 
   async check (text, { timeoutMs = 20_000 } = {}) {
     await this.ensure()
-    if (!this._worker) throw new Error('The grammar worker is not available.')
+    if (!this._worker) throw new Error(t('grammar.workerUnavailable'))
     const id = nextId++
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this._pending.delete(id)
-        reject(new Error('Grammar check took too long.'))
+        reject(new Error(t('grammar.checkTimeout')))
       }, timeoutMs)
       this._pending.set(id, { resolve, reject, timer })
       this._worker.postMessage({ type: 'lint', id, text: String(text || '') })
@@ -126,7 +127,7 @@ export class GrammarController {
     this._readyReject = null
     for (const entry of this._pending.values()) {
       clearTimeout(entry.timer)
-      entry.reject(new Error('The grammar worker was disposed.'))
+      entry.reject(new Error(t('grammar.workerDisposed')))
     }
     this._pending.clear()
     if (!worker) return

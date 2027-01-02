@@ -4,13 +4,11 @@
       <header class="wrapped-index__head">
         <div class="wrapped-index__eyebrow">
           <q-icon name="auto_awesome" size="16px" aria-hidden="true" />
-          Hive Wrapped
+          {{ $t('wrappedIndex.eyebrow') }}
         </div>
-        <h1 class="wrapped-index__title">Your year on Hive.</h1>
+        <h1 class="wrapped-index__title">{{ $t('wrappedIndex.title') }}</h1>
         <p class="wrapped-index__intro">
-          A six-chapter year in review: your archetype, writing rhythm, communities,
-          top boosters, rewards and votes, plus the posts that stood out. Everything is computed
-          in your browser from public chain history — there is no Wrapped backend.
+          {{ $t('wrappedIndex.intro') }}
         </p>
       </header>
 
@@ -21,7 +19,7 @@
               v-model="username"
               outlined
               dense
-              label="Hive account"
+              :label="$t('searchPage.hiveAccount')"
               placeholder="ausbitbank"
               autocomplete="off"
               spellcheck="false"
@@ -38,7 +36,7 @@
               dense
               emit-value
               map-options
-              label="Year"
+              :label="$t('wrappedIndex.yearLabel')"
               class="wrapped-index__year"
             />
             <q-btn
@@ -46,7 +44,7 @@
               no-caps
               color="primary"
               icon="auto_awesome"
-              label="Open Wrapped"
+              :label="$t('wrappedIndex.openWrapped')"
               type="submit"
             />
           </form>
@@ -66,7 +64,7 @@
       <wrapped-archive-panel class="wrapped-index__archive" />
 
       <p class="wrapped-index__note">
-        Public reads only. Banksia needs no key and uploads nothing; saved snapshots stay in this browser.
+        {{ $t('wrappedIndex.note') }}
       </p>
     </div>
   </q-page>
@@ -76,6 +74,7 @@
 import { setPageMeta } from 'src/utils/pageMeta'
 import { wrappedSeasonYear } from 'src/services/wrapped'
 import WrappedArchivePanel from 'components/wrapped/WrappedArchivePanel.vue'
+import { t } from 'src/i18n'
 
 const HIVE_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 
@@ -86,17 +85,19 @@ export default {
     return {
       username: this.$hiveStore.user.username || '',
       year: wrappedSeasonYear(),
-      error: '',
-      features: [
-        { icon: 'auto_awesome', label: 'Your archetype', detail: 'A trait profile built from how you posted, replied, voted and powered up.' },
-        { icon: 'edit_note', label: 'Writing rhythm', detail: 'Posts, words, active days, streaks and your busiest month.' },
-        { icon: 'groups', label: 'Communities & boosters', detail: 'Where you posted, who you replied to and who lifted your posts.' },
-        { icon: 'trending_up', label: 'Impact', detail: 'HP growth, rewards, votes cast and governance participation.' },
-        { icon: 'chat_bubble', label: 'Moments', detail: 'Most-discussed post, top post and the first and last posts of the year.' }
-      ]
+      error: ''
     }
   },
   computed: {
+    features () {
+      return [
+        { icon: 'auto_awesome', label: t('wrappedIndex.featureArchetypeLabel'), detail: t('wrappedIndex.featureArchetypeDetail') },
+        { icon: 'edit_note', label: t('wrappedIndex.featureRhythmLabel'), detail: t('wrappedIndex.featureRhythmDetail') },
+        { icon: 'groups', label: t('wrappedIndex.featureCommunitiesLabel'), detail: t('wrappedIndex.featureCommunitiesDetail') },
+        { icon: 'trending_up', label: t('votesPage.impact'), detail: t('wrappedIndex.featureImpactDetail') },
+        { icon: 'chat_bubble', label: t('palette.cmd.moments.label'), detail: t('wrappedIndex.featureMomentsDetail') }
+      ]
+    },
     yearOptions () {
       const current = wrappedSeasonYear()
       return [current, current - 1, current - 2].map(value => ({ label: String(value), value }))
@@ -104,8 +105,8 @@ export default {
   },
   created () {
     setPageMeta({
-      title: 'Hive Wrapped — your year on Hive',
-      description: 'Build a shareable year in review from public Hive history: your archetype, writing rhythm, communities, boosters, rewards, votes and top posts. No backend, no keys.',
+      title: t('wrappedIndex.metaTitle'),
+      description: t('wrappedIndex.metaDescription'),
       url: '/wrapped'
     })
   },
@@ -113,7 +114,7 @@ export default {
     openWrapped () {
       const name = String(this.username || '').trim().replace(/^@+/, '').toLowerCase()
       if (!HIVE_ACCOUNT_RE.test(name)) {
-        this.error = 'Enter a valid Hive account name.'
+        this.error = t('moderationPage.notifyValidAccount')
         return
       }
       this.error = ''

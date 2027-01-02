@@ -1,5 +1,6 @@
 // Savings, peg and conversion rate helpers.
 
+import { t } from '../../i18n'
 import { formatPrice, numberOrNull } from './marketFormat'
 
 export function savingsApr (globalProps) {
@@ -50,9 +51,9 @@ function pegState (price) {
   if (value === null || value <= 0) return null
   const premium = (value - 1) * 100
   const abs = Math.abs(premium)
-  if (abs < 0.25) return { price: value, premium, label: 'At peg', color: 'green' }
-  if (abs < 2) return { price: value, premium, label: premium > 0 ? 'Small premium' : 'Small discount', color: 'orange' }
-  return { price: value, premium, label: premium > 0 ? 'Premium' : 'Discount', color: 'red' }
+  if (abs < 0.25) return { price: value, premium, label: t('marketRates.atPeg'), color: 'green' }
+  if (abs < 2) return { price: value, premium, label: premium > 0 ? t('marketRates.smallPremium') : t('marketRates.smallDiscount'), color: 'orange' }
+  return { price: value, premium, label: premium > 0 ? t('marketRates.premium') : t('marketRates.discount'), color: 'red' }
 }
 
 /**
@@ -97,9 +98,9 @@ export function formatConversionRate (direction, rate) {
   const value = numberOrNull(rate)
   if (value === null || value <= 0) return '—'
   if (direction === 'hbd-to-hive') {
-    return '1 HBD = ' + formatPrice(1 / value) + ' HIVE'
+    return t('marketRates.hbdToHiveRate', { price: formatPrice(1 / value) })
   }
-  return '1 HIVE = ' + formatPrice(value) + ' HBD'
+  return t('marketRates.hiveToHbdRate', { price: formatPrice(value) })
 }
 
 // --- Trading ticket --------------------------------------------------------

@@ -5,6 +5,7 @@
 // side navigation replaces the existing tags instead of appending duplicates.
 
 import { BRAND, SITE_NAME, BASE_URL, DEFAULT_IMAGE } from '../config/brand'
+import { t } from '../i18n/index.js'
 import { normalizeLanguageTag, ogLocale } from './contentLanguage'
 
 export { SITE_NAME, BASE_URL, DEFAULT_IMAGE }
@@ -12,7 +13,6 @@ export const DEFAULT_DESCRIPTION = BRAND.description
 
 const JSON_LD_ID = 'page-json-ld'
 const DEFAULT_MAX_LENGTH = 200
-const DEFAULT_IMAGE_ALT = BRAND.name + ' — Hive block explorer'
 
 function normalizeLanguage (value, fallback = 'en') {
   return normalizeLanguageTag(value) || fallback
@@ -247,7 +247,7 @@ export function setPageMeta (meta = {}) {
   if (typeof document === 'undefined' || !document.head) return null
 
   const pageTitle = stripHtml(title, 120) || SITE_NAME
-  const pageDescription = stripHtml(description, DEFAULT_MAX_LENGTH) || DEFAULT_DESCRIPTION
+  const pageDescription = stripHtml(description, DEFAULT_MAX_LENGTH) || BRAND.description
   const canonical = absoluteUrl(url, '/', baseUrl)
   // `null` or an empty tag means the content language is unknown. Keep the
   // default English signal for interface pages, but never claim English for a
@@ -261,7 +261,7 @@ export function setPageMeta (meta = {}) {
   const usesBrandImage = imageUrl === absoluteUrl(DEFAULT_IMAGE, DEFAULT_IMAGE, baseUrl)
   const imageWidthValue = imageWidth || (usesBrandImage ? 1200 : null)
   const imageHeightValue = imageHeight || (usesBrandImage ? 630 : null)
-  const imageAltText = stripHtml(imageAlt, 160) || (usesBrandImage ? DEFAULT_IMAGE_ALT : pageTitle)
+  const imageAltText = stripHtml(imageAlt, 160) || (usesBrandImage ? t('pageMeta.imageAlt') : pageTitle)
 
   document.title = pageTitle
 

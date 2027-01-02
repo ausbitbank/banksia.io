@@ -3,19 +3,19 @@
     <div class="wall-shell">
       <customise-panel-header
         icon="collections"
-        eyebrow="Design library"
-        scope="Explore"
-        title="Design library"
-        lede="Site themes change Banksia on this device. Profile skins and blog looks are public designs published by Hive accounts. Demo looks can be applied to your own account without leaving this page."
+        :eyebrow="$t('themeWall.eyebrow')"
+        :scope="$t('themeWall.scope')"
+        :title="$t('themeWall.title')"
+        :lede="$t('themeWall.lede')"
       />
 
       <div class="wall-filters">
-        <q-input v-model="search" dense outlined clearable label="Search author or theme" class="wall-filters__search">
+        <q-input v-model="search" dense outlined clearable :label="$t('themeWall.searchLabel')" class="wall-filters__search">
           <template #prepend><q-icon name="search" aria-hidden="true" /></template>
         </q-input>
-        <q-select v-model="modeFilter" :options="modeOptions" dense outlined emit-value map-options label="Mode" class="wall-filters__select" />
-        <q-select v-model="tagFilter" :options="tagOptions" dense outlined emit-value map-options label="Tag" class="wall-filters__select" />
-        <q-select v-model="kindFilter" :options="kindOptions" dense outlined emit-value map-options label="Kind" class="wall-filters__select" />
+        <q-select v-model="modeFilter" :options="modeOptions" dense outlined emit-value map-options :label="$t('themeWall.modeLabel')" class="wall-filters__select" />
+        <q-select v-model="tagFilter" :options="tagOptions" dense outlined emit-value map-options :label="$t('themeWall.tagLabel')" class="wall-filters__select" />
+        <q-select v-model="kindFilter" :options="kindOptions" dense outlined emit-value map-options :label="$t('themeWall.kindLabel')" class="wall-filters__select" />
       </div>
 
       <q-tabs
@@ -26,14 +26,14 @@
         active-color="primary"
         indicator-color="primary"
         align="left"
-        aria-label="Theme wall sections"
+        :aria-label="$t('themeWall.tabsAria')"
       >
-        <q-tab name="built-in" label="Site themes" icon="invert_colors" />
-        <q-tab name="blog" label="Blog looks" icon="auto_stories" />
-        <q-tab name="demos" label="Demo skins" icon="collections" />
-        <q-tab name="following" label="Following" icon="people" />
-        <q-tab name="recent" label="Recent" icon="schedule" />
-        <q-tab name="featured" label="Featured" icon="star" />
+        <q-tab name="built-in" :label="$t('themeWall.tabSiteThemes')" icon="invert_colors" />
+        <q-tab name="blog" :label="$t('themeWall.tabBlogLooks')" icon="auto_stories" />
+        <q-tab name="demos" :label="$t('themeWall.tabDemoSkins')" icon="collections" />
+        <q-tab name="following" :label="$t('themeWall.tabFollowing')" icon="people" />
+        <q-tab name="recent" :label="$t('themeWall.tabRecent')" icon="schedule" />
+        <q-tab name="featured" :label="$t('themeWall.tabFeatured')" icon="star" />
       </q-tabs>
 
       <p v-if="tab !== 'built-in' && loggedIn" class="wall-view-hint">{{ viewHint }}</p>
@@ -55,30 +55,28 @@
                 <span v-for="swatch in swatches(theme)" :key="swatch" :style="{ background: swatch }"></span>
               </span>
               <span class="wall-card__body">
-                <span class="wall-card__scope">Site theme · this device</span>
+                <span class="wall-card__scope">{{ $t('themeWall.siteThemeScope') }}</span>
                 <span class="wall-card__name">{{ theme.name }}</span>
-                <span class="wall-card__mode">{{ theme.mode === 'light' ? 'Light' : 'Dark' }} · {{ theme.mood }}</span>
+                <span class="wall-card__mode">{{ modeLabel(theme.mode) }} · {{ theme.mood }}</span>
                 <span class="wall-card__mood">{{ theme.description }}</span>
               </span>
               <span class="wall-card__action">
-                {{ theme.id === activeThemeId ? 'Active' : 'Use on this device' }}
+                {{ theme.id === activeThemeId ? $t('themeWall.active') : $t('themeWall.useOnDevice') }}
                 <q-icon :name="theme.id === activeThemeId ? 'check_circle' : 'arrow_forward'" size="15px" aria-hidden="true" />
               </span>
             </button>
           </div>
           <div v-else class="wall-empty wall-empty--small">
             <q-icon name="filter_alt_off" size="1.6rem" aria-hidden="true" />
-            <h2>No built-in themes match</h2>
-            <p>Clear the filters to see all ten themes.</p>
+            <h2>{{ $t('themeWall.noBuiltInThemes') }}</h2>
+            <p>{{ $t('themeWall.noBuiltInThemesHint') }}</p>
           </div>
         </q-tab-panel>
 
         <q-tab-panel name="blog">
           <div class="wall-following__head">
             <p class="wall-following__hint">
-              {{ filteredBlogThemes.length }} built-in reading themes for an account blog.
-              A blog can also use its owner’s published profile skin. Preview one here,
-              then choose it in the Blog tab.
+              {{ $t('themeWall.blogThemesHint', { count: filteredBlogThemes.length }) }}
             </p>
           </div>
           <div v-if="filteredBlogThemes.length" class="wall-grid">
@@ -92,31 +90,29 @@
                 <span v-for="swatch in swatches(theme)" :key="swatch" :style="{ background: swatch }"></span>
               </span>
               <span class="wall-card__body">
-                <span class="wall-card__scope">Blog look · public blog</span>
+                <span class="wall-card__scope">{{ $t('themeWall.blogLookScope') }}</span>
                 <span class="wall-card__name">{{ theme.name }}</span>
-                <span class="wall-card__mode">{{ theme.mode === 'light' ? 'Light' : 'Dark' }} · {{ theme.mood }}</span>
+                <span class="wall-card__mode">{{ modeLabel(theme.mode) }} · {{ theme.mood }}</span>
                 <span class="wall-card__mood">{{ theme.description }}</span>
               </span>
               <span class="wall-card__actions">
-                <q-btn flat dense no-caps icon="visibility" label="Preview" @click="previewBlogTheme(theme)" />
+                <q-btn flat dense no-caps icon="visibility" :label="$t('themeWall.preview')" @click="previewBlogTheme(theme)" />
               </span>
             </article>
           </div>
           <div v-else class="wall-empty wall-empty--small">
             <q-icon name="filter_alt_off" size="1.6rem" aria-hidden="true" />
-            <h2>No blog looks match</h2>
-            <p>Clear the filters to see all five reading themes.</p>
+            <h2>{{ $t('themeWall.noBlogLooks') }}</h2>
+            <p>{{ $t('themeWall.noBlogLooksHint') }}</p>
           </div>
         </q-tab-panel>
 
         <q-tab-panel name="demos">
           <div class="wall-following__head">
             <p class="wall-following__hint">
-              {{ filteredDemos.length }} complete {{ filteredDemos.length === 1 ? 'design study' : 'design studies' }}
-              you can apply from here. Only the look is copied — your name, avatar, posts and blog
-              identity stay yours. Applying adds one update to your signing queue.
+              {{ $t('themeWall.demosHint', { count: filteredDemos.length }) }}
             </p>
-            <q-btn flat dense no-caps icon="open_in_new" label="Preview the full gallery" :href="demoIndexUrl" target="_blank" rel="noopener noreferrer" />
+            <q-btn flat dense no-caps icon="open_in_new" :label="$t('themeWall.previewGallery')" :href="demoIndexUrl" target="_blank" rel="noopener noreferrer" />
           </div>
           <div v-if="filteredDemos.length" class="wall-grid">
             <button
@@ -130,43 +126,43 @@
                 <span v-for="swatch in demo.palette" :key="swatch" :style="{ background: swatch }"></span>
               </span>
               <span class="wall-card__body">
-                <span class="wall-card__scope">{{ demo.profile ? 'Profile skin + blog look' : 'Blog look' }} · demo</span>
+                <span class="wall-card__scope">{{ demo.profile ? $t('themeWall.demoScopeProfile') : $t('themeWall.demoScopeBlog') }}</span>
                 <span class="wall-card__person">
                   <q-avatar size="24px">
-                    <q-img :src="demoAvatarUrl(demo.account)" :alt="'Avatar of @' + demo.account" />
+                    <q-img :src="demoAvatarUrl(demo.account)" :alt="$t('themeWall.avatarAlt', { account: demo.account })" />
                   </q-avatar>
                   <span>@{{ demo.account }}</span>
                 </span>
                 <span class="wall-card__name">{{ demo.concept }}</span>
-                <span class="wall-card__mode">{{ demo.mode === 'light' ? 'Light' : 'Dark' }} · {{ demo.tags }}</span>
+                <span class="wall-card__mode">{{ modeLabel(demo.mode) }} · {{ demo.tags }}</span>
                 <span class="wall-card__mood">{{ demo.description }}</span>
               </span>
               <span class="wall-card__action">
-                Apply this look
+                {{ $t('themeWall.applyLook') }}
                 <q-icon name="auto_fix_high" size="15px" aria-hidden="true" />
               </span>
             </button>
           </div>
           <div v-else class="wall-empty wall-empty--small">
             <q-icon name="filter_alt_off" size="1.6rem" aria-hidden="true" />
-            <h2>No demos match</h2>
-            <p>Clear the filters to see all curated demo looks.</p>
+            <h2>{{ $t('themeWall.noDemos') }}</h2>
+            <p>{{ $t('themeWall.noDemosHint') }}</p>
           </div>
         </q-tab-panel>
 
         <q-tab-panel v-for="panel in ['following', 'recent', 'featured']" :key="panel" :name="panel">
           <div v-if="!loggedIn" class="wall-empty">
             <q-icon name="login" size="2rem" color="primary" aria-hidden="true" />
-            <h2>Sign in to see skins from people you follow</h2>
-            <p>The wall reads public profile metadata from the accounts you follow. No extra service is involved.</p>
+            <h2>{{ $t('themeWall.signInHeading') }}</h2>
+            <p>{{ $t('themeWall.signInBody') }}</p>
           </div>
 
           <div v-else class="wall-following">
             <div class="wall-following__head">
               <p class="wall-following__hint">
-                {{ loading ? 'Reading profile metadata…' : visibleSkins.length ? visibleSkins.length + ' published skins in this view.' : 'No published skins match this view yet.' }}
+                {{ loading ? $t('themeWall.readingMetadata') : visibleSkins.length ? $t('themeWall.publishedSkins', { count: visibleSkins.length }) : $t('themeWall.noPublishedSkins') }}
               </p>
-              <q-btn flat dense no-caps icon="refresh" label="Refresh" :loading="loading" @click="loadFollowing(true)" />
+              <q-btn flat dense no-caps icon="refresh" :label="$t('themeWall.refresh')" :loading="loading" @click="loadFollowing(true)" />
             </div>
 
             <div v-if="error" class="wall-error" role="alert">{{ error }}</div>
@@ -183,15 +179,15 @@
                   <span v-for="swatch in swatches(item.theme)" :key="swatch" :style="{ background: swatch }"></span>
                 </span>
                 <span class="wall-card__body">
-                  <span class="wall-card__scope">Profile skin · public profile</span>
+                  <span class="wall-card__scope">{{ $t('themeWall.profileSkinScope') }}</span>
                   <span class="wall-card__person">
                     <q-avatar size="24px">
-                      <q-img :src="avatarFor(item.account.name)" :alt="'Avatar of @' + item.account.name" />
+                      <q-img :src="avatarFor(item.account.name)" :alt="$t('themeWall.avatarAlt', { account: item.account.name })" />
                     </q-avatar>
                     <span>@{{ item.account.name }}</span>
                   </span>
                   <span class="wall-card__name">{{ item.theme.name }}</span>
-                  <span class="wall-card__mode">{{ item.theme.mode === 'light' ? 'Light' : 'Dark' }} · {{ item.theme.mood }}</span>
+                  <span class="wall-card__mode">{{ modeLabel(item.theme.mode) }} · {{ item.theme.mood }}</span>
                   <span class="wall-card__mood">{{ item.theme.description }}</span>
                   <span v-if="credentialLabel(item.theme)" class="wall-card__verified">
                     <q-icon name="verified" size="13px" aria-hidden="true" />
@@ -203,11 +199,11 @@
                   </span>
                 </span>
                 <span class="wall-card__actions">
-                  <q-btn v-if="isSkinBlocked(item)" flat dense no-caps icon="visibility" label="Show skin" @click="showSkinAnyway(item)" />
-                  <q-btn flat dense no-caps icon="tune" label="Remix" @click="remixSkin(item)" />
-                  <q-btn flat dense no-caps icon="palette" label="Preview colours" @click="openAdopt(item)" />
+                  <q-btn v-if="isSkinBlocked(item)" flat dense no-caps icon="visibility" :label="$t('themeWall.showSkin')" @click="showSkinAnyway(item)" />
+                  <q-btn flat dense no-caps icon="tune" :label="$t('themeWall.remix')" @click="remixSkin(item)" />
+                  <q-btn flat dense no-caps icon="palette" :label="$t('themeWall.previewColours')" @click="openAdopt(item)" />
                   <router-link class="wall-card__action" :to="'/@' + item.account.name">
-                    Visit
+                    {{ $t('themeWall.visit') }}
                     <q-icon name="arrow_forward" size="15px" aria-hidden="true" />
                   </router-link>
                 </span>
@@ -216,13 +212,13 @@
 
             <div v-else-if="!loading" class="wall-empty wall-empty--small">
               <q-icon name="palette" size="1.6rem" aria-hidden="true" />
-              <h2>{{ tab === 'featured' ? 'No featured skins from your follows' : 'No skins here yet' }}</h2>
+              <h2>{{ tab === 'featured' ? $t('themeWall.noFeaturedSkins') : $t('themeWall.noSkinsYet') }}</h2>
               <p v-if="tab === 'featured'">
-                Featured is not a global gallery. It only shows skins from accounts you follow that
-                carry the <code>featured</code> tag or a verified credential badge.
+                {{ $t('themeWall.featuredNoteBefore') }}
+                <code>featured</code> {{ $t('themeWall.featuredNoteAfter') }}
               </p>
-              <p v-else>When someone you follow publishes a skin that matches this view, it will appear here.</p>
-              <q-btn unelevated no-caps color="primary" icon="brush" label="Open Skin Studio" to="/customise/profile" />
+              <p v-else>{{ $t('themeWall.noSkinsHint') }}</p>
+              <q-btn unelevated no-caps color="primary" icon="brush" :label="$t('themeWall.openSkinStudio')" to="/customise/profile" />
             </div>
           </div>
         </q-tab-panel>
@@ -231,15 +227,14 @@
       <q-dialog v-model="adoptOpen">
         <q-card class="wall-dialog">
           <q-card-section>
-            <div class="wall-eyebrow">Site theme · this device</div>
-            <h2 class="wall-dialog__title">Preview these colours on this device?</h2>
+            <div class="wall-eyebrow">{{ $t('themeWall.siteThemeScope') }}</div>
+            <h2 class="wall-dialog__title">{{ $t('themeWall.adoptTitle') }}</h2>
             <p class="wall-dialog__text">
-              Uses {{ adoptItem?.theme?.name }} as your local site theme. The author's published
-              profile skin and blog look are not changed.
+              {{ $t('themeWall.adoptText', { name: adoptItem?.theme?.name || '' }) }}
             </p>
             <p v-if="adoptWarning" class="wall-dialog__warning" role="status">
               <q-icon name="shield" size="15px" aria-hidden="true" />
-              Your moderation policy hides this author's skin. Previewing the palette is a deliberate local choice; nothing is published.
+              {{ $t('themeWall.adoptWarning') }}
             </p>
             <div v-if="adoptItem" class="wall-adopt-preview" :style="previewVars(adoptItem.theme)">
               <span class="wall-adopt-preview__swatches" aria-hidden="true">
@@ -247,13 +242,13 @@
               </span>
               <span>
                 <strong>{{ adoptItem.theme.name }}</strong>
-                <span class="wall-adopt-preview__meta">@{{ adoptItem.account.name }} · {{ adoptItem.theme.mode === 'light' ? 'Light' : 'Dark' }}</span>
+                <span class="wall-adopt-preview__meta">@{{ adoptItem.account.name }} · {{ modeLabel(adoptItem.theme.mode) }}</span>
               </span>
             </div>
           </q-card-section>
           <q-card-actions align="right">
-            <q-btn flat no-caps label="Cancel" v-close-popup />
-            <q-btn unelevated no-caps color="primary" icon="palette" label="Use on this device" @click="confirmAdopt" />
+            <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup />
+            <q-btn unelevated no-caps color="primary" icon="palette" :label="$t('themeWall.useOnDevice')" @click="confirmAdopt" />
           </q-card-actions>
         </q-card>
       </q-dialog>
@@ -261,19 +256,19 @@
       <q-dialog v-model="blogPreviewOpen">
         <q-card class="wall-dialog wall-blog-dialog">
           <q-card-section>
-            <div class="wall-eyebrow">Blog look · public blog</div>
-            <h2 class="wall-dialog__title">{{ blogPreviewTheme?.name || 'Blog theme' }}</h2>
+            <div class="wall-eyebrow">{{ $t('themeWall.blogLookScope') }}</div>
+            <h2 class="wall-dialog__title">{{ blogPreviewTheme?.name || $t('themeWall.blogTheme') }}</h2>
             <p class="wall-dialog__text">{{ blogPreviewTheme?.mood }}</p>
             <blog-design-preview
               v-if="blogPreviewTheme"
               :theme="blogPreviewTheme"
-              title="Your blog"
+              :title="$t('themeWall.yourBlog')"
               account="yourname"
               height="420px"
             />
           </q-card-section>
           <q-card-actions align="right">
-            <q-btn flat no-caps label="Close" v-close-popup />
+            <q-btn flat no-caps :label="$t('common.close')" v-close-popup />
           </q-card-actions>
         </q-card>
       </q-dialog>
@@ -671,6 +666,7 @@ import { DEMO_INDEX_URL, THEME_DEMOS, demoAvatarUrl } from 'src/data/themeDemos'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useModerationStore } from 'src/stores/moderation'
+import { t } from 'src/i18n'
 
 const EMPTY_SKIN_DECISION = { allowed: true, code: 'allowed', label: '', overrides: [] }
 
@@ -679,8 +675,8 @@ export default {
   components: { BlogDesignPreview, CustomisePanelHeader, DemoLookDialog },
   mounted () {
     setPageMeta({
-      title: 'Design library — site themes, profile skins and blog looks',
-      description: 'Site themes for this device, profile skins published by Hive accounts, and reading themes for account blogs.',
+      title: t('themeWall.metaTitle'),
+      description: t('themeWall.metaDescription'),
       url: '/customise/library'
     })
     this.syncModeration()
@@ -700,17 +696,6 @@ export default {
       modeFilter: 'all',
       tagFilter: 'all',
       kindFilter: 'all',
-      modeOptions: [
-        { label: 'Any mode', value: 'all' },
-        { label: 'Dark', value: 'dark' },
-        { label: 'Light', value: 'light' }
-      ],
-      kindOptions: [
-        { label: 'Any kind', value: 'all' },
-        { label: 'Credential', value: 'credential' },
-        { label: 'Achievement', value: 'achievement' },
-        { label: 'Minimal', value: 'minimal' }
-      ],
       adoptOpen: false,
       adoptItem: null,
       adoptWarning: false,
@@ -734,11 +719,26 @@ export default {
       return useModerationStore()
     },
     viewHint () {
-      if (this.tab === 'blog') return 'Reading themes for an account blog. A blog can also use the owner’s profile skin.'
-      if (this.tab === 'demos') return 'Curated demo looks. Applying one copies the design only and queues a single signing update.'
-      if (this.tab === 'recent') return 'Skins from accounts you follow, ordered by their last profile metadata update.'
-      if (this.tab === 'featured') return 'Skins from accounts you follow that carry the featured tag or a verified credential badge.'
-      return 'Skins published by the accounts you follow.'
+      if (this.tab === 'blog') return t('themeWall.viewHintBlog')
+      if (this.tab === 'demos') return t('themeWall.viewHintDemos')
+      if (this.tab === 'recent') return t('themeWall.viewHintRecent')
+      if (this.tab === 'featured') return t('themeWall.viewHintFeatured')
+      return t('themeWall.viewHintFollowing')
+    },
+    modeOptions () {
+      return [
+        { label: t('themeWall.anyMode'), value: 'all' },
+        { label: t('themeWall.modeDark'), value: 'dark' },
+        { label: t('themeWall.modeLight'), value: 'light' }
+      ]
+    },
+    kindOptions () {
+      return [
+        { label: t('themeWall.anyKind'), value: 'all' },
+        { label: t('themeWall.kindCredential'), value: 'credential' },
+        { label: t('themeWall.kindAchievement'), value: 'achievement' },
+        { label: t('themeWall.kindMinimal'), value: 'minimal' }
+      ]
     },
     tagOptions () {
       const tags = new Set()
@@ -751,7 +751,7 @@ export default {
           if (clean) tags.add(clean)
         }
       }
-      return [{ label: 'Any tag', value: 'all' }, ...[...tags].sort().map(tag => ({ label: tag, value: tag }))]
+      return [{ label: t('themeWall.anyTag'), value: 'all' }, ...[...tags].sort().map(tag => ({ label: tag, value: tag }))]
     },
     filteredBuiltIn () {
       return this.builtIn.filter(theme => this.matchesFilters(theme, null))
@@ -813,6 +813,9 @@ export default {
   },
   methods: {
     demoAvatarUrl,
+    modeLabel (mode) {
+      return mode === 'light' ? t('themeWall.modeLight') : t('themeWall.modeDark')
+    },
     openDemo (demo) {
       this.demoSelected = demo
       this.demoOpen = true
@@ -863,11 +866,11 @@ export default {
     credentialLabel (theme) {
       const selected = Array.isArray(theme.profile?.badges?.selected) ? theme.profile.badges.selected : []
       const credential = selected.find(badge => isCredentialBadge(badge.source, badge.id))
-      return credential ? 'Verified credential' : ''
+      return credential ? t('themeWall.verifiedCredential') : ''
     },
     applyTheme (id) {
       this.$appearance.setTheme(id)
-      this.$q.notify({ message: getTheme(id).name + ' applied.', color: 'primary', timeout: 1600 })
+      this.$q.notify({ message: t('themeWall.themeApplied', { name: getTheme(id).name }), color: 'primary', timeout: 1600 })
     },
     previewBlogTheme (theme) {
       this.blogPreviewTheme = theme
@@ -897,7 +900,7 @@ export default {
       if (!item || !item.account) return
       this.moderation.showSkinAuthor(item.account.name)
       this.$q.notify({
-        message: 'Skin shown. You can change this in Appearance.',
+        message: t('themeWall.skinShown'),
         color: 'primary',
         timeout: 3000
       })
@@ -913,13 +916,13 @@ export default {
       this.adoptOpen = false
       if (result.ok) {
         this.$q.notify({
-          message: 'Site palette updated for this device.',
-          caption: 'Previewed from @' + this.adoptItem.account.name + '. Their published profile and blog are unchanged.',
+          message: t('themeWall.sitePaletteUpdated'),
+          caption: t('themeWall.previewedFrom', { account: this.adoptItem.account.name }),
           color: 'primary',
           timeout: 3200
         })
       } else {
-        this.$q.notify({ type: 'negative', message: result.errors?.[0] || 'Could not adopt that palette.' })
+        this.$q.notify({ type: 'negative', message: result.errors?.[0] || t('themeWall.adoptFailed') })
       }
       this.adoptItem = null
     },
@@ -952,7 +955,7 @@ export default {
         this.skins = rows
         this.loadedFor = this.username
       } catch (error) {
-        this.error = error?.message || 'Could not read the following list.'
+        this.error = error?.message || t('themeWall.loadFollowingFailed')
       } finally {
         this.loading = false
       }

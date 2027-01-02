@@ -6,8 +6,8 @@
       round
       size="sm"
       icon="spellcheck"
-      aria-label="Grammar check"
-      title="Grammar check (English, local)"
+      :aria-label="$t('grammarCheck.title')"
+      :title="$t('grammarCheck.titleTooltip')"
       :disable="disabled"
       @click="toggle"
     >
@@ -28,26 +28,26 @@
       class="grammar-menu"
       no-parent-event
     >
-      <div class="grammar-panel" role="region" aria-label="Grammar check">
+      <div class="grammar-panel" role="region" :aria-label="$t('grammarCheck.title')">
         <div class="grammar-panel__head">
           <div>
-            <div class="grammar-panel__eyebrow">Grammar</div>
-            <div class="grammar-panel__title">English · local</div>
+            <div class="grammar-panel__eyebrow">{{ $t('grammarCheck.eyebrow') }}</div>
+            <div class="grammar-panel__title">{{ $t('grammarCheck.locale') }}</div>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close grammar check" title="Close" @click="open = false" />
+          <q-btn flat dense round icon="close" :aria-label="$t('grammarCheck.closeAria')" :title="$t('common.close')" @click="open = false" />
         </div>
 
         <div v-if="status === 'loading'" class="grammar-panel__empty">
           <q-spinner size="16px" />
-          <span>Checking…</span>
+          <span>{{ $t('grammarCheck.checking') }}</span>
         </div>
         <div v-else-if="status === 'error'" class="grammar-panel__error" role="alert">
           <p>{{ error }}</p>
-          <q-btn flat dense no-caps label="Try again" @click="runCheck" />
+          <q-btn flat dense no-caps :label="$t('common.retry')" @click="runCheck" />
         </div>
         <div v-else-if="!lints.length" class="grammar-panel__empty">
           <q-icon name="check_circle" size="18px" aria-hidden="true" />
-          <span>No issues found.</span>
+          <span>{{ $t('grammarCheck.noIssues') }}</span>
         </div>
         <ul v-else class="grammar-panel__list">
           <li v-for="(lint, index) in lints" :key="lint.start + '-' + lint.end + '-' + index" class="grammar-panel__item">
@@ -72,8 +72,8 @@
         </ul>
 
         <div class="grammar-panel__foot">
-          <q-btn flat dense no-caps label="Recheck" :disable="status === 'loading'" @click="runCheck" />
-          <q-btn flat dense no-caps color="negative" label="Turn off" @click="disable" />
+          <q-btn flat dense no-caps :label="$t('grammarCheck.recheck')" :disable="status === 'loading'" @click="runCheck" />
+          <q-btn flat dense no-caps color="negative" :label="$t('grammarCheck.turnOff')" @click="disable" />
         </div>
       </div>
     </q-menu>
@@ -81,19 +81,17 @@
     <q-dialog v-model="confirmOpen">
       <q-card class="grammar-consent" role="document" aria-labelledby="grammar-consent-title">
         <q-card-section class="grammar-consent__body">
-          <div class="grammar-consent__eyebrow">Local grammar</div>
-          <h2 id="grammar-consent-title" class="grammar-consent__title">Turn on grammar check?</h2>
+          <div class="grammar-consent__eyebrow">{{ $t('grammarCheck.localEyebrow') }}</div>
+          <h2 id="grammar-consent-title" class="grammar-consent__title">{{ $t('grammarCheck.consentTitle') }}</h2>
           <p class="grammar-consent__copy">
-            Harper checks spelling, grammar and punctuation in the composer. The
-            model is about 20 MB, downloads once from banksia.io, and runs in this tab.
+            {{ $t('grammarCheck.consentBody1') }}
           </p>
           <p class="grammar-consent__copy">
-            English only. Hive terms are added to its dictionary, and your text never
-            leaves this device.
+            {{ $t('grammarCheck.consentBody2') }}
           </p>
           <div class="grammar-consent__actions">
-            <q-btn flat no-caps label="Not now" @click="confirmOpen = false" />
-            <q-btn unelevated no-caps color="primary" label="Enable grammar check" @click="enable" />
+            <q-btn flat no-caps :label="$t('grammarCheck.notNow')" @click="confirmOpen = false" />
+            <q-btn unelevated no-caps color="primary" :label="$t('grammarCheck.enable')" @click="enable" />
           </div>
         </q-card-section>
       </q-card>
@@ -102,6 +100,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { grammarController } from 'src/services/grammar/controller'
 
 const STORAGE_KEY = 'banksia.grammar.enabled'
@@ -225,7 +224,7 @@ export default {
         this.lints = []
         this.$emit('lints', [])
         this.status = 'error'
-        this.error = error?.message || 'Grammar check could not start.'
+        this.error = error?.message || t('grammarCheck.startFailed')
       }
     },
     apply (lint, suggestion) {
@@ -244,9 +243,9 @@ export default {
     },
     suggestionLabel (suggestion) {
       const replacement = String(suggestion?.replacement ?? '').trim()
-      if (!replacement) return 'Remove'
+      if (!replacement) return t('grammarCheck.remove')
       const short = replacement.length > 32 ? replacement.slice(0, 31) + '…' : replacement
-      return 'Apply “' + short + '”'
+      return t('grammarCheck.applySuggestion', { suggestion: short })
     }
   }
 }

@@ -1,9 +1,9 @@
 <template>
   <q-card-section dense class="post-footer" :class="{ 'post-footer--compact': compact }">
     <template v-if="!compact">
-      <q-chip v-if="post.stats && post.stats.is_pinned" dense class="post-footer__chip post-footer__chip--pinned" icon="push_pin">Pinned</q-chip>
+      <q-chip v-if="post.stats && post.stats.is_pinned" dense class="post-footer__chip post-footer__chip--pinned" icon="push_pin">{{ $t('postFooter.pinned') }}</q-chip>
       <router-link :to="linkAccount(post.author)" class="post-footer__author" :title="'@' + post.author">
-        <q-avatar size="22px" class="post-footer__avatar"><profile-avatar :account="authorAccount" :username="post.author" :alt="'Avatar of @' + post.author" /></q-avatar>
+        <q-avatar size="22px" class="post-footer__avatar"><profile-avatar :account="authorAccount" :username="post.author" :alt="$t('postFooter.avatarAlt', { account: '@' + post.author })" /></q-avatar>
         <span class="post-footer__author-name">@{{ post.author }}</span>
       </router-link>
       <router-link :to="linkCommunity(post.community)" v-if="post.community_title" class="post-footer__community" :title="post.community_title">
@@ -20,29 +20,29 @@
       :icon="compact ? 'reply' : 'comment'"
       flat
       no-caps
-      :label="compact ? 'Reply' : post.children"
-      :aria-label="'Reply to this ' + (compact ? 'comment' : 'post')"
-      title="Reply"
+      :label="compact ? $t('postFooter.reply') : post.children"
+      :aria-label="$t('postFooter.replyAria', { type: compact ? $t('postFooter.comment') : $t('postFooter.post') })"
+      :title="$t('postFooter.reply')"
       @click="replyOpen = true"
     />
-    <q-btn class="post-footer__action post-footer__payout" flat dense no-caps :aria-label="'View payouts for this ' + (compact ? 'comment' : 'post')" title="Payout">
+    <q-btn class="post-footer__action post-footer__payout" flat dense no-caps :aria-label="$t('postFooter.payoutsAria', { type: compact ? $t('postFooter.comment') : $t('postFooter.post') })" :title="$t('postFooter.payout')">
       <q-icon name="img:/statics/hive.svg" class="post-footer__payout-icon" v-if="!post.token" />
-      <span title="Token Rewards" v-if="!post.is_paidout && post.pending_token && post.precision">{{ post.pending_token / Math.pow(10, post.precision) }} {{ post.token }}</span>
-      <span title="Hive Rewards" v-else>{{ payoutLabel }}</span>
+      <span :title="$t('postFooter.tokenRewards')" v-if="!post.is_paidout && post.pending_token && post.precision">{{ post.pending_token / Math.pow(10, post.precision) }} {{ post.token }}</span>
+      <span :title="$t('postFooter.hiveRewards')" v-else>{{ payoutLabel }}</span>
       <q-popup-proxy v-if="!post.pending_token">
         <votes-dialog :votes="post.active_votes || []" :simple="true" :author="post.author" :permlink="post.permlink" :post="post" />
       </q-popup-proxy>
     </q-btn>
     <vote v-on:Voted="showVoteEarly" :votes="post.active_votes || []" :author="post.author" :permlink="post.permlink" />
-    <q-btn class="post-footer__action post-footer__more" dense icon="more_horiz" flat no-caps aria-label="More post actions" title="More post actions">
+    <q-btn class="post-footer__action post-footer__more" dense icon="more_horiz" flat no-caps :aria-label="$t('postFooter.moreActions')" :title="$t('postFooter.moreActions')">
       <q-popup-proxy>
-        <q-list dense class="post-footer__menu" role="group" aria-label="Post actions">
+        <q-list dense class="post-footer__menu" role="group" :aria-label="$t('postFooter.postActions')">
           <q-item v-if="!compact" clickable @click="postDialogVisible = true">
             <q-item-section avatar>
               <q-icon name="visibility" />
             </q-item-section>
             <q-item-section>
-              View post
+              {{ $t('postFooter.viewPost') }}
             </q-item-section>
           </q-item>
           <q-item clickable>
@@ -58,8 +58,8 @@
               <q-icon name="flag" />
             </q-item-section>
             <q-item-section>
-              Report to community
-              <div class="post-footer__menu-hint">Send a moderation note to the team</div>
+              {{ $t('postFooter.reportToCommunity') }}
+              <div class="post-footer__menu-hint">{{ $t('postFooter.reportHint') }}</div>
             </q-item-section>
           </q-item>
           <template v-if="isOwnPost">
@@ -69,7 +69,7 @@
                 <q-icon name="edit" />
               </q-item-section>
               <q-item-section>
-                Edit
+                {{ $t('postFooter.edit') }}
               </q-item-section>
             </q-item>
             <q-item clickable :disable="hasReplies" @click="deleteOpen = true">
@@ -77,8 +77,8 @@
                 <q-icon name="delete_outline" color="red-4" />
               </q-item-section>
               <q-item-section>
-                Delete
-                <div v-if="hasReplies" class="post-footer__menu-hint">Replies must be removed first</div>
+                {{ $t('postFooter.delete') }}
+                <div v-if="hasReplies" class="post-footer__menu-hint">{{ $t('postFooter.repliesFirst') }}</div>
               </q-item-section>
             </q-item>
           </template>
@@ -91,12 +91,11 @@
     <q-dialog v-model="flagOpen">
       <q-card class="post-footer__confirm">
         <q-card-section>
-          <div class="home-eyebrow">Community report</div>
-          <h2 class="home-panel__title">Report this post?</h2>
+          <div class="home-eyebrow">{{ $t('postFooter.communityReport') }}</div>
+          <h2 class="home-panel__title">{{ $t('postFooter.reportTitle') }}</h2>
           <p class="post-footer__confirm-text">
-            This sends a <code>flagPost</code> note to the moderators of
-            <strong>{{ post.community_title || communityName }}</strong>. It does not hide the post
-            automatically.
+            {{ $t('postFooter.reportBodyLead') }} <code>flagPost</code> {{ $t('postFooter.reportBodyMiddle') }}
+            <strong>{{ post.community_title || communityName }}</strong>{{ $t('postFooter.reportBodyTail') }}
           </p>
           <q-input
             v-model="flagNote"
@@ -106,22 +105,22 @@
             autogrow
             maxlength="120"
             counter
-            label="What should the moderators know?"
+            :label="$t('postFooter.flagNoteLabel')"
             :disable="flagBusy"
           />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Cancel" v-close-popup :disable="flagBusy" />
-          <q-btn color="primary" no-caps label="Send report" :loading="flagBusy" :disable="!flagNote.trim()" @click="submitFlag" />
+          <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup :disable="flagBusy" />
+          <q-btn color="primary" no-caps :label="$t('postFooter.sendReport')" :loading="flagBusy" :disable="!flagNote.trim()" @click="submitFlag" />
         </q-card-actions>
       </q-card>
     </q-dialog>
     <q-dialog v-model="replyOpen">
       <q-card class="post-footer__composer">
         <comment-form
-          heading="Reply"
-          :context="'Replying to @' + post.author"
-          submit-label="Reply"
+          :heading="$t('postFooter.reply')"
+          :context="$t('postFooter.replyingTo', { account: '@' + post.author })"
+          :submit-label="$t('postFooter.reply')"
           :parent-author="post.author"
           :parent-permlink="post.permlink"
           @cancel="replyOpen = false"
@@ -147,16 +146,16 @@
     <q-dialog v-model="deleteOpen">
       <q-card class="post-footer__confirm">
         <q-card-section>
-          <div class="home-eyebrow">Delete</div>
-          <h2 class="home-panel__title">Delete this {{ compact ? 'comment' : 'post' }}?</h2>
+          <div class="home-eyebrow">{{ $t('postFooter.delete') }}</div>
+          <h2 class="home-panel__title">{{ $t('postFooter.deleteTitle', { type: compact ? $t('postFooter.comment') : $t('postFooter.post') }) }}</h2>
           <p class="post-footer__confirm-text">
-            This queues a <code>delete_comment</code> operation for
-            @{{ post.author }}/{{ post.permlink }}. Deletion is permanent on chain.
+            {{ $t('postFooter.deleteBodyLead') }} <code>delete_comment</code>
+            {{ $t('postFooter.deleteBodyTail', { target: '@' + post.author + '/' + post.permlink }) }}
           </p>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat no-caps label="Cancel" @click="deleteOpen = false" />
-          <q-btn unelevated no-caps color="negative" icon="delete_forever" label="Delete" @click="confirmDelete" />
+          <q-btn flat no-caps :label="$t('common.cancel')" @click="deleteOpen = false" />
+          <q-btn unelevated no-caps color="negative" icon="delete_forever" :label="$t('postFooter.delete')" @click="confirmDelete" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -164,6 +163,7 @@
 </template>
 <script>
 import { defineAsyncComponent } from 'vue'
+import { t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import { deleteCommentQueueItem } from 'src/services/comments'
 import { isCommunityName } from 'src/services/community/communityIdentity'
@@ -292,13 +292,13 @@ export default {
         this.flagNote = ''
         this.$q.notify({
           type: 'positive',
-          message: 'Report queued for the community moderators',
-          caption: 'Approve it in your wallet. The note is visible to the community team.'
+          message: t('postFooter.reportQueued'),
+          caption: t('postFooter.reportQueuedCaption')
         })
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'Could not queue the report'
+          message: error?.message || t('postFooter.reportQueueError')
         })
       } finally {
         this.flagBusy = false
@@ -314,13 +314,13 @@ export default {
         }))
         this.$q.notify({
           type: 'positive',
-          message: 'Delete queued for broadcast',
-          caption: 'It is removed after the transaction is confirmed.'
+          message: t('postFooter.deleteQueued'),
+          caption: t('postFooter.deleteQueuedCaption')
         })
         this.$emit('posted')
       } catch (error) {
         console.error('Failed to queue delete', error)
-        this.$q.notify({ type: 'negative', message: 'Could not queue the delete' })
+        this.$q.notify({ type: 'negative', message: t('postFooter.deleteQueueError') })
       }
     }
   }

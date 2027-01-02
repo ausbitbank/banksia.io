@@ -292,7 +292,7 @@ test('/import turns a markdown export into a local draft', async ({ page }) => {
     mimeType: 'text/markdown',
     buffer: Buffer.from('# Hello\n\nA body from an old blog.')
   })
-  await expect(page.locator('.import-result')).toContainText('1 new drafts')
+  await expect(page.locator('.import-result')).toContainText('1 new draft')
   await expect(page.locator('.import-result')).toContainText('Hello')
   await expect(page.getByRole('link', { name: 'Open composer' })).toHaveAttribute('href', '/compose')
 })

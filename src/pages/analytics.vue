@@ -350,6 +350,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate, formatNumber } from 'src/i18n'
 import { useHiveStore } from 'src/stores/hive'
 import {
   ANALYTICS_DEFAULT_DAYS,
@@ -405,7 +406,7 @@ export default {
     operatorExpiresLabel () {
       if (!this.operatorExpiresAt) return ''
       const time = Date.parse(this.operatorExpiresAt)
-      return Number.isFinite(time) ? new Date(time).toLocaleString() : ''
+      return Number.isFinite(time) ? formatDate(time) : ''
     },
     planUrl () {
       return '/@' + ANALYTICS_PRODUCT
@@ -586,7 +587,7 @@ export default {
       return Math.max(4, Math.round(ratio * 100)) + '%'
     },
     formatNumber (value) {
-      return Number(value || 0).toLocaleString()
+      return formatNumber(Number(value || 0))
     },
     postUrl (post) {
       const text = String(post || '')

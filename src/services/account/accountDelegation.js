@@ -13,6 +13,7 @@
 
 import { isValidHiveAccountName } from '../blog/blogHost'
 import { parseAmount } from '../witness/witnesses'
+import { t } from '../../i18n'
 
 /** UI default: 5 billion RC is enough for a new account to transact. */
 export const DEFAULT_RC_DELEGATION = 5_000_000_000
@@ -61,14 +62,14 @@ export function buildDelegationOperations ({
 } = {}) {
   const from = String(sponsor || '').trim().replace(/^@/, '').toLowerCase()
   const to = String(account || '').trim().replace(/^@/, '').toLowerCase()
-  if (!isValidHiveAccountName(from)) throw new Error('The sponsoring account name is invalid.')
-  if (!isValidHiveAccountName(to)) throw new Error('The new account name is invalid.')
-  if (from === to) throw new Error('Choose a different account to delegate to.')
+  if (!isValidHiveAccountName(from)) throw new Error(t('accountDelegation.sponsorInvalid'))
+  if (!isValidHiveAccountName(to)) throw new Error(t('accountDelegation.accountInvalid'))
+  if (from === to) throw new Error(t('accountDelegation.sameAccount'))
 
   const rc = normalizeRcAmount(rcAmount)
-  if (rc === null) throw new Error('The Resource Credit delegation is not a valid amount.')
+  if (rc === null) throw new Error(t('accountDelegation.rcInvalid'))
   const hp = normalizeHpAmount(hpAmount)
-  if (hp === null) throw new Error('The Hive Power delegation is not a valid amount.')
+  if (hp === null) throw new Error(t('accountDelegation.hpInvalid'))
 
   const operations = []
   if (rc > 0) {
@@ -89,7 +90,7 @@ export function buildDelegationOperations ({
   if (hp > 0) {
     const vestingShares = hpToVests(hp, globalProps)
     if (!vestingShares) {
-      throw new Error('Hive Power conversion is unavailable. Reload the chain properties and try again.')
+      throw new Error(t('accountDelegation.hpConversionUnavailable'))
     }
     operations.push(['delegate_vesting_shares', {
       delegator: from,

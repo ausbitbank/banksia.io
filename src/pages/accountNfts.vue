@@ -3,11 +3,10 @@
     <div class="nft-inventory__shell">
       <header class="nft-inventory__head">
         <div class="nft-inventory__head-copy">
-          <div class="nft-inventory__eyebrow">Hive NFT tracker</div>
-          <h1 class="nft-inventory__title">@{{ username }} collectibles</h1>
+          <div class="nft-inventory__eyebrow">{{ $t('accountNfts.eyebrow') }}</div>
+          <h1 class="nft-inventory__title">{{ $t('accountNfts.titleWithUser', { username }) }}</h1>
           <p class="nft-inventory__lede">
-            Tokens indexed by the Hive NFT tracker for this account. The tracker only knows its own
-            protocol, so other NFT systems are not included here.
+            {{ $t('accountNfts.lede') }}
           </p>
         </div>
         <q-btn
@@ -15,8 +14,8 @@
           no-caps
           color="primary"
           icon="refresh"
-          label="Refresh"
-          aria-label="Refresh indexed collectibles"
+          :label="$t('nftCollection.refresh')"
+          :aria-label="$t('accountNfts.refreshAria')"
           :loading="loading"
           :disable="loading"
           @click="load({ force: true })"
@@ -25,33 +24,33 @@
 
       <q-card v-if="error && !loading" flat bordered class="nft-inventory__state">
         <q-icon name="cloud_off" size="2.2em" color="orange" aria-hidden="true" />
-        <h2 class="nft-inventory__state-title">Could not check collectibles</h2>
+        <h2 class="nft-inventory__state-title">{{ $t('accountNfts.errorTitle') }}</h2>
         <p>{{ error }}</p>
-        <q-btn unelevated no-caps color="primary" icon="refresh" label="Retry" @click="load({ force: true })" />
+        <q-btn unelevated no-caps color="primary" icon="refresh" :label="$t('nftCollection.retry')" @click="load({ force: true })" />
       </q-card>
 
       <div v-else-if="loading" class="nft-inventory__progress" role="status">
         <q-spinner-puff color="primary" size="2em" />
-        <span v-if="progressTotal > 0">Checked {{ progressChecked }} of {{ progressTotal }} collections…</span>
-        <span v-else>Checking indexed collections…</span>
+        <span v-if="progressTotal > 0">{{ $t('accountNfts.progress', { checked: progressChecked, total: progressTotal }) }}</span>
+        <span v-else>{{ $t('accountNfts.checking') }}</span>
       </div>
 
       <template v-else-if="loaded">
-        <section v-if="summaryLine || failed > 0 || typesComplete === false || hasCappedCollections" class="nft-inventory__summary" aria-label="Indexed holdings summary">
+        <section v-if="summaryLine || failed > 0 || typesComplete === false || hasCappedCollections" class="nft-inventory__summary" :aria-label="$t('accountNfts.summaryAria')">
           <p v-if="summaryLine" class="nft-inventory__summary-line">{{ summaryLine }}</p>
 
           <p v-if="!typesComplete" class="nft-inventory__caveat">
-            The tracker returned more collections than this page checks in one pass, so coverage is partial.
+            {{ $t('accountNfts.partialCoverage') }}
           </p>
 
           <div v-if="failed > 0" class="nft-inventory__notice" role="status">
             <q-icon name="warning" size="16px" aria-hidden="true" />
-            <span>Could not check {{ failed }} of {{ total }} collections. This list may be incomplete.</span>
-            <q-btn flat dense no-caps color="primary" label="Retry" @click="load({ force: true })" />
+            <span>{{ $t('accountNfts.failedNotice', { failed, total }) }}</span>
+            <q-btn flat dense no-caps color="primary" :label="$t('nftCollection.retry')" @click="load({ force: true })" />
           </div>
 
           <p v-if="hasCappedCollections" class="nft-inventory__caveat">
-            Some collections have more indexed tokens than this page loads. Open a collection to browse more.
+            {{ $t('accountNfts.cappedCollections') }}
           </p>
         </section>
 
@@ -77,12 +76,12 @@
                   <router-link :to="collectionPath(collection.type)" class="nft-inventory__collection-link">
                     {{ collection.type.creator }}/{{ collection.type.symbol }}
                   </router-link>
-                  <span> · {{ instanceCountLabel(collection.instances.length) }} indexed by the Hive NFT tracker</span>
+                  <span> · {{ $t('accountNfts.indexedByTracker', { tokens: instanceCountLabel(collection.instances.length) }) }}</span>
                 </p>
               </div>
             </div>
             <router-link :to="collectionPath(collection.type)" class="nft-inventory__collection-open">
-              Open collection
+              {{ $t('accountNfts.openCollection') }}
             </router-link>
           </header>
 
@@ -96,7 +95,7 @@
           </div>
 
           <p v-if="collection.hasMore" class="nft-inventory__more">
-            <router-link :to="collectionPath(collection.type)">More tokens in this collection</router-link>
+            <router-link :to="collectionPath(collection.type)">{{ $t('accountNfts.moreTokens') }}</router-link>
           </p>
         </section>
       </template>
@@ -337,6 +336,7 @@ import { nftInventoryPath, nftTypePath } from 'src/services/hive/nftProtocol'
 import { setPageMeta } from 'src/utils/pageMeta'
 import NftInstanceCard from 'components/nft/NftInstanceCard.vue'
 import NftCollectionGlyph from 'components/nft/NftCollectionGlyph.vue'
+import { t } from 'src/i18n'
 
 export default {
   name: 'accountNfts',
@@ -366,15 +366,13 @@ export default {
     summaryLine () {
       if (!this.loaded) return ''
       if (this.tokenCount === 0) return ''
-      const tokens = this.tokenCount === 1 ? '1 indexed token' : this.tokenCount + ' indexed tokens'
-      const collections = this.collections.length === 1
-        ? '1 indexed collection'
-        : this.collections.length + ' indexed collections'
-      return tokens + ' across ' + collections + '.'
+      const tokens = t('accountNfts.indexedTokenCount', { count: this.tokenCount })
+      const collections = t('accountNfts.indexedCollectionCount', { count: this.collections.length })
+      return t('accountNfts.summaryLine', { tokens, collections })
     },
     emptyText () {
-      if (this.failed > 0) return 'No indexed tokens were found in the collections that could be checked.'
-      return 'No indexed tokens were found for @' + this.username + ' in the Hive NFT tracker.'
+      if (this.failed > 0) return t('accountNfts.emptyFailed')
+      return t('accountNfts.emptyForUser', { username: this.username })
     },
     hasCappedCollections () {
       return this.collections.some(entry => entry.hasMore)
@@ -401,7 +399,7 @@ export default {
     collectionLabel (type) {
       const name = type && typeof type.name === 'string' ? type.name.trim() : ''
       if (name) return name
-      return (type && type.symbol) || 'Collection'
+      return (type && type.symbol) || t('accountNfts.collectionFallback')
     },
     collectionPath (type) {
       return nftTypePath(type.creator, type.symbol)
@@ -410,21 +408,21 @@ export default {
       return 'nft-collection-' + index
     },
     instanceCountLabel (count) {
-      return count === 1 ? '1 token' : count + ' tokens'
+      return t('accountNfts.tokenCount', { count })
     },
     updateMeta () {
       const username = String(this.username || '').trim()
       if (!username) {
         setPageMeta({
-          title: 'Collectibles — indexed by the Hive NFT tracker',
-          description: 'Read indexed Hive NFT tokens from the Hive NFT tracker.',
+          title: t('accountNfts.metaTitle'),
+          description: t('accountNfts.metaDescription'),
           url: '/nfts'
         })
         return
       }
       setPageMeta({
-        title: '@' + username + ' collectibles — indexed by the Hive NFT tracker',
-        description: 'Indexed Hive NFT tokens held by @' + username + ', read from the Hive NFT tracker.',
+        title: t('accountNfts.metaTitleWithUser', { username }),
+        description: t('accountNfts.metaDescriptionWithUser', { username }),
         url: nftInventoryPath(username)
       })
     },
@@ -449,7 +447,7 @@ export default {
       this.progressTotal = 0
       if (!username) {
         this.loading = false
-        this.error = 'No account was specified.'
+        this.error = t('accountNfts.noAccount')
         return
       }
       const controller = new AbortController()
@@ -470,7 +468,7 @@ export default {
         })
         if (requestId !== this.requestId || result.aborted || controller.signal.aborted) return
         if (!result.ok) {
-          this.error = 'Could not check indexed collectibles from the Hive NFT tracker right now.'
+          this.error = t('accountNfts.loadFailed')
           return
         }
         this.collections = Array.isArray(result.collections) ? result.collections : []
@@ -482,7 +480,7 @@ export default {
         this.loaded = true
       } catch {
         if (requestId === this.requestId && !controller.signal.aborted) {
-          this.error = 'Could not check indexed collectibles from the Hive NFT tracker right now.'
+          this.error = t('accountNfts.loadFailed')
         }
       } finally {
         if (requestId === this.requestId) {

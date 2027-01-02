@@ -8,46 +8,47 @@
 
 import { validateAuthority, MAX_AUTHORITY_MEMBERS } from './recovery/recoveryOperations'
 import { normalisePublicKeyList } from './keyTools'
+import { t } from '../i18n'
 
 export const OWNER_TEMPLATES = [
   {
     id: 'single',
-    label: 'Single owner key',
+    get label () { return t('ownerTemplates.single.label') },
     threshold: 1,
     keyCount: 1,
     guardian: false,
-    summary: 'One key can change the owner, active, posting and memo authority.',
-    tradeoff: 'Simplest to use and recover, but one stolen or phished key loses the account. Keep this key offline and never use it as a posting key.',
+    get summary () { return t('ownerTemplates.single.summary') },
+    get tradeoff () { return t('ownerTemplates.single.tradeoff') },
     risk: 'high'
   },
   {
     id: '2-of-2',
-    label: '2-of-2 keys',
+    get label () { return t('ownerTemplates.twoOfTwo.label') },
     threshold: 2,
     keyCount: 2,
     guardian: false,
-    summary: 'Both owner keys must sign every owner operation.',
-    tradeoff: 'Strong theft resistance: one stolen key cannot take the account. Losing either key makes owner changes impossible forever, so both backups must survive.',
+    get summary () { return t('ownerTemplates.twoOfTwo.summary') },
+    get tradeoff () { return t('ownerTemplates.twoOfTwo.tradeoff') },
     risk: 'medium'
   },
   {
     id: '2-of-3',
-    label: '2-of-3 keys',
+    get label () { return t('ownerTemplates.twoOfThree.label') },
     threshold: 2,
     keyCount: 3,
     guardian: false,
-    summary: 'Any two of three owner keys can sign; one key may be lost.',
-    tradeoff: 'Balanced: one stolen key alone cannot take over, and one lost key does not lock the account. Two lost keys still lock it permanently.',
+    get summary () { return t('ownerTemplates.twoOfThree.summary') },
+    get tradeoff () { return t('ownerTemplates.twoOfThree.tradeoff') },
     risk: 'low'
   },
   {
     id: 'guardian',
-    label: 'Key + guardian account',
+    get label () { return t('ownerTemplates.guardian.label') },
     threshold: 2,
     keyCount: 1,
     guardian: true,
-    summary: 'Your owner key and a guardian account must both approve owner changes.',
-    tradeoff: 'A second person or cold account must co-sign, so a stolen key is not enough. If the guardian disappears or refuses, you cannot change the owner until they cooperate.',
+    get summary () { return t('ownerTemplates.guardian.summary') },
+    get tradeoff () { return t('ownerTemplates.guardian.tradeoff') },
     risk: 'low'
   }
 ]
@@ -68,21 +69,21 @@ function accountName (value) {
  */
 export function buildOwnerTemplate (id, { keys = [], guardian = '', account = '' } = {}) {
   const template = ownerTemplateById(id)
-  if (!template) throw new Error('Choose an owner template.')
+  if (!template) throw new Error(t('ownerTemplates.error.templateRequired'))
   const publicKeys = normalisePublicKeyList(keys)
   if (publicKeys.length !== template.keyCount) {
-    throw new Error(template.label + ' needs exactly ' + template.keyCount + ' public key' + (template.keyCount === 1 ? '' : 's') + '.')
+    throw new Error(t('ownerTemplates.error.keyCount', { label: template.label, count: template.keyCount }))
   }
   const owner = accountName(account)
-  const ownerLabel = owner ? owner : 'this account'
+  const ownerLabel = owner ? owner : t('accountAuthorities.thisAccount')
 
   const keyAuths = publicKeys.map(key => [key, 1])
   const accountAuths = []
   if (template.guardian) {
     const guardianName = accountName(guardian)
-    if (!guardianName) throw new Error('A guardian account is required for this template.')
+    if (!guardianName) throw new Error(t('ownerTemplates.error.guardianRequired'))
     if (owner && guardianName === owner) {
-      throw new Error('The guardian account cannot be ' + ownerLabel + ' itself.')
+      throw new Error(t('ownerTemplates.error.guardianSelf', { owner: ownerLabel }))
     }
     accountAuths.push([guardianName, 1])
   }
@@ -93,10 +94,10 @@ export function buildOwnerTemplate (id, { keys = [], guardian = '', account = ''
     account_auths: accountAuths
   }
   if (authority.key_auths.length + authority.account_auths.length > MAX_AUTHORITY_MEMBERS) {
-    throw new Error('An owner authority can contain at most ' + MAX_AUTHORITY_MEMBERS + ' members.')
+    throw new Error(t('ownerTemplates.error.membersLimit', { max: MAX_AUTHORITY_MEMBERS }))
   }
   return validateAuthority(authority, {
-    label: template.label + ' owner authority',
+    label: t('ownerTemplates.authorityLabel', { label: template.label }),
     accountName: owner
   })
 }
@@ -111,11 +112,11 @@ export function ownerTemplateGuidance (id) {
   return {
     ...template,
     signerLabel: template.guardian
-      ? 'Your owner key + @guardian'
-      : template.threshold + ' of ' + template.keyCount + ' owner key' + (template.keyCount === 1 ? '' : 's'),
+      ? t('ownerTemplates.guidance.signerGuardian')
+      : t('ownerTemplates.guidance.signerThreshold', { threshold: template.threshold, count: template.keyCount }),
     lockoutWarning: template.threshold > 1
-      ? 'Lose too many signing keys and the account can never be recovered through the chain. Store backups separately.'
-      : 'One stolen key is enough to take the account. Keep it offline and never reuse it as a posting or active key.',
-    theftResistance: template.threshold > 1 ? 'High' : 'Low'
+      ? t('ownerTemplates.guidance.lockoutWarning')
+      : t('ownerTemplates.guidance.stolenKeyWarning'),
+    theftResistance: template.threshold > 1 ? t('ownerTemplates.guidance.theftResistanceHigh') : t('rc.low')
   }
 }

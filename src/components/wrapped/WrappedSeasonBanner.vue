@@ -4,12 +4,11 @@
     <div class="wrapped-banner__copy">
       <div class="wrapped-banner__eyebrow">
         <q-icon name="auto_awesome" size="15px" aria-hidden="true" />
-        Hive Wrapped {{ year }}
+        {{ $t('wrappedSeasonBanner.eyebrow', { year }) }}
       </div>
-      <h2 id="wrapped-banner-title" class="wrapped-banner__title">Your year on Hive, in one card.</h2>
+      <h2 id="wrapped-banner-title" class="wrapped-banner__title">{{ $t('wrappedSeasonBanner.title') }}</h2>
       <p class="wrapped-banner__text">
-        Your archetype, writing rhythm, top communities, boosters, rewards and the posts
-        that stood out. Computed in your browser from public chain history.
+        {{ $t('wrappedSeasonBanner.body') }}
       </p>
     </div>
     <div class="wrapped-banner__actions">
@@ -18,10 +17,10 @@
         no-caps
         color="primary"
         icon="auto_awesome"
-        :label="loggedIn ? 'See my Wrapped' : 'Find your Wrapped'"
+        :label="loggedIn ? $t('wrappedSeasonBanner.seeMine') : $t('wrappedSeasonBanner.findYours')"
         :to="target"
       />
-      <q-btn flat dense no-caps color="grey" label="Not now" @click="dismiss" />
+      <q-btn flat dense no-caps color="grey" :label="$t('wrappedSeasonBanner.notNow')" @click="dismiss" />
     </div>
     <q-btn
       class="wrapped-banner__close"
@@ -29,7 +28,7 @@
       dense
       round
       icon="close"
-      aria-label="Dismiss Hive Wrapped banner"
+      :aria-label="$t('wrappedSeasonBanner.dismissAria')"
       @click="dismiss"
     />
   </aside>

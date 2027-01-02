@@ -11,6 +11,7 @@
 // signatures. There is no WIF handling here and there must never be.
 
 import { normalizeOperation } from './hive/hiveTx'
+import { t } from '../i18n'
 
 export const OFFLINE_SIGNING_PACKET_VERSION = 1
 export const OFFLINE_SIGNING_PACKET_KIND = 'banksia-owner-signing-request'
@@ -26,7 +27,7 @@ function bytesToHex (bytes) {
 function hexToBytes (value) {
   const text = String(value || '').trim().replace(/^0x/i, '')
   if (!/^[0-9a-fA-F]*$/.test(text) || text.length % 2 !== 0) {
-    throw new Error('Expected an even-length hexadecimal value.')
+    throw new Error(t('offlineOwnerSigner.error.expectedEvenHex'))
   }
   const bytes = new Uint8Array(text.length / 2)
   for (let index = 0; index < bytes.length; index++) {
@@ -55,14 +56,14 @@ export function buildTransactionSkeleton ({
   const blockNumber = Number(headBlockNumber)
   const blockId = String(headBlockId || '').trim()
   if (!Number.isInteger(blockNumber) || blockNumber < 1) {
-    throw new Error('A head block number is required to build a signing packet.')
+    throw new Error(t('offlineOwnerSigner.error.headBlockRequired'))
   }
   if (!/^[0-9a-f]{40}$/i.test(blockId)) {
-    throw new Error('A valid head block id is required to build a signing packet.')
+    throw new Error(t('offlineOwnerSigner.error.headBlockId'))
   }
   const ttl = Number(expirationMs)
   if (!Number.isFinite(ttl) || ttl < MIN_OFFLINE_SIGNING_TTL_MS || ttl > MAX_OFFLINE_SIGNING_TTL_MS) {
-    throw new Error('Choose an expiry between 5 minutes and 24 hours.')
+    throw new Error(t('offlineOwnerSigner.error.expiryRange'))
   }
   // Hive returns UTC timestamps without a zone suffix; Date.parse would read
   // those as local time and shift the expiry by the browser offset.
@@ -87,10 +88,10 @@ export function buildTransactionSkeleton ({
 /** Append the prepared operation to a skeleton, canonicalising hive-tx quirks. */
 export function transactionWithOperation (skeleton, operation) {
   if (!skeleton || !Array.isArray(skeleton.operations)) {
-    throw new Error('A transaction skeleton is required.')
+    throw new Error(t('offlineOwnerSigner.error.skeletonRequired'))
   }
   if (!Array.isArray(operation) || typeof operation[0] !== 'string' || !operation[1] || typeof operation[1] !== 'object') {
-    throw new Error('The prepared owner operation is not valid.')
+    throw new Error(t('offlineOwnerSigner.error.operationInvalid'))
   }
   const [name, body] = normalizeOperation(operation)
   return {
@@ -127,18 +128,18 @@ export function buildOfflineSigningPacket ({
   createdAt = Date.now()
 } = {}) {
   const name = normaliseAccount(account)
-  if (!name) throw new Error('A signing packet needs an account.')
+  if (!name) throw new Error(t('offlineOwnerSigner.error.accountRequired'))
   if (!transaction || !Array.isArray(transaction.operations) || transaction.operations.length === 0) {
-    throw new Error('A signing packet needs an unsigned transaction.')
+    throw new Error(t('offlineOwnerSigner.error.unsignedTxRequired'))
   }
   const digestHex = String(digest || '').trim().replace(/^0x/i, '').toLowerCase()
   if (!/^[0-9a-f]{64}$/.test(digestHex)) {
-    throw new Error('The signing packet digest must be 64 hexadecimal characters.')
+    throw new Error(t('offlineOwnerSigner.error.digestFormat'))
   }
   const role = String(authority || 'owner').trim().toLowerCase()
-  if (!role) throw new Error('A signing packet needs an authority.')
+  if (!role) throw new Error(t('offlineOwnerSigner.error.authorityRequired'))
   const created = Number(createdAt)
-  if (!Number.isFinite(created) || created <= 0) throw new Error('The signing packet timestamp is invalid.')
+  if (!Number.isFinite(created) || created <= 0) throw new Error(t('offlineOwnerSigner.error.timestampInvalid'))
   // Public authority keys let the offline signer refuse an unrelated key. They
   // are already visible on chain, so the packet stays public-data-only.
   const keys = [...new Set((Array.isArray(authorityKeys) ? authorityKeys : [])
@@ -169,14 +170,14 @@ export function parseOfflineSigningPacket (value) {
     try {
       parsed = JSON.parse(value)
     } catch {
-      throw new Error('That signing packet is not valid JSON.')
+      throw new Error(t('offlineOwnerSigner.error.packetJson'))
     }
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('That signing packet is not valid.')
+    throw new Error(t('offlineOwnerSigner.error.packetInvalid'))
   }
   if (Number(parsed.v) !== OFFLINE_SIGNING_PACKET_VERSION || parsed.kind !== OFFLINE_SIGNING_PACKET_KIND) {
-    throw new Error('That file is not a Banksia owner signing packet.')
+    throw new Error(t('offlineOwnerSigner.error.packetKind'))
   }
   return buildOfflineSigningPacket(parsed)
 }
@@ -195,20 +196,20 @@ export function extractSignatures (value) {
       try {
         return extractSignatures(JSON.parse(text))
       } catch {
-        throw new Error('The pasted signatures are not valid JSON.')
+        throw new Error(t('offlineOwnerSigner.error.signaturesJson'))
       }
     }
     list = text.split(/[\s,]+/)
   } else if (value && typeof value === 'object' && !Array.isArray(value)) {
     list = value.signatures || value.signedTransaction?.signatures || value.transaction?.signatures || []
   }
-  if (!Array.isArray(list)) throw new Error('No transaction signatures were found.')
+  if (!Array.isArray(list)) throw new Error(t('offlineOwnerSigner.error.noSignatures'))
   const signatures = []
   for (const row of list) {
     const signature = String(row || '').trim().replace(/^0x/i, '').toLowerCase()
     if (!signature) continue
     if (!HIVE_SIGNATURE_RE.test(signature)) {
-      throw new Error('A Hive signature must be 130 hexadecimal characters.')
+      throw new Error(t('offlineOwnerSigner.error.signatureFormat'))
     }
     if (!signatures.includes(signature)) signatures.push(signature)
   }
@@ -219,7 +220,7 @@ export function extractSignatures (value) {
 export function signedTransactionFromPacket (packet, signatures) {
   const parsed = parseOfflineSigningPacket(packet)
   const list = extractSignatures(signatures)
-  if (!list.length) throw new Error('Paste at least one signature from the offline signer.')
+  if (!list.length) throw new Error(t('offlineOwnerSigner.error.pasteSignature'))
   return {
     ...parsed.transaction,
     signatures: [...list]
@@ -233,13 +234,13 @@ export function signedTransactionFromPacket (packet, signatures) {
 export async function recoverSignatureKeys ({ signatures, digest, recover = defaultRecover } = {}) {
   const list = extractSignatures(signatures)
   const digestHex = String(digest || '').trim().replace(/^0x/i, '').toLowerCase()
-  if (!/^[0-9a-f]{64}$/.test(digestHex)) throw new Error('The signing digest is not valid.')
+  if (!/^[0-9a-f]{64}$/.test(digestHex)) throw new Error(t('offlineOwnerSigner.error.digestInvalid'))
   const rows = []
   for (const signature of list) {
     try {
       rows.push({ signature, publicKey: await recover(signature, digestHex) })
     } catch {
-      rows.push({ signature, publicKey: '', error: 'Could not recover the signing key.' })
+      rows.push({ signature, publicKey: '', error: t('offlineOwnerSigner.error.recoverFailed') })
     }
   }
   return rows
@@ -279,13 +280,13 @@ export async function verifyOfflineSignedTransaction ({
   } catch (error) {
     return {
       ok: false,
-      reason: 'The unsigned transaction could not be hashed: ' + (error?.message || 'unknown error') + '.'
+      reason: t('offlineOwnerSigner.reason.hashFailed', { message: error?.message || t('offlineOwnerSigner.error.unknownError') })
     }
   }
   if (String(recomputed.digest).toLowerCase() !== parsed.digest) {
     return {
       ok: false,
-      reason: 'The signing packet was changed after export. Do not broadcast it.'
+      reason: t('offlineOwnerSigner.reason.changed')
     }
   }
   const keys = expectedKeys.map(key => String(key || '').trim()).filter(Boolean)
@@ -302,7 +303,7 @@ export async function verifyOfflineSignedTransaction ({
       digest: parsed.digest,
       txId: recomputed.txId,
       recovered: signerKeys,
-      reason: 'None of the signatures belong to the expected owner authority.'
+      reason: t('offlineOwnerSigner.reason.noAuthority')
     }
   }
   const weight = matched.reduce((sum, key) => sum + Math.max(1, Number(expectedKeyWeights[key]) || 1), 0)
@@ -319,9 +320,9 @@ export async function verifyOfflineSignedTransaction ({
     threshold,
     requiredSignatures: required,
     reason: weight < threshold
-      ? 'The recovered owner keys reach weight ' + weight + ' but the authority needs ' + threshold + '.'
+      ? t('offlineOwnerSigner.reason.threshold', { weight, threshold })
       : !enoughSignatures
-        ? 'This operation needs ' + required + ' owner signature' + (required === 1 ? '' : 's') + ' from different authorities.'
+        ? t('offlineOwnerSigner.reason.signatures', { count: required })
         : ''
   }
 }

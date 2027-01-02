@@ -14,6 +14,7 @@ import { metadataOf, postOf, tagList } from 'src/utils/hiveMetadata'
 import { byteLength, isPlainObject, normalizeAccountName, parseTimestampMs } from 'src/utils/primitives'
 import { formatHbdAmount } from './hive/hiveAmounts.js'
 import { isValidHiveAccountName } from './blog/blogHost.js'
+import { t } from '../i18n'
 
 export const ENTITLEMENT_MEMO_VERSION = 1
 export const ENTITLEMENT_MEMO_MAX_BYTES = 2048
@@ -45,13 +46,13 @@ export const ENTITLEMENT_GATE = Object.freeze({
 })
 
 export const ENTITLEMENT_STATUS_LABELS = Object.freeze({
-  pending: 'Pending',
-  active: 'Active',
-  grace: 'Payment due',
-  degraded: 'Degraded',
-  suspended: 'Suspended',
-  expired: 'Expired',
-  revoked: 'Revoked'
+  get pending () { return t('widgetWalletActions.pending') },
+  get active () { return t('queue.key.active.short') },
+  get grace () { return t('entitlements.status.paymentDue') },
+  get degraded () { return t('nodesPage.degraded') },
+  get suspended () { return t('nodesPage.suspended') },
+  get expired () { return t('passkeyApprovals.statusExpired') },
+  get revoked () { return t('passkeyApprovals.statusRevoked') }
 })
 
 function iso (value) {

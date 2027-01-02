@@ -2,13 +2,10 @@
   <q-page class="payout-page">
     <div class="payout-shell">
       <header class="payout-head">
-        <p class="payout-eyebrow">Creator payouts</p>
-        <h1>Payout Studio</h1>
+        <p class="payout-eyebrow">{{ $t('payoutStudio.eyebrow') }}</p>
+        <h1>{{ $t('nav.links.payoutStudio.title') }}</h1>
         <p class="payout-lede">
-          Split post payouts between collaborators, preview every share before a
-          post settles, and build a settlement ledger from post payout rows.
-          Everything stays on this device until you explicitly review and queue
-          transfers.
+          {{ $t('payoutStudio.lede') }}
         </p>
       </header>
 
@@ -16,34 +13,28 @@
         <template #avatar>
           <q-icon name="info" />
         </template>
-        <strong>No tax and no price conversion.</strong>
-        Payout Studio does not calculate tax or convert between HIVE, HBD and USD.
-        Each split stays in the asset recorded on the post, and USD-only payouts
-        are reported as not convertible instead of being converted with an
-        invented price. Settlement transfers are prepared for your review only;
-        nothing is auto-signed, auto-queued or broadcast.
+        <strong>{{ $t('payoutStudio.noTaxTitle') }}</strong>
+        {{ $t('payoutStudio.noTaxBody') }}
       </q-banner>
 
       <section class="payout-card" aria-labelledby="payout-splits-title">
         <div class="payout-card__head">
-          <h2 id="payout-splits-title">Collaborator splits</h2>
+          <h2 id="payout-splits-title">{{ $t('payoutStudio.splitsTitle') }}</h2>
           <p class="payout-hint">
-            Accounts are Hive account names. Percentages must be above 0 and add
-            up to 100% (within 0.001). Presets are stored in this browser for
-            {{ owner ? '@' + owner : 'this device' }}.
+            {{ $t(owner ? 'payoutStudio.splitsHintOwner' : 'payoutStudio.splitsHintDevice', { owner }) }}
           </p>
         </div>
 
-        <div v-if="presets.length" class="payout-presets" role="group" aria-label="Saved split presets">
+        <div v-if="presets.length" class="payout-presets" role="group" :aria-label="$t('payoutStudio.presetsAria')">
           <div v-for="preset in presets" :key="preset.id" class="payout-preset">
             <span class="payout-preset__name">{{ preset.name }}</span>
-            <span class="payout-preset__meta">{{ preset.splits.length }} collaborator{{ preset.splits.length === 1 ? '' : 's' }}</span>
+            <span class="payout-preset__meta">{{ $t('payoutStudio.collaboratorCount', { count: preset.splits.length }) }}</span>
             <q-btn
               flat
               dense
               no-caps
               icon="edit"
-              :label="editingPresetId === preset.id ? 'Editing' : 'Edit'"
+              :label="editingPresetId === preset.id ? $t('recipesPage.editing') : $t('frontPage.edit')"
               @click="editPreset(preset.id)"
             />
             <q-btn
@@ -51,19 +42,19 @@
               dense
               no-caps
               icon="delete"
-              label="Delete"
+              :label="$t('recipesPage.delete')"
               @click="removePreset(preset.id)"
             />
           </div>
         </div>
-        <p v-else class="payout-empty">No saved presets yet. Configure a split and save it by name.</p>
+        <p v-else class="payout-empty">{{ $t('payoutStudio.presetsEmpty') }}</p>
 
         <div class="payout-preset-bar">
           <q-input
             v-model="presetName"
             dense
             outlined
-            label="Preset name"
+            :label="$t('payoutStudio.presetNameLabel')"
             maxlength="60"
             class="payout-preset-name"
           />
@@ -72,7 +63,7 @@
             no-caps
             color="primary"
             icon="save"
-            :label="editingPresetId ? 'Update preset' : 'Save preset'"
+            :label="editingPresetId ? $t('payoutStudio.updatePreset') : $t('payoutStudio.savePreset')"
             @click="saveCurrentPreset"
           />
           <q-btn
@@ -80,7 +71,7 @@
             flat
             no-caps
             icon="add"
-            label="New preset"
+            :label="$t('payoutStudio.newPreset')"
             @click="startNewPreset"
           />
         </div>
@@ -91,7 +82,7 @@
               v-model="split.account"
               dense
               outlined
-              label="Hive account"
+              :label="$t('searchPage.hiveAccount')"
               maxlength="16"
               class="payout-split-account"
             />
@@ -100,7 +91,7 @@
               dense
               outlined
               type="number"
-              label="Percent"
+              :label="$t('payoutStudio.percentLabel')"
               min="0"
               max="100"
               step="0.001"
@@ -110,7 +101,7 @@
               v-model="split.role"
               dense
               outlined
-              label="Role (optional)"
+              :label="$t('payoutStudio.roleOptional')"
               maxlength="32"
               class="payout-split-role"
             />
@@ -119,7 +110,7 @@
               dense
               no-caps
               icon="delete"
-              label="Remove"
+              :label="$t('common.remove')"
               :disable="splits.length <= 1"
               @click="removeCollaborator(index)"
             />
@@ -131,12 +122,12 @@
             outline
             no-caps
             icon="person_add"
-            label="Add collaborator"
+            :label="$t('payoutStudio.addCollaborator')"
             :disable="splits.length >= maxCollaborators"
             @click="addCollaborator"
           />
           <span class="payout-total" :class="{ 'payout-total--bad': !splitValidation.valid }">
-            Total {{ splitValidation.total }}%
+            {{ $t('payoutStudio.totalPercent', { total: splitValidation.total }) }}
           </span>
         </div>
 
@@ -149,12 +140,9 @@
 
       <section class="payout-card" aria-labelledby="payout-preview-title">
         <div class="payout-card__head">
-          <h2 id="payout-preview-title">Live allocation preview</h2>
+          <h2 id="payout-preview-title">{{ $t('payoutStudio.previewTitle') }}</h2>
           <p class="payout-hint">
-            Enter a pending or settled payout amount to see each collaborator's
-            share. Base units follow asset precision: HBD and HIVE use 3
-            decimals, SATS use 0. Leftover units go by largest fractional
-            remainder, with ties broken by account.
+            {{ $t('payoutStudio.previewHint') }}
           </p>
         </div>
 
@@ -163,7 +151,7 @@
             v-model="payoutAmount"
             dense
             outlined
-            label="Payout amount"
+            :label="$t('payoutStudio.payoutAmountLabel')"
             inputmode="decimal"
             class="payout-amount"
           />
@@ -174,7 +162,7 @@
             outlined
             emit-value
             map-options
-            label="Asset"
+            :label="$t('basisPage.asset')"
             class="payout-asset"
           />
         </div>
@@ -183,19 +171,19 @@
         <template v-else>
           <p class="payout-preview-total">
             <strong>{{ previewResult.totalText }} {{ previewResult.asset }}</strong>
-            allocated across {{ previewResult.shares.length }} collaborator{{ previewResult.shares.length === 1 ? '' : 's' }}.
+            {{ $t('payoutStudio.previewAllocated', { count: previewResult.shares.length }) }}
             <span v-if="previewResult.remainderUnits !== '0'">
-              {{ previewResult.remainderText }} {{ previewResult.asset }} was assigned by largest fractional remainder.
+              {{ $t('payoutStudio.previewRemainder', { amount: previewResult.remainderText, asset: previewResult.asset }) }}
             </span>
           </p>
           <div class="payout-table-wrap">
             <table class="payout-table">
               <thead>
                 <tr>
-                  <th scope="col">Collaborator</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Split</th>
-                  <th scope="col">Amount</th>
+                  <th scope="col">{{ $t('payoutStudio.collaborator') }}</th>
+                  <th scope="col">{{ $t('passkeyApprovals.roleLabel') }}</th>
+                  <th scope="col">{{ $t('payoutStudio.split') }}</th>
+                  <th scope="col">{{ $t('subscriptionsPage.colAmount') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -205,7 +193,7 @@
                     <span
                       v-if="previewResult.remainderAccounts.includes(share.account)"
                       class="payout-tag"
-                    >remainder unit</span>
+                    >{{ $t('payoutStudio.remainderUnit') }}</span>
                   </td>
                   <td>{{ share.role || '—' }}</td>
                   <td>{{ share.percent }}%</td>
@@ -215,95 +203,85 @@
             </table>
           </div>
           <p class="payout-hint">
-            No tax is deducted and no price conversion is applied. Values stay in
-            {{ previewResult.asset }}.
+            {{ $t('payoutStudio.noTaxPreviewHint', { asset: previewResult.asset }) }}
           </p>
         </template>
       </section>
 
       <section class="payout-card" aria-labelledby="payout-settlement-title">
         <div class="payout-card__head">
-          <h2 id="payout-settlement-title">Settlement ledger</h2>
+          <h2 id="payout-settlement-title">{{ $t('payoutStudio.settlementTitle') }}</h2>
           <p class="payout-hint">
-            Add post payout rows manually, load rows saved on this device, or
-            fetch your recent authored posts split into liquid HIVE, HP and HBD.
-            Paid rewards use the post's author_reward operation; paid posts
-            without that operation are marked unknown instead of being split
-            with current parameters. Pending rewards are estimated from the
-            pending payout, percent_hbd, hbd_print_rate and the current median
-            price. Compute settlements to see each collaborator's share per
-            transferable asset. Zero and unknown payouts are ignored, HP is
-            staked and reported separately, and rows without payout values are
-            reported as missing.
+            {{ $t('payoutStudio.settlementHint') }}
           </p>
         </div>
 
         <div class="payout-row-actions">
-          <q-btn outline no-caps icon="add" label="Add post row" @click="addPayoutRow" />
-          <q-btn outline no-caps icon="save" label="Save rows" @click="saveCurrentRows" />
-          <q-btn outline no-caps icon="folder_open" label="Load saved rows" @click="loadSavedRows" />
+          <q-btn outline no-caps icon="add" :label="$t('payoutStudio.addPostRow')" @click="addPayoutRow" />
+          <q-btn outline no-caps icon="save" :label="$t('payoutStudio.saveRows')" @click="saveCurrentRows" />
+          <q-btn outline no-caps icon="folder_open" :label="$t('payoutStudio.loadSavedRows')" @click="loadSavedRows" />
           <q-btn
             v-if="owner"
             outline
             no-caps
             icon="cloud_download"
-            label="Fetch my recent posts"
+            :label="$t('payoutStudio.fetchRecentPosts')"
             :loading="fetchingPosts"
             @click="fetchRecentPosts"
           />
         </div>
 
         <p class="payout-source" role="status">
-          {{ rowsSourceNote || 'Source: manual post payout rows entered on this device. Nothing has been fetched from Hive.' }}
+          {{ rowsSourceNote || $t('payoutStudio.rowsSourceDefault') }}
         </p>
 
         <div v-if="payoutRows.length" class="payout-table-wrap">
           <table class="payout-table payout-table--rows">
-            <thead>
-              <tr>
-                <th scope="col">Author</th>
-                <th scope="col">Permlink</th>
-                <th scope="col">Created at (ISO)</th>
-                <th scope="col">HIVE</th>
-                <th scope="col">HP (staked)</th>
-                <th scope="col">HBD</th>
-                <th scope="col">USD (not converted)</th>
-                <th scope="col">Source</th>
-                <th scope="col">Remove</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in payoutRows" :key="row.id">
-                <td>
-                  <q-input v-model="row.author" dense outlined label="Author" maxlength="16" class="payout-cell-input" />
-                </td>
-                <td>
-                  <q-input v-model="row.permlink" dense outlined label="Permlink" maxlength="255" class="payout-cell-input" />
-                </td>
-                <td>
-                  <q-input v-model="row.createdAt" dense outlined label="Created at" placeholder="2026-01-01T00:00:00" class="payout-cell-input" />
-                </td>
-                <td>
-                  <q-input v-model="row.HIVE" dense outlined label="HIVE" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
-                </td>
-                <td>
-                  <q-input v-model="row.HP" dense outlined label="HP (staked)" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
-                </td>
-                <td>
-                  <q-input v-model="row.HBD" dense outlined label="HBD" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
-                </td>
-                <td>
-                  <q-input v-model="row.USD" dense outlined label="USD (not converted)" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
-                </td>
-                <td class="payout-row-source">{{ rewardStatusLabel(row.rewardStatus) }}</td>
-                <td>
-                  <q-btn flat dense no-caps icon="delete" label="Remove" @click="removePayoutRow(row.id)" />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p v-else class="payout-empty">No post rows yet. Add a row or load saved rows.</p>
+              <thead>
+                <tr>
+                  <th scope="col">{{ $t('queryStudio.authorLabel') }}</th>
+                  <th scope="col">{{ $t('queryStudio.permlinkLabel') }}</th>
+                  <th scope="col">{{ $t('payoutStudio.createdAtIso') }}</th>
+                  <th scope="col">HIVE</th>
+                  <th scope="col">{{ $t('payoutStudio.hpStaked') }}</th>
+                  <th scope="col">HBD</th>
+                  <th scope="col">{{ $t('payoutStudio.usdNotConverted') }}</th>
+                  <th scope="col">{{ $t('basisPage.source') }}</th>
+                  <th scope="col">{{ $t('common.remove') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in payoutRows" :key="row.id">
+                  <td>
+                    <q-input v-model="row.author" dense outlined :label="$t('queryStudio.authorLabel')" maxlength="16" class="payout-cell-input" />
+                  </td>
+                  <td>
+                    <q-input v-model="row.permlink" dense outlined :label="$t('queryStudio.permlinkLabel')" maxlength="255" class="payout-cell-input" />
+                  </td>
+                  <td>
+                    <q-input v-model="row.createdAt" dense outlined :label="$t('payoutStudio.createdAt')" placeholder="2026-01-01T00:00:00" class="payout-cell-input" />
+                  </td>
+                  <td>
+                    <q-input v-model="row.HIVE" dense outlined label="HIVE" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
+                  </td>
+                  <td>
+                    <q-input v-model="row.HP" dense outlined :label="$t('payoutStudio.hpStaked')" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
+                  </td>
+                  <td>
+                    <q-input v-model="row.HBD" dense outlined label="HBD" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
+                  </td>
+                  <td>
+                    <q-input v-model="row.USD" dense outlined :label="$t('payoutStudio.usdNotConverted')" inputmode="decimal" class="payout-cell-input payout-cell-input--amount" />
+                  </td>
+                  <td class="payout-row-source">{{ rewardStatusLabel(row.rewardStatus) }}</td>
+                  <td>
+                    <q-btn flat dense no-caps icon="delete" :label="$t('common.remove')" @click="removePayoutRow(row.id)" />
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        <p v-else class="payout-empty">{{ $t('payoutStudio.rowsEmpty') }}</p>
 
         <div class="payout-compute-row">
           <q-btn
@@ -311,19 +289,19 @@
             no-caps
             color="primary"
             icon="calculate"
-            label="Compute settlements"
+            :label="$t('payoutStudio.computeSettlements')"
             @click="computeSettlement"
           />
           <span v-if="settlementResult" class="payout-source">
-            Checked {{ settlementResult.posts }} post row{{ settlementResult.posts === 1 ? '' : 's' }}:
-            {{ settlementResult.rows.length }} settlement row{{ settlementResult.rows.length === 1 ? '' : 's' }}.
+            {{ $t('payoutStudio.checkedPosts', { count: settlementResult.posts }) }}
+            {{ $t('payoutStudio.settlementRows', { count: settlementResult.rows.length }) }}
           </span>
         </div>
 
         <template v-if="settlementResult">
           <div v-if="settlementTotals.length" class="payout-totals" role="status">
             <span v-for="total in settlementTotals" :key="total.asset" class="payout-tag">
-              {{ total.asset }} total {{ total.amountText }} from {{ total.posts }} post{{ total.posts === 1 ? '' : 's' }}
+              {{ $t('payoutStudio.assetTotal', { asset: total.asset, amount: total.amountText, count: total.posts }) }}
             </span>
           </div>
 
@@ -331,12 +309,12 @@
             <table class="payout-table">
               <thead>
                 <tr>
-                  <th scope="col">Asset</th>
-                  <th scope="col">Collaborator</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Split</th>
-                  <th scope="col">Amount</th>
-                  <th scope="col">From posts</th>
+                  <th scope="col">{{ $t('basisPage.asset') }}</th>
+                  <th scope="col">{{ $t('payoutStudio.collaborator') }}</th>
+                  <th scope="col">{{ $t('passkeyApprovals.roleLabel') }}</th>
+                  <th scope="col">{{ $t('payoutStudio.split') }}</th>
+                  <th scope="col">{{ $t('subscriptionsPage.colAmount') }}</th>
+                  <th scope="col">{{ $t('payoutStudio.fromPosts') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -351,47 +329,46 @@
               </tbody>
             </table>
           </div>
-          <p v-else class="payout-empty">No positive HIVE or HBD payouts to settle.</p>
+          <p v-else class="payout-empty">{{ $t('payoutStudio.settlementEmpty') }}</p>
 
           <div v-if="settlementResult.missing.length" class="payout-report payout-report--warning" role="status">
-            <h3>Missing payout rows ({{ settlementResult.missing.length }})</h3>
+            <h3>{{ $t('payoutStudio.missingRowsTitle', { count: settlementResult.missing.length }) }}</h3>
             <ul>
               <li v-for="(item, index) in settlementResult.missing" :key="'missing-' + index">
-                @{{ item.author || 'unknown' }} / {{ item.permlink || '—' }} — {{ item.reason }}
+                @{{ item.author || $t('queue.summary.unknownAccount') }} / {{ item.permlink || '—' }} — {{ item.reason }}
               </li>
             </ul>
           </div>
 
           <div v-if="settlementResult.notConverted.length" class="payout-report payout-report--warning" role="status">
-            <h3>Not converted ({{ settlementResult.notConverted.length }})</h3>
+            <h3>{{ $t('payoutStudio.notConvertedTitle', { count: settlementResult.notConverted.length }) }}</h3>
             <ul>
               <li v-for="(item, index) in settlementResult.notConverted" :key="'usd-' + index">
-                @{{ item.author || 'unknown' }} / {{ item.permlink || '—' }} — {{ item.amount }} USD: {{ item.reason }}
+                @{{ item.author || $t('queue.summary.unknownAccount') }} / {{ item.permlink || '—' }} — {{ item.amount }} USD: {{ item.reason }}
               </li>
             </ul>
           </div>
 
           <div v-if="settlementResult.ignored.length" class="payout-report" role="status">
-            <h3>Ignored rows ({{ settlementResult.ignored.length }})</h3>
+            <h3>{{ $t('payoutStudio.ignoredRowsTitle', { count: settlementResult.ignored.length }) }}</h3>
             <ul>
               <li v-for="(item, index) in settlementResult.ignored" :key="'ignored-' + index">
-                @{{ item.author || 'unknown' }} / {{ item.permlink || '—' }}{{ item.asset ? ' (' + item.asset + ')' : '' }} — {{ item.reason }}
+                @{{ item.author || $t('queue.summary.unknownAccount') }} / {{ item.permlink || '—' }}{{ item.asset ? ' (' + item.asset + ')' : '' }} — {{ item.reason }}
               </li>
             </ul>
           </div>
 
           <div class="payout-transfer">
-            <h3>Transfer operations</h3>
+            <h3>{{ $t('payoutStudio.transferOperationsTitle') }}</h3>
             <p class="payout-hint">
-              Review the transfers below before copying or queueing. Transfers use
-              active authority and are never signed or broadcast by this page.
+              {{ $t('payoutStudio.transferHint') }}
             </p>
             <div class="payout-transfer__fields">
               <q-input
                 v-model="minTransferAmount"
                 dense
                 outlined
-                label="Minimum transfer per asset"
+                :label="$t('payoutStudio.minTransferLabel')"
                 inputmode="decimal"
                 class="payout-min-transfer"
               />
@@ -399,7 +376,7 @@
                 v-model="transferMemo"
                 dense
                 outlined
-                label="Transfer memo"
+                :label="$t('payoutStudio.transferMemoLabel')"
                 maxlength="120"
                 class="payout-transfer-memo"
               />
@@ -407,17 +384,16 @@
 
             <p v-if="transferError" class="payout-errors" role="alert">{{ transferError }}</p>
             <p v-else-if="!owner" class="payout-source" role="status">
-              Sign in to prepare settlement transfers from your own account.
+              {{ $t('payoutStudio.transferSignIn') }}
             </p>
             <p v-else-if="!transferPreview.operations.length" class="payout-empty">
-              No transfers meet the minimum. Settlements below the minimum or to
-              yourself are skipped.
+              {{ $t('payoutStudio.transferEmpty') }}
             </p>
             <ol v-else class="payout-ops">
               <li v-for="(operation, index) in transferPreview.operations" :key="index">
                 <span class="payout-op__main">@{{ operation[1].from }} → @{{ operation[1].to }}</span>
                 <span class="payout-op__amount">{{ operation[1].amount }}</span>
-                <span class="payout-op__memo">memo: “{{ operation[1].memo }}”</span>
+                <span class="payout-op__memo">{{ $t('payoutStudio.memo', { memo: operation[1].memo }) }}</span>
               </li>
             </ol>
 
@@ -426,7 +402,7 @@
                 outline
                 no-caps
                 icon="content_copy"
-                label="Copy transfer ops"
+                :label="$t('payoutStudio.copyTransferOps')"
                 :disable="!transferPreview.operations.length"
                 @click="copyTransferOps"
               />
@@ -435,7 +411,7 @@
                 no-caps
                 color="primary"
                 icon="queue"
-                label="Add settlements to queue"
+                :label="$t('payoutStudio.addSettlementsToQueue')"
                 :disable="!transferPreview.operations.length || !owner"
                 @click="queueSettlementTransfers"
               />
@@ -443,15 +419,13 @@
                 outline
                 no-caps
                 icon="download"
-                label="Export CSV"
+                :label="$t('votesPage.exportCsv')"
                 :disable="!settlementResult.rows.length"
                 @click="exportSettlementCsv"
               />
             </div>
             <p class="payout-hint">
-              Queueing opens a confirmation first. Even after you confirm, each
-              transfer only lands in the signing queue for explicit review and
-              approval; nothing is ever auto-signed or auto-broadcast.
+              {{ $t('payoutStudio.queueHint') }}
             </p>
           </div>
         </template>
@@ -490,6 +464,7 @@ import {
   settlementsToCsv,
   validateSplits
 } from 'src/services/publishing/payoutStudio'
+import { t } from 'src/i18n'
 
 function cloneSplits (splits) {
   return (Array.isArray(splits) ? splits : []).map(split => ({
@@ -529,7 +504,7 @@ export default {
       settlementResult: null,
       fetchingPosts: false,
       minTransferAmount: '0.001',
-      transferMemo: 'Payout Studio settlement',
+      transferMemo: t('payoutStudio.defaultTransferMemo'),
       previewAssets: [
         { label: 'HBD', value: 'HBD' },
         { label: 'HIVE', value: 'HIVE' },
@@ -551,7 +526,7 @@ export default {
     previewResult () {
       const validation = this.splitValidation
       if (!validation.valid) {
-        return { ok: false, error: validation.errors[0] || 'Check collaborator splits.' }
+        return { ok: false, error: validation.errors[0] || t('payoutStudio.checkSplits') }
       }
       try {
         const result = previewPayout({
@@ -561,7 +536,7 @@ export default {
         })
         return { ok: true, ...result }
       } catch (error) {
-        return { ok: false, error: error?.message || 'Enter a valid payout amount.' }
+        return { ok: false, error: error?.message || t('payoutStudio.enterValidAmount') }
       }
     },
     settlementPosts () {
@@ -598,7 +573,7 @@ export default {
           error: ''
         }
       } catch (error) {
-        return { operations: [], error: error?.message || 'Unable to build settlement transfers.' }
+        return { operations: [], error: error?.message || t('payoutStudio.unableTransfers') }
       }
     },
     transferError () {
@@ -630,8 +605,8 @@ export default {
     this.splits = cloneSplits(defaultSplit(this.owner))
     this.payoutRows = [this.createPayoutRow()]
     setPageMeta({
-      title: 'Payout Studio — banksia.io',
-      description: 'Split post payouts between collaborators, preview allocations and build a local settlement ledger.',
+      title: t('payoutStudio.metaTitle'),
+      description: t('payoutStudio.metaDescription'),
       url: '/payout-studio',
       type: 'website',
       noindex: true
@@ -643,7 +618,7 @@ export default {
     },
     requireStorage () {
       if (this.storage) return true
-      this.notify('warning', 'Local storage is unavailable in this browser, so presets and rows cannot be saved.')
+      this.notify('warning', t('payoutStudio.storageUnavailable'))
       return false
     },
     loadPresets () {
@@ -682,12 +657,12 @@ export default {
       if (!this.requireStorage()) return
       const name = String(this.presetName || '').trim()
       if (!name) {
-        this.notify('warning', 'Name this preset before saving it.')
+        this.notify('warning', t('payoutStudio.namePresetRequired'))
         return
       }
       const validation = this.splitValidation
       if (!validation.valid) {
-        this.notify('negative', validation.errors[0] || 'Fix the collaborator splits before saving.')
+        this.notify('negative', validation.errors[0] || t('payoutStudio.fixSplitsBeforeSave'))
         return
       }
       const wasEditing = Boolean(this.editingPresetId)
@@ -697,14 +672,14 @@ export default {
         splits: validation.splits
       })
       if (!saved) {
-        this.notify('negative', 'Preset could not be saved. Check the name and splits.')
+        this.notify('negative', t('payoutStudio.presetSaveError'))
         return
       }
       this.loadPresets()
       this.editingPresetId = saved.id
       this.presetName = saved.name
       this.splits = cloneSplits(saved.splits)
-      this.notify('positive', wasEditing ? 'Preset updated on this device.' : 'Preset saved on this device.')
+      this.notify('positive', wasEditing ? t('payoutStudio.presetUpdated') : t('payoutStudio.presetSaved'))
     },
     removePreset (id) {
       if (!this.requireStorage()) return
@@ -713,7 +688,7 @@ export default {
         this.editingPresetId = null
         this.presetName = ''
       }
-      this.notify('positive', 'Preset deleted from this device.')
+      this.notify('positive', t('payoutStudio.presetDeleted'))
     },
     createPayoutRow () {
       const id = this.nextRowId
@@ -721,11 +696,11 @@ export default {
       return { id, author: '', permlink: '', createdAt: '', HIVE: '', HP: '', HBD: '', USD: '', rewardStatus: '' }
     },
     rewardStatusLabel (status) {
-      if (status === 'exact') return 'author_reward (exact)'
-      if (status === 'estimate') return 'pending estimate'
-      if (status === 'unknown') return 'unknown (no author_reward)'
-      if (status === 'none') return 'zero/unknown payout'
-      return 'manual'
+      if (status === 'exact') return t('payoutStudio.rewardExact')
+      if (status === 'estimate') return t('payoutStudio.rewardEstimate')
+      if (status === 'unknown') return t('payoutStudio.rewardUnknown')
+      if (status === 'none') return t('payoutStudio.rewardNone')
+      return t('payoutStudio.rewardManual')
     },
     rowHasData (row) {
       if (!row) return false
@@ -734,28 +709,28 @@ export default {
     },
     addPayoutRow () {
       this.payoutRows.push(this.createPayoutRow())
-      this.rowsSourceNote = 'Source: manual post payout rows edited on this device.'
+      this.rowsSourceNote = t('payoutStudio.rowsSourceEdited')
     },
     removePayoutRow (id) {
       this.payoutRows = this.payoutRows.filter(row => row.id !== id)
-      this.rowsSourceNote = 'Source: manual post payout rows edited on this device.'
+      this.rowsSourceNote = t('payoutStudio.rowsSourceEdited')
     },
     saveCurrentRows () {
       if (!this.requireStorage()) return
       const rows = this.settlementPosts
       if (!rows.length) {
-        this.notify('warning', 'Add at least one post payout row before saving.')
+        this.notify('warning', t('payoutStudio.saveRowsEmpty'))
         return
       }
       savePostPayoutRows(this.storage, this.owner, rows)
-      this.rowsSourceNote = 'Saved ' + rows.length + ' post payout row' + (rows.length === 1 ? '' : 's') + ' on this device.'
-      this.notify('positive', 'Post payout rows saved on this device.')
+      this.rowsSourceNote = t('payoutStudio.rowsSaved', { count: rows.length })
+      this.notify('positive', t('payoutStudio.rowsSavedNotice'))
     },
     loadSavedRows () {
       if (!this.requireStorage()) return
       const saved = readSavedPostRows(this.storage, this.owner)
       if (!saved.length) {
-        this.notify('info', 'No saved post payout rows were found for this account.')
+        this.notify('info', t('payoutStudio.noSavedRows'))
         return
       }
       this.payoutRows = saved.map(item => {
@@ -769,8 +744,8 @@ export default {
         row.USD = item.payout.USD || ''
         return row
       })
-      this.rowsSourceNote = 'Source: ' + saved.length + ' saved row' + (saved.length === 1 ? '' : 's') + ' loaded from this device.'
-      this.notify('positive', 'Loaded saved post payout rows from this device.')
+      this.rowsSourceNote = t('payoutStudio.rowsLoadedSource', { count: saved.length })
+      this.notify('positive', t('payoutStudio.rowsLoadedNotice'))
     },
     applyFetchedPosts (posts, {
       owner = this.owner,
@@ -817,7 +792,7 @@ export default {
           price
         })
         if (!breakdown) {
-          throw new Error('Could not determine the HIVE price to split post rewards.')
+          throw new Error(t('payoutStudio.priceError'))
         }
         const row = this.createPayoutRow()
         row.author = author
@@ -841,16 +816,22 @@ export default {
         added += 1
       }
       this.payoutRows = kept.length ? kept : [this.createPayoutRow()]
-      this.rowsSourceNote = 'Source: Bridge get_account_posts authored posts only; paid rewards are exact only with author_reward ops (missing ones marked unknown), pending rewards use HBD/print-rate estimates; beneficiary shares excluded (no tax). '
-        + added + ' post' + (added === 1 ? '' : 's') + ' added ('
-        + exact + ' exact, ' + estimates + ' pending estimate' + (estimates === 1 ? '' : 's') + ', ' + unknowns + ' unknown)'
-        + (skipped ? ', ' + skipped + ' reblog/other-author row' + (skipped === 1 ? '' : 's') + ' skipped' : '')
-        + (duplicates ? ', ' + duplicates + ' duplicate' + (duplicates === 1 ? '' : 's') + ' skipped' : '') + '.'
+      const details = [
+        t('payoutStudio.fetchedExact', { count: exact }),
+        t('payoutStudio.fetchedPendingEstimate', { count: estimates }),
+        t('payoutStudio.fetchedUnknown', { count: unknowns })
+      ].join(', ')
+      const skippedParts = []
+      if (skipped) skippedParts.push(t('payoutStudio.fetchedSkippedReblog', { count: skipped }))
+      if (duplicates) skippedParts.push(t('payoutStudio.fetchedSkippedDuplicate', { count: duplicates }))
+      this.rowsSourceNote = t('payoutStudio.fetchedSourcePrefix') + ' '
+        + t('payoutStudio.fetchedPostAdded', { count: added }) + details + ')'
+        + (skippedParts.length ? ', ' + skippedParts.join(', ') : '') + '.'
       return added
     },
     async fetchRecentPosts () {
       if (!this.owner) {
-        this.notify('warning', 'Sign in to fetch your recent posts.')
+        this.notify('warning', t('payoutStudio.fetchSignIn'))
         return
       }
       this.fetchingPosts = true
@@ -874,7 +855,7 @@ export default {
         ])
         const price = hivePriceFromMedian(median)
         if (!(price > 0)) {
-          throw new Error('Could not determine the HIVE price to split post rewards.')
+          throw new Error(t('payoutStudio.priceError'))
         }
         const added = this.applyFetchedPosts(posts, {
           owner: this.owner,
@@ -885,11 +866,11 @@ export default {
         this.notify(
           added ? 'positive' : 'info',
           added
-            ? 'Added ' + added + ' recent authored post payout row' + (added === 1 ? '' : 's') + '.'
-            : 'No new authored posts were available from Bridge.'
+            ? t('payoutStudio.recentAdded', { count: added })
+            : t('payoutStudio.noNewPosts')
         )
       } catch (error) {
-        this.notify('negative', error?.message || 'Could not fetch your recent posts from Bridge.')
+        this.notify('negative', error?.message || t('payoutStudio.fetchError'))
       } finally {
         this.fetchingPosts = false
       }
@@ -897,7 +878,7 @@ export default {
     computeSettlement () {
       const validation = this.splitValidation
       if (!validation.valid) {
-        this.notify('negative', validation.errors[0] || 'Fix collaborator splits before computing settlements.')
+        this.notify('negative', validation.errors[0] || t('payoutStudio.fixSplitsBeforeCompute'))
         return
       }
       try {
@@ -910,11 +891,11 @@ export default {
         })
         this.settlementResult = result
         if (!result.posts) {
-          this.notify('info', 'Add at least one post payout row to compute settlements.')
+          this.notify('info', t('payoutStudio.computeNoRows'))
         }
       } catch (error) {
         this.settlementResult = null
-        this.notify('negative', error?.message || 'Could not compute settlements.')
+        this.notify('negative', error?.message || t('payoutStudio.computeError'))
       }
     },
     async copyTransferOps () {
@@ -924,28 +905,28 @@ export default {
         return
       }
       if (!preview.operations.length) {
-        this.notify('warning', 'There are no transfer operations to copy.')
+        this.notify('warning', t('payoutStudio.copyNoOps'))
         return
       }
       const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : null
       if (!clipboard || typeof clipboard.writeText !== 'function') {
-        this.notify('warning', 'Clipboard access is unavailable in this browser. Review the transfers above and copy them manually if needed.')
+        this.notify('warning', t('payoutStudio.clipboardUnavailable'))
         return
       }
       try {
         await clipboard.writeText(JSON.stringify(preview.operations, null, 2))
-        this.notify('positive', 'Transfer operations copied.', 'Nothing was queued, signed or broadcast.')
+        this.notify('positive', t('payoutStudio.copySuccess'), t('payoutStudio.copySuccessCaption'))
       } catch (error) {
-        this.notify('warning', error?.message || 'Could not copy transfer operations.')
+        this.notify('warning', error?.message || t('payoutStudio.copyError'))
       }
     },
     queueSettlementTransfers () {
       if (!this.settlementResult) {
-        this.notify('warning', 'Compute settlements before queueing transfers.')
+        this.notify('warning', t('payoutStudio.computeBeforeQueue'))
         return
       }
       if (!this.owner) {
-        this.notify('warning', 'Sign in to queue settlement transfers from your account.')
+        this.notify('warning', t('payoutStudio.queueSignIn'))
         return
       }
       let actions
@@ -957,21 +938,21 @@ export default {
           memo: this.transferMemo
         })
       } catch (error) {
-        this.notify('negative', error?.message || 'Could not build settlement transfers.')
+        this.notify('negative', error?.message || t('payoutStudio.buildTransferError'))
         return
       }
       if (!actions.length) {
-        this.notify('warning', 'There are no settlement transfers to queue.')
+        this.notify('warning', t('payoutStudio.noTransfersToQueue'))
         return
       }
       const hasInjected = typeof this.enqueueActions === 'function'
       const hasStoreQueue = typeof this.$hiveStore?.addToQueue === 'function'
       if (!hasInjected && !hasStoreQueue) {
-        this.notify('negative', 'The signing queue is unavailable. Sign in or provide a queue handler.')
+        this.notify('negative', t('payoutStudio.queueUnavailable'))
         return
       }
       if (typeof this.$q?.dialog !== 'function') {
-        this.notify('warning', 'Confirm settlement transfers in a review dialog before adding them to the queue.')
+        this.notify('warning', t('payoutStudio.dialogRequired'))
         return
       }
       const context = {
@@ -982,12 +963,10 @@ export default {
         memo: this.transferMemo
       }
       this.$q.dialog({
-        title: 'Add settlement transfers to the signing queue?',
-        message: 'Queue ' + actions.length + ' active-key transfer'
-          + (actions.length === 1 ? '' : 's') + ' from @' + this.owner + '?\n\n'
-          + 'Each transfer is only added to the review queue. Nothing is signed or broadcast until you approve it in the signing queue.',
-        ok: { label: 'Add to queue', color: 'primary', unelevated: true },
-        cancel: { label: 'Cancel', flat: true },
+        title: t('payoutStudio.queueDialogTitle'),
+        message: t('payoutStudio.queueDialogMessage', { count: actions.length, owner: this.owner }),
+        ok: { label: t('payoutStudio.addToQueue'), color: 'primary', unelevated: true },
+        cancel: { label: t('common.cancel'), flat: true },
         persistent: true
       }).onOk(() => {
         try {
@@ -998,21 +977,21 @@ export default {
           }
           this.notify(
             'positive',
-            'Queued ' + actions.length + ' settlement transfer' + (actions.length === 1 ? '' : 's') + '.',
-            'Review and approve each item in the signing queue. Nothing was auto-signed or broadcast.'
+            t('payoutStudio.queuedTransfers', { count: actions.length }),
+            t('payoutStudio.queuedTransfersCaption')
           )
         } catch (error) {
-          this.notify('negative', error?.message || 'Could not add the settlement transfers to the queue.')
+          this.notify('negative', error?.message || t('payoutStudio.queueAddError'))
         }
       })
     },
     exportSettlementCsv () {
       if (!this.settlementResult || !this.settlementResult.rows.length) {
-        this.notify('warning', 'Compute settlements with positive payouts before exporting a CSV.')
+        this.notify('warning', t('payoutStudio.exportNoRows'))
         return
       }
       if (typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
-        this.notify('warning', 'CSV download is unavailable in this browser.')
+        this.notify('warning', t('payoutStudio.downloadUnavailable'))
         return
       }
       const csv = settlementsToCsv(this.settlementResult)
@@ -1026,7 +1005,7 @@ export default {
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
-      this.notify('positive', 'Settlement CSV downloaded.')
+      this.notify('positive', t('payoutStudio.csvDownloaded'))
     }
   }
 }

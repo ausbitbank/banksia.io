@@ -3,7 +3,7 @@
     <status-line v-if="showStatus && status" :status="status" />
 
     <div v-if="showExtras" class="profile-shelf__modules">
-      <nav v-if="links.length" class="skin-links" aria-label="Profile links">
+      <nav v-if="links.length" class="skin-links" :aria-label="$t('profileShelf.linksAria')">
         <a v-for="link in links" :key="link.href" :href="link.href" class="skin-links__item" target="_blank" rel="noopener noreferrer">
           <q-icon :name="link.icon" size="14px" aria-hidden="true" />
           <span>{{ link.label }}</span>
@@ -18,7 +18,7 @@
       />
 
       <article v-if="post" class="skin-post" aria-labelledby="skin-post-title">
-        <h2 id="skin-post-title" class="skin-shelf__label">{{ postMode === 'pinned' ? 'Pinned post' : 'Latest post' }}</h2>
+        <h2 id="skin-post-title" class="skin-shelf__label">{{ postMode === 'pinned' ? $t('profileShelf.pinnedPost') : $t('profileShelf.latestPost') }}</h2>
         <router-link :to="post.link" class="skin-post__link" @click="preview && $event.preventDefault()">
           <img v-if="post.cover" :src="post.cover" alt="" class="skin-post__cover" loading="lazy" />
           <span class="skin-post__body">
@@ -28,7 +28,7 @@
         </router-link>
       </article>
       <article v-if="pinnedPost" class="skin-post" aria-labelledby="skin-pinned-post-title">
-        <h2 id="skin-pinned-post-title" class="skin-shelf__label">Pinned post</h2>
+        <h2 id="skin-pinned-post-title" class="skin-shelf__label">{{ $t('profileShelf.pinnedPost') }}</h2>
         <router-link :to="pinnedPost.link" class="skin-post__link" @click="preview && $event.preventDefault()">
           <img v-if="pinnedPost.cover" :src="pinnedPost.cover" alt="" class="skin-post__cover" loading="lazy" />
           <span class="skin-post__body">
@@ -164,6 +164,7 @@
 import StatusLine from 'components/theme/StatusLine.vue'
 import HiveCircle from 'components/theme/HiveCircle.vue'
 import BadgeShelf from 'components/theme/BadgeShelf.vue'
+import { t } from 'src/i18n'
 import { resolveProfileBadges } from 'src/services/badges'
 import { fetchAccountPosts, fetchAccounts } from 'src/services/chain/chainData'
 import { postDisplayTitle, postMetadata } from 'src/services/post/posts'
@@ -344,14 +345,14 @@ export default {
         // without fetching (or navigating to) a real post mid-edit.
         const latest = {
           link: '/@' + (this.author || 'you'),
-          title: 'What I am building this week',
-          excerpt: 'A short excerpt shows how your type, links and card material read together.',
+          title: t('profileShelf.previewLatestTitle'),
+          excerpt: t('profileShelf.previewLatestExcerpt'),
           cover: ''
         }
         const pinned = {
           link: '/@' + (this.author || 'you'),
-          title: 'A pinned post on your shelf',
-          excerpt: 'The pinned card appears alongside the latest post when both are selected.',
+          title: t('profileShelf.previewPinnedTitle'),
+          excerpt: t('profileShelf.previewPinnedExcerpt'),
           cover: ''
         }
         if (this.postMode === 'pinned') this.post = pinned

@@ -5,17 +5,14 @@
         <div>
           <div class="vibe-head__eyebrow">
             <q-icon name="auto_awesome" size="16px" aria-hidden="true" />
-            Profile vibe card
+            {{ $t('vibe.eyebrow') }}
           </div>
-          <h1 class="vibe-head__title">@{{ username }} on Hive</h1>
-          <p class="vibe-head__intro">
-            Join date, follow counts, badges and three posts. Download the PNG or share it
-            with a link back to this page.
-          </p>
+          <h1 class="vibe-head__title">{{ $t('vibe.title', { username: username }) }}</h1>
+          <p class="vibe-head__intro">{{ $t('vibe.intro') }}</p>
         </div>
         <div class="vibe-head__actions">
-          <q-btn flat no-caps icon="person" label="Profile" :to="'/@' + username" />
-          <q-btn flat no-caps icon="auto_awesome" label="Wrapped" :to="'/@' + username + '/wrapped/' + wrappedYear" />
+          <q-btn flat no-caps icon="person" :label="$t('userLogin.menu.profile')" :to="'/@' + username" />
+          <q-btn flat no-caps icon="auto_awesome" :label="$t('vibe.wrapped')" :to="'/@' + username + '/wrapped/' + wrappedYear" />
         </div>
       </header>
 
@@ -23,29 +20,29 @@
         <template #avatar><q-icon name="warning_amber" color="orange" aria-hidden="true" /></template>
         {{ error }}
         <template #action>
-          <q-btn flat no-caps color="primary" label="Try again" @click="load(true)" />
+          <q-btn flat no-caps color="primary" :label="$t('common.retry')" @click="load(true)" />
         </template>
       </q-banner>
 
       <div v-if="loading" class="vibe-loading" role="status">
         <q-spinner-puff size="2em" color="primary" />
-        <span>Loading @{{ username }} from Hive…</span>
+        <span>{{ $t('vibe.loading', { username: username }) }}</span>
       </div>
 
       <vibe-card-studio v-else-if="account" :account="account" :theme="theme" />
 
-      <section v-if="account" class="vibe-links" aria-label="More from this account">
+      <section v-if="account" class="vibe-links" :aria-label="$t('vibe.moreFromAccountAria')">
         <router-link :to="'/@' + username" class="vibe-links__item">
           <q-icon name="person" size="18px" aria-hidden="true" />
-          <span><strong>Profile</strong><small>Activity, wallet and followers</small></span>
+          <span><strong>{{ $t('userLogin.menu.profile') }}</strong><small>{{ $t('vibe.profileLinkHint') }}</small></span>
         </router-link>
         <router-link :to="'/@' + username + '/wrapped/' + wrappedYear" class="vibe-links__item">
           <q-icon name="auto_awesome" size="18px" aria-hidden="true" />
-          <span><strong>Hive Wrapped {{ wrappedYear }}</strong><small>Your year in review</small></span>
+          <span><strong>{{ $t('vibe.wrappedYearTitle', { year: wrappedYear }) }}</strong><small>{{ $t('vibe.wrappedYearHint') }}</small></span>
         </router-link>
         <router-link :to="'/@' + username + '/posts'" class="vibe-links__item">
           <q-icon name="article" size="18px" aria-hidden="true" />
-          <span><strong>Posts</strong><small>Everything @{{ username }} published</small></span>
+          <span><strong>{{ $t('userLogin.menu.posts') }}</strong><small>{{ $t('vibe.postsHint', { username: username }) }}</small></span>
         </router-link>
       </section>
     </div>
@@ -53,6 +50,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchAccount } from 'src/services/chain/chainData'
 import { readAccountTheme } from 'src/themes/account'
@@ -92,7 +90,7 @@ export default {
     async load (force = false) {
       const name = String(this.$route.params.username || this.username || '').trim().replace(/^@+/, '').toLowerCase()
       if (!name) {
-        this.error = 'A Hive account is required.'
+        this.error = t('vibe.accountRequired')
         return
       }
       this.username = name
@@ -102,21 +100,21 @@ export default {
       try {
         const account = await fetchAccount(name, { force })
         if (token !== this.requestToken) return
-        if (!account) throw new Error('That Hive account was not found.')
+        if (!account) throw new Error(t('vibe.accountNotFound'))
         this.account = account
         this.theme = readAccountTheme(account).theme
         this.updateMeta()
       } catch (error) {
         if (token !== this.requestToken) return
-        this.error = error?.message || 'Could not load this account.'
+        this.error = error?.message || t('vibe.loadFailed')
       } finally {
         if (token === this.requestToken) this.loading = false
       }
     },
     updateMeta () {
       setPageMeta({
-        title: '@' + this.username + ' — Hive vibe card',
-        description: 'A shareable profile card for @' + this.username + ' on Hive: join date, followers, badges and top posts.',
+        title: t('vibe.metaTitle', { username: this.username }),
+        description: t('vibe.metaDescription', { username: this.username }),
         image: '/statics/og-vibe-card.png',
         url: '/@' + this.username + '/vibe'
       })

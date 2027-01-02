@@ -3,11 +3,10 @@
     <q-card-section class="ballot-compare__body">
       <div class="ballot-compare__head">
         <div>
-          <div class="ballot-compare__eyebrow">Witness ballot</div>
-          <h2 class="ballot-compare__title">Compare witness ballots</h2>
+          <div class="ballot-compare__eyebrow">{{ $t('witnessBallotCompare.eyebrow') }}</div>
+          <h2 class="ballot-compare__title">{{ $t('witnessBallotCompare.title') }}</h2>
           <p class="ballot-compare__intro">
-            Compare your ballot with the top-20 consensus set or another account's public witness
-            votes. Shared, only-yours and only-theirs choices are listed with witness health warnings.
+            {{ $t('witnessBallotCompare.intro') }}
           </p>
         </div>
       </div>
@@ -22,15 +21,15 @@
           color="blue-grey-10"
           text-color="blue-grey-3"
           :options="modeOptions"
-          aria-label="Choose comparison target"
+          :aria-label="$t('witnessBallotCompare.targetAria')"
         />
         <template v-if="mode === 'account'">
           <q-input
             v-model="targetName"
             outlined
             dense
-            label="Account to compare"
-            hint="Hive account name, without the @"
+            :label="$t('witnessBallotCompare.accountLabel')"
+            :hint="$t('witnessBallotCompare.accountHint')"
             class="ballot-compare__input"
             @keyup.enter="loadTarget"
           />
@@ -40,7 +39,7 @@
             no-caps
             color="primary"
             icon="search"
-            label="Load ballot"
+            :label="$t('witnessBallotCompare.loadBallot')"
             :loading="targetLoading"
             @click="loadTarget"
           />
@@ -50,13 +49,12 @@
       <div v-if="proxy" class="ballot-compare__notice" role="status">
         <q-icon name="account_tree" size="16px" aria-hidden="true" />
         <span>
-          Your votes are controlled by proxy @{{ proxy }}. This comparison is read-only; clear the
-          proxy on the witness directory before queuing additions.
+          {{ $t('witnessBallotCompare.proxyNotice', { proxy }) }}
         </span>
       </div>
 
       <div v-if="mode === 'account' && !targetAccount && !targetError" class="ballot-compare__empty">
-        Enter a Hive account and load its public witness ballot to compare.
+        {{ $t('witnessBallotCompare.emptyPrompt') }}
       </div>
       <div v-else-if="targetError" class="ballot-compare__notice is-warning" role="alert">
         <q-icon name="info_outline" size="16px" aria-hidden="true" />
@@ -64,26 +62,26 @@
       </div>
 
       <template v-else-if="comparison">
-        <div class="ballot-compare__stats" role="group" aria-label="Ballot slot comparison">
+        <div class="ballot-compare__stats" role="group" :aria-label="$t('witnessBallotCompare.statsAria')">
           <div class="ballot-compare__stat">
-            <span>Shared</span>
+            <span>{{ $t('witnessBallotCompare.shared') }}</span>
             <strong>{{ comparison.slots.shared }}</strong>
-            <small>in both ballots</small>
+            <small>{{ $t('witnessBallotCompare.inBoth') }}</small>
           </div>
           <div class="ballot-compare__stat">
-            <span>Only you</span>
+            <span>{{ $t('witnessBallotCompare.onlyYou') }}</span>
             <strong>{{ comparison.slots.onlyMine }}</strong>
-            <small>{{ comparison.myVotes.length }} of 30 slots used</small>
+            <small>{{ $t('witnessBallotCompare.slotsUsed', { count: comparison.myVotes.length }) }}</small>
           </div>
           <div class="ballot-compare__stat">
-            <span>Only {{ targetShortLabel }}</span>
+            <span>{{ $t('witnessBallotCompare.onlyTarget', { target: targetShortLabel }) }}</span>
             <strong>{{ comparison.slots.onlyTarget }}</strong>
-            <small>{{ comparison.targetVotes.length }} of 30 slots used</small>
+            <small>{{ $t('witnessBallotCompare.slotsUsed', { count: comparison.targetVotes.length }) }}</small>
           </div>
           <div class="ballot-compare__stat">
-            <span>Empty slots</span>
+            <span>{{ $t('witnessBallotCompare.emptySlots') }}</span>
             <strong>{{ comparison.slots.emptyForMe }}</strong>
-            <small>{{ comparison.slots.emptyInBoth }} empty in both</small>
+            <small>{{ $t('witnessBallotCompare.emptyInBoth', { count: comparison.slots.emptyInBoth }) }}</small>
           </div>
         </div>
 
@@ -96,32 +94,32 @@
 
         <div class="ballot-compare__sections">
           <section aria-labelledby="compare-shared-title">
-            <h3 id="compare-shared-title" class="ballot-compare__section-title">Shared ({{ comparison.shared.length }})</h3>
-            <p v-if="!comparison.rows.shared.length" class="ballot-compare__empty">No witness votes in common.</p>
+            <h3 id="compare-shared-title" class="ballot-compare__section-title">{{ $t('witnessBallotCompare.sharedHeading', { count: comparison.shared.length }) }}</h3>
+            <p v-if="!comparison.rows.shared.length" class="ballot-compare__empty">{{ $t('witnessBallotCompare.noShared') }}</p>
             <ul v-else class="ballot-compare__list">
               <li v-for="row in comparison.rows.shared" :key="row.owner">
                 <router-link :to="'/@' + row.owner">@{{ row.owner }}</router-link>
-                <span v-if="row.missing" class="ballot-compare__badge is-warning">Not in directory</span>
+                <span v-if="row.missing" class="ballot-compare__badge is-warning">{{ $t('witnessBallotCompare.notInDirectory') }}</span>
                 <span v-for="label in row.labels" :key="label" class="ballot-compare__badge is-warning">{{ label }}</span>
               </li>
             </ul>
           </section>
 
           <section aria-labelledby="compare-mine-title">
-            <h3 id="compare-mine-title" class="ballot-compare__section-title">Only yours ({{ comparison.onlyMine.length }})</h3>
-            <p v-if="!comparison.rows.onlyMine.length" class="ballot-compare__empty">Nothing unique to your ballot.</p>
+            <h3 id="compare-mine-title" class="ballot-compare__section-title">{{ $t('witnessBallotCompare.onlyMineHeading', { count: comparison.onlyMine.length }) }}</h3>
+            <p v-if="!comparison.rows.onlyMine.length" class="ballot-compare__empty">{{ $t('witnessBallotCompare.nothingMine') }}</p>
             <ul v-else class="ballot-compare__list">
               <li v-for="row in comparison.rows.onlyMine" :key="row.owner">
                 <router-link :to="'/@' + row.owner">@{{ row.owner }}</router-link>
-                <span v-if="row.missing" class="ballot-compare__badge is-warning">Not in directory</span>
+                <span v-if="row.missing" class="ballot-compare__badge is-warning">{{ $t('witnessBallotCompare.notInDirectory') }}</span>
                 <span v-for="label in row.labels" :key="label" class="ballot-compare__badge is-warning">{{ label }}</span>
               </li>
             </ul>
           </section>
 
           <section aria-labelledby="compare-target-title">
-            <h3 id="compare-target-title" class="ballot-compare__section-title">Only {{ targetShortLabel }} ({{ comparison.onlyTarget.length }})</h3>
-            <p v-if="!comparison.rows.onlyTarget.length" class="ballot-compare__empty">No additions suggested.</p>
+            <h3 id="compare-target-title" class="ballot-compare__section-title">{{ $t('witnessBallotCompare.onlyTargetHeading', { target: targetShortLabel, count: comparison.onlyTarget.length }) }}</h3>
+            <p v-if="!comparison.rows.onlyTarget.length" class="ballot-compare__empty">{{ $t('witnessBallotCompare.noAdditions') }}</p>
             <ul v-else class="ballot-compare__list">
               <li v-for="row in comparison.rows.onlyTarget" :key="row.owner" class="ballot-compare__row">
                 <template v-if="canQueue">
@@ -129,13 +127,13 @@
                     dense
                     :model-value="selected.includes(row.owner)"
                     :label="'@' + row.owner"
-                    :aria-label="'Select @' + row.owner + ' to add to your ballot'"
+                    :aria-label="$t('witnessBallotCompare.selectAria', { owner: row.owner })"
                     class="ballot-compare__checkbox"
                     @update:model-value="toggleSelection(row.owner, $event)"
                   />
                 </template>
                 <router-link v-else :to="'/@' + row.owner">@{{ row.owner }}</router-link>
-                <span v-if="row.missing" class="ballot-compare__badge is-warning">Not in directory</span>
+                <span v-if="row.missing" class="ballot-compare__badge is-warning">{{ $t('witnessBallotCompare.notInDirectory') }}</span>
                 <span v-for="label in row.labels" :key="label" class="ballot-compare__badge is-warning">{{ label }}</span>
               </li>
             </ul>
@@ -152,18 +150,18 @@
             :disable="!canQueue || !plan.items.length"
             @click="queueSelected"
           />
-          <span v-if="proxy" class="ballot-compare__hint">Clear proxy @{{ proxy }} to add witnesses.</span>
-          <span v-else-if="!username" class="ballot-compare__hint">Log in to queue additions to your own ballot.</span>
+          <span v-if="proxy" class="ballot-compare__hint">{{ $t('witnessBallotCompare.clearProxyHint', { proxy }) }}</span>
+          <span v-else-if="!username" class="ballot-compare__hint">{{ $t('witnessBallotCompare.loginHint') }}</span>
           <span v-else-if="comparison.myVotes.length >= comparison.slots.total" class="ballot-compare__hint">
-            Your ballot is full; remove a witness vote before adding more.
+            {{ $t('witnessBallotCompare.ballotFull') }}
           </span>
           <span v-else class="ballot-compare__hint">
-            Selected additions are only queued when you click the button. {{ plan.slotsLeft }} slot{{ plan.slotsLeft === 1 ? '' : 's' }} left.
+            {{ $t('witnessBallotCompare.selectedQueuedHint') }} {{ $t('witnessBallotCompare.slotsLeft', { count: plan.slotsLeft }) }}
           </span>
         </div>
         <div v-if="plan.skippedOverLimit.length" class="ballot-compare__notice is-warning" role="status">
           <q-icon name="info_outline" size="16px" aria-hidden="true" />
-          <span>{{ plan.skippedOverLimit.length }} selected addition{{ plan.skippedOverLimit.length === 1 ? '' : 's' }} exceed your 30 witness slots and will be skipped.</span>
+          <span>{{ $t('witnessBallotCompare.skippedOverLimit', { count: plan.skippedOverLimit.length }) }}</span>
         </div>
       </template>
     </q-card-section>
@@ -369,6 +367,7 @@ import {
   planWitnessAdditions
 } from 'src/services/governance/witnessBallotCompare'
 import { recordQueuedAction } from 'src/services/governance/governanceJournal'
+import { t } from 'src/i18n'
 
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 
@@ -397,14 +396,16 @@ export default {
       targetLoading: false,
       targetError: '',
       selected: [],
-      localMyVotes: normalizeWitnessBallot(this.myVotes),
-      modeOptions: [
-        { label: 'Top-20 consensus', value: 'consensus' },
-        { label: 'Another account', value: 'account' }
-      ]
+      localMyVotes: normalizeWitnessBallot(this.myVotes)
     }
   },
   computed: {
+    modeOptions () {
+      return [
+        { label: t('witnessBallotCompare.modeConsensus'), value: 'consensus' },
+        { label: t('witnessBallotCompare.modeAccount'), value: 'account' }
+      ]
+    },
     normalizedTarget () {
       return normName(this.targetName)
     },
@@ -414,12 +415,12 @@ export default {
       return normalizeWitnessBallot(this.targetAccount.witness_votes)
     },
     targetLabel () {
-      if (this.mode === 'consensus') return 'Top-20 consensus'
-      return this.normalizedTarget ? '@' + this.normalizedTarget : 'target account'
+      if (this.mode === 'consensus') return t('witnessBallotCompare.modeConsensus')
+      return this.normalizedTarget ? '@' + this.normalizedTarget : t('witnessBallotCompare.targetAccount')
     },
     targetShortLabel () {
-      if (this.mode === 'consensus') return 'top 20'
-      return this.normalizedTarget ? '@' + this.normalizedTarget : 'target'
+      if (this.mode === 'consensus') return t('witnessBallotCompare.top20Short')
+      return this.normalizedTarget ? '@' + this.normalizedTarget : t('witnessBallotCompare.targetShort')
     },
     hasTarget () {
       if (this.mode === 'consensus') return this.witnesses.length > 0
@@ -450,8 +451,8 @@ export default {
     },
     queueLabel () {
       const count = this.plan.items.length
-      if (!count) return 'Queue selected additions'
-      return 'Queue ' + count + ' witness addition' + (count === 1 ? '' : 's')
+      if (!count) return t('witnessBallotCompare.queueSelected')
+      return t('witnessBallotCompare.queueAdditions', { count })
     }
   },
   watch: {
@@ -489,12 +490,12 @@ export default {
     async loadTarget () {
       const name = this.normalizedTarget
       if (!name) {
-        this.targetError = 'Enter a Hive account name to compare.'
+        this.targetError = t('witnessBallotCompare.enterAccount')
         this.targetAccount = null
         return
       }
       if (!ACCOUNT_RE.test(name)) {
-        this.targetError = 'Enter a valid Hive account name (3–16 lowercase letters, numbers, dots or hyphens).'
+        this.targetError = t('witnessBallotCompare.invalidAccount')
         this.targetAccount = null
         return
       }
@@ -505,7 +506,7 @@ export default {
         if (this.normalizedTarget !== name) return
         if (!account) {
           this.targetAccount = null
-          this.targetError = '@' + name + ' was not found, so its witness ballot is unavailable.'
+          this.targetError = t('witnessBallotCompare.notFound', { name })
           return
         }
         this.targetAccount = account
@@ -513,7 +514,7 @@ export default {
       } catch {
         if (this.normalizedTarget !== name) return
         this.targetAccount = null
-        this.targetError = 'Could not load @' + name + '\'s public witness ballot. Try again.'
+        this.targetError = t('witnessBallotCompare.loadError', { name })
       } finally {
         if (this.normalizedTarget === name) this.targetLoading = false
       }
@@ -527,12 +528,12 @@ export default {
     },
     queueSelected () {
       if (!this.canQueue) {
-        this.$q.notify({ type: 'warning', message: this.proxy ? 'Your votes are controlled by proxy @' + this.proxy + '. Clear the proxy first.' : 'Log in to add witness votes.' })
+        this.$q.notify({ type: 'warning', message: this.proxy ? t('witnessBallotCompare.proxyFirst', { proxy: this.proxy }) : t('witnessBallotCompare.loginToAdd') })
         return
       }
       const plan = this.plan
       if (!plan.items.length) {
-        this.$q.notify({ type: 'warning', message: 'Select at least one witness from the target ballot.' })
+        this.$q.notify({ type: 'warning', message: t('witnessBallotCompare.selectAtLeastOne') })
         return
       }
       for (const item of plan.items) this.$hiveStore.addToQueue(item)
@@ -540,7 +541,7 @@ export default {
         this.queuedOwners.add(owner)
         recordQueuedAction(this.username, {
           type: 'witness-vote',
-          summary: 'Witness vote queued for @' + owner + ' from ballot comparison',
+          summary: t('witnessBallotCompare.queuedSummary', { owner }),
           meta: { witness: owner, approve: true, source: 'ballot-compare' }
         })
       }
@@ -548,7 +549,7 @@ export default {
       this.selected = []
       this.$q.notify({
         type: 'positive',
-        message: plan.owners.length + ' witness addition' + (plan.owners.length === 1 ? '' : 's') + ' queued. Requires your active key.'
+        message: t('witnessBallotCompare.queuedNotify', { count: plan.owners.length })
       })
       this.$emit('queued', { owners: plan.owners, items: plan.items })
     }

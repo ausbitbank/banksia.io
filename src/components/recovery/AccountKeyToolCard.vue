@@ -3,51 +3,51 @@
     <q-card-section>
       <div class="recovery-keys__head">
         <div>
-          <div class="recovery-card__eyebrow">Key tools</div>
-          <h2 class="recovery-card__title">Generate fresh keys</h2>
+          <div class="recovery-card__eyebrow">{{ $t('accountKeyToolCard.eyebrow') }}</div>
+          <h2 class="recovery-card__title">{{ $t('accountKeyToolCard.title') }}</h2>
         </div>
-        <q-btn flat dense no-caps color="primary" icon="gavel" label="Witness signing key" to="/witness" />
+        <q-btn flat dense no-caps color="primary" icon="gavel" :label="$t('accountKeyToolCard.witnessSigningKey')" to="/witness" />
       </div>
 
       <p class="recovery-keys__copy">
-        Keys are generated in this browser and never stored by Banksia. A new owner key or full key set is only useful once an owner-capable tool broadcasts the matching authority change.
+        {{ $t('accountKeyToolCard.intro') }}
       </p>
 
       <div class="recovery-keys__actions">
-        <q-btn no-caps outline color="primary" icon="vpn_key" label="Generate owner key" :loading="loading === 'owner'" @click="generateOwner" />
-        <q-btn no-caps outline color="primary" icon="key" label="Generate full key set" :loading="loading === 'full'" @click="generateFull" />
+        <q-btn no-caps outline color="primary" icon="vpn_key" :label="$t('accountKeyToolCard.generateOwner')" :loading="loading === 'owner'" @click="generateOwner" />
+        <q-btn no-caps outline color="primary" icon="key" :label="$t('accountKeyToolCard.generateFull')" :loading="loading === 'full'" @click="generateFull" />
       </div>
 
       <div v-if="error" class="recovery-keys__error" role="alert">{{ error }}</div>
 
       <div v-if="generated" class="recovery-keys__result">
         <div class="recovery-keys__result-head">
-          <strong>{{ generated.mode === 'full' ? 'New account key set' : 'New owner keypair' }}</strong>
-          <q-toggle v-model="reveal" dense label="Show private keys" color="negative" />
+          <strong>{{ generated.mode === 'full' ? $t('accountKeyToolCard.newKeySet') : $t('accountKeyToolCard.newOwnerKeypair') }}</strong>
+          <q-toggle v-model="reveal" dense :label="$t('accountKeyToolCard.showPrivateKeys')" color="negative" />
         </div>
 
         <ul class="recovery-keys__rows">
           <li v-for="row in visibleRows" :key="row.label" class="recovery-keys__row" :class="{ 'recovery-keys__row--secret': row.secret }">
             <span class="recovery-keys__label">{{ row.label }}</span>
             <code class="recovery-keys__value">{{ row.value }}</code>
-            <q-btn dense flat round icon="content_copy" :aria-label="'Copy ' + row.label" @click="copy(row.value, row.label)" />
+            <q-btn dense flat round icon="content_copy" :aria-label="$t('accountKeyToolCard.copyLabel', { label: row.label })" @click="copy(row.value, row.label)" />
           </li>
         </ul>
 
         <p v-if="!reveal && hasSecrets" class="recovery-keys__hint">
-          Private keys are hidden. Reveal only when you are ready to save them offline.
+          {{ $t('accountKeyToolCard.hiddenHint') }}
         </p>
 
         <div class="recovery-keys__actions">
-          <q-btn no-caps outline color="primary" icon="download" label="Download backup" @click="download" />
-          <q-btn v-if="generated.mode === 'full'" no-caps outline color="primary" icon="img:/statics/hive-keychain.svg" label="Import active/posting/memo to Keychain" :loading="importing" @click="importKeychain" />
+          <q-btn no-caps outline color="primary" icon="download" :label="$t('accountKeyToolCard.downloadBackup')" @click="download" />
+          <q-btn v-if="generated.mode === 'full'" no-caps outline color="primary" icon="img:/statics/hive-keychain.svg" :label="$t('accountKeyToolCard.importToKeychain')" :loading="importing" @click="importKeychain" />
         </div>
 
         <q-checkbox
           v-if="reveal"
           v-model="confirmedSaved"
           class="recovery-keys__confirm"
-          label="I saved the private key material in a secure place"
+          :label="$t('accountKeyToolCard.confirmSaved')"
         />
 
         <div class="recovery-keys__use">
@@ -56,16 +56,16 @@
             no-caps
             color="primary"
             icon="arrow_forward"
-            :label="generated.mode === 'full' ? 'Use this key set in the owner handoff' : 'Use this owner key in the handoff'"
+            :label="generated.mode === 'full' ? $t('accountKeyToolCard.useKeySet') : $t('accountKeyToolCard.useOwnerKey')"
             :disable="!confirmedSaved"
             @click="useGenerated"
           />
-          <span>This does not sign or broadcast anything.</span>
+          <span>{{ $t('accountKeyToolCard.noBroadcast') }}</span>
         </div>
       </div>
 
       <p class="recovery-keys__note">
-        Never paste an owner private key into a site you do not trust. Prefer a downloadable offline signer or an owner-capable wallet.
+        {{ $t('accountKeyToolCard.note') }}
       </p>
 
       <key-backup-verifier-card :account="account" class="q-mt-md" />
@@ -79,6 +79,7 @@ import { createAccountKeySet, createRandomKeypair } from 'src/services/keyTools'
 import { authorityFromPublicKey } from 'src/services/recovery/recoveryOperations'
 import { importKeysToKeychain } from 'src/services/keychainAccounts'
 import KeyBackupVerifierCard from 'src/components/security/KeyBackupVerifierCard.vue'
+import { t } from 'src/i18n'
 
 export default {
   name: 'AccountKeyToolCard',
@@ -113,21 +114,21 @@ export default {
       if (!this.generated) return []
       if (this.generated.mode === 'owner') {
         return [
-          { label: 'Owner public key', value: this.generated.publicKey, secret: false },
-          { label: 'Owner private key', value: this.generated.privateKey, secret: true }
+          { label: t('accountKeyToolCard.ownerPublicKey'), value: this.generated.publicKey, secret: false },
+          { label: t('accountKeyToolCard.ownerPrivateKey'), value: this.generated.privateKey, secret: true }
         ]
       }
       const { privateKeys, publicKeys, password } = this.generated
       return [
-        { label: 'Master password', value: password, secret: true },
-        { label: 'Owner public key', value: publicKeys.owner, secret: false },
-        { label: 'Owner private key', value: privateKeys.owner, secret: true },
-        { label: 'Active public key', value: publicKeys.active, secret: false },
-        { label: 'Active private key', value: privateKeys.active, secret: true },
-        { label: 'Posting public key', value: publicKeys.posting, secret: false },
-        { label: 'Posting private key', value: privateKeys.posting, secret: true },
-        { label: 'Memo public key', value: publicKeys.memo, secret: false },
-        { label: 'Memo private key', value: privateKeys.memo, secret: true }
+        { label: t('accountKeyToolCard.masterPassword'), value: password, secret: true },
+        { label: t('accountKeyToolCard.ownerPublicKey'), value: publicKeys.owner, secret: false },
+        { label: t('accountKeyToolCard.ownerPrivateKey'), value: privateKeys.owner, secret: true },
+        { label: t('accountKeyToolCard.activePublicKey'), value: publicKeys.active, secret: false },
+        { label: t('accountKeyToolCard.activePrivateKey'), value: privateKeys.active, secret: true },
+        { label: t('accountKeyToolCard.postingPublicKey'), value: publicKeys.posting, secret: false },
+        { label: t('accountKeyToolCard.postingPrivateKey'), value: privateKeys.posting, secret: true },
+        { label: t('accountKeyToolCard.memoPublicKey'), value: publicKeys.memo, secret: false },
+        { label: t('accountKeyToolCard.memoPrivateKey'), value: privateKeys.memo, secret: true }
       ]
     },
     visibleRows () {
@@ -147,7 +148,7 @@ export default {
         const pair = await createRandomKeypair()
         this.generated = { mode: 'owner', ...pair }
       } catch (error) {
-        this.error = error?.message || 'Could not generate an owner key.'
+        this.error = error?.message || t('accountKeyToolCard.generateOwnerError')
       } finally {
         this.loading = ''
       }
@@ -161,14 +162,14 @@ export default {
           ...(await createAccountKeySet(this.account?.name || ''))
         }
       } catch (error) {
-        this.error = error?.message || 'Could not generate an account key set.'
+        this.error = error?.message || t('accountKeyToolCard.generateKeySetError')
       } finally {
         this.loading = ''
       }
     },
     copy (value, label) {
       copyToClipboard(String(value || ''))
-      this.$q.notify({ type: 'positive', message: label + ' copied.' })
+      this.$q.notify({ type: 'positive', message: t('accountKeyToolCard.copied', { label }) })
     },
     download () {
       const name = (this.account?.name || 'account') + '-recovery-keys.json'
@@ -180,7 +181,7 @@ export default {
         private: this.rows.filter(row => row.secret)
       }
       const status = exportFile(name, JSON.stringify(payload, null, 2), 'application/json')
-      if (status !== true) this.error = 'The browser could not download the backup.'
+      if (status !== true) this.error = t('accountKeyToolCard.downloadFailed')
     },
     async importKeychain () {
       if (this.generated?.mode !== 'full') return

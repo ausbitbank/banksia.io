@@ -1,11 +1,13 @@
 // Dashboard widget catalogue, second half (order matters).
 
+import { t } from '../../i18n'
+
 export const WIDGET_LIST_B = [
   {
     type: 'keepsats',
     component: 'WidgetKeepsats',
-    label: 'Lightning balance',
-    description: 'Read-only keepsats balance from an existing v4v.app session.',
+    get label () { return t('dashboardWidgetListB.keepsats.label') },
+    get description () { return t('dashboardWidgetListB.keepsats.description') },
     category: 'account',
     icon: 'bolt',
     defaultWidth: 'third',
@@ -19,8 +21,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'portfolioTrend',
     component: 'WidgetPortfolioTrend',
-    label: 'Portfolio trend',
-    description: 'Portfolio value plus public HIVE price history and a local balance baseline.',
+    get label () { return t('widgetPortfolioTrend.title') },
+    get description () { return t('dashboardWidgetListB.portfolioTrend.description') },
     category: 'account',
     icon: 'auto_graph',
     defaultWidth: 'half',
@@ -33,8 +35,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'walletActions',
     component: 'WidgetWalletActions',
-    label: 'Wallet actions',
-    description: 'Power-down, savings withdrawals, conversions, orders and claimable rewards.',
+    get label () { return t('dashboardWidgetListB.walletActions.label') },
+    get description () { return t('dashboardWidgetListB.walletActions.description') },
     category: 'account',
     icon: 'pending_actions',
     defaultWidth: 'half',
@@ -54,8 +56,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'creatorStats',
     component: 'WidgetCreatorStats',
-    label: 'Creator stats',
-    description: 'Author and curation rewards, pending payouts and your best recent post.',
+    get label () { return t('widgetCreatorStats.title') },
+    get description () { return t('dashboardWidgetListB.creatorStats.description') },
     category: 'account',
     icon: 'insights',
     defaultWidth: 'half',
@@ -68,8 +70,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'governance',
     component: 'WidgetGovernanceWatch',
-    label: 'Governance watch',
-    description: 'DHF budget, proposals closing soon and your governance vote expiry.',
+    get label () { return t('widgetGovernanceWatch.title') },
+    get description () { return t('dashboardWidgetListB.governance.description') },
     category: 'governance',
     icon: 'account_balance',
     defaultWidth: 'half',
@@ -81,8 +83,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'hbd',
     component: 'WidgetHbdPeg',
-    label: 'HBD peg & yield',
-    description: 'Internal market price, savings APR, debt ratio and haircut distance.',
+    get label () { return t('widgetHbdPeg.title') },
+    get description () { return t('dashboardWidgetListB.hbd.description') },
     category: 'markets',
     icon: 'paid',
     defaultWidth: 'third',
@@ -94,8 +96,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'communityPulse',
     component: 'WidgetCommunityPulse',
-    label: 'Community pulse',
-    description: 'Subscribers, active authors, pending rewards, your role and the top post.',
+    get label () { return t('dashboardWidgetListB.communityPulse.label') },
+    get description () { return t('dashboardWidgetListB.communityPulse.description') },
     category: 'community',
     icon: 'groups',
     defaultWidth: 'half',
@@ -106,8 +108,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'communityGrowth',
     component: 'WidgetCommunityGrowth',
-    label: 'Community growth',
-    description: 'Subscriber, author and pending-reward growth from a local baseline.',
+    get label () { return t('widgetCommunityGrowth.title') },
+    get description () { return t('dashboardWidgetListB.communityGrowth.description') },
     category: 'community',
     icon: 'trending_up',
     defaultWidth: 'third',
@@ -118,8 +120,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'delegations',
     component: 'WidgetDelegationSnapshot',
-    label: 'Delegations',
-    description: 'Incoming and outgoing Hive Power delegations and effective HP.',
+    get label () { return t('walletDelegations.title') },
+    get description () { return t('dashboardWidgetListB.delegations.description') },
     category: 'account',
     icon: 'account_tree',
     defaultWidth: 'half',
@@ -132,8 +134,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'witnessRound',
     component: 'WidgetWitnessRound',
-    label: 'Witness round',
-    description: 'Current block producer, the next producers and your witness slot.',
+    get label () { return t('widgetWitnessRound.title') },
+    get description () { return t('dashboardWidgetListB.witnessRound.description') },
     category: 'governance',
     icon: 'how_to_vote',
     defaultWidth: 'half',
@@ -144,8 +146,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'nodeHealth',
     component: 'WidgetNodeHealth',
-    label: 'Node health',
-    description: 'Active API node latency, failures, head block and optional L2 probes.',
+    get label () { return t('widgetNodeHealth.title') },
+    get description () { return t('dashboardWidgetListB.nodeHealth.description') },
     category: 'network',
     icon: 'dns',
     defaultWidth: 'half',
@@ -157,8 +159,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'hiveEngine',
     component: 'WidgetHiveEngineWatchlist',
-    label: 'Hive-Engine watchlist',
-    description: 'Prices, 24h change, volume and balances for chosen L2 tokens.',
+    get label () { return t('dashboardWidgetListB.hiveEngine.label') },
+    get description () { return t('dashboardWidgetListB.hiveEngine.description') },
     category: 'markets',
     icon: 'token',
     defaultWidth: 'half',
@@ -175,8 +177,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'trendingTags',
     component: 'WidgetTrendingTags',
-    label: 'Trending tags',
-    description: 'The topics with the most activity and rewards right now.',
+    get label () { return t('widgetTrendingTags.title') },
+    get description () { return t('dashboardWidgetListB.trendingTags.description') },
     category: 'community',
     icon: 'tag',
     defaultWidth: 'third',
@@ -188,8 +190,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'draftsQueue',
     component: 'WidgetDraftsQueue',
-    label: 'Drafts & queue',
-    description: 'Unfinished drafts and operations waiting to be signed.',
+    get label () { return t('widgetDraftsQueue.title') },
+    get description () { return t('dashboardWidgetListB.draftsQueue.description') },
     category: 'account',
     icon: 'drafts',
     defaultWidth: 'third',
@@ -200,8 +202,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'communitySpotlight',
     component: 'WidgetCommunitySpotlight',
-    label: 'Community spotlight',
-    description: 'A rotating community worth discovering today.',
+    get label () { return t('dashboardWidgetListB.communitySpotlight.label') },
+    get description () { return t('dashboardWidgetListB.communitySpotlight.description') },
     category: 'community',
     icon: 'travel_explore',
     defaultWidth: 'third',
@@ -214,8 +216,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'magiNetwork',
     component: 'WidgetMagiNetwork',
-    label: 'Magi network',
-    description: 'Magi head, witnesses, recent contracts and token prices.',
+    get label () { return t('widgetMagiNetwork.title') },
+    get description () { return t('dashboardWidgetListB.magiNetwork.description') },
     category: 'network',
     icon: 'hub',
     defaultWidth: 'half',
@@ -227,8 +229,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'accountWatchlist',
     component: 'WidgetAccountWatchlist',
-    label: 'Account watchlist',
-    description: 'Reputation, HP and balances for accounts you follow.',
+    get label () { return t('dashboardWidgetListB.accountWatchlist.label') },
+    get description () { return t('dashboardWidgetListB.accountWatchlist.description') },
     category: 'account',
     icon: 'visibility',
     defaultWidth: 'half',
@@ -240,8 +242,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'priceAlert',
     component: 'WidgetPriceAlert',
-    label: 'Price alert',
-    description: 'Track a HIVE USD target and see how far the market is from it.',
+    get label () { return t('widgetPriceAlert.title') },
+    get description () { return t('dashboardWidgetListB.priceAlert.description') },
     category: 'markets',
     icon: 'notification_important',
     defaultWidth: 'third',
@@ -253,8 +255,8 @@ export const WIDGET_LIST_B = [
   {
     type: 'followerGrowth',
     component: 'WidgetFollowerGrowth',
-    label: 'Follower growth',
-    description: 'Followers, following and growth since this browser started tracking.',
+    get label () { return t('widgetFollowerGrowth.title') },
+    get description () { return t('dashboardWidgetListB.followerGrowth.description') },
     category: 'account',
     icon: 'people',
     defaultWidth: 'third',

@@ -4,8 +4,8 @@
     dense
     no-caps
     icon="filter_alt"
-    :label="$q.screen.gt.xs ? 'Filters' : ''"
-    :aria-label="buttonAriaLabel"
+    :label="$q.screen.gt.xs ? $t('feedFilters.buttonLabel') : ''"
+    :aria-label="buttonAriaLabel || $t('feedFilters.ariaLabel')"
     :class="{ 'feed-filter--active': hasActiveFilters }"
   >
     <q-badge v-if="hasActiveFilters" color="primary" floating>{{ activeFilterCount }}</q-badge>
@@ -14,46 +14,46 @@
         <q-card-section>
           <div class="feed-filter-card__head">
             <div>
-              <div class="feed-filter-card__title">Filter posts</div>
-              <div class="feed-filter-card__hint">Applies to the posts loaded so far.</div>
+              <div class="feed-filter-card__title">{{ $t('feedFilters.title') }}</div>
+              <div class="feed-filter-card__hint">{{ $t('feedFilters.hint') }}</div>
             </div>
-            <q-btn flat dense round icon="close" aria-label="Close filters" v-close-popup />
+            <q-btn flat dense round icon="close" :aria-label="$t('feedFilters.closeAria')" v-close-popup />
           </div>
 
           <q-list dense class="feed-filter-list">
             <q-item>
               <q-item-section>
-                <q-item-label>Hide voted posts</q-item-label>
-                <q-item-label v-if="!loggedInUser" caption>Log in to filter voted posts</q-item-label>
+                <q-item-label>{{ $t('feedFilters.hideVoted') }}</q-item-label>
+                <q-item-label v-if="!loggedInUser" caption>{{ $t('feedFilters.hideVotedGuest') }}</q-item-label>
               </q-item-section>
-              <q-item-section side><q-toggle :model-value="filter.hideVoted" dense color="primary" aria-label="Hide voted posts" :disable="!loggedInUser" @update:model-value="value => setFilter('hideVoted', value)" /></q-item-section>
+              <q-item-section side><q-toggle :model-value="filter.hideVoted" dense color="primary" :aria-label="$t('feedFilters.hideVoted')" :disable="!loggedInUser" @update:model-value="value => setFilter('hideVoted', value)" /></q-item-section>
             </q-item>
             <q-item>
-              <q-item-section><q-item-label>Hide reblogs</q-item-label></q-item-section>
-              <q-item-section side><q-toggle :model-value="filter.hideReblogs" dense color="primary" aria-label="Hide reblogs" @update:model-value="value => setFilter('hideReblogs', value)" /></q-item-section>
+              <q-item-section><q-item-label>{{ $t('feedFilters.hideReblogs') }}</q-item-label></q-item-section>
+              <q-item-section side><q-toggle :model-value="filter.hideReblogs" dense color="primary" :aria-label="$t('feedFilters.hideReblogs')" @update:model-value="value => setFilter('hideReblogs', value)" /></q-item-section>
             </q-item>
             <q-item>
-              <q-item-section><q-item-label>Hide pinned posts</q-item-label></q-item-section>
-              <q-item-section side><q-toggle :model-value="filter.hidePinned" dense color="primary" aria-label="Hide pinned posts" @update:model-value="value => setFilter('hidePinned', value)" /></q-item-section>
+              <q-item-section><q-item-label>{{ $t('feedFilters.hidePinned') }}</q-item-label></q-item-section>
+              <q-item-section side><q-toggle :model-value="filter.hidePinned" dense color="primary" :aria-label="$t('feedFilters.hidePinned')" @update:model-value="value => setFilter('hidePinned', value)" /></q-item-section>
             </q-item>
             <q-item>
-              <q-item-section><q-item-label>Hide muted posts</q-item-label></q-item-section>
-              <q-item-section side><q-toggle :model-value="filter.hideHidden" dense color="primary" aria-label="Hide muted posts" @update:model-value="value => setFilter('hideHidden', value)" /></q-item-section>
+              <q-item-section><q-item-label>{{ $t('feedFilters.hideMuted') }}</q-item-label></q-item-section>
+              <q-item-section side><q-toggle :model-value="filter.hideHidden" dense color="primary" :aria-label="$t('feedFilters.hideMuted')" @update:model-value="value => setFilter('hideHidden', value)" /></q-item-section>
             </q-item>
             <q-item>
-              <q-item-section><q-item-label>Hide moderated posts</q-item-label></q-item-section>
-              <q-item-section side><q-toggle :model-value="filter.hideGray" dense color="primary" aria-label="Hide moderated posts" @update:model-value="value => setFilter('hideGray', value)" /></q-item-section>
+              <q-item-section><q-item-label>{{ $t('feedFilters.hideModerated') }}</q-item-label></q-item-section>
+              <q-item-section side><q-toggle :model-value="filter.hideGray" dense color="primary" :aria-label="$t('feedFilters.hideModerated')" @update:model-value="value => setFilter('hideGray', value)" /></q-item-section>
             </q-item>
             <q-item>
               <q-item-section>
-                <q-item-label>Hide seen posts</q-item-label>
-                <q-item-label caption>Posts you have already opened</q-item-label>
+                <q-item-label>{{ $t('feedFilters.hideSeen') }}</q-item-label>
+                <q-item-label caption>{{ $t('feedFilters.hideSeenCaption') }}</q-item-label>
               </q-item-section>
-              <q-item-section side><q-toggle :model-value="filter.hideSeen" dense color="primary" aria-label="Hide seen posts" @update:model-value="value => setFilter('hideSeen', value)" /></q-item-section>
+              <q-item-section side><q-toggle :model-value="filter.hideSeen" dense color="primary" :aria-label="$t('feedFilters.hideSeen')" @update:model-value="value => setFilter('hideSeen', value)" /></q-item-section>
             </q-item>
             <q-item>
-              <q-item-section><q-item-label>Hide rewards outside range</q-item-label></q-item-section>
-              <q-item-section side><q-toggle :model-value="filter.hideRewardsFilter" dense color="primary" aria-label="Hide rewards outside range" @update:model-value="value => setFilter('hideRewardsFilter', value)" /></q-item-section>
+              <q-item-section><q-item-label>{{ $t('feedFilters.hideRewards') }}</q-item-label></q-item-section>
+              <q-item-section side><q-toggle :model-value="filter.hideRewardsFilter" dense color="primary" :aria-label="$t('feedFilters.hideRewards')" @update:model-value="value => setFilter('hideRewardsFilter', value)" /></q-item-section>
             </q-item>
           </q-list>
 
@@ -66,11 +66,11 @@
               options-dense
               emit-value
               map-options
-              label="AI disclosure"
-              aria-label="Filter by AI disclosure"
+              :label="$t('feedFilters.aiDisclosure')"
+              :aria-label="$t('feedFilters.aiDisclosureAria')"
               @update:model-value="value => setFilter('aiDisclosure', value)"
             />
-            <p class="feed-filter-card__hint">Based on the author's declaration. AI flags win over a human claim.</p>
+            <p class="feed-filter-card__hint">{{ $t('feedFilters.aiDisclosureHint') }}</p>
           </div>
 
           <div class="feed-filter-card__range">
@@ -79,7 +79,7 @@
               type="number"
               dense
               outlined
-              label="Min HBD"
+              :label="$t('feedFilters.minHbd')"
               :disable="!filter.hideRewardsFilter"
               @update:model-value="value => setRewardBound('hideRewardsBelow', value)"
             />
@@ -88,7 +88,7 @@
               type="number"
               dense
               outlined
-              label="Max HBD"
+              :label="$t('feedFilters.maxHbd')"
               :disable="!filter.hideRewardsFilter"
               @update:model-value="value => setRewardBound('hideRewardsAbove', value)"
             />
@@ -96,23 +96,23 @@
 
           <div class="feed-filter-card__tags">
             <div class="feed-filter-card__tags-head">
-              <span>Ignored tags</span>
-              <span class="feed-filter-card__hint">Saved in Moderation settings.</span>
+              <span>{{ $t('feedFilters.ignoredTags') }}</span>
+              <span class="feed-filter-card__hint">{{ $t('feedFilters.ignoredTagsHint') }}</span>
             </div>
             <div class="feed-filter-card__tag-add">
               <q-input
                 v-model="newIgnoredTag"
                 dense
                 outlined
-                label="Add a tag to ignore"
-                aria-label="Add a tag to ignore"
+                :label="$t('feedFilters.addTagPlaceholder')"
+                :aria-label="$t('feedFilters.addTagPlaceholder')"
                 @keyup.enter="addIgnoredTag"
               />
               <q-btn
                 unelevated
                 no-caps
                 color="primary"
-                label="Add"
+                :label="$t('common.add')"
                 :disable="!newIgnoredTag.trim()"
                 @click="addIgnoredTag"
               />
@@ -130,12 +130,12 @@
                 #{{ tag }}
               </q-chip>
             </div>
-            <p v-else class="feed-filter-card__hint">No tags ignored yet.</p>
+            <p v-else class="feed-filter-card__hint">{{ $t('feedFilters.noIgnoredTags') }}</p>
           </div>
 
           <div class="feed-filter-card__actions">
-            <q-btn flat no-caps color="primary" label="Reset filters" @click="$emit('reset')" />
-            <q-btn unelevated no-caps color="primary" label="Done" v-close-popup />
+            <q-btn flat no-caps color="primary" :label="$t('feedFilters.reset')" @click="$emit('reset')" />
+            <q-btn unelevated no-caps color="primary" :label="$t('pairing.done')" v-close-popup />
           </div>
         </q-card-section>
       </q-card>
@@ -145,6 +145,7 @@
 
 <script>
 import { activeFeedFilterCount, defaultFeedFilters } from 'src/services/feed/feedFilters'
+import { t } from 'src/i18n'
 
 export default {
   name: 'FeedFilters',
@@ -153,22 +154,24 @@ export default {
     filter: { type: Object, default: () => defaultFeedFilters() },
     ignoredTags: { type: Array, default: () => [] },
     loggedInUser: { type: String, default: '' },
-    buttonAriaLabel: { type: String, default: 'Filter posts' }
+    buttonAriaLabel: { type: String, default: '' }
   },
   emits: ['add-tag', 'remove-tag', 'reset', 'update:filter'],
   data () {
     return {
-      newIgnoredTag: '',
-      aiDisclosureOptions: [
-        { label: 'Any post', value: 'any' },
-        { label: '100% human only', value: 'human' },
-        { label: 'AI-assisted only', value: 'ai' },
-        { label: 'Hide 100% human', value: 'hideHuman' },
-        { label: 'Hide AI-assisted', value: 'hideAi' }
-      ]
+      newIgnoredTag: ''
     }
   },
   computed: {
+    aiDisclosureOptions () {
+      return [
+        { label: t('feedFilters.aiAny'), value: 'any' },
+        { label: t('feedFilters.aiHumanOnly'), value: 'human' },
+        { label: t('feedFilters.aiAssistedOnly'), value: 'ai' },
+        { label: t('feedFilters.aiHideHuman'), value: 'hideHuman' },
+        { label: t('feedFilters.aiHideAssisted'), value: 'hideAi' }
+      ]
+    },
     activeFilterCount () {
       return activeFeedFilterCount(this.filter, this.ignoredTags)
     },

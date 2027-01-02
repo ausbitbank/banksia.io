@@ -4,6 +4,8 @@
 // or decide whether a viewer can post do not pull in the operation builders,
 // language list and URL validation.
 
+import { t } from '../../i18n'
+
 export const COMMUNITY_ROLE_VALUES = {
   muted: -2,
   guest: 0,
@@ -14,12 +16,12 @@ export const COMMUNITY_ROLE_VALUES = {
 }
 
 export const COMMUNITY_ROLE_LABELS = {
-  muted: 'Muted',
-  guest: 'Guest',
-  member: 'Member',
-  mod: 'Moderator',
-  admin: 'Admin',
-  owner: 'Owner'
+  get muted () { return t('browse.sort.muted') },
+  get guest () { return t('communityRoles.guest') },
+  get member () { return t('vaultTieredSections.member') },
+  get mod () { return t('communityRoles.mod') },
+  get admin () { return t('communityRoles.admin') },
+  get owner () { return t('nftCollection.metaOwner') }
 }
 
 export const ASSIGNABLE_COMMUNITY_ROLES = ['muted', 'guest', 'member', 'mod', 'admin']
@@ -40,7 +42,7 @@ export function normalizeAssignableRole (role) {
   const key = String(role || '').trim().toLowerCase()
   if (key === 'none') return 'guest'
   if (!ASSIGNABLE_COMMUNITY_ROLES.includes(key)) {
-    throw new Error('Role must be muted, guest, member, mod or admin.')
+    throw new Error(t('communityRoles.invalidAssignableRole'))
   }
   return key
 }

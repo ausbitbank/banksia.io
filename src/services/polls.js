@@ -11,6 +11,7 @@
 // card, the publish builder and the tests share one contract.
 
 import { invalidateCache, loadCached } from './cache'
+import { t } from '../i18n'
 
 export const POLL_CONTENT_TYPE = 'poll'
 export const POLLS_API_BASE = 'https://polls.hivehub.dev'
@@ -29,8 +30,8 @@ export const POLL_REQUEST_TIMEOUT_MS = 8000
 
 /** PeakD lists these on the poll card: the same labels keep Banksia familiar. */
 export const POLL_INTERPRETATION_LABELS = {
-  number_of_votes: 'One account, one vote',
-  tokens: 'Token weighted'
+  get number_of_votes () { return t('pollCard.oneAccountOneVote') },
+  get tokens () { return t('pollFields.interpretationTokens') }
 }
 
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
@@ -263,24 +264,24 @@ export function validatePollFields (fields, { now = Date.now() } = {}) {
   if (!value.enabled) return { ok: true, errors, warnings, value }
 
   if (!value.question.trim()) {
-    errors.push('Write the poll question.')
+    errors.push(t('polls.questionRequired'))
   } else if (hasControlChars(value.question)) {
-    errors.push('The poll question contains control characters.')
+    errors.push(t('polls.questionControlChars'))
   }
 
   const trimmed = value.choices.map(item => String(item || '').trim())
   const filled = trimmed.filter(Boolean)
   if (filled.length < POLL_MIN_CHOICES) {
-    errors.push('Add at least ' + POLL_MIN_CHOICES + ' choices.')
+    errors.push(t('polls.minChoices', { min: POLL_MIN_CHOICES }))
   }
   if (trimmed.some(item => hasControlChars(item))) {
-    errors.push('Poll choices contain control characters.')
+    errors.push(t('polls.choicesControlChars'))
   }
   const seen = new Set()
   for (const choice of filled) {
     const key = choice.toLowerCase()
     if (seen.has(key)) {
-      errors.push('Poll choices must be unique.')
+      errors.push(t('polls.choicesUnique'))
       break
     }
     seen.add(key)
@@ -288,20 +289,20 @@ export function validatePollFields (fields, { now = Date.now() } = {}) {
 
   if (value.endTime) {
     const endMs = pollTimeToMs(value.endTime)
-    if (endMs === null) errors.push('Choose a valid poll end time.')
-    else if (endMs <= now) errors.push('The poll end time must be in the future.')
+    if (endMs === null) errors.push(t('polls.endTimeInvalid'))
+    else if (endMs <= now) errors.push(t('polls.endTimeFuture'))
   }
 
   if (value.maxChoices > filled.length) {
-    errors.push('A voter cannot pick more choices than the poll offers.')
+    errors.push(t('polls.maxChoicesOverflow'))
   }
 
   if (value.interpretation === 'tokens' && !normalizeToken(value.token)) {
-    errors.push('Choose a token such as HIVE:HP for a token-weighted poll.')
+    errors.push(t('polls.tokenRequired'))
   }
 
   if (value.question.length >= POLL_QUESTION_MAX) {
-    warnings.push('Long poll questions are truncated on feed cards.')
+    warnings.push(t('polls.questionLongWarning'))
   }
 
   return { ok: errors.length === 0, errors, warnings, value }
@@ -347,11 +348,11 @@ export const POLL_METADATA_KEYS = METADATA_KEYS
  */
 export function buildPollVoteOperation ({ account, pollId, choices } = {}) {
   const owner = String(account || '').trim().toLowerCase()
-  if (!ACCOUNT_RE.test(owner)) throw new Error('A valid Hive account is required to vote.')
+  if (!ACCOUNT_RE.test(owner)) throw new Error(t('polls.voteAccountRequired'))
 
   const id = String(pollId || '').trim().toLowerCase()
   if (!id || !(TRX_RE.test(id) || /^[a-z][a-z0-9.-]{2,15}\/[a-z0-9][a-z0-9-]{0,254}$/.test(id))) {
-    throw new Error('A poll id is required to vote.')
+    throw new Error(t('polls.votePollIdRequired'))
   }
 
   const list = Array.isArray(choices) ? choices : []
@@ -380,19 +381,19 @@ function accountAgeDays (accountCreated, now) {
 export function pollVoteEligibility ({ definition, account = '', accountCreated = null, now = Date.now(), hasVote = false, ended = null } = {}) {
   const poll = definition || {}
   const owner = String(account || '').trim()
-  if (!owner) return { canVote: false, reason: 'Log in to vote.' }
+  if (!owner) return { canVote: false, reason: t('polls.loginToVote') }
   if (ended ?? (poll.endTime ? now >= poll.endTime : false)) {
-    return { canVote: false, reason: 'This poll has ended.' }
+    return { canVote: false, reason: t('polls.pollEnded') }
   }
   const minimumAge = Number(poll.accountAgeDays) || 0
   if (minimumAge > 0) {
     const age = accountAgeDays(accountCreated, now)
     if (age !== null && age < minimumAge) {
-      return { canVote: false, reason: 'Only accounts at least ' + minimumAge + ' days old can vote.' }
+      return { canVote: false, reason: t('polls.minAccountAge', { days: minimumAge }) }
     }
   }
   if (hasVote && poll.allowVoteChanges === false) {
-    return { canVote: false, reason: 'Vote changes are disabled for this poll.' }
+    return { canVote: false, reason: t('polls.voteChangesDisabled') }
   }
   return { canVote: true, reason: '' }
 }
@@ -465,7 +466,7 @@ async function fetchJson (url) {
       headers: { accept: 'application/json' },
       signal: controller ? controller.signal : undefined
     })
-    if (!response.ok) throw new Error('The poll indexer responded ' + response.status + '.')
+    if (!response.ok) throw new Error(t('polls.indexerResponse', { status: response.status }))
     return await response.json()
   } finally {
     if (timer) clearTimeout(timer)

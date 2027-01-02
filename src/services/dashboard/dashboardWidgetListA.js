@@ -1,12 +1,13 @@
 // Dashboard widget catalogue, first half (order matters).
+import { t } from '../../i18n'
 import { NEWS_DIGEST_DEFAULT_ACCOUNTS } from './dashboardNewsSources'
 
 export const WIDGET_LIST_A = [
   {
     type: 'block',
     component: 'HomeBlockCard',
-    label: 'Live block',
-    description: 'Latest block, transactions, operations and top operation mix.',
+    get label () { return t('homeBlockCard.liveBlock') },
+    get description () { return t('dashboardWidgetListA.block.description') },
     category: 'network',
     icon: 'view_agenda',
     defaultWidth: 'half',
@@ -18,8 +19,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'market',
     component: 'HomeMarketCard',
-    label: 'Coin prices',
-    description: 'Price, 24h change and sparkline for the coins you choose.',
+    get label () { return t('homeMarketCard.coinPrices') },
+    get description () { return t('dashboardWidgetListA.market.description') },
     category: 'markets',
     icon: 'show_chart',
     defaultWidth: 'half',
@@ -30,8 +31,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'witnesses',
     component: 'HomeWitnessCard',
-    label: 'Top witnesses',
-    description: 'Witness approval ranking, optionally pinned to your own witness.',
+    get label () { return t('homeWitnessCard.title') },
+    get description () { return t('dashboardWidgetListA.witnesses.description') },
     category: 'governance',
     icon: 'how_to_vote',
     defaultWidth: 'full',
@@ -42,8 +43,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'posts',
     component: 'HomeTrendingPosts',
-    label: 'Content browser',
-    description: 'Browse any Hive feed — trending, a tag, a community, an account — with list, compact or card views.',
+    get label () { return t('dashboardWidgetListA.posts.label') },
+    get description () { return t('dashboardWidgetListA.posts.description') },
     category: 'community',
     icon: 'article',
     defaultWidth: 'full',
@@ -66,8 +67,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'wallet',
     component: 'WidgetWallet',
-    label: 'My wallet',
-    description: 'Portfolio value, balance breakdown and claimable rewards.',
+    get label () { return t('palette.personal.wallet.label') },
+    get description () { return t('dashboardWidgetListA.wallet.description') },
     category: 'account',
     icon: 'account_balance_wallet',
     defaultWidth: 'half',
@@ -78,8 +79,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'myWitness',
     component: 'WidgetMyWitness',
-    label: 'My witness',
-    description: 'Your witness rank, votes, gap to the top 20 and health.',
+    get label () { return t('dashboardWidgetListA.myWitness.label') },
+    get description () { return t('dashboardWidgetListA.myWitness.description') },
     category: 'governance',
     icon: 'verified',
     defaultWidth: 'half',
@@ -90,8 +91,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'witnessHealth',
     component: 'WidgetWitnessHealth',
-    label: 'Witness health',
-    description: 'Health of the witnesses you vote for and your vote weight.',
+    get label () { return t('dashboardWidgetListA.witnessHealth.label') },
+    get description () { return t('dashboardWidgetListA.witnessHealth.description') },
     category: 'governance',
     icon: 'health_and_safety',
     defaultWidth: 'half',
@@ -102,8 +103,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'pulse',
     component: 'WidgetPulse',
-    label: 'Pulse bar',
-    description: 'One-line chain and account vitals: prices, block, participation, voting power and RC.',
+    get label () { return t('dashboardWidgetListA.pulse.label') },
+    get description () { return t('dashboardWidgetListA.pulse.description') },
     category: 'network',
     icon: 'monitor_heart',
     defaultWidth: 'full',
@@ -119,8 +120,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'network',
     component: 'WidgetNetworkStats',
-    label: 'Network stats',
-    description: 'Head block, HP supply, participation and HBD debt ratio.',
+    get label () { return t('widgetNetworkStats.title') },
+    get description () { return t('dashboardWidgetListA.network.description') },
     category: 'network',
     icon: 'insights',
     defaultWidth: 'full',
@@ -136,8 +137,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'notifications',
     component: 'WidgetNotifications',
-    label: 'Notifications',
-    description: 'Recent replies, votes and mentions with unread count.',
+    get label () { return t('notifications.title') },
+    get description () { return t('dashboardWidgetListA.notifications.description') },
     category: 'account',
     icon: 'notifications',
     defaultWidth: 'third',
@@ -148,8 +149,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'operations',
     component: 'WidgetOperations',
-    label: 'Live operations',
-    description: 'A live, filtered view of one account\'s operations or transactions.',
+    get label () { return t('widgetOperations.eyebrow') },
+    get description () { return t('dashboardWidgetListA.operations.description') },
     category: 'account',
     icon: 'receipt_long',
     defaultWidth: 'half',
@@ -161,8 +162,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'vitals',
     component: 'WidgetAccountVitals',
-    label: 'Account vitals',
-    description: 'Voting power, resource credits, vote value and effective HP.',
+    get label () { return t('widgetAccountVitals.title') },
+    get description () { return t('dashboardWidgetListA.vitals.description') },
     category: 'account',
     icon: 'monitor_heart',
     defaultWidth: 'half',
@@ -175,8 +176,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'gettingStarted',
     component: 'WidgetGettingStarted',
-    label: 'Getting started',
-    description: 'Profile, first post and follow steps for a new account.',
+    get label () { return t('widgetGettingStarted.title') },
+    get description () { return t('dashboardWidgetListA.gettingStarted.description') },
     category: 'account',
     icon: 'school',
     defaultWidth: 'half',
@@ -190,8 +191,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'needsAttention',
     component: 'WidgetNeedsAttention',
-    label: 'Needs attention',
-    description: 'Pending rewards, wallet actions, unread notifications and drafts that want you.',
+    get label () { return t('widgetNeedsAttention.title') },
+    get description () { return t('dashboardWidgetListA.needsAttention.description') },
     category: 'account',
     icon: 'priority_high',
     defaultWidth: 'half',
@@ -205,8 +206,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'newsDigest',
     component: 'WidgetNewsDigest',
-    label: 'Hive news digest',
-    description: 'Newest posts from a curated set of ecosystem accounts.',
+    get label () { return t('dashboardWidgetListA.newsDigest.label') },
+    get description () { return t('dashboardWidgetListA.newsDigest.description') },
     category: 'community',
     icon: 'newspaper',
     defaultWidth: 'half',
@@ -222,8 +223,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'keRatio',
     component: 'WidgetKeRatio',
-    label: 'Accountability view',
-    description: 'Contextual reward-retention ratio with sources and limits — never a score.',
+    get label () { return t('widgetKeRatio.title') },
+    get description () { return t('dashboardWidgetListA.keRatio.description') },
     category: 'account',
     icon: 'balance',
     defaultWidth: 'half',
@@ -236,8 +237,8 @@ export const WIDGET_LIST_A = [
   {
     type: 'accountSafety',
     component: 'WidgetAccountSafety',
-    label: 'Account safety',
-    description: 'Warning-only check against curated public phishing and abuse lists.',
+    get label () { return t('widgetAccountSafety.title') },
+    get description () { return t('dashboardWidgetListA.accountSafety.description') },
     category: 'account',
     icon: 'gpp_maybe',
     defaultWidth: 'third',

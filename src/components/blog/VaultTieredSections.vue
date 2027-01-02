@@ -1,7 +1,7 @@
 <template>
   <section v-if="isUnlocked" class="banksia-tiers" aria-live="polite">
     <p class="banksia-tiers__announce" role="status">
-      {{ isOwnerPreview ? 'Owner preview — all membership sections.' : unlockedAnnounce }}
+      {{ isOwnerPreview ? t('vaultTieredSections.ownerPreviewAll') : unlockedAnnounce }}
     </p>
     <div
       v-for="section in sections"
@@ -14,8 +14,8 @@
         <render :input="section.plaintext" class="postbody banksia-tier-section__body" />
       </template>
       <div v-else class="banksia-tier-locked">
-        <p class="banksia-tier-locked__eyebrow">{{ tierLabel(section.tier) }} section</p>
-        <h2 class="banksia-tier-locked__title">{{ section.title || 'This section needs a higher level' }}</h2>
+        <p class="banksia-tier-locked__eyebrow">{{ t('vaultTieredSections.tierSection', { tier: tierLabel(section.tier) }) }}</p>
+        <h2 class="banksia-tier-locked__title">{{ section.title || t('vaultTieredSections.lockedTitle') }}</h2>
         <p class="banksia-tier-locked__copy">
           {{ lockedCopy(section) }}
         </p>
@@ -25,20 +25,20 @@
             class="banksia-tier-locked__button"
             :href="apexBase + subscribePath(section.tier)"
           >
-            Unlock with {{ sectionPlan(section.tier).title || tierLabel(section.tier) }}
+            {{ t('vaultTieredSections.unlockWith', { plan: sectionPlan(section.tier).title || tierLabel(section.tier) }) }}
           </a>
           <router-link
             v-else-if="sectionPlan(section.tier)"
             class="banksia-tier-locked__button"
             :to="subscribePath(section.tier)"
           >
-            Unlock with {{ sectionPlan(section.tier).title || tierLabel(section.tier) }}
+            {{ t('vaultTieredSections.unlockWith', { plan: sectionPlan(section.tier).title || tierLabel(section.tier) }) }}
           </router-link>
           <a v-else-if="apexBase" class="banksia-tier-locked__button" :href="apexBase + dashboardPath">
-            Ask @{{ blog }} for access
+            {{ t('vaultTieredSections.askAccess', { blog }) }}
           </a>
           <router-link v-else class="banksia-tier-locked__button" :to="dashboardPath">
-            Ask @{{ blog }} for access
+            {{ t('vaultTieredSections.askAccess', { blog }) }}
           </router-link>
         </div>
       </div>
@@ -46,14 +46,14 @@
   </section>
 
   <section v-else-if="owner" class="banksia-locked banksia-owner" aria-labelledby="banksia-tier-owner-title">
-    <p class="banksia-locked__eyebrow">Owner preview</p>
-    <h2 id="banksia-tier-owner-title" class="banksia-locked__title">Membership sections</h2>
+    <p class="banksia-locked__eyebrow">{{ t('vaultTieredSections.ownerPreview') }}</p>
+    <h2 id="banksia-tier-owner-title" class="banksia-locked__title">{{ t('vaultTieredSections.membershipSections') }}</h2>
     <p class="banksia-locked__lede">{{ ownerMessage }}</p>
     <div class="banksia-locked__actions">
-      <a v-if="apexBase" :href="apexBase + dashboardPath" class="banksia-locked__button banksia-locked__button--primary">Open vault dashboard</a>
-      <router-link v-else :to="dashboardPath" class="banksia-locked__button banksia-locked__button--primary">Open vault dashboard</router-link>
-      <a v-if="apexBase && editPath" :href="apexBase + editPath" class="banksia-locked__button banksia-locked__button--link">Edit this post</a>
-      <router-link v-else-if="editPath" :to="editPath" class="banksia-locked__button banksia-locked__button--link">Edit this post</router-link>
+      <a v-if="apexBase" :href="apexBase + dashboardPath" class="banksia-locked__button banksia-locked__button--primary">{{ t('vaultTieredSections.openDashboard') }}</a>
+      <router-link v-else :to="dashboardPath" class="banksia-locked__button banksia-locked__button--primary">{{ t('vaultTieredSections.openDashboard') }}</router-link>
+      <a v-if="apexBase && editPath" :href="apexBase + editPath" class="banksia-locked__button banksia-locked__button--link">{{ t('vaultTieredSections.editPost') }}</a>
+      <router-link v-else-if="editPath" :to="editPath" class="banksia-locked__button banksia-locked__button--link">{{ t('vaultTieredSections.editPost') }}</router-link>
     </div>
   </section>
 
@@ -78,6 +78,7 @@
 
 <script>
 import Render from 'components/Render.vue'
+import { t } from 'src/i18n'
 import VaultPaywall from './VaultPaywall.vue'
 
 function normalizeTier (value) {
@@ -112,12 +113,12 @@ export default {
     },
     unlockedAnnounce () {
       const locked = this.sections.filter(section => section.locked).length
-      if (!locked) return 'All membership sections unlocked.'
-      return 'Unlocked sections are shown below; higher-level sections stay locked.'
+      if (!locked) return t('vaultTieredSections.allUnlocked')
+      return t('vaultTieredSections.someLocked')
     },
     ownerMessage () {
       return (this.state && this.state.message) ||
-        'Unlock your vault in the dashboard to preview every membership section of your own post.'
+        t('vaultTieredSections.ownerMessage')
     },
     dashboardPath () {
       return '/settings/blog/vault?account=' + encodeURIComponent(this.blog)
@@ -131,10 +132,13 @@ export default {
     }
   },
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     tierLabel (tier) {
       const name = normalizeTier(tier)
       const match = this.plans.find(plan => normalizeTier(plan.id || plan.tier || plan.plan) === name)
-      return (match && (match.title || match.plan)) || (name === 'member' ? 'Member' : name)
+      return (match && (match.title || match.plan)) || (name === 'member' ? t('vaultTieredSections.member') : name)
     },
     sectionPlan (tier) {
       const name = normalizeTier(tier)
@@ -147,11 +151,11 @@ export default {
       return '/subscribe?blog=' + encodeURIComponent(this.blog) + '&product=' + encodeURIComponent(product)
     },
     lockedCopy (section) {
-      if (section.reason === 'expired') return 'Your access to this level has expired. Renew it to read this section.'
+      if (section.reason === 'expired') return t('vaultTieredSections.expired')
       if (section.reason === 'wrong-key' || section.reason === 'wrong-tier') {
-        return 'This device does not hold the key for this section. Ask the creator to re-issue access or use another device.'
+        return t('vaultTieredSections.wrongKey')
       }
-      return 'Your current membership does not include this section. Choose the matching level to unlock it.'
+      return t('vaultTieredSections.noAccess')
     }
   }
 }

@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="/statics/offline-i18n.js" defer></script>
     <title>Offline — Banksia</title>
     <style>
       :root { color-scheme: dark; }
@@ -41,10 +42,10 @@
   </head>
   <body>
     <main>
-      <h1>You are offline</h1>
-      <p>The explorer shell is cached, but live chain data needs a connection. Reconnect and try again.</p>
-      <a href="/">Retry</a>
-      <a href="/created">Browse posts</a>
+      <h1 data-i18n="offline.title">You are offline</h1>
+      <p data-i18n="offline.description">The explorer shell is cached, but live chain data needs a connection. Reconnect and try again.</p>
+      <a href="/" data-i18n="offline.retry">Retry</a>
+      <a href="/created" data-i18n="offline.browse">Browse posts</a>
     </main>
   </body>
 </html>

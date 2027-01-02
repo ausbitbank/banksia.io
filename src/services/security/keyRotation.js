@@ -5,6 +5,7 @@ import { validateAuthority, cloneAuthority, authorityEquals, HIVE_PUBLIC_KEY_RE 
 import { buildAccountUpdate } from 'src/services/recovery/recoveryOperations'
 import { createRandomKeypair } from 'src/services/keyTools'
 import { preflightAuthorityChange, authoritySatisfaction } from './authorityPreflight'
+import { t } from '../../i18n'
 
 const ROTATABLE = new Set(['active', 'posting', 'memo'])
 
@@ -25,19 +26,19 @@ export function rotationIsFresh (account, publicKey) {
 
 export function buildKeyRotation ({ account, permission, oldKey, privateKey, publicKey } = {}) {
   const perm = String(permission || '').trim().toLowerCase()
-  if (!ROTATABLE.has(perm)) throw new Error('Only active, posting and memo keys can be rotated. Owner changes use the owner workflow.')
-  if (!account || typeof account !== 'object' || !account.name) throw new Error('The account is not loaded.')
+  if (!ROTATABLE.has(perm)) throw new Error(t('keyRotation.error.notRotatable'))
+  if (!account || typeof account !== 'object' || !account.name) throw new Error(t('keyRotation.error.accountNotLoaded'))
   const pub = String(publicKey || '').trim()
   const priv = String(privateKey || '').trim()
-  if (!HIVE_PUBLIC_KEY_RE.test(pub)) throw new Error('The replacement keypair did not return a valid public key.')
-  if (!priv) throw new Error('The replacement keypair did not return a private key.')
-  if (!rotationIsFresh(account, pub)) throw new Error('The replacement public key is already used by this account. Generate a fresh keypair.')
+  if (!HIVE_PUBLIC_KEY_RE.test(pub)) throw new Error(t('keyRotation.error.invalidPublicKey'))
+  if (!priv) throw new Error(t('keyRotation.error.missingPrivateKey'))
+  if (!rotationIsFresh(account, pub)) throw new Error(t('keyRotation.error.keyAlreadyUsed'))
   if (perm === 'memo') {
     const oldMemo = String(oldKey || account.memo_key || '').trim()
-    if (!oldMemo || oldMemo !== String(account.memo_key || '').trim()) throw new Error('Choose the current memo key to rotate.')
-    if (oldMemo === pub) throw new Error('The new memo key is unchanged.')
+    if (!oldMemo || oldMemo !== String(account.memo_key || '').trim()) throw new Error(t('keyRotation.error.chooseCurrentMemo'))
+    if (oldMemo === pub) throw new Error(t('keyRotation.error.memoUnchanged'))
     const operation = buildAccountUpdate({ account, memoKey: pub })
-    if (operation?.[1]?.owner !== undefined) throw new Error('A key rotation must never include owner authority.')
+    if (operation?.[1]?.owner !== undefined) throw new Error(t('keyRotation.error.mustNeverIncludeOwner'))
     const preflight = {
       valid: true,
       blocked: false,
@@ -51,7 +52,7 @@ export function buildKeyRotation ({ account, permission, oldKey, privateKey, pub
       warnings: [{
         code: 'memo-rotation',
         severity: 'warning',
-        message: 'This memo key rotation is queued for explicit active approval. Verify the account_update carries your current active authority before signing; owner authority is not included.'
+        message: t('keyRotation.warning.memoRotation')
       }]
     }
     return {
@@ -72,12 +73,12 @@ export function buildKeyRotation ({ account, permission, oldKey, privateKey, pub
   }
 
   const current = account?.[perm]
-  if (!current || typeof current !== 'object') throw new Error('That permission is not available.')
+  if (!current || typeof current !== 'object') throw new Error(t('keyRotation.error.permissionUnavailable'))
   const old = String(oldKey || '').trim()
-  if (!HIVE_PUBLIC_KEY_RE.test(old)) throw new Error('Choose an existing ' + perm + ' key to rotate.')
+  if (!HIVE_PUBLIC_KEY_RE.test(old)) throw new Error(t('keyRotation.error.chooseExistingKey', { permission: perm }))
   const keyAuths = Array.isArray(current.key_auths) ? current.key_auths : []
   const existing = keyAuths.find(row => String(row?.[0] || '') === old)
-  if (!existing) throw new Error('That key is not in the current ' + perm + ' authority.')
+  if (!existing) throw new Error(t('keyRotation.error.keyNotInAuthority', { permission: perm }))
   const weight = Number(existing[1]) || 1
   const nextAuthority = cloneAuthority(current)
   nextAuthority.key_auths = nextAuthority.key_auths
@@ -87,21 +88,21 @@ export function buildKeyRotation ({ account, permission, oldKey, privateKey, pub
   try {
     validateAuthority(nextAuthority, { label: perm + ' authority', accountName: account.name })
   } catch (error) {
-    throw new Error(error?.message || 'The rotated authority is not valid.', { cause: error })
+    throw new Error(error?.message || t('keyRotation.error.rotatedInvalid'), { cause: error })
   }
   const nextAccount = { ...account, [perm]: nextAuthority }
-  if (!authorityEquals(account.owner, nextAccount.owner)) throw new Error('A key rotation must never modify owner authority.')
+  if (!authorityEquals(account.owner, nextAccount.owner)) throw new Error(t('keyRotation.error.mustNeverModifyOwner'))
   const operation = buildAccountUpdate({ account, [perm]: nextAuthority })
-  if (operation?.[1]?.owner !== undefined) throw new Error('A key rotation must never include owner authority.')
+  if (operation?.[1]?.owner !== undefined) throw new Error(t('keyRotation.error.mustNeverIncludeOwner'))
   const preflight = preflightAuthorityChange({ account, permission: perm, operation })
-  if (preflight.blocked) throw new Error(preflight.errors[0] || 'The rotated authority is not valid.')
+  if (preflight.blocked) throw new Error(preflight.errors[0] || t('keyRotation.error.rotatedInvalid'))
   const beforeSat = authoritySatisfaction(current)
   const afterSat = authoritySatisfaction(nextAuthority)
-  if (afterSat.threshold !== beforeSat.threshold) throw new Error('The rotated authority must preserve its threshold.')
+  if (afterSat.threshold !== beforeSat.threshold) throw new Error(t('keyRotation.error.thresholdChanged'))
   const warnings = [
-    'This replaces the existing ' + perm + ' key and removes its old signing path once broadcast.',
-    'Save the new private key offline before signing and broadcasting the queued update.',
-    'Owner authority is not included and cannot be changed by this rotation.'
+    t('keyRotation.warning.replacesKey', { permission: perm }),
+    t('keyRotation.warning.saveNewKey'),
+    t('keyRotation.warning.ownerNotIncluded')
   ]
   return {
     account: account.name,
@@ -146,9 +147,9 @@ export function rotationMatchesAccount (plan, account) {
 }
 
 export function keychainRotationKeys (plan, { active = '', posting = '', memo = '' } = {}) {
-  if (!plan) throw new Error('Create a rotation plan first.')
+  if (!plan) throw new Error(t('keyRotation.error.planRequired'))
   const keys = { active: String(active || '').trim(), posting: String(posting || '').trim(), memo: String(memo || '').trim() }
   keys[plan.permission] = plan.privateKey
-  if (!keys.active || !keys.posting || !keys.memo) throw new Error('Active, posting and memo private keys are required for Hive Keychain.')
+  if (!keys.active || !keys.posting || !keys.memo) throw new Error(t('keyRotation.error.keychainKeysRequired'))
   return keys
 }

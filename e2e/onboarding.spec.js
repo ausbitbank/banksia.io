@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures.js'
-import { loginAs, runAxe, waitForApp, waitForSettledPage } from './helpers.js'
+import { loginAs, runAxe, seedQueue, waitForApp, waitForSettledPage } from './helpers.js'
+import { mockHiveAccountReads } from './hive-fixtures.js'
 
 // Keep the production service worker from answering the live home reads.
 test.use({ serviceWorkers: 'block' })
@@ -66,6 +67,43 @@ test('a non-Latin locale loads its chunk from the saved choice', async ({ page }
   await expect(page.getByRole('button', { name: '設定' })).toBeVisible()
   await expect(page.locator('.guest-welcome')).toHaveAttribute('lang', 'ja')
   expect(await runAxe(page), 'Japanese home at 1440px').toEqual([])
+})
+
+test('signed-in account, notification and queue panels follow the saved locale', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('banksia_locale', 'es'))
+  await loginAs(page, 'ausbitbank')
+  const now = Date.now()
+  await mockHiveAccountReads(page, {
+    account: { profile: {} },
+    accountPosts: [],
+    followCount: { account: 'ausbitbank', following_count: 1, follower_count: 2 }
+  })
+  await seedQueue(page, {
+    items: [['ausbitbank', 'posting', ['vote', { voter: 'ausbitbank', author: 'alice', permlink: 'hello', weight: 10000 }]]],
+    meta: [{ status: 'pending', addedAt: now, updatedAt: now }]
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await waitForApp(page)
+
+  const accountTrigger = page.getByRole('button', { name: 'Menú de cuenta para ausbitbank' })
+  await accountTrigger.click()
+  const accountMenu = page.locator('.account-menu')
+  await expect(accountMenu).toContainText('Tu Hive')
+  await expect(accountMenu).toContainText('Cuentas')
+  await accountTrigger.click()
+
+  const notificationsButton = page.getByRole('button', { name: /^(Notificaciones|\d+ notificaciones no leídas)$/ })
+  await notificationsButton.click()
+  const notificationsPanel = page.locator('.notifications-panel')
+  await expect(notificationsPanel).toContainText('Notificaciones')
+  await notificationsButton.click()
+
+  const queueButton = page.getByRole('button', { name: /^\d+ acción en cola$/ })
+  await queueButton.click()
+  const queuePanel = page.locator('.queue-panel')
+  await expect(queuePanel).toContainText('Cola de acciones')
+  await expect(queuePanel).toContainText('Cola de firma')
+  await queueButton.click()
 })
 
 test('the home onboarding follows the saved language choice', async ({ page }) => {

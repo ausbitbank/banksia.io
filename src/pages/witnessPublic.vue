@@ -5,17 +5,17 @@
         <div class="net-head__text">
           <div class="net-eyebrow">
             <q-icon name="how_to_vote" size="14px" aria-hidden="true" />
-            Hive witness
+            {{ $t('witnessPublic.eyebrow') }}
           </div>
           <h1 class="net-head__title">@{{ username }}</h1>
           <p class="net-intro">
-            {{ description || 'A Hive block producer. Review signing, price feed, version and voter support before you vote.' }}
+            {{ description || $t('witnessPublic.descriptionFallback') }}
           </p>
         </div>
         <div class="net-actions">
-          <q-btn no-caps outline color="primary" icon="how_to_vote" label="Witness directory" to="/witnesses" />
-          <q-btn v-if="isOwner" no-caps outline color="primary" icon="tune" label="Manage witness" to="/witness" />
-          <q-btn flat round dense icon="refresh" aria-label="Refresh witness profile" title="Refresh witness profile" :loading="loading" @click="load" />
+          <q-btn no-caps outline color="primary" icon="how_to_vote" :label="$t('witnessPublic.directory')" to="/witnesses" />
+          <q-btn v-if="isOwner" no-caps outline color="primary" icon="tune" :label="$t('witnessPublic.manage')" to="/witness" />
+          <q-btn flat round dense icon="refresh" :aria-label="$t('witnessPublic.refreshAria')" :title="$t('witnessPublic.refreshAria')" :loading="loading" @click="load" />
         </div>
       </header>
 
@@ -27,7 +27,7 @@
       <q-card v-else-if="loadError" flat bordered class="net-state net-state--error">
         <q-icon name="error_outline" size="2em" aria-hidden="true" />
         <div>{{ loadError }}</div>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('witnessPublic.retry')" @click="load" />
       </q-card>
 
       <template v-else-if="witness">
@@ -37,87 +37,86 @@
             <div>
               <h2 class="witness-public__banner-title">{{ statusLabel }}</h2>
               <p>
-                <template v-if="witnessSigningDisabled">This witness is not signing blocks. The null signing key is published on chain.</template>
-                <template v-else-if="!rankAvailable">Rank data is unavailable right now. Signing and feed status are still read from the chain.</template>
-                <template v-else-if="rankInfo.inTopTwenty">Currently elected in the top 20 by community approval.</template>
-                <template v-else-if="rankInfo.inConsensus">Currently the consensus runner-up, one step outside the elected top 20.</template>
-                <template v-else>Currently a backup witness outside the top 20.</template>
+                <template v-if="witnessSigningDisabled">{{ $t('witnessPublic.signingDisabledNote') }}</template>
+                <template v-else-if="!rankAvailable">{{ $t('witnessPublic.rankUnavailableNote') }}</template>
+                <template v-else-if="rankInfo.inTopTwenty">{{ $t('witnessPublic.topTwentyNote') }}</template>
+                <template v-else-if="rankInfo.inConsensus">{{ $t('witnessPublic.runnerUpNote') }}</template>
+                <template v-else>{{ $t('witnessPublic.backupNote') }}</template>
               </p>
             </div>
-            <span class="witness-public__banner-time">Updated {{ updatedLabel }}</span>
+            <span class="witness-public__banner-time">{{ $t('witnessPublic.updated', { time: updatedLabel }) }}</span>
           </div>
         </q-card>
 
         <div class="net-stat-grid">
           <health-stat-card
-            label="Vote rank"
+            :label="$t('witnessPublic.voteRank')"
             :value="rankAvailable && rankInfo.activeRank ? '#' + rankInfo.activeRank : '—'"
             icon="leaderboard"
-            :status-label="rankAvailable ? (rankInfo.inTopTwenty ? 'Elected' : (rankInfo.inConsensus ? 'Runner-up' : 'Backup')) : 'Rank unavailable'"
+            :status-label="rankAvailable ? (rankInfo.inTopTwenty ? $t('witnessPublic.statusElected') : (rankInfo.inConsensus ? $t('witnessPublic.statusRunnerUp') : $t('witnessPublic.statusBackup'))) : $t('witnessPublic.statusRankUnavailable')"
             :status-color="rankAvailable ? (rankInfo.inTopTwenty ? 'green' : (rankInfo.inConsensus ? 'orange' : 'blue-grey-9')) : 'grey'"
             :status-text-color="rankAvailable && !rankInfo.inTopTwenty && !rankInfo.inConsensus ? 'white' : 'black'"
-            :hint="rankAvailable ? 'Active rank of ' + rankInfo.totalActive + ' active witnesses' : 'The ranked witness list is unavailable right now'"
+            :hint="rankAvailable ? $t('witnessPublic.rankHint', { total: rankInfo.totalActive }) : $t('witnessPublic.rankHintUnavailable')"
           />
           <health-stat-card
-            label="Approval"
+            :label="$t('witnessPublic.approval')"
             :value="votesHp"
             icon="how_to_vote"
-            :hint="rankAvailable ? (rankInfo.inTopTwenty ? 'Buffer ' + formatHp(rankInfo.bufferHp) + ' above #20' : 'Gap ' + formatHp(rankInfo.gapHp) + ' to #20') : 'Approval from the witness row; cutoff unavailable'"
+            :hint="rankAvailable ? (rankInfo.inTopTwenty ? $t('witnessPublic.approvalBuffer', { buffer: formatHp(rankInfo.bufferHp) }) : $t('witnessPublic.approvalGap', { gap: formatHp(rankInfo.gapHp) })) : $t('witnessPublic.approvalUnavailable')"
           />
           <health-stat-card
-            label="Price feed"
+            :label="$t('witnessPublic.priceFeed')"
             :value="feed.label"
             icon="price_change"
-            :status-label="feed.countsForMedian ? 'In median' : 'Not in median'"
+            :status-label="feed.countsForMedian ? $t('witnessPublic.inMedian') : $t('witnessPublic.notInMedian')"
             :status-color="feed.color"
-            :hint="feed.rate ? feedRateLabel(feed.rate) + ' · ' + feed.ageLabel : 'No feed published'"
+            :hint="feed.rate ? $t('witnessPublic.feedHint', { rate: feedRateLabel(feed.rate), age: feed.ageLabel }) : $t('witnessPublic.noFeed')"
           />
           <health-stat-card
-            label="Version"
+            :label="$t('witnessPublic.version')"
             :value="'v' + (witness.running_version || '?')"
             icon="system_update"
             :status-label="versionStatus.label"
             :status-color="versionStatus.color"
-            :hint="'Majority v' + (schedule?.majority_version || hardforkVersion || '—')"
+            :hint="$t('witnessPublic.majority', { version: schedule?.majority_version || hardforkVersion || '—' })"
           />
           <health-stat-card
-            label="Signing"
+            :label="$t('witnessPublic.signing')"
             :value="production.status.label"
             icon="sensors"
-            :status-label="production.disabled ? 'Disabled' : (production.scheduled ? 'Scheduled' : 'Standby')"
+            :status-label="production.disabled ? $t('witnessPublic.signingDisabled') : (production.scheduled ? $t('witnessPublic.signingScheduled') : $t('witnessPublic.signingStandby'))"
             :status-color="production.status.color"
             :status-text-color="production.status.color === 'negative' ? 'white' : 'black'"
             :hint="production.gapLabel"
           />
           <health-stat-card
-            label="Direct voters"
-            :value="voterCount === null ? (voterLoading ? '…' : '—') : voterCount.toLocaleString('en-US') + (voterCountTruncated ? '+' : '')"
+            :label="$t('witnessPublic.directVoters')"
+            :value="voterCount === null ? (voterLoading ? '…' : '—') : $formatNumber(voterCount) + (voterCountTruncated ? '+' : '')"
             icon="groups"
-            :hint="voterCount === null ? 'Voter count unavailable' : 'Direct voter accounts; approval includes proxies'"
+            :hint="voterCount === null ? $t('witnessPublic.voterCountUnavailable') : $t('witnessPublic.voterHint')"
           />
         </div>
 
         <section class="net-section" aria-labelledby="witness-public-signing-title">
           <div class="net-section__head">
             <div>
-              <h2 id="witness-public-signing-title" class="net-section__title">Signing and schedule</h2>
-              <span class="net-section__hint">Current chain state, not a local estimate</span>
+              <h2 id="witness-public-signing-title" class="net-section__title">{{ $t('witnessPublic.signingTitle') }}</h2>
+              <span class="net-section__hint">{{ $t('witnessPublic.signingHint') }}</span>
             </div>
           </div>
 
           <q-card flat bordered class="witness-public__panel">
             <q-card-section>
               <dl class="witness-public__facts">
-                <div><dt>Last confirmed block</dt><dd>{{ production.lastConfirmedLabel }}</dd></div>
-                <div><dt>Head gap</dt><dd :class="production.gap > 60 ? 'is-warn' : ''">{{ production.gapLabel }}</dd></div>
-                <div><dt>Current producer</dt><dd>@{{ production.currentProducer || '—' }}</dd></div>
-                <div><dt>Next shuffle</dt><dd>{{ production.nextShuffleIn ? 'in ' + production.nextShuffleIn + ' blocks' : '—' }}</dd></div>
-                <div><dt>Shuffle position</dt><dd>{{ production.schedulePosition ? 'slot ' + production.schedulePosition + ' of ' + production.scheduleSize : 'not listed' }}</dd></div>
-                <div><dt>Cumulative missed</dt><dd>{{ Number(witness.total_missed || 0).toLocaleString('en-US') }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.lastConfirmedBlock') }}</dt><dd>{{ production.lastConfirmedLabel }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.headGap') }}</dt><dd :class="production.gap > 60 ? 'is-warn' : ''">{{ production.gapLabel }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.currentProducer') }}</dt><dd>@{{ production.currentProducer || '—' }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.nextShuffle') }}</dt><dd>{{ production.nextShuffleIn ? $t('witnessPublic.nextShuffleIn', { count: production.nextShuffleIn }) : '—' }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.shufflePosition') }}</dt><dd>{{ production.schedulePosition ? $t('witnessPublic.slotOf', { position: production.schedulePosition, size: production.scheduleSize }) : $t('witnessPublic.notListed') }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.cumulativeMissed') }}</dt><dd>{{ $formatNumber(Number(witness.total_missed || 0)) }}</dd></div>
               </dl>
               <p class="witness-public__note">
-                Cumulative missed blocks are lifetime context. A backup witness with an old last-confirmed block
-                is not necessarily missing a slot.
+                {{ $t('witnessPublic.cumulativeNote') }}
               </p>
             </q-card-section>
           </q-card>
@@ -126,32 +125,32 @@
         <section class="net-section" aria-labelledby="witness-public-profile-title">
           <div class="net-section__head">
             <div>
-              <h2 id="witness-public-profile-title" class="net-section__title">Witness profile</h2>
-              <span class="net-section__hint">Public information published by the account</span>
+              <h2 id="witness-public-profile-title" class="net-section__title">{{ $t('witnessPublic.profileTitle') }}</h2>
+              <span class="net-section__hint">{{ $t('witnessPublic.profileHint') }}</span>
             </div>
           </div>
 
           <q-card flat bordered class="witness-public__panel">
             <q-card-section>
               <p v-if="description" class="witness-public__description">{{ description }}</p>
-              <p v-else class="witness-public__note">This witness has not published a description.</p>
+              <p v-else class="witness-public__note">{{ $t('witnessPublic.noDescription') }}</p>
               <dl class="witness-public__facts">
                 <div>
-                  <dt>Witness URL</dt>
+                  <dt>{{ $t('witnessPublic.witnessUrl') }}</dt>
                   <dd>
                     <a v-if="safeWitnessUrl" :href="safeWitnessUrl" target="_blank" rel="noopener noreferrer">{{ prettyWitnessUrl }}</a>
-                    <span v-else>{{ witness.url || 'Not set' }}</span>
+                    <span v-else>{{ witness.url || $t('witnessPublic.notSet') }}</span>
                   </dd>
                 </div>
-                <div><dt>Witness since</dt><dd>{{ registeredLabel }}</dd></div>
-                <div><dt>Hardfork vote</dt><dd>v{{ witness.hardfork_version_vote || '—' }}</dd></div>
-                <div><dt>Last feed update</dt><dd>{{ feed.ageLabel }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.witnessSince') }}</dt><dd>{{ registeredLabel }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.hardforkVote') }}</dt><dd>v{{ witness.hardfork_version_vote || '—' }}</dd></div>
+                <div><dt>{{ $t('witnessPublic.lastFeedUpdate') }}</dt><dd>{{ feed.ageLabel }}</dd></div>
               </dl>
               <div class="witness-public__links">
-                <router-link :to="'/@' + username">Profile</router-link>
-                <router-link :to="'/@' + username + '/blog'">Blog</router-link>
-                <router-link :to="'/@' + username + '/wallet'">Wallet</router-link>
-                <router-link :to="'/witnesses?search=' + encodeURIComponent(username)">Compare witnesses</router-link>
+                <router-link :to="'/@' + username">{{ $t('witnessPublic.linkProfile') }}</router-link>
+                <router-link :to="'/@' + username + '/blog'">{{ $t('witnessPublic.linkBlog') }}</router-link>
+                <router-link :to="'/@' + username + '/wallet'">{{ $t('witnessPublic.linkWallet') }}</router-link>
+                <router-link :to="'/witnesses?search=' + encodeURIComponent(username)">{{ $t('witnessPublic.linkCompare') }}</router-link>
               </div>
             </q-card-section>
           </q-card>
@@ -160,27 +159,27 @@
         <section class="net-section" aria-labelledby="witness-public-vote-title">
           <div class="net-section__head">
             <div>
-              <h2 id="witness-public-vote-title" class="net-section__title">Support this witness</h2>
-              <span class="net-section__hint">Witness votes use the active key and count the voter's full effective HP</span>
+              <h2 id="witness-public-vote-title" class="net-section__title">{{ $t('witnessPublic.supportTitle') }}</h2>
+              <span class="net-section__hint">{{ $t('witnessPublic.supportHint') }}</span>
             </div>
-            <q-btn flat dense no-caps color="primary" icon="link" label="Copy link" @click="copyLink" />
+            <q-btn flat dense no-caps color="primary" icon="link" :label="$t('userLogin.copyLink')" @click="copyLink" />
           </div>
 
           <q-card flat bordered class="witness-public__panel witness-public__vote">
             <q-card-section>
               <div class="witness-public__vote-row">
                 <div>
-                  <strong>{{ voted ? 'You voted for @' + username : 'Vote for @' + username }}</strong>
-                  <span v-if="proxy">Your votes are controlled by proxy @{{ proxy }}. Clear the proxy on the witness directory first.</span>
-                  <span v-else-if="!loggedInUser">Log in to vote with your account's active key.</span>
-                  <span v-else>Your vote carries your full effective Hive Power.</span>
+                  <strong>{{ voted ? $t('witnessPublic.votedFor', { username }) : $t('witnessPublic.voteFor', { username }) }}</strong>
+                  <span v-if="proxy">{{ $t('witnessPublic.proxyNote', { proxy }) }}</span>
+                  <span v-else-if="!loggedInUser">{{ $t('witnessPublic.loginHint') }}</span>
+                  <span v-else>{{ $t('witnessPublic.votePowerHint') }}</span>
                 </div>
                 <q-btn
                   v-if="!loggedInUser"
                   no-caps
                   color="primary"
                   icon="login"
-                  label="Log in to vote"
+                  :label="$t('witnessPublic.logInToVote')"
                   to="/start"
                 />
                 <q-btn
@@ -189,7 +188,7 @@
                   :color="voted ? 'red-9' : 'green-9'"
                   :outline="!voted"
                   :icon="voted ? 'remove_circle_outline' : 'how_to_vote'"
-                  :label="voted ? 'Unvote' : 'Vote'"
+                  :label="voted ? $t('witnessPublic.unvote') : $t('witnessPublic.vote')"
                   :disable="Boolean(proxy)"
                   @click="toggleVote"
                 >
@@ -197,10 +196,10 @@
                 </q-btn>
               </div>
               <div class="witness-public__share">
-                <span>Share:</span>
+                <span>{{ $t('witnessPublic.share') }}</span>
                 <a :href="'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(shareUrl)" target="_blank" rel="noopener noreferrer">X</a>
                 <a :href="'https://hive.blog/@' + username" target="_blank" rel="noopener noreferrer">Hive</a>
-                <router-link :to="ownerConsoleUrl" v-if="isOwner">Open control panel</router-link>
+                <router-link :to="ownerConsoleUrl" v-if="isOwner">{{ $t('witnessPublic.openControlPanel') }}</router-link>
               </div>
             </q-card-section>
           </q-card>
@@ -209,8 +208,8 @@
         <section v-if="healthWarnings.length" class="net-section" aria-labelledby="witness-public-health-title">
           <div class="net-section__head">
             <div>
-              <h2 id="witness-public-health-title" class="net-section__title">Health signals</h2>
-              <span class="net-section__hint">Descriptive checks from the current witness row</span>
+              <h2 id="witness-public-health-title" class="net-section__title">{{ $t('witnessPublic.healthTitle') }}</h2>
+              <span class="net-section__hint">{{ $t('witnessPublic.healthHint') }}</span>
             </div>
           </div>
           <ul class="witness-public__warnings">
@@ -471,6 +470,7 @@ import {
 } from 'src/services/witness/witnessControl'
 import { parseAccountMetadata, profileFromMetadata } from 'src/services/account/accountMetadata'
 import { recordQueuedAction } from 'src/services/governance/governanceJournal'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WitnessPublic',
@@ -555,11 +555,11 @@ export default {
       return 'ok'
     },
     statusLabel () {
-      if (this.witnessSigningDisabled) return 'Signing disabled'
-      if (!this.rankAvailable) return 'Witness status'
-      if (this.rankInfo.inTopTwenty) return 'Elected block producer'
-      if (this.rankInfo.inConsensus) return 'Consensus runner-up'
-      return 'Backup witness'
+      if (this.witnessSigningDisabled) return t('witnessPublic.statusSigningDisabled')
+      if (!this.rankAvailable) return t('witnessPublic.statusWitness')
+      if (this.rankInfo.inTopTwenty) return t('witnessPublic.statusElectedBlock')
+      if (this.rankInfo.inConsensus) return t('witnessPublic.statusRunnerUpBlock')
+      return t('witnessPublic.statusBackupBlock')
     },
     statusColor () {
       if (this.statusKey === 'critical') return 'red'
@@ -586,7 +586,7 @@ export default {
       return String(this.witness?.url || '').replace(/^https?:\/\//, '').replace(/\/+$/, '')
     },
     registeredLabel () {
-      if (!this.witness?.created || this.witness.created === '1970-01-01T00:00:00') return 'Long-standing witness'
+      if (!this.witness?.created || this.witness.created === '1970-01-01T00:00:00') return t('witnessPublic.longStanding')
       return relativeTime(this.witness.created)
     },
     proxy () {
@@ -602,7 +602,11 @@ export default {
       return window.location.origin + '/witness/' + this.username
     },
     shareText () {
-      return 'I support @' + this.username + ' as a Hive witness. Rank #' + (this.rankAvailable ? (this.rankInfo.activeRank || '—') : '—') + ', approval ' + this.votesHp + '.'
+      return t('witnessPublic.shareText', {
+        username: this.username,
+        rank: this.rankAvailable ? (this.rankInfo.activeRank || '—') : '—',
+        approval: this.votesHp
+      })
     },
     ownerConsoleUrl () {
       return '/witness'
@@ -625,7 +629,7 @@ export default {
     feedRateLabel,
     async load () {
       if (!this.username) {
-        this.loadError = 'A witness account name is required.'
+        this.loadError = t('witnessPublic.accountRequired')
         return
       }
       const token = ++this.requestToken
@@ -652,7 +656,7 @@ export default {
         const witness = witnessResult.status === 'fulfilled' ? witnessResult.value : null
         if (!witness?.owner) {
           this.witness = null
-          this.loadError = '@' + this.username + ' is not a registered witness.'
+          this.loadError = t('witnessPublic.notRegistered', { username: this.username })
           return
         }
 
@@ -672,19 +676,19 @@ export default {
         this.loadVoterCount()
 
         const rank = witnessRankInfo(list, this.username, this.globalProps)
-        const title = '@' + this.username + ' — Hive witness #' + (rank.activeRank || '—')
+        const title = t('witnessPublic.metaTitle', { username: this.username, rank: rank.activeRank || '—' })
         const description = [
-          rank.inTopTwenty ? 'Elected witness' : 'Backup witness',
-          formatHp(witnessVotesHp(witness.votes, this.globalProps)) + ' approval',
-          'running v' + (witness.running_version || '?'),
-          'last feed ' + relativeTime(witness.last_hbd_exchange_update)
+          rank.inTopTwenty ? t('witnessPublic.metaElected') : t('witnessPublic.metaBackup'),
+          t('witnessPublic.metaApproval', { approval: formatHp(witnessVotesHp(witness.votes, this.globalProps)) }),
+          t('witnessPublic.metaRunning', { version: witness.running_version || '?' }),
+          t('witnessPublic.metaLastFeed', { time: relativeTime(witness.last_hbd_exchange_update) })
         ].join(' · ')
         const profileUrl = BASE_URL + '/witness/' + this.username
         setPageMeta({
           title,
           description,
           image: 'https://images.hive.blog/u/' + this.username + '/avatar',
-          imageAlt: 'Profile picture of @' + this.username,
+          imageAlt: t('witnessPublic.imageAlt', { username: this.username }),
           url: profileUrl,
           type: 'profile',
           jsonLd: [
@@ -703,15 +707,15 @@ export default {
               publisher: { '@type': 'Organization', name: SITE_NAME, url: BASE_URL }
             },
             buildBreadcrumbList([
-              { name: 'Home', url: BASE_URL + '/' },
-              { name: 'Witnesses', url: BASE_URL + '/witnesses' },
+              { name: t('common.home'), url: BASE_URL + '/' },
+              { name: t('witnessPublic.witnessesBreadcrumb'), url: BASE_URL + '/witnesses' },
               { name: '@' + this.username, url: profileUrl }
             ])
           ]
         })
       } catch {
         if (token !== this.requestToken) return
-        this.loadError = 'Could not load @' + this.username + ' right now.'
+        this.loadError = t('witnessPublic.loadError', { username: this.username })
       } finally {
         if (token === this.requestToken) this.loading = false
       }
@@ -735,7 +739,7 @@ export default {
     toggleVote () {
       if (!this.loggedInUser) return
       if (this.proxy) {
-        this.$q.notify({ type: 'warning', message: 'Your votes are controlled by proxy @' + this.proxy + '. Clear the proxy first.' })
+        this.$q.notify({ type: 'warning', message: t('witnessPublic.proxyFirst', { proxy: this.proxy }) })
         return
       }
       const approve = !this.voted
@@ -743,17 +747,21 @@ export default {
       this.optimisticVoted = approve
       recordQueuedAction(this.loggedInUser, {
         type: 'witness-vote',
-        summary: (approve ? 'Witness vote queued for @' : 'Witness unvote queued for @') + this.username,
+        summary: approve
+          ? t('witnessPublic.voteQueuedSummary', { username: this.username })
+          : t('witnessPublic.unvoteQueuedSummary', { username: this.username }),
         meta: { witness: this.username, approve }
       })
       this.$q.notify({
         type: approve ? 'positive' : 'info',
-        message: (approve ? 'Vote for @' : 'Unvote for @') + this.username + ' queued. Requires your active key.'
+        message: approve
+          ? t('witnessPublic.voteQueued', { username: this.username })
+          : t('witnessPublic.unvoteQueued', { username: this.username })
       })
     },
     copyLink () {
       copyToClipboard(this.shareUrl)
-      this.$q.notify({ type: 'positive', message: 'Witness link copied' })
+      this.$q.notify({ type: 'positive', message: t('witnessPublic.linkCopied') })
     }
   }
 }

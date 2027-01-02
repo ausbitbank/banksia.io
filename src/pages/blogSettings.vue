@@ -3,13 +3,12 @@
     <div class="blog-settings__shell">
       <customise-panel-header
         icon="web"
-        eyebrow="Blog look and settings"
-        scope="Public blog"
-        title="Your blog on banksia.io"
+        :eyebrow="$t('blogSettings.eyebrow')"
+        :scope="$t('blogSettings.scope')"
+        :title="$t('blogSettings.title')"
       >
-        The public reading page at <code>{{ hostLabel || 'yourname.banksia.io' }}</code>.
-        Its look is separate from your site theme and can use your profile skin or one
-        of the built-in blog themes. Claiming is free and takes one wallet approval.
+        {{ $t('blogSettings.introLead') }} <code>{{ hostLabel || 'yourname.banksia.io' }}</code>.
+        {{ $t('blogSettings.introRest') }}
         <template #actions>
           <q-btn
             v-if="account"
@@ -17,7 +16,7 @@
             no-caps
             color="primary"
             icon="open_in_new"
-            label="Open blog"
+            :label="$t('blogSettings.openBlog')"
             :href="publicUrl"
             target="_blank"
             rel="noopener noreferrer"
@@ -27,17 +26,17 @@
 
       <q-card v-if="!accountName" flat bordered class="blog-settings__card">
         <q-card-section>
-          <h2 class="blog-settings__section-title">Open a blog</h2>
+          <h2 class="blog-settings__section-title">{{ $t('blogSettings.openBlogTitle') }}</h2>
           <p class="blog-settings__hint">
-            Enter a Hive account to preview or manage its blog. New to Hive?
-            <router-link to="/join">Create a free account</router-link>.
+            {{ $t('blogSettings.openBlogHint') }}
+            <router-link to="/join">{{ $t('blogSettings.createAccount') }}</router-link>.
           </p>
           <div class="blog-settings__row">
             <q-input
               v-model="lookup"
               outlined
               dense
-              label="Hive account"
+              :label="$t('blogSettings.hiveAccount')"
               placeholder="alice"
               maxlength="17"
               autocapitalize="none"
@@ -45,7 +44,7 @@
               spellcheck="false"
               @keyup.enter="openAccount"
             />
-            <q-btn unelevated no-caps color="primary" label="Open" @click="openAccount" />
+            <q-btn unelevated no-caps color="primary" :label="$t('blogSettings.open')" @click="openAccount" />
           </div>
         </q-card-section>
       </q-card>
@@ -55,7 +54,7 @@
           <nav
             v-if="account && !loading && !error"
             class="blog-settings__section-nav"
-            aria-label="Blog settings sections"
+            :aria-label="$t('blogSettings.sectionsAria')"
           >
             <a v-for="section in sectionNav" :key="section.id" :href="'#' + section.id">{{ section.label }}</a>
           </nav>
@@ -70,9 +69,9 @@
 
         <q-card v-else-if="error" flat bordered class="blog-settings__card">
           <q-card-section>
-            <h2 class="blog-settings__section-title">Blog not available</h2>
+            <h2 class="blog-settings__section-title">{{ $t('blogSettings.unavailableTitle') }}</h2>
             <p class="blog-settings__hint">{{ error }}</p>
-            <q-btn outline no-caps color="primary" label="Try another account" @click="accountName = ''" />
+            <q-btn outline no-caps color="primary" :label="$t('blogSettings.tryAnotherAccount')" @click="accountName = ''" />
           </q-card-section>
         </q-card>
 
@@ -84,12 +83,12 @@
                 <h2 class="blog-settings__section-title">
                   @{{ account.name }}
                   <span class="blog-settings__badge" :class="{ 'blog-settings__badge--live': claimed }">
-                    {{ claimed ? 'Claimed' : 'Preview' }}
+                    {{ claimed ? $t('blogSettings.claimed') : $t('blogSettings.preview') }}
                   </span>
                 </h2>
                 <p class="blog-settings__hint">
                   <a :href="publicUrl" target="_blank" rel="noopener noreferrer">{{ hostLabel }}</a>
-                  <template v-if="!claimed && !reservedLabel"> · visible but not indexable until claimed</template>
+                  <template v-if="!claimed && !reservedLabel"> · {{ $t('blogSettings.previewVisibility') }}</template>
                 </p>
               </div>
             </q-card-section>
@@ -98,23 +97,23 @@
 
           <q-banner v-if="reservedLabel" rounded class="blog-settings__banner blog-settings__banner--error">
             <template #avatar><q-icon name="warning" /></template>
-            This account name is reserved for a Banksia page, so the free
-            <code>{{ accountName }}.banksia.io</code> subdomain is unavailable.
-            Readers can use <strong>banksia.io/@{{ accountName }}</strong> instead.
+            {{ $t('blogSettings.reservedLead') }}
+            <code>{{ accountName }}.banksia.io</code> {{ $t('blogSettings.reservedTail') }}
+            <strong>banksia.io/@{{ accountName }}</strong> {{ $t('blogSettings.reservedEnd') }}
           </q-banner>
 
           <q-banner v-if="!canEdit" rounded class="blog-settings__banner">
             <template #avatar><q-icon name="lock" /></template>
             <div class="blog-settings__banner-body">
               <span>
-                Sign in as <strong>@{{ account.name }}</strong> to claim or edit this blog.
-                You can still preview the current settings.
+                {{ $t('blogSettings.signInToClaimLead') }} <strong>@{{ account.name }}</strong>
+                {{ $t('blogSettings.signInToClaimTail') }}
               </span>
               <q-btn
                 unelevated
                 no-caps
                 color="primary"
-                label="Sign in"
+                :label="$t('userLogin.signIn')"
                 icon="login"
                 @click="signIn"
               />
@@ -125,14 +124,14 @@
             <template #avatar><q-icon name="check_circle" /></template>
             <div class="blog-settings__banner-body">
               <span>
-                {{ queuedMessage }} Approve it in the signing queue, then
-                <button type="button" class="blog-settings__link-button" @click="reload">reload from chain</button>.
+                {{ queuedMessage }} {{ $t('blogSettings.queuedApproveTail') }}
+                <button type="button" class="blog-settings__link-button" @click="reload">{{ $t('blogSettings.reloadFromChain') }}</button>.
               </span>
               <q-btn
                 outline
                 no-caps
                 color="primary"
-                label="Review in signing queue"
+                :label="$t('blogSettings.reviewInQueue')"
                 icon="schedule"
                 @click="reviewQueue"
               />
@@ -148,36 +147,33 @@
 
           <q-card v-if="!claimed" flat bordered class="blog-settings__card blog-settings__start">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Set up your blog in three steps</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.setupTitle') }}</h2>
               <ol class="blog-settings__start-list">
                 <li>
-                  <strong>Choose a look.</strong>
-                  Pick a theme and reading mode.
-                  <a href="#look" class="blog-settings__start-link">Choose a theme</a>
+                  <strong>{{ $t('blogSettings.setupLookTitle') }}</strong>
+                  {{ $t('blogSettings.setupLookBody') }}
+                  <a href="#look" class="blog-settings__start-link">{{ $t('blogSettings.setupLookLink') }}</a>
                 </li>
                 <li>
-                  <strong>Pin your best posts.</strong>
-                  Add up to five post links so new readers know where to start.
-                  <a href="#content" class="blog-settings__start-link">Choose pinned posts</a>
+                  <strong>{{ $t('blogSettings.setupPinnedTitle') }}</strong>
+                  {{ $t('blogSettings.setupPinnedBody') }}
+                  <a href="#content" class="blog-settings__start-link">{{ $t('blogSettings.setupPinnedLink') }}</a>
                 </li>
                 <li>
-                  <strong>Turn on memberships (optional).</strong>
-                  Sell members-only sections or posts for HBD.
-                  <a href="#membership" class="blog-settings__start-link">Set up memberships</a>
+                  <strong>{{ $t('blogSettings.setupMembershipsTitle') }}</strong>
+                  {{ $t('blogSettings.setupMembershipsBody') }}
+                  <a href="#membership" class="blog-settings__start-link">{{ $t('blogSettings.setupMembershipsLink') }}</a>
                 </li>
               </ol>
               <p class="blog-settings__hint">
                 <template v-if="canEdit">
-                  When you are ready, press <strong>Claim this blog</strong> in the bar at the bottom.
-                  Nothing is published until you approve the posting-key action.
+                  {{ $t('blogSettings.setupCanEditLead') }} <strong>{{ $t('blogSettings.claimThisBlog') }}</strong> {{ $t('blogSettings.setupCanEditTail') }}
                 </template>
                 <template v-else-if="reservedLabel">
-                  This account keeps its Banksia account page. The free subdomain is
-                  reserved for a Banksia page, so there is no blog address to claim.
+                  {{ $t('blogSettings.setupReserved') }}
                 </template>
                 <template v-else>
-                  Sign in as <strong>@{{ accountName }}</strong> to claim this address and save
-                  these settings.
+                  {{ $t('blogSettings.signInToSaveLead') }} <strong>@{{ accountName }}</strong> {{ $t('blogSettings.signInToSaveTail') }}
                 </template>
               </p>
             </q-card-section>
@@ -185,17 +181,17 @@
 
           <q-card id="identity" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Identity</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.identity') }}</h2>
               <div class="blog-settings__field">
                 <q-input
                   v-model="form.title"
                   outlined
                   dense
-                  label="Blog title"
+                  :label="$t('blogSettings.blogTitle')"
                   maxlength="80"
                   counter
                   :disable="!canEdit"
-                  hint="Shown in the header, browser tab and link previews."
+                  :hint="$t('blogSettings.blogTitleHint')"
                 />
               </div>
               <div class="blog-settings__field">
@@ -205,11 +201,11 @@
                   dense
                   type="textarea"
                   autogrow
-                  label="Description"
+                  :label="$t('blogSettings.description')"
                   maxlength="240"
                   counter
                   :disable="!canEdit"
-                  hint="A short introduction for the blog and its link previews."
+                  :hint="$t('blogSettings.descriptionHint')"
                 />
               </div>
             </q-card-section>
@@ -217,14 +213,13 @@
 
           <q-card id="look" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Look</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.sectionLook') }}</h2>
               <p class="blog-settings__hint">
-                Public blog only. Your site theme does not change this page; readers keep
-                their own Banksia theme. The preview below uses unsaved changes.
+                {{ $t('blogSettings.lookHint') }}
               </p>
               <div class="blog-settings__field">
-                <p class="blog-settings__label">Theme</p>
-                <div class="blog-settings__themes" role="radiogroup" aria-label="Blog theme">
+                <p class="blog-settings__label">{{ $t('blogSettings.theme') }}</p>
+                <div class="blog-settings__themes" role="radiogroup" :aria-label="$t('blogSettings.blogThemeAria')">
                   <label
                     v-for="theme in themeChoices"
                     :key="theme.value"
@@ -259,13 +254,13 @@
                   map-options
                   outlined
                   dense
-                  label="Default reading mode"
+                  :label="$t('blogSettings.defaultReadingMode')"
                   :disable="!canEdit"
-                  hint="Readers can switch Light or Dark on their device."
+                  :hint="$t('blogSettings.defaultReadingModeHint')"
                 />
               </div>
               <div class="blog-settings__field blog-settings__accent">
-                <label class="blog-settings__label" for="blog-accent">Accent</label>
+                <label class="blog-settings__label" for="blog-accent">{{ $t('blogSettings.accent') }}</label>
                 <input
                   id="blog-accent"
                   type="color"
@@ -278,16 +273,16 @@
                   v-model="form.accent"
                   outlined
                   dense
-                  label="#rrggbb (optional)"
+                  :label="$t('blogSettings.accentPlaceholder')"
                   :disable="!canEdit"
                   class="blog-settings__accent-input"
                 />
-                <q-btn v-if="form.accent" flat dense no-caps label="Clear" @click="form.accent = ''" />
+                <q-btn v-if="form.accent" flat dense no-caps :label="$t('blogSettings.clear')" @click="form.accent = ''" />
               </div>
               <div class="blog-settings__look-preview">
                 <div class="blog-settings__look-preview-head">
                   <div>
-                    <h3 class="blog-settings__label">Preview</h3>
+                    <h3 class="blog-settings__label">{{ $t('blogSettings.preview') }}</h3>
                     <p class="blog-settings__hint">{{ blogLook.detail }}</p>
                   </div>
                   <q-btn
@@ -296,7 +291,7 @@
                     dense
                     no-caps
                     icon="backspace"
-                    label="Clear custom CSS"
+                    :label="$t('blogSettings.clearCustomCss')"
                     @click="confirmClearCustomCss"
                   />
                 </div>
@@ -324,20 +319,19 @@
 
           <q-card id="branding" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Branding</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.sectionBranding') }}</h2>
               <p class="blog-settings__hint">
-                Upload an image or paste an https URL. The profile avatar, cover and
-                favicon are the defaults.
+                {{ $t('blogSettings.brandingHint') }}
               </p>
               <div class="blog-settings__field">
-                <q-input v-model="form.logo" outlined dense label="Logo / avatar URL" :disable="!canEdit">
+                <q-input v-model="form.logo" outlined dense :label="$t('blogSettings.logoUrl')" :disable="!canEdit">
                   <template #append>
                     <image-upload-button
                       :username="accountName"
                       :max-files="1"
-                      aria-label="Upload a logo image"
-                      title="Upload a logo image"
-                      success-caption="Logo uploaded. Save the blog settings to publish it."
+                      :aria-label="$t('blogSettings.uploadLogo')"
+                      :title="$t('blogSettings.uploadLogo')"
+                      :success-caption="$t('blogSettings.uploadLogoCaption')"
                       :disabled="!canEdit"
                       @insert="onBrandingUploaded('logo', $event)"
                     />
@@ -345,14 +339,14 @@
                 </q-input>
               </div>
               <div class="blog-settings__field">
-                <q-input v-model="form.heroImage" outlined dense label="Hero image URL" :disable="!canEdit">
+                <q-input v-model="form.heroImage" outlined dense :label="$t('blogSettings.heroImageUrl')" :disable="!canEdit">
                   <template #append>
                     <image-upload-button
                       :username="accountName"
                       :max-files="1"
-                      aria-label="Upload a hero image"
-                      title="Upload a hero image"
-                      success-caption="Hero image uploaded. Save the blog settings to publish it."
+                      :aria-label="$t('blogSettings.uploadHero')"
+                      :title="$t('blogSettings.uploadHero')"
+                      :success-caption="$t('blogSettings.uploadHeroCaption')"
                       :disabled="!canEdit"
                       @insert="onBrandingUploaded('heroImage', $event)"
                     />
@@ -360,14 +354,14 @@
                 </q-input>
               </div>
               <div class="blog-settings__field">
-                <q-input v-model="form.favicon" outlined dense label="Favicon URL" :disable="!canEdit">
+                <q-input v-model="form.favicon" outlined dense :label="$t('blogSettings.faviconUrl')" :disable="!canEdit">
                   <template #append>
                     <image-upload-button
                       :username="accountName"
                       :max-files="1"
-                      aria-label="Upload a favicon image"
-                      title="Upload a favicon image"
-                      success-caption="Favicon uploaded. Save the blog settings to publish it."
+                      :aria-label="$t('blogSettings.uploadFavicon')"
+                      :title="$t('blogSettings.uploadFavicon')"
+                      :success-caption="$t('blogSettings.uploadFaviconCaption')"
                       :disabled="!canEdit"
                       @insert="onBrandingUploaded('favicon', $event)"
                     />
@@ -375,15 +369,15 @@
                 </q-input>
               </div>
               <div v-if="form.logo || form.heroImage" class="blog-settings__brand-preview">
-                <img v-if="form.logo" :src="form.logo" alt="Logo preview" class="blog-settings__logo-preview" />
-                <img v-if="form.heroImage" :src="form.heroImage" alt="Hero preview" class="blog-settings__hero-preview" />
+                <img v-if="form.logo" :src="form.logo" :alt="$t('blogSettings.logoPreview')" class="blog-settings__logo-preview" />
+                <img v-if="form.heroImage" :src="form.heroImage" :alt="$t('blogSettings.heroPreview')" class="blog-settings__hero-preview" />
               </div>
             </q-card-section>
           </q-card>
 
           <q-card id="layout" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Layout</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.sectionLayout') }}</h2>
               <div class="blog-settings__field">
                 <q-select
                   v-model="form.layout"
@@ -392,7 +386,7 @@
                   map-options
                   outlined
                   dense
-                  label="Archive layout"
+                  :label="$t('blogSettings.archiveLayout')"
                   :disable="!canEdit"
                 />
               </div>
@@ -404,7 +398,7 @@
                   map-options
                   outlined
                   dense
-                  label="Page width"
+                  :label="$t('blogSettings.pageWidth')"
                   :disable="!canEdit"
                 />
               </div>
@@ -416,7 +410,7 @@
                   map-options
                   outlined
                   dense
-                  label="Typography"
+                  :label="$t('blogSettings.typography')"
                   :disable="!canEdit"
                 />
               </div>
@@ -428,7 +422,7 @@
                   map-options
                   outlined
                   dense
-                  label="Hero"
+                  :label="$t('blogSettings.hero')"
                   :disable="!canEdit"
                 />
               </div>
@@ -440,8 +434,8 @@
                   map-options
                   outlined
                   dense
-                  label="Hero focal point"
-                  hint="Keeps the subject of a wide or portrait image in frame."
+                  :label="$t('blogSettings.heroFocus')"
+                  :hint="$t('blogSettings.heroFocusHint')"
                   :disable="!canEdit"
                 />
               </div>
@@ -452,23 +446,23 @@
                   dense
                   type="textarea"
                   autogrow
-                  label="Navigation links"
+                  :label="$t('blogSettings.navLinks')"
                   :disable="!canEdit"
-                  hint="One per line: Label | /path or https://… (up to 6)."
+                  :hint="$t('blogSettings.navLinksHint')"
                 />
               </div>
               <div class="blog-settings__toggles">
-                <q-toggle v-model="form.showTags" label="Show tags on cards" :disable="!canEdit" />
-                <q-toggle v-model="form.showReadingTime" label="Show reading time" :disable="!canEdit" />
+                <q-toggle v-model="form.showTags" :label="$t('blogSettings.showTags')" :disable="!canEdit" />
+                <q-toggle v-model="form.showReadingTime" :label="$t('blogSettings.showReadingTime')" :disable="!canEdit" />
               </div>
             </q-card-section>
           </q-card>
 
           <q-card id="sections" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Page sections</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.pageSections') }}</h2>
               <p class="blog-settings__hint">
-                Reorder or hide sections. Text sections let you add your own copy.
+                {{ $t('blogSettings.pageSectionsHint') }}
               </p>
               <div v-for="(block, index) in form.blocks" :key="index" class="blog-settings__block">
                 <div class="blog-settings__block-head">
@@ -476,26 +470,26 @@
                   <div class="blog-settings__block-actions">
                     <q-btn
                       flat dense round icon="arrow_upward"
-                      :aria-label="'Move ' + blockLabel(block.type) + ' up'"
+                      :aria-label="$t('blogSettings.moveBlockUp', { block: blockLabel(block.type) })"
                       :disable="!canEdit || index === 0"
                       @click="moveBlock(index, -1)"
                     />
                     <q-btn
                       flat dense round icon="arrow_downward"
-                      :aria-label="'Move ' + blockLabel(block.type) + ' down'"
+                      :aria-label="$t('blogSettings.moveBlockDown', { block: blockLabel(block.type) })"
                       :disable="!canEdit || index === form.blocks.length - 1"
                       @click="moveBlock(index, 1)"
                     />
                     <q-toggle
                       :model-value="block.visible !== false"
-                      :aria-label="'Show ' + blockLabel(block.type)"
+                      :aria-label="$t('blogSettings.showBlock', { block: blockLabel(block.type) })"
                       :disable="!canEdit"
                       @update:model-value="block.visible = $event"
                     />
                     <q-btn
                       v-if="block.type === 'text'"
                       flat dense round icon="delete"
-                      :aria-label="'Remove ' + blockLabel(block.type)"
+                      :aria-label="$t('blogSettings.removeBlock', { block: blockLabel(block.type) })"
                       :disable="!canEdit"
                       @click="removeBlock(index)"
                     />
@@ -506,7 +500,7 @@
                   v-model="block.title"
                   outlined
                   dense
-                  label="Section title"
+                  :label="$t('blogSettings.sectionTitle')"
                   :disable="!canEdit"
                   class="blog-settings__block-field"
                 />
@@ -519,7 +513,7 @@
                   autogrow
                   maxlength="1200"
                   counter
-                  label="Text (Markdown)"
+                  :label="$t('blogSettings.textMarkdown')"
                   :disable="!canEdit"
                   class="blog-settings__block-field"
                 />
@@ -531,7 +525,7 @@
                   map-options
                   outlined
                   dense
-                  label="Section layout"
+                  :label="$t('blogSettings.blockLayoutLabel')"
                   :disable="!canEdit"
                   class="blog-settings__block-field"
                 />
@@ -540,22 +534,20 @@
                 <q-btn
                   outline
                   no-caps
-                  label="Add text section"
+                  :label="$t('blogSettings.addTextSection')"
                   :disable="!canEdit || form.blocks.length >= 10"
                   @click="addTextBlock"
                 />
-                <q-btn flat no-caps label="Reset sections" :disable="!canEdit" @click="resetBlocks" />
+                <q-btn flat no-caps :label="$t('blogSettings.resetSections')" :disable="!canEdit" @click="resetBlocks" />
               </div>
             </q-card-section>
           </q-card>
 
           <q-card flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Visibility</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.visibility') }}</h2>
               <p class="blog-settings__hint">
-                Hide individual posts or every post with a tag. The posts stay public on
-                Hive; this only controls the blog archive, pinned block, portfolio, direct
-                links, RSS and sitemap.
+                {{ $t('blogSettings.visibilityHint') }}
               </p>
               <div class="blog-settings__field">
                 <q-input
@@ -566,9 +558,9 @@
                   autogrow
                   maxlength="6000"
                   counter
-                  label="Hide specific posts"
+                  :label="$t('blogSettings.hidePosts')"
                   :disable="!canEdit"
-                  hint="One per line: a bare permlink hides your own post; author/permlink or a pasted Banksia post URL hides a contributor's post."
+                  :hint="$t('blogSettings.hidePostsHint')"
                 />
               </div>
               <div class="blog-settings__field">
@@ -580,9 +572,9 @@
                   autogrow
                   maxlength="600"
                   counter
-                  label="Hide posts with tags"
+                  :label="$t('blogSettings.hideTags')"
                   :disable="!canEdit"
-                  hint="Comma or newline separated. Any matching tag hides the post. Up to 20 tags."
+                  :hint="$t('blogSettings.hideTagsHint')"
                 />
               </div>
             </q-card-section>
@@ -591,21 +583,20 @@
           <q-card flat bordered class="blog-settings__card">
             <q-card-section>
               <div class="blog-settings__section-head">
-                <h2 class="blog-settings__section-title">Custom CSS</h2>
+                <h2 class="blog-settings__section-title">{{ $t('blogSettings.customCss') }}</h2>
                 <q-btn
                   v-if="form.css"
                   flat
                   dense
                   no-caps
                   icon="backspace"
-                  label="Clear custom CSS"
+                  :label="$t('blogSettings.clearCustomCss')"
                   @click="confirmClearCustomCss"
                 />
               </div>
               <q-banner rounded class="blog-settings__banner">
                 <template #avatar><q-icon name="code" /></template>
-                Only affects this blog subdomain. No JavaScript. Signing always happens on
-                banksia.io. Imports, data: URLs and script-era expressions are removed.
+                {{ $t('blogSettings.cssBanner') }}
               </q-banner>
               <q-banner v-if="blogLook.warning" rounded class="blog-settings__look-warning">
                 <template #avatar><q-icon name="warning_amber" aria-hidden="true" /></template>
@@ -619,7 +610,7 @@
                 autogrow
                 :maxlength="cssLimit"
                 counter
-                label="Custom CSS"
+                :label="$t('blogSettings.customCss')"
                 :disable="!canEdit"
                 class="blog-settings__css"
               />
@@ -631,7 +622,7 @@
               >
                 <template #avatar><q-icon name="warning" /></template>
                 <div class="blog-settings__contrast">
-                  <p class="blog-settings__contrast-title">Accessibility checks</p>
+                  <p class="blog-settings__contrast-title">{{ $t('blogSettings.accessibilityChecks') }}</p>
                   <ul class="blog-settings__contrast-list">
                     <li v-for="warning in cssAccessibilityWarnings.slice(0, 5)" :key="warning.selector + warning.reason">
                       <code>{{ warning.selector }}</code>: {{ warning.reason }}
@@ -659,24 +650,19 @@
                     </li>
                   </ul>
                   <p v-if="cssUnresolvedCount" class="blog-settings__contrast-note">
-                    {{ cssUnresolvedCount }} colour pair{{ cssUnresolvedCount === 1 ? '' : 's' }}
-                    use variables, images or gradients that cannot be checked automatically.
-                    Verify the live blog before saving.
+                    {{ $t('blogSettings.cssUnresolvedPairs', { count: cssUnresolvedCount }) }}
                   </p>
                   <p v-else class="blog-settings__contrast-note">
-                    This is a warning, not a block. Check the live blog before saving.
+                    {{ $t('blogSettings.cssWarningNote') }}
                   </p>
                 </div>
               </q-banner>
               <p class="blog-settings__hint">
-                Keep the “Powered by Banksia” footer visible. The stylesheet is
-                gzip-compressed before it is stored on chain, so the editor accepts up to
-                {{ cssLimit.toLocaleString() }} characters inside the
-                8 KB on-chain budget. Use https or /-relative image URLs and prefix
-                selectors with <code>.blog-shell</code> to override the built-in styles.
-                Stable hooks: <code>.blog-nav__custom</code>,
-                <code>.blog-nav__default</code>, <code>data-blog-page</code> and
-                <code>data-blog-layout</code>. Self-hosted font files live in
+                {{ $t('blogSettings.cssHintLead', { limit: $formatNumber(cssLimit) }) }}
+                <code>.blog-shell</code> {{ $t('blogSettings.cssHintHooks') }}
+                <code>.blog-nav__custom</code>,
+                <code>.blog-nav__default</code>, <code>data-blog-page</code> {{ $t('blogSettings.and') }}
+                <code>data-blog-layout</code>. {{ $t('blogSettings.cssHintFonts') }}
                 <code>/statics/fonts/</code>.
               </p>
             </q-card-section>
@@ -684,14 +670,14 @@
 
           <q-card flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Portfolio</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.portfolio') }}</h2>
               <q-toggle
                 v-model="form.portfolioEnabled"
-                label="Enable the portfolio page"
+                :label="$t('blogSettings.enablePortfolio')"
                 :disable="!canEdit"
               />
               <div class="blog-settings__field">
-                <q-input v-model="form.portfolioTitle" outlined dense label="Portfolio title" :disable="!canEdit" />
+                <q-input v-model="form.portfolioTitle" outlined dense :label="$t('blogSettings.portfolioTitle')" :disable="!canEdit" />
               </div>
               <div class="blog-settings__field">
                 <q-input
@@ -700,7 +686,7 @@
                   dense
                   type="textarea"
                   autogrow
-                  label="Portfolio description"
+                  :label="$t('blogSettings.portfolioDescription')"
                   :disable="!canEdit"
                 />
               </div>
@@ -712,7 +698,7 @@
                   map-options
                   outlined
                   dense
-                  label="Gallery layout"
+                  :label="$t('blogSettings.galleryLayout')"
                   :disable="!canEdit"
                 />
               </div>
@@ -723,8 +709,8 @@
                   dense
                   type="textarea"
                   autogrow
-                  label="Portfolio post links"
-                  hint="Paste post links or permlinks, one per line, up to 12. Posts flagged “Show in portfolio” in the composer are added automatically. Only posts with images appear."
+                  :label="$t('blogSettings.portfolioLinks')"
+                  :hint="$t('blogSettings.portfolioLinksHint')"
                   :disable="!canEdit"
                 />
               </div>
@@ -733,10 +719,10 @@
 
           <q-card id="shop" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Shop</h2>
-              <q-toggle v-model="form.shopEnabled" label="Enable the shop page" :disable="!canEdit" />
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.shop') }}</h2>
+              <q-toggle v-model="form.shopEnabled" :label="$t('blogSettings.enableShop')" :disable="!canEdit" />
               <div class="blog-settings__field">
-                <q-input v-model="form.shopTitle" outlined dense label="Shop title" :disable="!canEdit" />
+                <q-input v-model="form.shopTitle" outlined dense :label="$t('blogSettings.shopTitle')" :disable="!canEdit" />
               </div>
               <div class="blog-settings__field">
                 <q-input
@@ -745,7 +731,7 @@
                   dense
                   type="textarea"
                   autogrow
-                  label="Shop description"
+                  :label="$t('blogSettings.shopDescription')"
                   :disable="!canEdit"
                 />
               </div>
@@ -757,9 +743,9 @@
                   map-options
                   outlined
                   dense
-                  label="Product source"
+                  :label="$t('blogSettings.productSource')"
                   :disable="!canEdit"
-                  hint="Your own products, your products plus contributors, or products posted with one or more tags."
+                  :hint="$t('blogSettings.productSourceHint')"
                 />
               </div>
               <div v-if="form.shopSource === 'tag'" class="blog-settings__field">
@@ -769,15 +755,15 @@
                   dense
                   type="textarea"
                   autogrow
-                  label="Hive tags"
-                  placeholder="hosting, linux"
+                  :label="$t('blogSettings.hiveTags')"
+                  :placeholder="$t('blogSettings.shopTagsPlaceholder')"
                   :disable="!canEdit"
-                  hint="Comma or newline separated, up to 6 tags. Lowercase letters, digits and hyphens. Empty falls back to your own products."
+                  :hint="$t('blogSettings.shopTagsHint')"
                 />
               </div>
               <p v-else-if="form.shopSource === 'authors'" class="blog-settings__hint">
-                Includes your products and the contributors listed under
-                <a href="#content">Content</a>.
+                {{ $t('blogSettings.shopAuthorsHintLead') }}
+                <a href="#content">{{ $t('blogSettings.sectionContent') }}</a>.
               </p>
               <div class="blog-settings__field">
                 <q-input
@@ -786,9 +772,9 @@
                   dense
                   type="textarea"
                   autogrow
-                  label="Featured products"
+                  :label="$t('blogSettings.featuredProducts')"
                   :disable="!canEdit"
-                  hint="Paste product links or author/permlink references, one per line, up to 12. Featured products appear first."
+                  :hint="$t('blogSettings.featuredProductsHint')"
                 />
               </div>
               <div class="blog-settings__field">
@@ -799,7 +785,7 @@
                   map-options
                   outlined
                   dense
-                  label="Shop layout"
+                  :label="$t('blogSettings.shopLayout')"
                   :disable="!canEdit"
                 />
               </div>
@@ -811,37 +797,36 @@
                   map-options
                   outlined
                   dense
-                  label="Default sort"
+                  :label="$t('blogSettings.defaultSort')"
                   :disable="!canEdit"
                 />
               </div>
               <div class="blog-settings__toggles">
-                <q-toggle v-model="form.shopShowSoldOut" label="Show sold-out and inactive products" :disable="!canEdit" />
+                <q-toggle v-model="form.shopShowSoldOut" :label="$t('blogSettings.showSoldOut')" :disable="!canEdit" />
               </div>
               <p class="blog-settings__hint">
-                Create a product with <router-link to="/compose">the Product panel in the composer</router-link>.
-                Products are normal Hive posts with Hive Open Market metadata:
+                {{ $t('blogSettings.shopComposeLead') }} <router-link to="/compose">{{ $t('blogSettings.shopComposeLink') }}</router-link>.
+                {{ $t('blogSettings.shopComposeAfter') }}
                 <code>content_type: "product"</code>, <code>currency: "HIVE:HBD"</code>
-                or <code>"HIVE:HIVE"</code>, <code>price</code> and <code>status</code>.
-                Checkout opens on banksia.io; there is no escrow or buyer protection.
+                {{ $t('blogSettings.or') }} <code>"HIVE:HIVE"</code>, <code>price</code> {{ $t('blogSettings.and') }} <code>status</code>.
+                {{ $t('blogSettings.shopComposeFooter') }}
               </p>
             </q-card-section>
           </q-card>
 
           <q-card flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Social card</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.socialCard') }}</h2>
               <p class="blog-settings__hint">
-                The 1200×630 image used when the blog is shared. Generate one from
-                the current title and theme, or upload your own.
+                {{ $t('blogSettings.socialCardHint') }}
               </p>
-              <img :src="ogPreview" alt="Social card preview" class="blog-settings__og" />
+              <img :src="ogPreview" :alt="$t('blogSettings.socialCardPreview')" class="blog-settings__og" />
               <div class="blog-settings__og-actions">
                 <q-btn
                   unelevated
                   no-caps
                   color="primary"
-                  label="Generate social card"
+                  :label="$t('blogSettings.generateSocialCard')"
                   :loading="ogGenerating"
                   :disable="!canEdit || ogGenerating"
                   @click="generateOgImage"
@@ -850,9 +835,9 @@
                   ref="ogUpload"
                   :username="accountName"
                   :max-files="1"
-                  label="Upload custom"
-                  success-message="Social card uploaded"
-                  success-caption="Save the blog settings to publish it."
+                  :label="$t('blogSettings.uploadCustom')"
+                  :success-message="$t('blogSettings.socialCardUploaded')"
+                  :success-caption="$t('blogSettings.saveToPublish')"
                   :disabled="!canEdit"
                   @insert="onOgUploaded"
                 />
@@ -860,7 +845,7 @@
                   v-if="form.ogImage"
                   flat
                   no-caps
-                  label="Use theme fallback"
+                  :label="$t('blogSettings.useThemeFallback')"
                   @click="form.ogImage = ''"
                 />
               </div>
@@ -870,15 +855,15 @@
 
           <q-card id="content" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Content</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.sectionContent') }}</h2>
               <div class="blog-settings__field">
                 <q-input
                   v-model="form.pinnedText"
                   outlined
                   dense
-                  label="Pinned post links"
+                  :label="$t('blogSettings.pinnedLinks')"
                   :disable="!canEdit"
-                  hint="Paste a post link or permlink, comma-separated, up to 5. Pinned posts appear in a Start here section."
+                  :hint="$t('blogSettings.pinnedLinksHint')"
                 />
               </div>
               <div class="blog-settings__field">
@@ -886,9 +871,9 @@
                   v-model="form.authorsText"
                   outlined
                   dense
-                  label="Contributors"
+                  :label="$t('blogSettings.contributors')"
                   :disable="!canEdit"
-                  hint="Hive usernames or profile links, comma-separated, up to 20."
+                  :hint="$t('blogSettings.contributorsHint')"
                 />
               </div>
               <div class="blog-settings__field">
@@ -896,24 +881,24 @@
                   v-model="form.community"
                   outlined
                   dense
-                  label="Community feed (optional)"
+                  :label="$t('blogSettings.communityFeed')"
                   placeholder="hive-123456"
                   :disable="!canEdit"
-                  hint="Merge a Hive community's posts into this blog."
+                  :hint="$t('blogSettings.communityFeedHint')"
                 />
               </div>
               <div class="blog-settings__toggles">
-                <q-toggle v-model="form.showComments" label="Show a comments link" :disable="!canEdit" />
-                <q-toggle v-model="form.showPayout" label="Show Hive payout on posts" :disable="!canEdit" />
+                <q-toggle v-model="form.showComments" :label="$t('blogSettings.showComments')" :disable="!canEdit" />
+                <q-toggle v-model="form.showPayout" :label="$t('blogSettings.showPayout')" :disable="!canEdit" />
               </div>
             </q-card-section>
           </q-card>
 
           <q-card id="address" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Address</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.sectionAddress') }}</h2>
               <div class="blog-settings__field">
-                <q-input :model-value="publicUrl" outlined dense readonly label="Free address" />
+                <q-input :model-value="publicUrl" outlined dense readonly :label="$t('blogSettings.freeAddress')" />
               </div>
               <div class="blog-settings__field">
                 <q-input
@@ -921,15 +906,15 @@
                   outlined
                   dense
                   readonly
-                  label="Custom domain"
-                  hint="Managed from the paid custom-domain flow, not this form."
+                  :label="$t('blogSettings.customDomain')"
+                  :hint="$t('blogSettings.customDomainHint')"
                 />
                 <q-btn
                   flat
                   no-caps
                   color="primary"
                   icon="language"
-                  label="Manage custom domain"
+                  :label="$t('blogSettings.manageCustomDomain')"
                   :to="'/domains?account=' + accountName"
                 />
               </div>
@@ -938,22 +923,19 @@
 
           <q-card id="newsletter" flat bordered class="blog-settings__card">
             <q-card-section>
-              <h2 class="blog-settings__section-title">Newsletter</h2>
+              <h2 class="blog-settings__section-title">{{ $t('blogSettings.newsletter') }}</h2>
               <p class="blog-settings__hint">
-                Add an email signup to your blog. Banksia never holds the list:
-                the form posts directly to Buttondown or your own HTTPS form
-                action. You can also leave this off and readers can follow by
-                RSS.
+                {{ $t('blogSettings.newsletterHint') }}
               </p>
               <div class="blog-settings__toggles">
-                <q-toggle v-model="form.newsletter.enabled" label="Show an email signup on the blog" :disable="!canEdit" />
+                <q-toggle v-model="form.newsletter.enabled" :label="$t('blogSettings.showNewsletter')" :disable="!canEdit" />
               </div>
               <div v-if="form.newsletter.enabled" class="blog-settings__grid">
                 <q-select
                   v-model="form.newsletter.provider"
                   outlined
                   dense
-                  label="Provider"
+                  :label="$t('blogSettings.provider')"
                   :options="newsletterProviders"
                   emit-value
                   map-options
@@ -964,8 +946,8 @@
                   v-model="form.newsletter.username"
                   outlined
                   dense
-                  label="Buttondown username"
-                  hint="The name in buttondown.com/username."
+                  :label="$t('blogSettings.buttondownUsername')"
+                  :hint="$t('blogSettings.buttondownUsernameHint')"
                   :disable="!canEdit"
                 />
                 <q-input
@@ -973,15 +955,15 @@
                   v-model="form.newsletter.actionUrl"
                   outlined
                   dense
-                  label="Form action URL"
-                  hint="The https endpoint your provider gives you for an embedded form."
+                  :label="$t('blogSettings.formActionUrl')"
+                  :hint="$t('blogSettings.formActionHint')"
                   :disable="!canEdit"
                 />
                 <q-input
                   v-model="form.newsletter.heading"
                   outlined
                   dense
-                  label="Heading"
+                  :label="$t('blogSettings.heading')"
                   maxlength="80"
                   :disable="!canEdit"
                 />
@@ -989,7 +971,7 @@
                   v-model="form.newsletter.note"
                   outlined
                   dense
-                  label="Small note"
+                  :label="$t('blogSettings.smallNote')"
                   maxlength="160"
                   :disable="!canEdit"
                 />
@@ -997,7 +979,7 @@
                   v-model="form.newsletter.buttonLabel"
                   outlined
                   dense
-                  label="Button label"
+                  :label="$t('blogSettings.buttonLabel')"
                   maxlength="24"
                   :disable="!canEdit"
                 />
@@ -1008,12 +990,12 @@
                   outlined
                   dense
                   readonly
-                  label="RSS feed"
+                  :label="$t('blogSettings.rssFeed')"
                 />
               </div>
               <div class="blog-settings__row">
-                <q-btn flat no-caps color="primary" icon="content_copy" label="Copy feed" @click="copyRssUrl" />
-                <q-btn flat no-caps color="primary" icon="open_in_new" label="Preview feed" :href="rssUrl" target="_blank" rel="noopener noreferrer" />
+                <q-btn flat no-caps color="primary" icon="content_copy" :label="$t('blogSettings.copyFeed')" @click="copyRssUrl" />
+                <q-btn flat no-caps color="primary" icon="open_in_new" :label="$t('blogSettings.previewFeed')" :href="rssUrl" target="_blank" rel="noopener noreferrer" />
               </div>
             </q-card-section>
           </q-card>
@@ -1022,45 +1004,45 @@
             <q-card-section>
               <div class="blog-settings__section-head">
                 <div>
-                  <h2 class="blog-settings__section-title">Blog tools</h2>
-                  <p class="blog-settings__hint">Memberships, analytics, a custom domain, the newsletter, import and the showcase live here.</p>
+                  <h2 class="blog-settings__section-title">{{ $t('blogSettings.blogTools') }}</h2>
+                  <p class="blog-settings__hint">{{ $t('blogSettings.toolsHint') }}</p>
                 </div>
               </div>
               <div class="blog-settings__studio-grid">
                 <router-link class="blog-settings__studio-card" :to="'/settings/blog/vault?account=' + accountName">
                   <q-icon name="group" size="22px" aria-hidden="true" />
-                  <strong>Memberships</strong>
-                  <span>Subscribers, renewals and access updates.</span>
+                  <strong>{{ $t('blogSettings.memberships') }}</strong>
+                  <span>{{ $t('blogSettings.membershipsHint') }}</span>
                   <em class="blog-settings__studio-status">
-                    {{ form.vault.enabled ? form.vault.price + ' ' + vaultCadence : 'Not enabled' }}
+                    {{ form.vault.enabled ? form.vault.price + ' ' + vaultCadence : $t('blogSettings.notEnabled') }}
                   </em>
                 </router-link>
                 <router-link class="blog-settings__studio-card" :to="'/analytics?account=' + accountName">
                   <q-icon name="insights" size="22px" aria-hidden="true" />
-                  <strong>Analytics</strong>
-                  <span>What people read, and where they come from.</span>
+                  <strong>{{ $t('blogSettings.analytics') }}</strong>
+                  <span>{{ $t('blogSettings.analyticsHint') }}</span>
                 </router-link>
                 <router-link class="blog-settings__studio-card" :to="'/domains?account=' + accountName">
                   <q-icon name="language" size="22px" aria-hidden="true" />
-                  <strong>Custom domain</strong>
-                  <span>Serve this blog on a hostname you own.</span>
-                  <em class="blog-settings__studio-status">{{ form.customDomain || 'Not set' }}</em>
+                  <strong>{{ $t('blogSettings.customDomain') }}</strong>
+                  <span>{{ $t('blogSettings.customDomainCardHint') }}</span>
+                  <em class="blog-settings__studio-status">{{ form.customDomain || $t('blogSettings.notSet') }}</em>
                 </router-link>
                 <a class="blog-settings__studio-card" href="#newsletter">
                   <q-icon name="mail" size="22px" aria-hidden="true" />
-                  <strong>Newsletter</strong>
-                  <span>Email signup through Buttondown or your form.</span>
-                  <em class="blog-settings__studio-status">{{ form.newsletter.enabled ? 'On' : 'Off' }}</em>
+                  <strong>{{ $t('blogSettings.newsletter') }}</strong>
+                  <span>{{ $t('blogSettings.newsletterCardHint') }}</span>
+                  <em class="blog-settings__studio-status">{{ form.newsletter.enabled ? $t('blogSettings.on') : $t('blogSettings.off') }}</em>
                 </a>
                 <router-link class="blog-settings__studio-card" to="/import">
                   <q-icon name="upload" size="22px" aria-hidden="true" />
-                  <strong>Import</strong>
-                  <span>Bring your posts and clean your email list.</span>
+                  <strong>{{ $t('blogSettings.import') }}</strong>
+                  <span>{{ $t('blogSettings.importHint') }}</span>
                 </router-link>
                 <router-link class="blog-settings__studio-card" to="/showcase">
                   <q-icon name="auto_awesome" size="22px" aria-hidden="true" />
-                  <strong>Showcase</strong>
-                  <span>See what other Banksia blogs look like.</span>
+                  <strong>{{ $t('blogSettings.showcase') }}</strong>
+                  <span>{{ $t('blogSettings.showcaseHint') }}</span>
                 </router-link>
               </div>
             </q-card-section>
@@ -1080,16 +1062,15 @@
             <q-btn
               flat
               no-caps
-              label="Reload from chain"
+              :label="$t('blogSettings.reloadFromChain')"
               :disable="saving"
               @click="reload"
             />
-            <span class="blog-settings__size">{{ metadataBytes }} / {{ maxBlogBytes }} bytes of blog settings</span>
+            <span class="blog-settings__size">{{ $t('blogSettings.metadataSize', { used: metadataBytes, max: maxBlogBytes }) }}</span>
           </div>
 
           <p class="blog-settings__footnote">
-            The blog is a reading surface, not a second account. Posts stay on Hive,
-            and readers can open any post on Banksia to vote, comment or tip.
+            {{ $t('blogSettings.footnote') }}
           </p>
         </template>
           </div>
@@ -1100,16 +1081,16 @@
           class="blog-settings__savebar"
           :class="{ 'blog-settings__savebar--error': overBudget }"
           role="region"
-          aria-label="Blog actions"
+          :aria-label="$t('blogSettings.actionsAria')"
         >
           <div class="blog-settings__savebar-inner">
             <p class="blog-settings__savebar-copy" aria-live="polite">
-              <strong v-if="overBudget">Too much blog data — shorten Custom CSS or remove a section.</strong>
-              <strong v-else-if="dirty">Unsaved changes — press Save to queue them.</strong>
-              <strong v-else-if="queued">Waiting for approval — nothing is live until you sign.</strong>
-              <strong v-else>{{ canEdit ? (claimed ? 'Changes are saved when you press Save.' : 'Nothing is published until you claim.') : 'Sign in to make changes.' }}</strong>
+              <strong v-if="overBudget">{{ $t('blogSettings.tooMuchData') }}</strong>
+              <strong v-else-if="dirty">{{ $t('blogSettings.unsavedChanges') }}</strong>
+              <strong v-else-if="queued">{{ $t('blogSettings.waitingApproval') }}</strong>
+              <strong v-else>{{ canEdit ? (claimed ? $t('blogSettings.savedOnSave') : $t('blogSettings.nothingPublishedUntilClaim')) : $t('blogSettings.signInToMakeChanges') }}</strong>
               <span v-if="canEdit" :class="{ 'blog-settings__savebar-size--over': overBudget }">
-                {{ metadataBytes }} / {{ maxBlogBytes }} bytes
+                {{ $t('blogSettings.metadataSizeShort', { used: metadataBytes, max: maxBlogBytes }) }}
               </span>
             </p>
             <div class="blog-settings__savebar-actions">
@@ -1118,8 +1099,8 @@
                 dense
                 round
                 icon="link"
-                aria-label="Copy blog link"
-                title="Copy blog link"
+                :aria-label="$t('blogSettings.copyBlogLink')"
+                :title="$t('blogSettings.copyBlogLink')"
                 @click="copyPublicUrl"
               />
               <q-btn
@@ -1127,8 +1108,8 @@
                 dense
                 round
                 icon="open_in_new"
-                aria-label="View blog"
-                title="View blog"
+                :aria-label="$t('blogSettings.viewBlog')"
+                :title="$t('blogSettings.viewBlog')"
                 :href="publicUrl"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -1138,7 +1119,7 @@
                 unelevated
                 no-caps
                 color="primary"
-                :label="queued && !dirty ? 'Waiting for approval' : (claimed ? 'Save changes' : 'Claim this blog')"
+                :label="queued && !dirty ? $t('blogSettings.waitingApprovalLabel') : (claimed ? $t('blogSettings.saveChanges') : $t('blogSettings.claimThisBlog'))"
                 :loading="saving"
                 :disable="saving || overBudget || (queued && !dirty)"
                 @click="submit"
@@ -1149,7 +1130,7 @@
                 no-caps
                 color="primary"
                 icon="login"
-                label="Sign in to edit"
+                :label="$t('blogSettings.signInToEdit')"
                 @click="signIn"
               />
             </div>
@@ -1835,6 +1816,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
@@ -1976,18 +1958,6 @@ export default {
   data () {
     return {
       lookup: '',
-      sectionNav: [
-        { id: 'identity', label: 'Basics' },
-        { id: 'look', label: 'Look' },
-        { id: 'branding', label: 'Branding' },
-        { id: 'layout', label: 'Layout' },
-        { id: 'sections', label: 'Sections' },
-        { id: 'shop', label: 'Shop' },
-        { id: 'content', label: 'Content' },
-        { id: 'address', label: 'Address' },
-        { id: 'membership', label: 'Membership' },
-        { id: 'tools', label: 'Tools' }
-      ],
       newsletterProviders: NEWSLETTER_PROVIDERS,
       accountName: '',
       account: null,
@@ -2051,6 +2021,20 @@ export default {
     }
   },
   computed: {
+    sectionNav () {
+      return [
+        { id: 'identity', label: t('blogSettings.sectionBasics') },
+        { id: 'look', label: t('blogSettings.sectionLook') },
+        { id: 'branding', label: t('blogSettings.sectionBranding') },
+        { id: 'layout', label: t('blogSettings.sectionLayout') },
+        { id: 'sections', label: t('blogSettings.sectionSections') },
+        { id: 'shop', label: t('blogSettings.sectionShop') },
+        { id: 'content', label: t('blogSettings.sectionContent') },
+        { id: 'address', label: t('blogSettings.sectionAddress') },
+        { id: 'membership', label: t('blogSettings.sectionMembership') },
+        { id: 'tools', label: t('blogSettings.sectionTools') }
+      ]
+    },
     loggedInUser () {
       return this.$hiveStore.user.username || ''
     },
@@ -2113,13 +2097,13 @@ export default {
       return this.form.mode === 'light' || this.form.mode === 'dark' ? this.form.mode : ''
     },
     previewBlogTitle () {
-      return this.form.title || this.accountProfile.name || this.accountName || 'Your blog'
+      return this.form.title || this.accountProfile.name || this.accountName || t('blogSettings.yourBlog')
     },
     themeChoices () {
       const auto = {
         value: 'auto',
-        label: 'Use my profile skin',
-        caption: 'Palette and type now; generate the full blog skin in Skin Studio',
+        label: t('blogSettings.themeUseSkin'),
+        caption: t('blogSettings.themeUseSkinCaption'),
         swatches: ['#0d1114', '#e4eaed', '#3e92cc'],
         style: {
           background: 'var(--c-surface-2)',
@@ -2144,84 +2128,84 @@ export default {
     },
     modeOptions () {
       return [
-        { label: 'Follow the reader’s system', value: 'auto' },
-        { label: 'Light', value: 'light' },
-        { label: 'Dark', value: 'dark' }
+        { label: t('blogSettings.modeAuto'), value: 'auto' },
+        { label: t('blogSettings.modeLight'), value: 'light' },
+        { label: t('blogSettings.modeDark'), value: 'dark' }
       ]
     },
     layoutOptions () {
       return [
-        { label: 'Grid cards', value: 'grid' },
-        { label: 'List', value: 'list' },
-        { label: 'Magazine', value: 'magazine' }
+        { label: t('blogSettings.layoutGrid'), value: 'grid' },
+        { label: t('blogSettings.layoutList'), value: 'list' },
+        { label: t('blogSettings.layoutMagazine'), value: 'magazine' }
       ]
     },
     widthOptions () {
       return [
-        { label: 'Narrow', value: 'narrow' },
-        { label: 'Comfortable', value: 'comfortable' },
-        { label: 'Wide', value: 'wide' }
+        { label: t('blogSettings.widthNarrow'), value: 'narrow' },
+        { label: t('blogSettings.widthComfortable'), value: 'comfortable' },
+        { label: t('blogSettings.widthWide'), value: 'wide' }
       ]
     },
     typographyOptions () {
       return [
-        { label: 'Match the theme', value: 'theme' },
-        { label: 'Serif', value: 'serif' },
-        { label: 'Sans', value: 'sans' },
-        { label: 'Monospace', value: 'mono' }
+        { label: t('blogSettings.typographyTheme'), value: 'theme' },
+        { label: t('blogSettings.typographySerif'), value: 'serif' },
+        { label: t('blogSettings.typographySans'), value: 'sans' },
+        { label: t('blogSettings.typographyMonospace'), value: 'mono' }
       ]
     },
     heroOptions () {
       return [
-        { label: 'Cover image', value: 'cover' },
-        { label: 'Minimal', value: 'minimal' }
+        { label: t('blogSettings.heroCover'), value: 'cover' },
+        { label: t('blogSettings.heroMinimal'), value: 'minimal' }
       ]
     },
     heroFocusOptions () {
       return [
-        { label: 'Center', value: 'center' },
-        { label: 'Top', value: 'top' },
-        { label: 'Bottom', value: 'bottom' },
-        { label: 'Left', value: 'left' },
-        { label: 'Right', value: 'right' },
-        { label: 'Top left', value: 'top left' },
-        { label: 'Top right', value: 'top right' },
-        { label: 'Bottom left', value: 'bottom left' },
-        { label: 'Bottom right', value: 'bottom right' }
+        { label: t('blogSettings.focusCenter'), value: 'center' },
+        { label: t('blogSettings.focusTop'), value: 'top' },
+        { label: t('blogSettings.focusBottom'), value: 'bottom' },
+        { label: t('blogSettings.focusLeft'), value: 'left' },
+        { label: t('blogSettings.focusRight'), value: 'right' },
+        { label: t('blogSettings.focusTopLeft'), value: 'top left' },
+        { label: t('blogSettings.focusTopRight'), value: 'top right' },
+        { label: t('blogSettings.focusBottomLeft'), value: 'bottom left' },
+        { label: t('blogSettings.focusBottomRight'), value: 'bottom right' }
       ]
     },
     blockLayoutOptions () {
       return [
-        { label: 'Use the page layout', value: '' },
-        { label: 'Grid cards', value: 'grid' },
-        { label: 'List', value: 'list' },
-        { label: 'Magazine', value: 'magazine' }
+        { label: t('blogSettings.layoutUsePage'), value: '' },
+        { label: t('blogSettings.layoutGrid'), value: 'grid' },
+        { label: t('blogSettings.layoutList'), value: 'list' },
+        { label: t('blogSettings.layoutMagazine'), value: 'magazine' }
       ]
     },
     portfolioLayoutOptions () {
       return [
-        { label: 'Grid', value: 'grid' },
-        { label: 'Masonry', value: 'masonry' }
+        { label: t('blogSettings.portfolioLayoutGrid'), value: 'grid' },
+        { label: t('blogSettings.portfolioLayoutMasonry'), value: 'masonry' }
       ]
     },
     shopSourceOptions () {
       return [
-        { label: 'My products', value: 'account' },
-        { label: 'My products and co-authors', value: 'authors' },
-        { label: 'Products with Hive tags', value: 'tag' }
+        { label: t('blogSettings.sourceAccount'), value: 'account' },
+        { label: t('blogSettings.sourceAuthors'), value: 'authors' },
+        { label: t('blogSettings.sourceTag'), value: 'tag' }
       ]
     },
     shopLayoutOptions () {
       return [
-        { label: 'Grid', value: 'grid' },
-        { label: 'List', value: 'list' }
+        { label: t('blogSettings.shopLayoutGrid'), value: 'grid' },
+        { label: t('blogSettings.shopLayoutList'), value: 'list' }
       ]
     },
     shopSortOptions () {
       return [
-        { label: 'Newest first', value: 'newest' },
-        { label: 'Price: low to high (per currency)', value: 'price-asc' },
-        { label: 'Price: high to low (per currency)', value: 'price-desc' }
+        { label: t('blogSettings.sortNewest'), value: 'newest' },
+        { label: t('blogSettings.sortPriceAsc'), value: 'price-asc' },
+        { label: t('blogSettings.sortPriceDesc'), value: 'price-desc' }
       ]
     },
     metadataBytes () {
@@ -2259,8 +2243,8 @@ export default {
     },
     cssContrastTitle () {
       return this.cssContrastIssues.length
-        ? 'Some custom CSS may be hard to read. These text/background pairs are below WCAG AA (4.5:1):'
-        : 'Some custom CSS colours could not be checked automatically.'
+        ? t('blogSettings.cssContrastHard')
+        : t('blogSettings.cssContrastUnchecked')
     },
     ogPreview () {
       if (this.form.ogImage) return this.form.ogImage
@@ -2290,7 +2274,7 @@ export default {
   },
   beforeRouteLeave (to, from, next) {
     if (!this.dirty || this.saving || this.queued) return next()
-    const leave = window.confirm('You have unsaved blog changes. Leave without saving?')
+    const leave = window.confirm(t('blogSettings.confirmLeave'))
     next(leave)
   },
   methods: {
@@ -2326,10 +2310,10 @@ export default {
       if (!url) return
       try {
         await navigator.clipboard.writeText(url)
-        this.$q.notify({ message: 'Blog link copied.', color: 'primary', icon: 'link', timeout: 2000 })
+        this.$q.notify({ message: t('blogSettings.blogLinkCopied'), color: 'primary', icon: 'link', timeout: 2000 })
       } catch {
         this.$q.notify({
-          message: 'Copy this address: ' + url,
+          message: t('blogSettings.copyAddress', { url }),
           color: 'primary',
           icon: 'link',
           timeout: 8000
@@ -2341,10 +2325,10 @@ export default {
       if (!url) return
       try {
         await navigator.clipboard.writeText(url)
-        this.$q.notify({ message: 'RSS feed copied.', color: 'primary', icon: 'rss_feed', timeout: 2000 })
+        this.$q.notify({ message: t('blogSettings.rssCopied'), color: 'primary', icon: 'rss_feed', timeout: 2000 })
       } catch {
         this.$q.notify({
-          message: 'Copy this feed: ' + url,
+          message: t('blogSettings.copyFeedUrl', { url }),
           color: 'primary',
           icon: 'rss_feed',
           timeout: 8000
@@ -2361,7 +2345,7 @@ export default {
       try {
         const account = await fetchAccount(this.accountName, { force: true })
         if (!account) {
-          this.error = 'That Hive account could not be loaded.'
+          this.error = t('blogSettings.accountLoadError')
           this.account = null
           return
         }
@@ -2375,7 +2359,7 @@ export default {
           } catch {
             this.unreadableCss = read.settings.css
             css = ''
-            this.errors = ['The compressed custom CSS could not be read in this browser. Saving without editing will leave the stored stylesheet unchanged.']
+            this.errors = [t('blogSettings.cssUnreadable')]
           }
         }
         this.settings = { ...read.settings, css }
@@ -2383,7 +2367,7 @@ export default {
         if (read.error) this.error = read.error
         this.populateForm(this.settings)
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The blog settings could not be loaded.'
+        this.error = error && error.message ? error.message : t('blogSettings.loadError')
       } finally {
         this.loading = false
       }
@@ -2500,21 +2484,21 @@ export default {
     queueVaultOperation (operation) {
       if (!this.canEdit || !this.account || !operation) return
       this.queued = true
-      this.queuedMessage = 'Vault operation queued with your posting key.'
+      this.queuedMessage = t('blogSettings.vaultQueued')
       this.$hiveStore.addToQueue([this.accountName, 'posting', operation])
     },
     confirmClearCustomCss () {
       if (!this.form.css) return
       this.$q.dialog({
-        title: 'Clear custom blog CSS?',
-        message: 'This removes the stored stylesheet, including any blog skin generated in Skin Studio. The selected blog theme will show through. Nothing is published until you save.',
+        title: t('blogSettings.clearCssTitle'),
+        message: t('blogSettings.clearCssMessage'),
         persistent: true,
-        ok: { label: 'Clear CSS', color: 'negative', noCaps: true },
-        cancel: { label: 'Keep it', noCaps: true }
+        ok: { label: t('blogSettings.clearCssOk'), color: 'negative', noCaps: true },
+        cancel: { label: t('blogSettings.keepIt'), noCaps: true }
       }).onOk(() => {
         this.form.css = ''
         this.unreadableCss = ''
-        this.$q.notify({ message: 'Custom CSS cleared. Save to publish the change.', color: 'primary', timeout: 4000 })
+        this.$q.notify({ message: t('blogSettings.cssCleared'), color: 'primary', timeout: 4000 })
       })
     },
     async submit () {
@@ -2532,7 +2516,7 @@ export default {
             if (plainCss.length <= BLOG_MAX_CSS) {
               candidate.css = plainCss
             } else {
-              this.errors = ['This browser cannot compress custom CSS. Shorten it to 8,000 characters or use a browser with CompressionStream.']
+              this.errors = [t('blogSettings.cssCompressUnsupported')]
               this.$q.notify({ message: this.errors[0], color: 'negative', timeout: 7000 })
               return
             }
@@ -2544,17 +2528,17 @@ export default {
           ? updateBlog(this.account, candidate)
           : claimBlog(this.account, candidate)
         if (!result.ok || !result.operation) {
-          this.errors = [result.error || 'The blog settings are not valid.']
+          this.errors = [result.error || t('blogSettings.invalidSettings')]
           this.$q.notify({ message: this.errors[0], color: 'negative', timeout: 7000 })
           return
         }
         this.$hiveStore.addToQueue([this.accountName, 'posting', result.operation])
         this.queued = true
         this.queuedMessage = this.claimed
-          ? 'Blog update queued with your posting key.'
-          : 'Blog claim queued with your posting key.'
+          ? t('blogSettings.blogUpdateQueued')
+          : t('blogSettings.blogClaimQueued')
         this.$q.notify({
-          message: this.queuedMessage + ' Approve it in the signing queue.',
+          message: t('blogSettings.approveInQueue', { message: this.queuedMessage }),
           color: 'primary',
           icon: 'schedule',
           timeout: 6000
@@ -2571,7 +2555,7 @@ export default {
       }
     },
     async reload () {
-      if (this.dirty && !window.confirm('Discard unsaved changes and reload from the chain?')) return
+      if (this.dirty && !window.confirm(t('blogSettings.confirmReload'))) return
       this.queued = false
       await this.load()
     },
@@ -2588,11 +2572,11 @@ export default {
           accent: this.form.accent
         })
         const uploader = this.$refs.ogUpload
-        if (!uploader) throw new Error('The image uploader is not ready.')
+        if (!uploader) throw new Error(t('blogSettings.uploaderNotReady'))
         const count = await uploader.uploadFiles([file])
-        if (!count) this.ogMessage = 'The social card was not uploaded. Sign in and try again.'
+        if (!count) this.ogMessage = t('blogSettings.socialCardUploadFailed')
       } catch (error) {
-        this.ogMessage = error && error.message ? error.message : 'The social card could not be generated.'
+        this.ogMessage = error && error.message ? error.message : t('blogSettings.socialCardGenerateFailed')
       } finally {
         this.ogGenerating = false
       }
@@ -2601,7 +2585,7 @@ export default {
       const url = Array.isArray(items) && items[0] ? items[0].url : ''
       if (!url) return
       this.form.ogImage = url
-      this.ogMessage = 'Social card uploaded. Save the blog settings to publish it.'
+      this.ogMessage = t('blogSettings.notifySocialCardUploaded')
     },
     onBrandingUploaded (field, items) {
       const url = Array.isArray(items) && items[0] ? items[0].url : ''
@@ -2609,14 +2593,15 @@ export default {
       this.form[field] = url
     },
     blockLabel (type) {
-      return {
-        hero: 'Hero',
-        pinned: 'Pinned posts',
-        archive: 'Post archive',
-        about: 'About section',
-        contact: 'Contact section',
-        text: 'Text section'
-      }[type] || type
+      const labels = {
+        hero: t('blogSettings.blockHero'),
+        pinned: t('blogSettings.blockPinned'),
+        archive: t('blogSettings.blockArchive'),
+        about: t('blogSettings.blockAbout'),
+        contact: t('blogSettings.blockContact'),
+        text: t('blogSettings.blockText')
+      }
+      return labels[type] || type
     },
     moveBlock (index, delta) {
       const next = index + delta
@@ -2639,8 +2624,8 @@ export default {
     },
     updateMeta () {
       setPageMeta({
-        title: 'Blog look and settings — banksia.io',
-        description: 'Design and manage the public reading page at yourname.banksia.io, with a live preview before saving.',
+        title: t('blogSettings.metaTitle'),
+        description: t('blogSettings.metaDescription'),
         url: '/customise/blog',
         type: 'website',
         noindex: true

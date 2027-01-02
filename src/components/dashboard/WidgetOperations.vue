@@ -2,10 +2,10 @@
   <div class="dw-ops">
     <q-card-section class="home-panel__head dw-ops__head">
       <div>
-        <div class="home-eyebrow">Live operations</div>
+        <div class="home-eyebrow">{{ $t('widgetOperations.eyebrow') }}</div>
         <h2 class="home-panel__title">
           <template v-if="accountName">@{{ accountName }}</template>
-          <template v-else>Operations</template>
+          <template v-else>{{ $t('widgetOperations.title') }}</template>
         </h2>
         <div class="dw-ops__filters">{{ filterSummary }}</div>
       </div>
@@ -15,8 +15,8 @@
           dense
           round
           icon="refresh"
-          aria-label="Refresh operations"
-          title="Refresh operations"
+          :aria-label="$t('widgetOperations.refreshAria')"
+          :title="$t('widgetOperations.refreshAria')"
           :loading="loading"
           @click="loadOperations()"
         />
@@ -26,8 +26,8 @@
           dense
           round
           icon="open_in_new"
-          aria-label="Open the account activity page"
-          title="Open account activity"
+          :aria-label="$t('widgetOperations.openActivityAria')"
+          :title="$t('widgetOperations.openActivityTitle')"
           :to="accountPath"
         />
       </div>
@@ -36,29 +36,29 @@
     <dashboard-widget-state
       v-if="!accountName"
       state="guest"
-      guest-title="Give this widget an account"
-      guest-text="Add an account in the widget settings, or log in to follow your own operations."
+      :guest-title="$t('widgetOperations.guestTitle')"
+      :guest-text="$t('widgetOperations.guestText')"
     />
 
     <template v-else>
       <div v-if="includeMagi && magiError" class="dw-ops__state dw-ops__magi-warning" role="status">
         <q-icon name="cloud_off" size="20px" color="orange" aria-hidden="true" />
-        <span>{{ magiError }} — Magi rows may be missing.</span>
+        <span>{{ $t('widgetOperations.magiWarning', { error: magiError }) }}</span>
       </div>
 
       <div v-if="error && entries.length" class="dw-ops__state dw-ops__state--stale" role="status">
         <q-icon name="cloud_off" size="20px" color="orange" aria-hidden="true" />
-        <span>{{ error }} Showing the last values.</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadOperations()" />
+        <span>{{ $t('widgetOperations.showingLast', { error }) }}</span>
+        <q-btn flat dense no-caps color="primary" :label="$t('common.retry')" @click="loadOperations()" />
       </div>
 
       <div v-if="error && !entries.length" class="dw-ops__state" role="status">
         <q-icon name="cloud_off" size="20px" color="orange" aria-hidden="true" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadOperations()" />
+        <q-btn flat dense no-caps color="primary" :label="$t('common.retry')" @click="loadOperations()" />
       </div>
 
-      <div role="status" v-else-if="loading && !entries.length" class="dw-ops__skeleton" aria-label="Loading operations">
+      <div role="status" v-else-if="loading && !entries.length" class="dw-ops__skeleton" :aria-label="$t('widgetOperations.loadingAria')">
         <div v-for="i in 5" :key="i" class="dw-ops__skeleton-row">
           <q-skeleton type="circle" size="24px" />
           <div class="dw-ops__skeleton-body">
@@ -70,7 +70,7 @@
 
       <div v-else-if="!entries.length" class="dw-ops__state">
         <q-icon name="inbox" size="22px" aria-hidden="true" />
-        <span>No matching operations in recent history.</span>
+        <span>{{ $t('widgetOperations.empty') }}</span>
       </div>
 
       <ol v-else class="dw-ops__list">
@@ -80,8 +80,8 @@
             <span class="dw-ops__label">{{ entry.label }}</span>
             <span class="dw-ops__summary">{{ entry.summary }}</span>
           </div>
-          <router-link v-if="entry.block" :to="'/b/' + entry.block" class="dw-ops__block" :aria-label="'Open block ' + entry.block">
-            #{{ entry.block.toLocaleString('en-US') }}
+          <router-link v-if="entry.block" :to="'/b/' + entry.block" class="dw-ops__block" :aria-label="$t('widgetOperations.openBlock', { block: entry.block })">
+            #{{ $formatNumber(entry.block) }}
           </router-link>
           <time class="dw-ops__time" :datetime="entry.timestamp">{{ entry.time }}</time>
         </li>
@@ -89,7 +89,7 @@
 
       <q-card-section class="home-panel__footer dw-ops__footer">
         <span>{{ pollingLabel }}</span>
-        <span v-if="updatedLabel">Updated {{ updatedLabel }}</span>
+        <span v-if="updatedLabel">{{ $t('widgetOperations.updated', { time: updatedLabel }) }}</span>
         <span v-else>&nbsp;</span>
       </q-card-section>
     </template>
@@ -248,6 +248,7 @@ import { filterLabel, filterOperations, latestOperations } from 'src/services/op
 import { fetchMagiAccount } from 'src/services/magi'
 import { pollWhileVisible } from 'src/services/polling'
 import dayjs from 'src/utils/dayjs'
+import { t } from 'src/i18n'
 
 const ICONS = {
   transfers: 'swap_horiz',
@@ -304,12 +305,16 @@ export default {
     filterSummary () {
       const label = filterLabel(this.filters)
       const ids = stringList(this.jsonIds)
-      const base = ids.length ? label + ' · ids: ' + ids.join(', ') : label
-      return this.includeMagi ? base + ' · Magi' : base
+      const base = ids.length
+        ? t('widgetOperations.filterWithIds', { label, ids: ids.join(', ') })
+        : label
+      return this.includeMagi ? t('widgetOperations.filterWithMagi', { summary: base }) : base
     },
     pollingLabel () {
       const seconds = Number(this.pollSeconds)
-      return seconds >= 5 ? 'Refreshes every ' + seconds + 's' : 'Manual refresh'
+      return seconds >= 5
+        ? t('widgetOperations.refreshEvery', { seconds })
+        : t('widgetOperations.manualRefresh')
     },
     updatedLabel () {
       if (!this.updatedAt) return ''
@@ -408,7 +413,7 @@ export default {
         })
         this.accountName = name
         this.magiEntries = this.includeMagi ? (magi?.transactions?.map(row => ({ ...row, magi: true })) || []) : []
-        this.magiError = this.includeMagi && !magi ? 'Magi Network unavailable' : ''
+        this.magiError = this.includeMagi && !magi ? t('widgetOperations.magiUnavailable') : ''
         const merged = filtered.concat(this.includeMagi ? this.magiEntries : [])
         // Account history arrives oldest-to-newest; the widget wants the latest
         // operations, so sort before slicing rather than showing the page head.
@@ -418,7 +423,7 @@ export default {
       } catch (error) {
         if (token !== this.requestToken) return
         console.error('Failed to load account operations', error)
-        this.error = 'Could not load recent operations for @' + name + '.'
+        this.error = t('widgetOperations.loadFailed', { account: name })
       } finally {
         if (token === this.requestToken) this.loading = false
       }

@@ -3,18 +3,18 @@
   <q-page v-else class="compose-page">
     <header class="compose-header">
       <div class="compose-header__intro">
-        <div class="home-eyebrow">{{ isEditing ? 'Editing a published post' : 'New post' }}</div>
-        <h1 class="page-title">{{ isEditing ? 'Edit post' : 'Write a post' }}</h1>
+        <div class="home-eyebrow">{{ isEditing ? $t('composeGate.editingEyebrow') : $t('composeGate.newPostEyebrow') }}</div>
+        <h1 class="page-title">{{ isEditing ? $t('composeGate.editTitle') : $t('nav.writeTitle') }}</h1>
         <p class="page-intro">
           {{ isEditing
-            ? 'Update the post, then queue the edit for your posting key.'
-            : 'Start with the words. Publish when you are ready.' }}
+            ? $t('composeGate.editIntro')
+            : $t('composeGate.newIntro') }}
         </p>
       </div>
     </header>
     <route-loading-preview
-      label="Loading editor…"
-      error-label="We couldn't load the editor. Check your connection and try again."
+      :label="$t('composeGate.loadingEditor')"
+      :error-label="$t('composeGate.loadError')"
       @retry="load"
     >
       <div class="compose-gate__skeleton" aria-hidden="true">

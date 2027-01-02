@@ -2,14 +2,14 @@
   <q-page class="magi-page">
     <div class="magi-shell">
       <page-header
-        eyebrow="Magi Network"
-        title="Magi contracts"
+        :eyebrow="$t('magi.eyebrow')"
+        :title="$t('magi.title')"
         :live="!loading"
-        intro="Look up a Magi contract by ID, inspect its metadata and recent outputs, read state keys and simulate read-only calls. Nothing is signed or broadcast from this page."
+        :intro="$t('magi.intro')"
       >
         <template #actions>
-          <q-btn no-caps outline color="primary" icon="dns" label="Magi nodes" to="/nodes?network=magi" />
-          <q-btn flat round dense icon="refresh" aria-label="Refresh Magi contracts" title="Refresh Magi contracts" :loading="loading" @click="refresh" />
+          <q-btn no-caps outline color="primary" icon="dns" :label="$t('magi.magiNodes')" to="/nodes?network=magi" />
+          <q-btn flat round dense icon="refresh" :aria-label="$t('magi.refreshAria')" :title="$t('magi.refreshAria')" :loading="loading" @click="refresh" />
         </template>
       </page-header>
 
@@ -21,19 +21,19 @@
               dense
               outlined
               clearable
-              label="Contract ID"
-              placeholder="vsc1…"
-              aria-label="Magi contract ID"
+              :label="$t('magi.contractIdLabel')"
+              :placeholder="$t('magi.contractIdPlaceholder')"
+              :aria-label="$t('magi.contractIdAria')"
               class="magi-search__input"
               @keyup.enter="openContract"
             >
               <template #prepend><q-icon name="search" size="18px" aria-hidden="true" /></template>
             </q-input>
-            <q-btn unelevated no-caps color="primary" icon="travel_explore" label="Load contract" :disable="!contractInput" @click="openContract" />
+            <q-btn unelevated no-caps color="primary" icon="travel_explore" :label="$t('magi.loadContract')" :disable="!contractInput" @click="openContract" />
           </div>
           <p class="magi-search__hint">
-            Tip: the <router-link to="/nodes?network=magi">Magi nodes</router-link> tab shows which
-            GraphQL endpoint is currently preferred. Contract IDs start with <code>vsc1</code>.
+            {{ $t('magi.tipBefore') }} <router-link to="/nodes?network=magi">{{ $t('magi.tipLink') }}</router-link>
+            {{ $t('magi.tipMid') }} <code>vsc1</code>.
           </p>
         </q-card-section>
       </q-card>
@@ -41,38 +41,38 @@
       <q-banner v-if="error" rounded class="magi-banner" role="alert">
         <template #avatar><q-icon name="error_outline" aria-hidden="true" /></template>
         {{ error }}
-        <template #action><q-btn flat no-caps color="primary" label="Retry" @click="refresh" /></template>
+        <template #action><q-btn flat no-caps color="primary" :label="$t('magi.retry')" @click="refresh" /></template>
       </q-banner>
 
-      <skeleton v-if="loading && !contract" :rows="6" label="Loading Magi contract" />
+      <skeleton v-if="loading && !contract" :rows="6" :label="$t('magi.loadingContract')" />
 
       <template v-else-if="contract">
         <div class="ui-stat-grid">
-          <stat-card label="Contract" :value="contract.name || 'Unnamed'" icon="description" :hint="shortId(contract.id)" />
-          <stat-card label="Runtime" :value="contract.runtime || '—'" icon="memory" :hint="contract.owner || 'owner unavailable'" />
-          <stat-card label="Created" :value="formatCount(contract.creation_height)" icon="add_box" :hint="contract.creation_ts ? timeLabel(contract.creation_ts) : 'creation time unavailable'" />
-          <stat-card label="Pending updates" :value="pending.length" icon="pending_actions" :status-label="pending.length ? 'Queued' : 'None'" :status-color="pending.length ? 'orange' : 'green'" hint="Timelocked contract versions" />
+          <stat-card :label="$t('magi.statContract')" :value="contract.name || $t('magi.unnamed')" icon="description" :hint="shortId(contract.id)" />
+          <stat-card :label="$t('magi.runtime')" :value="contract.runtime || '—'" icon="memory" :hint="contract.owner || $t('magi.ownerUnavailable')" />
+          <stat-card :label="$t('magi.created')" :value="formatCount(contract.creation_height)" icon="add_box" :hint="contract.creation_ts ? timeLabel(contract.creation_ts) : $t('magi.creationUnavailable')" />
+          <stat-card :label="$t('magi.pendingUpdates')" :value="pending.length" icon="pending_actions" :status-label="pending.length ? $t('magi.queued') : $t('magi.none')" :status-color="pending.length ? 'orange' : 'green'" :hint="$t('magi.pendingHint')" />
         </div>
 
         <section class="magi-section" aria-labelledby="magi-contract-title">
           <div class="magi-section__head">
             <div>
-              <div class="home-eyebrow">Contract</div>
-              <h2 id="magi-contract-title" class="magi-section__title">{{ contract.name || 'Unnamed contract' }}</h2>
+              <div class="home-eyebrow">{{ $t('magi.contractEyebrow') }}</div>
+              <h2 id="magi-contract-title" class="magi-section__title">{{ contract.name || $t('magi.unnamedContract') }}</h2>
             </div>
             <a :href="explorerUrl" target="_blank" rel="noopener noreferrer" class="magi-link">
-              Open in Magi Blocks <q-icon name="open_in_new" size="13px" aria-hidden="true" />
+              {{ $t('magi.openInExplorer') }} <q-icon name="open_in_new" size="13px" aria-hidden="true" />
             </a>
           </div>
 
           <q-card flat bordered class="home-card home-panel magi-card">
             <q-card-section class="magi-meta">
-              <div><span>ID</span><strong>{{ contract.id }}</strong></div>
-              <div><span>Owner</span><strong>{{ contract.owner || '—' }}</strong></div>
-              <div><span>Creator</span><strong>{{ contract.creator || '—' }}</strong></div>
-              <div><span>Code CID</span><strong>{{ contract.code || '—' }}</strong></div>
-              <div><span>Activation</span><strong>{{ formatCount(contract.activation_height) }}</strong></div>
-              <div><span>Proposer</span><strong>{{ contract.proposer || '—' }}</strong></div>
+              <div><span>{{ $t('magi.metaId') }}</span><strong>{{ contract.id }}</strong></div>
+              <div><span>{{ $t('magi.metaOwner') }}</span><strong>{{ contract.owner || '—' }}</strong></div>
+              <div><span>{{ $t('magi.metaCreator') }}</span><strong>{{ contract.creator || '—' }}</strong></div>
+              <div><span>{{ $t('magi.metaCodeCid') }}</span><strong>{{ contract.code || '—' }}</strong></div>
+              <div><span>{{ $t('magi.metaActivation') }}</span><strong>{{ formatCount(contract.activation_height) }}</strong></div>
+              <div><span>{{ $t('magi.metaProposer') }}</span><strong>{{ contract.proposer || '—' }}</strong></div>
             </q-card-section>
             <q-card-section v-if="contract.description" class="magi-description">
               {{ contract.description }}
@@ -83,10 +83,10 @@
         <section class="magi-section" aria-labelledby="magi-state-title">
           <div class="magi-section__head">
             <div>
-              <div class="home-eyebrow">Read-only</div>
-              <h2 id="magi-state-title" class="magi-section__title">State reader</h2>
+              <div class="home-eyebrow">{{ $t('magi.readOnlyEyebrow') }}</div>
+              <h2 id="magi-state-title" class="magi-section__title">{{ $t('magi.stateReaderTitle') }}</h2>
             </div>
-            <span class="magi-section__hint">Magi state keys are CIDs. Enter one or more, comma separated.</span>
+            <span class="magi-section__hint">{{ $t('magi.stateReaderHint') }}</span>
           </div>
 
           <q-card flat bordered class="magi-card">
@@ -95,12 +95,12 @@
                 v-model.trim="stateKey"
                 dense
                 outlined
-                label="State key CID(s)"
-                placeholder="bafy…"
-                aria-label="State key CID(s)"
+                :label="$t('magi.stateKeyLabel')"
+                :placeholder="$t('magi.stateKeyPlaceholder')"
+                :aria-label="$t('magi.stateKeyLabel')"
                 @keyup.enter="readState"
               />
-              <q-btn unelevated no-caps color="primary" icon="search" label="Read state" :loading="stateLoading" :disable="!stateKey" @click="readState" />
+              <q-btn unelevated no-caps color="primary" icon="search" :label="$t('magi.readState')" :loading="stateLoading" :disable="!stateKey" @click="readState" />
             </q-card-section>
             <div v-if="stateError" class="magi-inline-error">{{ stateError }}</div>
             <pre v-if="stateValue" class="magi-json">{{ stateValue }}</pre>
@@ -110,20 +110,20 @@
         <section class="magi-section" aria-labelledby="magi-sim-title">
           <div class="magi-section__head">
             <div>
-              <div class="home-eyebrow">Read-only</div>
-              <h2 id="magi-sim-title" class="magi-section__title">Simulate a contract call</h2>
+              <div class="home-eyebrow">{{ $t('magi.readOnlyEyebrow') }}</div>
+              <h2 id="magi-sim-title" class="magi-section__title">{{ $t('magi.simTitle') }}</h2>
             </div>
-            <span class="magi-section__hint">Simulation never signs or broadcasts a transaction.</span>
+            <span class="magi-section__hint">{{ $t('magi.simHint') }}</span>
           </div>
 
           <q-card flat bordered class="magi-card">
             <q-card-section class="magi-sim-grid">
-              <q-input v-model.trim="action" dense outlined label="Action" placeholder="dumpEnv" aria-label="Magi contract action" />
-              <q-input v-model.trim="payload" dense outlined label="Payload" placeholder="Optional payload" aria-label="Magi contract payload" />
-              <q-input v-model.trim="simAccount" dense outlined label="Account" aria-label="Magi simulation account" />
-              <q-select v-model="keyType" :options="keyTypeOptions" emit-value map-options dense outlined label="Authority" aria-label="Magi simulation authority" />
-              <q-input v-model.number="rcLimit" dense outlined type="number" label="RC limit" aria-label="Magi simulation RC limit" />
-              <q-btn unelevated no-caps color="primary" icon="play_arrow" label="Simulate" :loading="simLoading" :disable="!action" @click="simulate" />
+              <q-input v-model.trim="action" dense outlined :label="$t('magi.actionLabel')" :placeholder="$t('magi.actionPlaceholder')" :aria-label="$t('magi.actionAria')" />
+              <q-input v-model.trim="payload" dense outlined :label="$t('magi.payloadLabel')" :placeholder="$t('magi.payloadPlaceholder')" :aria-label="$t('magi.payloadAria')" />
+              <q-input v-model.trim="simAccount" dense outlined :label="$t('magi.accountLabel')" :aria-label="$t('magi.accountAria')" />
+              <q-select v-model="keyType" :options="keyTypeOptions" emit-value map-options dense outlined :label="$t('magi.authorityLabel')" :aria-label="$t('magi.authorityAria')" />
+              <q-input v-model.number="rcLimit" dense outlined type="number" :label="$t('magi.rcLimitLabel')" :aria-label="$t('magi.rcLimitAria')" />
+              <q-btn unelevated no-caps color="primary" icon="play_arrow" :label="$t('magi.simulate')" :loading="simLoading" :disable="!action" @click="simulate" />
             </q-card-section>
             <div v-if="simError" class="magi-inline-error">{{ simError }}</div>
             <pre v-if="simValue" class="magi-json">{{ simValue }}</pre>
@@ -133,16 +133,16 @@
         <section v-if="pending.length" class="magi-section" aria-labelledby="magi-pending-title">
           <div class="magi-section__head">
             <div>
-              <div class="home-eyebrow">Timelock</div>
-              <h2 id="magi-pending-title" class="magi-section__title">Pending contract updates</h2>
+              <div class="home-eyebrow">{{ $t('magi.timelockEyebrow') }}</div>
+              <h2 id="magi-pending-title" class="magi-section__title">{{ $t('magi.pendingUpdatesTitle') }}</h2>
             </div>
           </div>
           <data-table
             :columns="pendingColumns"
             :rows="pending"
             row-key="tx_id"
-            caption="Pending Magi contract updates"
-            empty-message="No pending contract updates."
+            :caption="$t('magi.pendingTableCaption')"
+            :empty-message="$t('magi.pendingEmpty')"
           >
             <template #cell-activation_height="{ value }">{{ formatCount(value) }}</template>
             <template #cell-activation_ts="{ value }">{{ value ? timeLabel(value) : '—' }}</template>
@@ -152,22 +152,22 @@
         <section class="magi-section" aria-labelledby="magi-outputs-title">
           <div class="magi-section__head">
             <div>
-              <div class="home-eyebrow">Execution</div>
-              <h2 id="magi-outputs-title" class="magi-section__title">Recent contract outputs</h2>
+              <div class="home-eyebrow">{{ $t('magi.executionEyebrow') }}</div>
+              <h2 id="magi-outputs-title" class="magi-section__title">{{ $t('magi.recentOutputsTitle') }}</h2>
             </div>
-            <span class="magi-section__hint">Latest {{ outputs.length }} output record{{ outputs.length === 1 ? '' : 's' }} returned by the node.</span>
+            <span class="magi-section__hint">{{ $t('magi.outputsCount', { count: outputs.length }) }}</span>
           </div>
           <data-table
             :columns="outputColumns"
             :rows="outputRows"
             row-key="id"
-            caption="Recent Magi contract outputs"
+            :caption="$t('magi.outputsCaption')"
             empty-icon="play_circle"
-            empty-message="No contract outputs were returned for this contract."
+            :empty-message="$t('magi.noOutputs')"
           >
             <template #cell-block_height="{ value }">{{ formatCount(value) }}</template>
             <template #cell-result="{ row }">
-              <q-badge :color="row.ok ? 'green-9' : 'red-9'" text-color="white">{{ row.ok ? 'ok' : 'error' }}</q-badge>
+              <q-badge :color="row.ok ? 'green-9' : 'red-9'" text-color="white">{{ row.ok ? $t('magi.ok') : $t('magi.error') }}</q-badge>
               <span class="magi-output-ret">{{ row.ret }}</span>
             </template>
           </data-table>
@@ -177,24 +177,24 @@
       <section v-else-if="!loading" class="magi-section" aria-labelledby="magi-recent-title">
         <div class="magi-section__head">
           <div>
-            <div class="home-eyebrow">Directory</div>
-            <h2 id="magi-recent-title" class="magi-section__title">Recent contracts</h2>
+            <div class="home-eyebrow">{{ $t('magi.directoryEyebrow') }}</div>
+            <h2 id="magi-recent-title" class="magi-section__title">{{ $t('magi.recentTitle') }}</h2>
           </div>
-          <span class="magi-section__hint">Select a contract to inspect it, or paste an ID above.</span>
+          <span class="magi-section__hint">{{ $t('magi.recentHint') }}</span>
         </div>
         <data-table
           :columns="recentColumns"
           :rows="recentRows"
           row-key="id"
-          caption="Recently created Magi contracts"
+          :caption="$t('magi.recentTableCaption')"
           :loading="recentLoading"
-          empty-message="Recent contracts are unavailable right now."
+          :empty-message="$t('magi.recentUnavailable')"
         >
           <template #cell-id="{ row }">
             <router-link :to="{ name: 'magi', query: { contract: row.id } }" class="magi-contract-link">{{ shortId(row.id) }}</router-link>
           </template>
           <template #cell-name="{ row }">
-            <router-link :to="{ name: 'magi', query: { contract: row.id } }" class="magi-contract-link">{{ row.name || 'Unnamed' }}</router-link>
+            <router-link :to="{ name: 'magi', query: { contract: row.id } }" class="magi-contract-link">{{ row.name || $t('magi.unnamed') }}</router-link>
           </template>
           <template #cell-creation_height="{ value }">{{ formatCount(value) }}</template>
         </data-table>
@@ -442,6 +442,7 @@ import StatCard from 'components/ui/StatCard.vue'
 import Skeleton from 'components/ui/Skeleton.vue'
 import DataTable from 'components/ui/DataTable.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 import { formatCount } from 'src/services/network'
 import {
   fetchMagiContract,
@@ -477,8 +478,8 @@ export default {
       simAccount: this.$hiveStore.user.username ? 'hive:' + this.$hiveStore.user.username : 'hive:vsc.dao',
       keyType: 'posting',
       keyTypeOptions: [
-        { label: 'Posting', value: 'posting' },
-        { label: 'Active', value: 'active' }
+        { label: t('magi.posting'), value: 'posting' },
+        { label: t('magi.active'), value: 'active' }
       ],
       rcLimit: 300,
       simValue: '',
@@ -489,17 +490,17 @@ export default {
   computed: {
     pendingColumns () {
       return [
-        { key: 'tx_id', label: 'Transaction' },
-        { key: 'proposer', label: 'Proposer' },
-        { key: 'activation_height', label: 'Activates', align: 'right' },
-        { key: 'activation_ts', label: 'Estimated', align: 'right' }
+        { key: 'tx_id', label: t('magi.colTransaction') },
+        { key: 'proposer', label: t('magi.colProposer') },
+        { key: 'activation_height', label: t('magi.colActivates'), align: 'right' },
+        { key: 'activation_ts', label: t('magi.colEstimated'), align: 'right' }
       ]
     },
     outputColumns () {
       return [
-        { key: 'block_height', label: 'Block', align: 'right' },
-        { key: 'timestamp', label: 'Time' },
-        { key: 'result', label: 'Result' }
+        { key: 'block_height', label: t('magi.colBlock'), align: 'right' },
+        { key: 'timestamp', label: t('magi.colTime') },
+        { key: 'result', label: t('magi.colResult') }
       ]
     },
     outputRows () {
@@ -510,17 +511,17 @@ export default {
           block_height: output.block_height,
           timestamp: output.timestamp,
           ok: result.ok !== false,
-          ret: result.ret || 'No return value'
+          ret: result.ret || t('magi.noReturnValue')
         }
       })
     },
     recentColumns () {
       return [
-        { key: 'id', label: 'Contract' },
-        { key: 'name', label: 'Name' },
-        { key: 'owner', label: 'Owner' },
-        { key: 'runtime', label: 'Runtime' },
-        { key: 'creation_height', label: 'Created', align: 'right' }
+        { key: 'id', label: t('magi.colContract') },
+        { key: 'name', label: t('magi.colName') },
+        { key: 'owner', label: t('magi.colOwner') },
+        { key: 'runtime', label: t('magi.colRuntime') },
+        { key: 'creation_height', label: t('magi.colCreated'), align: 'right' }
       ]
     },
     recentRows () {
@@ -539,8 +540,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Magi contracts — inspect state, outputs and simulation',
-      description: 'Look up a Magi Network smart contract by ID. Inspect metadata, timelocked updates, recent outputs, state keys and read-only contract call simulation.',
+      title: t('magi.metaTitle'),
+      description: t('magi.metaDescription'),
       url: '/magi'
     })
     if (this.contractInput) {
@@ -583,7 +584,7 @@ export default {
       try {
         const data = await fetchMagiContract(contractId, { outputLimit: 25, force })
         if (!data?.contract) {
-          this.error = 'Magi contract ' + shortId(contractId) + ' was not found.'
+          this.error = t('magi.notFound', { id: shortId(contractId) })
           this.loadRecent(true)
           return
         }
@@ -591,7 +592,7 @@ export default {
         this.pending = data.pending || []
         this.outputs = data.outputs || []
       } catch {
-        this.error = 'Magi Network is unavailable right now.'
+        this.error = t('magi.unavailable')
       } finally {
         this.loading = false
       }
@@ -618,7 +619,7 @@ export default {
         const data = await fetchMagiContractState(this.contract.id, keys, { force: true })
         this.stateValue = JSON.stringify(data?.state || {}, null, 2)
       } catch (error) {
-        this.stateError = error?.message || 'State read failed.'
+        this.stateError = error?.message || t('magi.stateReadFailed')
       } finally {
         this.stateLoading = false
       }
@@ -639,7 +640,7 @@ export default {
         }, { force: true })
         this.simValue = JSON.stringify(data?.result || {}, null, 2)
       } catch (error) {
-        this.simError = error?.message || 'Simulation failed.'
+        this.simError = error?.message || t('magi.simulationFailed')
       } finally {
         this.simLoading = false
       }

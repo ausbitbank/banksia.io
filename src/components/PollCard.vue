@@ -9,13 +9,13 @@
     <header class="poll-card__head">
       <div class="poll-card__eyebrow">
         <q-icon name="how_to_vote" size="15px" aria-hidden="true" />
-        <span>Hive poll</span>
+        <span>{{ $t('pollCard.eyebrow') }}</span>
       </div>
       <h2 id="poll-card-title" class="poll-card__question" dir="auto">{{ definition.question }}</h2>
       <p class="poll-card__meta">
-        <span v-if="ended" class="poll-card__status poll-card__status--ended">Ended</span>
+        <span v-if="ended" class="poll-card__status poll-card__status--ended">{{ $t('pollCard.ended') }}</span>
         <span v-else-if="closesLabel" class="poll-card__status">{{ closesLabel }}</span>
-        <span>{{ definition.interpretation === 'tokens' ? tokenWeightLabel : 'One account, one vote' }}</span>
+        <span>{{ definition.interpretation === 'tokens' ? tokenWeightLabel : $t('pollCard.oneAccountOneVote') }}</span>
         <template v-if="resultsVisible">
           <span aria-hidden="true">·</span>
           <span>{{ voterLabel }}</span>
@@ -67,7 +67,7 @@
           unelevated
           no-caps
           color="primary"
-          :label="hasVote ? 'Update vote' : 'Vote'"
+          :label="hasVote ? $t('pollCard.updateVote') : $t('pollCard.vote')"
           :disable="!dirty || submitting"
           :loading="submitting"
           @click="submitVote(selection)"
@@ -76,7 +76,7 @@
           v-if="hasVote && definition.allowVoteChanges"
           flat
           no-caps
-          label="Remove vote"
+          :label="$t('pollCard.removeVote')"
           :disable="submitting"
           @click="submitVote([])"
         />
@@ -88,7 +88,7 @@
         no-caps
         size="sm"
         icon="refresh"
-        label="Refresh"
+        :label="$t('pollCard.refresh')"
         :loading="loading"
         class="poll-card__refresh"
         @click="loadDetail(true)"
@@ -98,6 +98,7 @@
 </template>
 
 <script>
+import { formatNumber, t } from 'src/i18n'
 import { pollWhileVisible } from 'src/services/polling'
 import {
   buildPollVoteOperation,
@@ -114,10 +115,10 @@ const REFRESH_MS = 20000
 function formatDuration (ms) {
   if (ms <= 0) return ''
   const minutes = Math.ceil(ms / 60000)
-  if (minutes < 60) return minutes + ' min'
+  if (minutes < 60) return t('pollCard.durationMinutes', { count: minutes })
   const hours = Math.ceil(minutes / 60)
-  if (hours < 48) return hours + ' hours'
-  return Math.ceil(hours / 24) + ' days'
+  if (hours < 48) return t('pollCard.durationHours', { count: hours })
+  return t('pollCard.durationDays', { count: Math.ceil(hours / 24) })
 }
 
 export default {
@@ -194,16 +195,16 @@ export default {
     },
     resultsHiddenNote () {
       if (this.privacyOff) {
-        return 'Live results are off. Turn them on in Settings → Privacy → Poll results.'
+        return t('pollCard.privacyOffNote')
       }
       if (this.detail && !this.resultsVisible && !this.ended) {
-        return 'Results are hidden until you vote.'
+        return t('pollCard.hiddenUntilVote')
       }
       return ''
     },
     unavailableNote () {
       return this.loadError && !this.detail
-        ? 'Live results are unavailable right now. Your vote still goes on chain.'
+        ? t('pollCard.unavailableNote')
         : ''
     },
     eligibility () {
@@ -228,18 +229,17 @@ export default {
     closesLabel () {
       const endTime = this.definition && this.definition.endTime
       if (!endTime) return ''
-      return 'Closes in ' + formatDuration(endTime - this.nowMs)
+      return t('pollCard.closesIn', { duration: formatDuration(endTime - this.nowMs) })
     },
     tokenWeightLabel () {
       const token = (this.definition && this.definition.token) || 'HIVE:HP'
-      return token + ' weighted'
+      return t('pollCard.tokenWeighted', { token })
     },
     voterLabel () {
       const count = this.tally.totalVoters
-      const word = count === 1 ? 'voter' : 'voters'
       return this.tally.interpretation === 'tokens'
-        ? count + ' ' + word + ' · ' + this.formatAmount(this.tally.totalAmount)
-        : count + ' ' + word
+        ? t('pollCard.votersWeighted', { count, amount: this.formatAmount(this.tally.totalAmount) })
+        : t('pollCard.voters', { count })
     }
   },
   watch: {
@@ -295,8 +295,8 @@ export default {
       const label = this.tally.interpretation === 'tokens'
         ? String(this.tally.token || '').split(':').pop()
         : ''
-      if (value >= 1000) return Math.round(value).toLocaleString() + (label ? ' ' + label : '')
-      return (Math.round(value * 100) / 100).toLocaleString() + (label ? ' ' + label : '')
+      if (value >= 1000) return formatNumber(Math.round(value)) + (label ? ' ' + label : '')
+      return formatNumber(Math.round(value * 100) / 100) + (label ? ' ' + label : '')
     },
     amountLabel (choice) {
       return this.formatAmount(choice.amount)
@@ -320,7 +320,7 @@ export default {
     },
     async submitVote (choices) {
       if (!this.loggedInUser) {
-        this.$q.notify({ type: 'negative', message: 'Log in to vote on this poll.' })
+        this.$q.notify({ type: 'negative', message: t('pollCard.loginToVote') })
         return
       }
       const pollId = (this.detail && this.detail.poll_trx_id) || (this.author + '/' + this.permlink)
@@ -337,12 +337,12 @@ export default {
         this.selection = choices.slice()
         invalidatePollResult(this.author, this.permlink)
         this.$q.notify({
-          message: choices.length ? 'Poll vote added to the signing queue.' : 'Vote removal added to the signing queue.',
-          caption: 'Sign it in the queue to publish on chain.',
+          message: choices.length ? t('pollCard.voteQueued') : t('pollCard.voteRemovalQueued'),
+          caption: t('pollCard.queueCaption'),
           icon: 'how_to_vote'
         })
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error.message || 'Could not queue the vote.' })
+        this.$q.notify({ type: 'negative', message: error.message || t('pollCard.queueFailed') })
       } finally {
         this.submitting = false
       }

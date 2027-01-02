@@ -2,80 +2,77 @@
   <q-card id="dca-planner" flat bordered class="home-card home-panel dca-planner">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Local planner</div>
-        <h2 class="home-panel__title">DCA reminder planner</h2>
+        <div class="home-eyebrow">{{ $t('marketDcaPlanner.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('marketsPage.linkDcaPlanner') }}</h2>
       </div>
-      <span class="dca-planner__pill">Reminder only</span>
+      <span class="dca-planner__pill">{{ $t('marketDcaPlanner.reminderOnly') }}</span>
     </q-card-section>
 
     <div class="dca-planner__body">
       <p class="dca-planner__copy">
-        Save named recurring HIVE/HBD plans and see when one is due. A plan only
-        reminds you: clicking a due plan prefills the normal trade ticket with
-        your amount and side, but nothing is signed or broadcast until you review
-        and submit that ticket yourself.
+        {{ $t('marketDcaPlanner.copy') }}
       </p>
 
       <div v-if="duePlans.length" class="dca-planner__due" role="status" aria-live="polite">
         <q-icon name="notifications_active" size="18px" aria-hidden="true" />
         <div>
-          <strong>{{ duePlans.length }} plan{{ duePlans.length === 1 ? '' : 's' }} due now.</strong>
-          Prefill a ticket below, then review and submit it yourself — no order is placed automatically.
+          <strong>{{ $t('marketDcaPlanner.duePlansNow', { count: duePlans.length }) }}</strong>
+          {{ $t('marketDcaPlanner.duePlansHint') }}
         </div>
       </div>
 
       <form class="dca-planner__form" @submit.prevent="addPlan">
         <div class="dca-planner__row">
           <label class="dca-planner__field dca-planner__field--name">
-            <span>Plan name</span>
+            <span>{{ $t('marketDcaPlanner.planName') }}</span>
             <input
               v-model="name"
               type="text"
               autocomplete="off"
               maxlength="60"
-              placeholder="Weekly HIVE top-up"
-              aria-label="Plan name"
+              :placeholder="$t('marketDcaPlanner.planNamePlaceholder')"
+              :aria-label="$t('marketDcaPlanner.planName')"
             >
           </label>
 
           <fieldset class="dca-planner__fieldset">
-            <legend>Asset and pair</legend>
+            <legend>{{ $t('marketDcaPlanner.assetAndPair') }}</legend>
             <div class="dca-planner__pair">HIVE/HBD</div>
-            <div class="dca-planner__segmented" role="group" aria-label="Plan direction">
+            <div class="dca-planner__segmented" role="group" :aria-label="$t('marketDcaPlanner.planDirectionAria')">
               <button
                 type="button"
                 :class="{ 'is-active': side === 'buy' }"
                 :aria-pressed="side === 'buy'"
                 @click="side = 'buy'"
-              >Get HIVE · spend HBD</button>
+              >{{ $t('marketDcaPlanner.directionBuy') }}</button>
               <button
                 type="button"
                 :class="{ 'is-active': side === 'sell' }"
                 :aria-pressed="side === 'sell'"
                 @click="side = 'sell'"
-              >Get HBD · spend HIVE</button>
+              >{{ $t('marketDcaPlanner.directionSell') }}</button>
             </div>
           </fieldset>
         </div>
 
         <div class="dca-planner__row">
           <label class="dca-planner__field">
-            <span>Amount to spend ({{ spendAsset }})</span>
+            <span>{{ $t('marketDcaPlanner.amountToSpendWith', { asset: spendAsset }) }}</span>
             <input
               v-model.trim="amount"
               type="text"
               inputmode="decimal"
               autocomplete="off"
               placeholder="0.000"
-              aria-label="Amount to spend"
+              :aria-label="$t('marketDcaPlanner.amountToSpend')"
             >
           </label>
 
           <fieldset class="dca-planner__fieldset">
-            <legend>Cadence</legend>
-            <div class="dca-planner__segmented" role="group" aria-label="Plan cadence">
+            <legend>{{ $t('marketDcaPlanner.cadence') }}</legend>
+            <div class="dca-planner__segmented" role="group" :aria-label="$t('marketDcaPlanner.cadenceAria')">
               <button
-                v-for="option in cadences"
+                v-for="option in cadenceOptions"
                 :key="option.value"
                 type="button"
                 :class="{ 'is-active': cadence === option.value }"
@@ -86,19 +83,17 @@
           </fieldset>
 
           <label class="dca-planner__field">
-            <span>First reminder (optional)</span>
+            <span>{{ $t('marketDcaPlanner.firstReminder') }}</span>
             <input
               v-model="firstDue"
               type="datetime-local"
-              aria-label="First reminder date and time"
+              :aria-label="$t('marketDcaPlanner.firstReminderAria')"
             >
           </label>
         </div>
 
         <p class="dca-planner__hint">
-          Amount is what the ticket will spend ({{ spendAsset }}) to get {{ receiveAsset }}.
-          First reminder uses your local time; leave it blank to start one cadence from now.
-          Plans stay in this browser and do not reserve funds.
+          {{ $t('marketDcaPlanner.hint', { spend: spendAsset, receive: receiveAsset }) }}
         </p>
 
         <div class="dca-planner__form-foot">
@@ -109,7 +104,7 @@
             color="primary"
             text-color="black"
             icon="event_repeat"
-            label="Add reminder plan"
+            :label="$t('marketDcaPlanner.addPlan')"
             :disable="!canAdd"
           />
         </div>
@@ -118,9 +113,9 @@
       <section class="dca-planner__plans" aria-labelledby="dca-plans-title">
         <div class="dca-planner__plans-head">
           <h3 id="dca-plans-title" class="dca-planner__plans-title">
-            Saved plans <span class="dca-planner__count">{{ plans.length }}</span>
+            {{ $t('marketDcaPlanner.savedPlans') }} <span class="dca-planner__count">{{ plans.length }}</span>
           </h3>
-          <span v-if="duePlans.length" class="dca-planner__due-count">{{ duePlans.length }} due</span>
+          <span v-if="duePlans.length" class="dca-planner__due-count">{{ $t('marketDcaPlanner.dueCount', { count: duePlans.length }) }}</span>
         </div>
 
         <ul v-if="sortedPlans.length" class="dca-planner__list">
@@ -133,22 +128,22 @@
             <div class="dca-planner__plan-main">
               <div class="dca-planner__plan-heading">
                 <strong class="dca-planner__plan-name">{{ plan.name }}</strong>
-                <span v-if="plan.paused" class="dca-planner__badge">Paused</span>
+                <span v-if="plan.paused" class="dca-planner__badge">{{ $t('marketDcaPlanner.paused') }}</span>
                 <span v-else-if="isPlanDue(plan)" class="dca-planner__badge dca-planner__badge--due" role="status">
-                  Due now
+                  {{ $t('marketDcaPlanner.dueNow') }}
                 </span>
                 <span v-else class="dca-planner__badge">{{ relativeDue(plan.nextDue) }}</span>
               </div>
               <div class="dca-planner__plan-meta">
-                {{ plan.pair }} · Get {{ plan.asset }} with {{ plan.spendAsset }} ·
+                {{ $t('marketDcaPlanner.planMeta', { pair: plan.pair, asset: plan.asset, spend: plan.spendAsset }) }} ·
                 {{ formatAmount(plan.amount) }} {{ plan.spendAsset }} · {{ cadenceLabel(plan.cadence) }}
               </div>
               <div class="dca-planner__plan-meta">
-                <span v-if="plan.paused">No reminders while paused.</span>
+                <span v-if="plan.paused">{{ $t('marketDcaPlanner.pausedHint') }}</span>
                 <span v-else-if="isPlanDue(plan)">
-                  Due {{ formatDue(plan.nextDue) }} — prefill the ticket to review it.
+                  {{ $t('marketDcaPlanner.dueReview', { time: formatDue(plan.nextDue) }) }}
                 </span>
-                <span v-else>Next reminder: {{ formatDue(plan.nextDue) }}</span>
+                <span v-else>{{ $t('marketDcaPlanner.nextReminder', { time: formatDue(plan.nextDue) }) }}</span>
               </div>
             </div>
 
@@ -162,9 +157,9 @@
                 :text-color="isPlanDue(plan) ? 'black' : undefined"
                 size="sm"
                 icon="edit"
-                :label="isPlanDue(plan) ? 'Prefill due ticket' : 'Prefill ticket'"
+                :label="isPlanDue(plan) ? $t('marketDcaPlanner.prefillDue') : $t('marketDcaPlanner.prefill')"
                 :disable="plan.paused"
-                :aria-label="'Prefill trade ticket for ' + plan.name"
+                :aria-label="$t('marketDcaPlanner.prefillAria', { name: plan.name })"
                 @click="prefill(plan)"
               />
               <q-btn
@@ -174,9 +169,9 @@
                 no-caps
                 size="sm"
                 icon="skip_next"
-                label="Skip to next"
-                :aria-label="'Skip this reminder to the next cycle for ' + plan.name"
-                title="Advance this reminder only. No trade is executed or marked complete."
+                :label="$t('marketDcaPlanner.skip')"
+                :aria-label="$t('marketDcaPlanner.skipAria', { name: plan.name })"
+                :title="$t('marketDcaPlanner.skipTitle')"
                 @click="advance(plan)"
               />
               <q-btn
@@ -185,27 +180,25 @@
                 no-caps
                 size="sm"
                 :icon="plan.paused ? 'play_arrow' : 'pause'"
-                :label="plan.paused ? 'Resume' : 'Pause'"
-                :aria-label="(plan.paused ? 'Resume plan ' : 'Pause plan ') + plan.name"
+                :label="plan.paused ? $t('marketDcaPlanner.resume') : $t('marketDcaPlanner.pause')"
+                :aria-label="plan.paused ? $t('marketDcaPlanner.resumeAria', { name: plan.name }) : $t('marketDcaPlanner.pauseAria', { name: plan.name })"
                 @click="togglePause(plan)"
               />
               <button
                 type="button"
                 class="dca-planner__delete"
-                :aria-label="'Delete plan ' + plan.name"
+                :aria-label="$t('marketDcaPlanner.deleteAria', { name: plan.name })"
                 @click="remove(plan)"
-              >Delete</button>
+              >{{ $t('marketDcaPlanner.delete') }}</button>
             </div>
           </li>
         </ul>
         <p v-else class="dca-planner__empty">
-          No reminder plans yet. Add a cadence and amount above; you will still
-          approve every ticket yourself.
+          {{ $t('marketDcaPlanner.noPlans') }}
         </p>
 
         <p class="dca-planner__footnote">
-          “Skip to next” advances only the reminder schedule. It never marks a
-          trade as complete, signs an operation, or broadcasts anything.
+          {{ $t('marketDcaPlanner.footnote') }}
         </p>
       </section>
     </div>
@@ -222,7 +215,6 @@ import {
   DCA_STORAGE_KEY,
   addDcaPlan,
   advanceDcaPlanInStore,
-  cadenceLabel,
   dueDcaPlans,
   isDcaPlanDue,
   loadDcaPlans,
@@ -245,7 +237,7 @@ export default {
       firstDue: '',
       poller: null,
       storageHandler: null,
-      cadences: DCA_CADENCES
+      cadenceValues: DCA_CADENCES.map(option => option.value)
     }
   },
   computed: {
@@ -271,6 +263,12 @@ export default {
     },
     duePlans () {
       return dueDcaPlans(this.plans, this.now)
+    },
+    cadenceOptions () {
+      return this.cadenceValues.map(value => ({
+        value,
+        label: this.$t('marketDcaPlanner.cadence' + value.charAt(0).toUpperCase() + value.slice(1))
+      }))
     },
     sortedPlans () {
       const rank = plan => {
@@ -312,7 +310,13 @@ export default {
   },
   methods: {
     formatAmount,
-    cadenceLabel,
+    cadenceLabel (value) {
+      const cadence = String(value || '').toLowerCase()
+      if (cadence === 'daily') return this.$t('marketDcaPlanner.cadenceDaily')
+      if (cadence === 'weekly') return this.$t('marketDcaPlanner.cadenceWeekly')
+      if (cadence === 'monthly') return this.$t('marketDcaPlanner.cadenceMonthly')
+      return cadence
+    },
     isPlanDue (plan) {
       return isDcaPlanDue(plan, this.now)
     },
@@ -321,11 +325,11 @@ export default {
     },
     relativeDue (timestamp) {
       const diff = Number(timestamp) - Number(this.now)
-      if (!(diff > 0)) return 'Due now'
+      if (!(diff > 0)) return this.$t('marketDcaPlanner.dueNow')
       const hours = Math.ceil(diff / 3600000)
-      if (hours < 24) return `in ${hours} hour${hours === 1 ? '' : 's'}`
+      if (hours < 24) return this.$t('marketDcaPlanner.inHours', { count: hours })
       const days = Math.ceil(diff / 86400000)
-      return `in ${days} day${days === 1 ? '' : 's'}`
+      return this.$t('marketDcaPlanner.inDays', { count: days })
     },
     addPlan () {
       if (!this.canAdd) return
@@ -343,7 +347,7 @@ export default {
       this.now = now
       if (!outcome.plan) {
         this.$q?.notify({
-          message: 'Could not save that plan. Check the name, amount, and cadence.',
+          message: this.$t('marketDcaPlanner.saveError'),
           color: 'negative',
           textColor: 'white',
           position: 'top'
@@ -355,8 +359,8 @@ export default {
       this.amount = ''
       this.firstDue = ''
       this.$q?.notify({
-        message: `Saved “${outcome.plan.name}” on this device. Reminder only — no order is placed.`,
-        caption: 'DCA reminder',
+        message: this.$t('marketDcaPlanner.saved', { name: outcome.plan.name }),
+        caption: this.$t('marketDcaPlanner.savedCaption'),
         icon: 'event_repeat',
         color: 'primary',
         textColor: 'black',
@@ -379,9 +383,9 @@ export default {
       if (outcome.plan) {
         this.$q?.notify({
           message: plan.paused
-            ? `Resumed “${outcome.plan.name}” reminders.`
-            : `Paused “${outcome.plan.name}” reminders.`,
-          caption: 'Local plan only',
+            ? this.$t('marketDcaPlanner.resumed', { name: outcome.plan.name })
+            : this.$t('marketDcaPlanner.pausedReminders', { name: outcome.plan.name }),
+          caption: this.$t('marketDcaPlanner.localPlanOnly'),
           position: 'top',
           timeout: 3000
         })
@@ -395,8 +399,8 @@ export default {
       this.plans = outcome.plans
       if (outcome.plan) {
         this.$q?.notify({
-          message: `Reminder moved to ${dayjs(outcome.plan.nextDue).format('MMM D, YYYY HH:mm')}. No trade was executed.`,
-          caption: 'Reminder only',
+          message: this.$t('marketDcaPlanner.moved', { time: dayjs(outcome.plan.nextDue).format('MMM D, YYYY HH:mm') }),
+          caption: this.$t('marketDcaPlanner.reminderOnly'),
           icon: 'skip_next',
           position: 'top',
           timeout: 4000
@@ -408,7 +412,7 @@ export default {
       const outcome = removeDcaPlan(undefined, plan.id)
       this.plans = outcome.plans
       this.$q?.notify({
-        message: `Deleted “${plan.name}” from this device.`,
+        message: this.$t('marketDcaPlanner.deleted', { name: plan.name }),
         position: 'top',
         timeout: 3000
       })

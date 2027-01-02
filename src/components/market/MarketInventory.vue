@@ -2,10 +2,10 @@
   <q-card flat bordered class="home-card home-panel market-inventory">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Exposure</div>
-        <h2 class="home-panel__title">Inventory at a glance</h2>
+        <div class="home-eyebrow">{{ $t('marketInventory.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('marketInventory.title') }}</h2>
       </div>
-      <span class="market-inventory__hint">Liquid plus open-order commitments</span>
+      <span class="market-inventory__hint">{{ $t('marketInventory.hint') }}</span>
     </q-card-section>
 
     <div v-if="loading && isEmpty" class="market-inventory__skeleton" aria-hidden="true">
@@ -14,48 +14,48 @@
 
     <div v-else class="market-inventory__grid">
       <div class="market-inventory__stat">
-        <span class="market-inventory__label">Liquid HIVE</span>
+        <span class="market-inventory__label">{{ $t('marketInventory.liquidHive') }}</span>
         <strong>{{ formatAmount(summary.liquidHive) }}</strong>
       </div>
       <div class="market-inventory__stat">
-        <span class="market-inventory__label">Liquid HBD</span>
+        <span class="market-inventory__label">{{ $t('marketInventory.liquidHbd') }}</span>
         <strong>{{ formatAmount(summary.liquidHbd) }}</strong>
       </div>
       <div class="market-inventory__stat">
-        <span class="market-inventory__label">HBD savings</span>
+        <span class="market-inventory__label">{{ $t('marketInventory.hbdSavings') }}</span>
         <strong>{{ formatAmount(summary.savingsHbd) }} <span>HBD</span></strong>
       </div>
       <div class="market-inventory__stat">
-        <span class="market-inventory__label">HBD in open bids</span>
+        <span class="market-inventory__label">{{ $t('marketInventory.hbdInOpenBids') }}</span>
         <strong>{{ formatAmount(summary.buyingHbd) }} <span>HBD</span></strong>
       </div>
       <div class="market-inventory__stat">
-        <span class="market-inventory__label">HIVE in open asks</span>
+        <span class="market-inventory__label">{{ $t('marketInventory.hiveInOpenAsks') }}</span>
         <strong>{{ formatAmount(summary.sellingHive) }} <span>HIVE</span></strong>
       </div>
       <div class="market-inventory__stat">
-        <span class="market-inventory__label">HIVE held now</span>
+        <span class="market-inventory__label">{{ $t('marketInventory.hiveHeldNow') }}</span>
         <strong>{{ formatAmount(summary.heldHive) }} <span>HIVE</span></strong>
-        <span class="market-inventory__sub">liquid + open asks</span>
+        <span class="market-inventory__sub">{{ $t('marketInventory.liquidPlusOpenAsks') }}</span>
       </div>
       <div class="market-inventory__stat market-inventory__stat--wide">
-        <span class="market-inventory__label">HIVE if every order fills</span>
+        <span class="market-inventory__label">{{ $t('marketInventory.hiveIfEveryOrderFills') }}</span>
         <strong>{{ formatAmount(summary.settledHive) }} <span>HIVE</span></strong>
         <span class="market-inventory__sub">
-          {{ summary.mid > 0 ? '≈ ' + formatAmount(summary.valueHbd) + ' HBD at mid' : 'Mid price unavailable' }}
+          {{ summary.mid > 0 ? $t('marketInventory.midValue', { value: formatAmount(summary.valueHbd) }) : $t('marketInventory.midUnavailable') }}
         </span>
       </div>
     </div>
 
     <div v-if="summary.openBuyAvg || summary.openSellAvg" class="market-inventory__quotes">
       <span v-if="summary.openBuyAvg">
-        Bid avg <strong>{{ formatPrice(summary.openBuyAvg) }}</strong>
+        {{ $t('marketInventory.bidAvg') }} <strong>{{ formatPrice(summary.openBuyAvg) }}</strong>
         <span class="market-inventory__edge" :class="edgeClass(summary.openBuyAvg, 'buy')">
           {{ edgeLabel(summary.openBuyAvg, 'buy') }}
         </span>
       </span>
       <span v-if="summary.openSellAvg">
-        Ask avg <strong>{{ formatPrice(summary.openSellAvg) }}</strong>
+        {{ $t('marketInventory.askAvg') }} <strong>{{ formatPrice(summary.openSellAvg) }}</strong>
         <span class="market-inventory__edge" :class="edgeClass(summary.openSellAvg, 'sell')">
           {{ edgeLabel(summary.openSellAvg, 'sell') }}
         </span>
@@ -101,12 +101,13 @@ export default {
     },
     edgeLabel (average, side) {
       const value = premiumPercent(average, this.summary.mid)
-      if (value === null) return 'vs mid unavailable'
+      if (value === null) return this.$t('marketInventory.edgeUnavailable')
       const good = side === 'buy' ? value <= 0 : value >= 0
-      const where = side === 'buy'
-        ? (value <= 0 ? 'below mid' : 'above mid')
-        : (value >= 0 ? 'above mid' : 'below mid')
-      return Math.abs(value).toFixed(2) + '% ' + where + (good ? '' : ' · unattractive')
+      const aboveMid = side === 'buy' ? value > 0 : value >= 0
+      const key = aboveMid
+        ? (good ? 'marketInventory.edgeAboveMid' : 'marketInventory.edgeAboveMidUnattractive')
+        : (good ? 'marketInventory.edgeBelowMid' : 'marketInventory.edgeBelowMidUnattractive')
+      return this.$t(key, { percent: Math.abs(value).toFixed(2) })
     }
   }
 }

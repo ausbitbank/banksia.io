@@ -3,7 +3,7 @@
     <div class="recovery-hero__body">
       <div class="recovery-hero__intro">
         <div class="recovery-hero__eyebrow">
-          Recovery console <span aria-hidden="true">·</span> {{ modeLabel }}
+          {{ $t('recovery.console') }} <span aria-hidden="true">·</span> {{ modeLabel }}
         </div>
         <h2 class="recovery-hero__title">
           <q-icon :name="levelIcon" size="22px" aria-hidden="true" />
@@ -12,13 +12,13 @@
         <p class="recovery-hero__summary">{{ summary }}</p>
         <p v-if="recoveryMode" class="recovery-hero__mode">
           <q-icon name="health_and_safety" size="13px" aria-hidden="true" />
-          Recovery mode is active. Auto-send is paused until you exit it in Harden.
+          {{ $t('recovery.active') }}. {{ $t('recoveryConsoleHero.recoveryModePaused') }}
         </p>
       </div>
 
       <div class="recovery-hero__next">
-        <div class="recovery-hero__next-label">Next action</div>
-        <strong class="recovery-hero__next-title">{{ nextAction?.title || 'Nothing to do right now' }}</strong>
+        <div class="recovery-hero__next-label">{{ $t('recoveryConsoleHero.nextActionLabel') }}</div>
+        <strong class="recovery-hero__next-title">{{ nextAction?.title || $t('recoveryConsoleHero.nothingToDo') }}</strong>
         <p class="recovery-hero__next-detail">{{ nextAction?.detail }}</p>
         <div class="recovery-hero__next-actions">
           <q-btn
@@ -36,7 +36,7 @@
             no-caps
             color="primary"
             icon="tune"
-            label="Safety controls"
+            :label="$t('recoveryConsoleHero.safetyControls')"
             @click="$emit('tab', 'harden')"
           />
         </div>
@@ -46,6 +46,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { recoveryModeLabel } from 'src/services/recovery/recoveryConsole'
 
 export default {
@@ -53,7 +54,7 @@ export default {
   props: {
     mode: { type: String, default: 'checkup' },
     level: { type: String, default: 'low' },
-    levelLabel: { type: String, default: 'No recovery warnings' },
+    levelLabel: { type: String, default: () => t('recoveryConsoleHero.noWarnings') },
     nextAction: { type: Object, default: null },
     findingCount: { type: Number, default: 0 },
     recoveryMode: { type: Boolean, default: false }
@@ -70,18 +71,18 @@ export default {
     },
     summary () {
       if (this.mode === 'trustee') {
-        return 'You are reviewing this account as its recovery account. Verify the packet, then file or cancel the request with active authority.'
+        return t('recoveryConsoleHero.summaryTrustee')
       }
       const count = Number(this.findingCount) || 0
       if (this.mode === 'incident') {
         return count
-          ? count + ' public signal' + (count === 1 ? '' : 's') + ' need review. Handle the step on the right first; everything else is grouped in the tabs.'
-          : 'An incident is in progress. Handle the step on the right first; everything else is grouped in the tabs.'
+          ? t('recoveryConsoleHero.signalsNeedReview', { count })
+          : t('recoveryConsoleHero.summaryIncident')
       }
       if (count) {
-        return count + ' public signal' + (count === 1 ? '' : 's') + ', none currently urgent. Review them when convenient; this is not proof the owner key is safe.'
+        return t('recoveryConsoleHero.signalsNotUrgent', { count })
       }
-      return 'No urgent public signal was found. That is not proof the owner key is still in your hands; review readiness below.'
+      return t('recoveryConsoleHero.summaryClear')
     }
   }
 }

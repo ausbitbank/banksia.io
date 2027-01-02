@@ -1,6 +1,6 @@
 <template>
   <section v-if="badges.length" class="skin-badges" aria-labelledby="skin-badges-title">
-    <h2 id="skin-badges-title" class="skin-shelf__label">Badges</h2>
+    <h2 id="skin-badges-title" class="skin-shelf__label">{{ $t('badgeShelf.title') }}</h2>
     <ul class="skin-badges__list">
       <li v-for="badge in badges" :key="badge.source + ':' + badge.id">
         <button
@@ -9,14 +9,14 @@
           :aria-label="chipLabel(badge)"
           @click="openBadge(badge)"
         >
-          <img :src="badge.image" :alt="badge.title + ' badge'" class="skin-badge-chip__image" loading="lazy" />
+          <img :src="badge.image" :alt="$t('badgeShelf.imageAlt', { title: badge.title })" class="skin-badge-chip__image" loading="lazy" />
           <span class="skin-badge-chip__text">
             <span class="skin-badge-chip__title">{{ badge.title }}</span>
             <span class="skin-badge-chip__meta">
               <span v-if="chipValue(badge)" class="skin-badge-chip__value">{{ chipValue(badge) }}</span>
               <span class="skin-badge-chip__issuer">
                 <q-icon v-if="badge.verified" name="verified" size="12px" aria-hidden="true" />
-                {{ badge.issuer }}<template v-if="badge.verified"> · Verified</template>
+                {{ badge.issuer }}<template v-if="badge.verified"> · {{ $t('badgeShelf.verified') }}</template>
               </span>
             </span>
           </span>
@@ -27,14 +27,14 @@
     <q-dialog v-model="dialogOpen">
       <q-card v-if="active" class="skin-badge-dialog">
         <q-card-section class="skin-badge-dialog__head">
-          <img :src="active.image" :alt="active.title + ' badge'" class="skin-badge-dialog__image" />
+          <img :src="active.image" :alt="$t('badgeShelf.imageAlt', { title: active.title })" class="skin-badge-dialog__image" />
           <div>
             <div class="skin-badge-dialog__eyebrow">{{ active.issuer }}</div>
             <h2 class="skin-badge-dialog__title">{{ active.title }}</h2>
             <p v-if="dialogValue(active)" class="skin-badge-dialog__value">{{ dialogValue(active) }}</p>
             <p v-if="active.verified" class="skin-badge-dialog__verified">
               <q-icon name="verified" size="15px" aria-hidden="true" />
-              Verified by {{ active.issuer }}
+              {{ $t('badgeShelf.verifiedBy', { issuer: active.issuer }) }}
             </p>
           </div>
         </q-card-section>
@@ -46,7 +46,7 @@
             flat
             no-caps
             icon="refresh"
-            label="Refresh"
+            :label="$t('badgeShelf.refresh')"
             :loading="refreshing"
             class="skin-badge-dialog__refresh"
             @click="$emit('refresh')"
@@ -57,8 +57,8 @@
             :href="active.url"
             target="_blank"
             rel="noopener noreferrer"
-          >View on {{ active.source === 'peakd' ? 'PeakD' : 'HiveBuzz' }}</a>
-          <q-btn flat no-caps label="Close" v-close-popup />
+          >{{ $t('badgeShelf.viewOn', { source: active.source === 'peakd' ? 'PeakD' : 'HiveBuzz' }) }}</a>
+          <q-btn flat no-caps :label="$t('common.close')" v-close-popup />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -210,6 +210,7 @@
 
 <script>
 import { describeBadgeValue, formatBadgeValue, normalizeBadge } from 'src/services/badges'
+import { t } from 'src/i18n'
 
 export default {
   name: 'BadgeShelf',
@@ -243,9 +244,11 @@ export default {
       this.dialogOpen = true
     },
     chipLabel (badge) {
-      const verified = badge.verified ? ' verified' : ''
       const value = this.chipValue(badge)
-      return [badge.title, value, badge.issuer + verified + ' badge'].filter(Boolean).join(' — ')
+      const issuer = badge.verified
+        ? t('badgeShelf.verifiedIssuer', { issuer: badge.issuer })
+        : t('badgeShelf.issuerBadge', { issuer: badge.issuer })
+      return [badge.title, value, issuer].filter(Boolean).join(' — ')
     },
     chipValue (badge) {
       // The level is already in the title ("Level 4"); repeating it as a value

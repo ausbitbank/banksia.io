@@ -2,10 +2,10 @@
   <div class="dw-cg">
     <q-card-section class="home-panel__head dw-cg__head">
       <div>
-        <div class="home-eyebrow">Community</div>
+        <div class="home-eyebrow">{{ $t('widgetCommunityGrowth.eyebrow') }}</div>
         <h2 class="home-panel__title">
           <template v-if="summary.name">{{ summary.name }}</template>
-          <template v-else>Community growth</template>
+          <template v-else>{{ $t('widgetCommunityGrowth.title') }}</template>
         </h2>
       </div>
       <q-btn
@@ -13,8 +13,8 @@
         dense
         round
         icon="refresh"
-        aria-label="Refresh community growth"
-        title="Refresh community growth"
+        :aria-label="$t('widgetCommunityGrowth.refreshAria')"
+        :title="$t('widgetCommunityGrowth.refreshAria')"
         :loading="loading"
         :disable="!communityName"
         @click="load(true)"
@@ -23,8 +23,8 @@
 
     <q-card-section v-if="!communityName" class="home-panel__state">
       <q-icon name="groups" size="24px" aria-hidden="true" />
-      <span>Choose a community in widget settings.</span>
-      <router-link to="/communities" class="home-panel__link">Browse communities</router-link>
+      <span>{{ $t('widgetCommunityGrowth.chooseCommunity') }}</span>
+      <router-link to="/communities" class="home-panel__link">{{ $t('widgetCommunityGrowth.browseCommunities') }}</router-link>
     </q-card-section>
 
     <dashboard-widget-state
@@ -48,8 +48,8 @@
       <div v-if="!summary.hasData" class="dw-cg__empty">
         <q-icon name="search_off" size="22px" aria-hidden="true" />
         <div>
-          <strong>No community totals.</strong>
-          <span>Hive returned no subscriber or author counts for {{ communityName }}.</span>
+          <strong>{{ $t('widgetCommunityGrowth.emptyTitle') }}</strong>
+          <span>{{ $t('widgetCommunityGrowth.emptyText', { community: communityName }) }}</span>
         </div>
       </div>
 
@@ -57,7 +57,7 @@
         <q-card-section class="dw-cg__grid" :class="{ 'dw-cg__grid--single': visibleCount === 1 }">
           <article class="dw-cg__stat">
             <div class="dw-cg__stat-head">
-              <span class="dw-cg__label">Subscribers</span>
+              <span class="dw-cg__label">{{ $t('widgetCommunityGrowth.subscribers') }}</span>
               <span
                 v-if="!summary.isNew && summary.subscriberDelta !== null"
                 class="dw-cg__delta"
@@ -66,13 +66,13 @@
             </div>
             <span class="dw-cg__value">{{ countLabel(summary.subscribers) }}</span>
             <span v-if="!summary.isNew && summary.subscriberRatePerDay !== null" class="dw-cg__hint">
-              {{ summary.subscriberRateLabel }} since tracking
+              {{ $t('widgetCommunityGrowth.rateSinceTracking', { rate: summary.subscriberRateLabel }) }}
             </span>
           </article>
 
           <article v-if="showAuthors" class="dw-cg__stat">
             <div class="dw-cg__stat-head">
-              <span class="dw-cg__label">Active authors</span>
+              <span class="dw-cg__label">{{ $t('widgetCommunityGrowth.activeAuthors') }}</span>
               <span
                 v-if="!summary.isNew && summary.authorDelta !== null"
                 class="dw-cg__delta"
@@ -81,13 +81,13 @@
             </div>
             <span class="dw-cg__value">{{ countLabel(summary.authors) }}</span>
             <span v-if="!summary.isNew && summary.authorRatePerDay !== null" class="dw-cg__hint">
-              {{ summary.authorRateLabel }} since tracking
+              {{ $t('widgetCommunityGrowth.rateSinceTracking', { rate: summary.authorRateLabel }) }}
             </span>
           </article>
 
           <article v-if="showPending" class="dw-cg__stat">
             <div class="dw-cg__stat-head">
-              <span class="dw-cg__label">Pending rewards</span>
+              <span class="dw-cg__label">{{ $t('widgetCommunityGrowth.pendingRewards') }}</span>
               <span
                 v-if="!summary.isNew && summary.pendingDelta !== null"
                 class="dw-cg__delta"
@@ -95,27 +95,27 @@
               >{{ summary.pendingDeltaLabel }}</span>
             </div>
             <span class="dw-cg__value">{{ pendingLabel }}</span>
-            <span class="dw-cg__hint">sum_pending from Hivemind</span>
+            <span class="dw-cg__hint">{{ $t('widgetCommunityGrowth.sumPendingHint') }}</span>
           </article>
         </q-card-section>
 
         <div v-if="summary.isNew" class="dw-cg__new">
           <q-icon name="hourglass_top" size="20px" aria-hidden="true" />
           <div>
-            <strong>Tracking starts now</strong>
-            <span>This browser saved {{ summary.name }}'s current totals as a baseline. Deltas and daily rates appear after the next refresh.</span>
+            <strong>{{ $t('widgetCommunityGrowth.trackingStartsNow') }}</strong>
+            <span>{{ $t('widgetCommunityGrowth.baselineSaved', { name: summary.name }) }}</span>
           </div>
         </div>
 
         <div v-else class="dw-cg__tracked">
           <span>{{ summary.daysTrackedLabel }}</span>
-          <span>{{ visibleCount }} metric{{ visibleCount === 1 ? '' : 's' }} tracked</span>
+          <span>{{ $t('widgetCommunityGrowth.metricsTracked', { count: visibleCount }) }}</span>
         </div>
       </template>
 
       <q-card-section class="home-panel__footer dw-cg__footer">
-        <router-link :to="communityPath">Open {{ communityName }}</router-link>
-        <span>Local baseline · no history read</span>
+        <router-link :to="communityPath">{{ $t('widgetCommunityGrowth.openCommunity', { name: communityName }) }}</router-link>
+        <span>{{ $t('widgetCommunityGrowth.localBaseline') }}</span>
       </q-card-section>
     </template>
   </div>
@@ -323,6 +323,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { fetchCommunity } from 'src/services/chain/chainData'
 import { communityGrowthSummary } from 'src/services/community/communityGrowth'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
+import { formatNumber, t } from 'src/i18n'
 
 const BASELINE_PREFIX = 'community:growth:'
 const BASELINE_TTL_MS = 365 * 24 * 60 * 60 * 1000
@@ -383,7 +384,7 @@ export default {
     pendingLabel () {
       const value = this.summary.pendingRewards
       if (value === null) return '—'
-      return Number(value).toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' HBD'
+      return formatNumber(Number(value), { maximumFractionDigits: 3 }) + ' HBD'
     }
   },
   watch: {
@@ -397,7 +398,7 @@ export default {
   },
   methods: {
     countLabel (value) {
-      return value === null ? '—' : Number(value).toLocaleString('en-US')
+      return value === null ? '—' : formatNumber(Number(value))
     },
     deltaClass (value) {
       if (value === null) return 'is-muted'
@@ -492,8 +493,8 @@ export default {
         if (this.communityName !== name) return
         console.error('Failed to load community growth for ' + name, error)
         this.loadError = this.loaded
-          ? 'Community totals could not refresh — showing the last known values.'
-          : 'Could not load community totals for ' + name + '.'
+          ? t('widgetCommunityGrowth.refreshFailed')
+          : t('widgetCommunityGrowth.loadFailed', { name })
       } finally {
         if (this.communityName === name) this.loading = false
       }

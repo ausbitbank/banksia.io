@@ -3,32 +3,31 @@
     <div class="pos-shell">
       <header class="pos-head">
         <div class="pos-head__text">
-          <div class="pos-eyebrow">Lightning point of sale</div>
+          <div class="pos-eyebrow">{{ $t('pos.eyebrow') }}</div>
           <h1 class="pos-head__title">@{{ account }}</h1>
           <p class="pos-lede">
-            The customer pays sats from any Lightning wallet. @v4vapp settles
-            {{ receiveLabel }} to the merchant. No login and no keys on this page.
+            {{ $t('pos.lede', { receive: receiveLabel }) }}
           </p>
         </div>
         <div class="pos-head__actions">
-          <q-btn outline no-caps color="primary" icon="storefront" :to="'/@' + account + '/till'" label="Till" />
-          <q-btn outline no-caps color="primary" icon="bolt" :to="'/@' + account + '/lightning'" label="Lightning page" />
-          <q-btn flat no-caps color="grey" icon="person" :to="'/@' + account" label="Profile" />
+          <q-btn outline no-caps color="primary" icon="storefront" :to="'/@' + account + '/till'" :label="$t('pos.till')" />
+          <q-btn outline no-caps color="primary" icon="bolt" :to="'/@' + account + '/lightning'" :label="$t('pos.lightningPage')" />
+          <q-btn flat no-caps color="grey" icon="person" :to="'/@' + account" :label="$t('pos.profile')" />
         </div>
       </header>
 
       <q-card v-if="!validAccount" flat bordered class="pos-card pos-invalid">
         <q-icon name="error_outline" size="2em" aria-hidden="true" />
-        <h2>That is not a valid Hive account</h2>
-        <p>Open <code>/@account/pos</code> with a real account name.</p>
+        <h2>{{ $t('pos.invalidTitle') }}</h2>
+        <p>{{ $t('pos.invalidOpenPrefix') }} <code>/@account/pos</code> {{ $t('pos.invalidOpenSuffix') }}</p>
       </q-card>
 
       <div v-else class="pos-grid">
         <section class="pos-card pos-entry" aria-labelledby="pos-amount-title">
           <div class="pos-card__head">
             <div>
-              <div class="pos-card__eyebrow">Step 1</div>
-              <h2 id="pos-amount-title" class="pos-card__title">Amount</h2>
+              <div class="pos-card__eyebrow">{{ $t('pos.step1') }}</div>
+              <h2 id="pos-amount-title" class="pos-card__title">{{ $t('pos.amountTitle') }}</h2>
             </div>
             <q-btn-toggle
               v-model="currency"
@@ -39,7 +38,7 @@
               toggle-text-color="black"
               text-color="blue-grey-4"
               :options="currencyOptions"
-              aria-label="Point of sale currency"
+              :aria-label="$t('pos.currencyAria')"
             />
           </div>
 
@@ -48,19 +47,19 @@
             <span class="pos-amount__currency">{{ currency.toUpperCase() }}</span>
           </div>
 
-          <div class="pos-keypad" role="group" aria-label="Amount keypad">
+          <div class="pos-keypad" role="group" :aria-label="$t('pos.keypadAria')">
             <button
               v-for="key in keypad"
               :key="key.value"
               type="button"
               class="pos-key"
-              :aria-label="key.label"
+              :aria-label="key.labelKey ? $t(key.labelKey) : key.label"
               @click="press(key.value)"
             >
               <q-icon v-if="key.value === 'backspace'" name="backspace" size="20px" aria-hidden="true" />
               <template v-else>{{ key.value }}</template>
             </button>
-            <button type="button" class="pos-key pos-key--clear" aria-label="Clear amount" @click="press('clear')">Clear</button>
+            <button type="button" class="pos-key pos-key--clear" :aria-label="$t('pos.clearAmountAria')" @click="press('clear')">{{ $t('pos.clear') }}</button>
           </div>
 
           <q-input
@@ -69,14 +68,14 @@
             outlined
             maxlength="80"
             counter
-            label="Note (public on Hive)"
-            aria-label="Note (public on Hive)"
-            hint="Optional. Do not put personal information here."
+            :label="$t('pos.noteLabel')"
+            :aria-label="$t('pos.noteLabel')"
+            :hint="$t('pos.noteHint')"
             class="pos-memo"
           />
 
           <div class="pos-receive">
-            <span class="pos-receive__label">Merchant receives</span>
+            <span class="pos-receive__label">{{ $t('pos.merchantReceives') }}</span>
             <q-btn-toggle
               v-model="receiveCurrency"
               no-caps
@@ -86,13 +85,12 @@
               toggle-text-color="black"
               text-color="blue-grey-4"
               :options="receiveOptions"
-              aria-label="Currency the merchant receives"
+              :aria-label="$t('pos.merchantCurrencyAria')"
             />
           </div>
 
           <p class="pos-hint">
-            The customer pays sats. A fixed {{ feeFixedLabel }} sat bridge fee applies
-            to small payments; the live quote wins when the bridge is reachable.
+            {{ $t('pos.hint', { fee: feeFixedLabel }) }}
           </p>
 
           <div v-if="error && !fallback" class="pos-error" role="alert">
@@ -111,7 +109,7 @@
             color="amber-9"
             text-color="black"
             icon="qr_code_2"
-            label="Create invoice"
+            :label="$t('pos.createInvoice')"
             class="pos-create"
             :loading="busy"
             :disable="!canCreate"
@@ -122,8 +120,8 @@
         <section class="pos-card pos-invoice" aria-labelledby="pos-invoice-title">
           <div class="pos-card__head">
             <div>
-              <div class="pos-card__eyebrow">Step 2</div>
-              <h2 id="pos-invoice-title" class="pos-card__title">Invoice</h2>
+              <div class="pos-card__eyebrow">{{ $t('pos.step2') }}</div>
+              <h2 id="pos-invoice-title" class="pos-card__title">{{ $t('pos.invoiceTitle') }}</h2>
             </div>
             <span class="pos-card__status" :class="'pos-card__status--' + status">{{ statusLabel }}</span>
           </div>
@@ -134,14 +132,14 @@
             <div v-if="status === 'paid'" class="pos-paid" role="status">
               <q-icon name="check_circle" size="24px" aria-hidden="true" />
               <div>
-                <strong>Paid. {{ formatSats(invoice.amountSats) }}.</strong>
-                <p>@v4vapp will send {{ receiveLabel }} to @{{ account }}. Check the wallet for the Hive transfer.</p>
+                <strong>{{ $t('pos.paidAmount', { amount: formatSats(invoice.amountSats) }) }}</strong>
+                <p>{{ $t('pos.paidCopy', { receive: receiveLabel, account }) }}</p>
               </div>
             </div>
 
             <div v-if="status === 'unknown'" class="pos-warn" role="alert">
               <q-icon name="cloud_off" size="16px" aria-hidden="true" />
-              <span>Live status checks are unavailable. The customer may still have paid; watch the merchant wallet for a transfer from @v4vapp.</span>
+              <span>{{ $t('pos.statusUnavailable') }}</span>
             </div>
 
             <div class="pos-invoice__actions">
@@ -151,36 +149,35 @@
                 color="amber-9"
                 text-color="black"
                 :icon="status === 'paid' ? 'add' : 'refresh'"
-                :label="status === 'paid' ? 'New sale' : 'New invoice'"
+                :label="status === 'paid' ? $t('pos.newSale') : $t('pos.newInvoice')"
                 @click="reset"
               />
               <span class="pos-invoice__hint">
-                Each sale gets a fresh, single-use invoice.<template v-if="tillSaleRef"> · Till sale {{ tillSaleRef }}.</template>
+                {{ $t('pos.saleHint') }}<template v-if="tillSaleRef"> {{ $t('pos.tillSaleRef', { ref: tillSaleRef }) }}</template>
               </span>
             </div>
           </template>
 
           <div v-else class="pos-empty">
             <q-icon name="qr_code_2" size="48px" aria-hidden="true" />
-            <p>Enter an amount and create the first invoice. The QR code appears here.</p>
+            <p>{{ $t('pos.emptyCopy') }}</p>
             <lightning-address-card v-if="fallback" :account="account" compact :show-qr="true" />
             <p v-if="fallback" class="pos-empty__fallback">
-              The bridge could not create an invoice. The address above still works;
-              the customer enters the amount in their wallet.
+              {{ $t('pos.fallbackCopy') }}
             </p>
           </div>
 
           <div v-if="session.count" class="pos-session" aria-live="polite">
-            <span>This session</span>
-            <strong>{{ session.count }} {{ session.count === 1 ? 'sale' : 'sales' }} · {{ formatSats(session.sats) }}</strong>
-            <small>Local to this page. Not a server-side ledger.</small>
+            <span>{{ $t('pos.sessionLabel') }}</span>
+            <strong>{{ $t('pos.sessionCount', { count: session.count, sats: formatSats(session.sats) }) }}</strong>
+            <small>{{ $t('pos.sessionNote') }}</small>
           </div>
         </section>
       </div>
 
       <footer class="pos-foot">
-        <span>No login. No keys. Invoices expire; never reuse a QR code.</span>
-        <a href="https://v4v.app" target="_blank" rel="noopener noreferrer">Bridged by v4v.app</a>
+        <span>{{ $t('pos.footerNote') }}</span>
+        <a href="https://v4v.app" target="_blank" rel="noopener noreferrer">{{ $t('pos.bridgedBy') }}</a>
       </footer>
     </div>
   </q-page>
@@ -188,6 +185,7 @@
 
 <script>
 import { pollWhileVisible } from 'src/services/polling'
+import { formatNumber, t } from 'src/i18n'
 import { formatSats, isValidHiveAccount, normalizeFeePolicy } from 'src/services/lightning'
 import {
   POS_CURRENCIES,
@@ -225,9 +223,9 @@ const KEYPAD = [
   { value: '1', label: '1' },
   { value: '2', label: '2' },
   { value: '3', label: '3' },
-  { value: '.', label: 'Decimal point' },
+  { value: '.', labelKey: 'pos.decimalPoint' },
   { value: '0', label: '0' },
-  { value: 'backspace', label: 'Backspace' }
+  { value: 'backspace', labelKey: 'pos.backspace' }
 ]
 
 export default {
@@ -283,16 +281,16 @@ export default {
       return this.receiveCurrency === 'hive' ? 'HIVE' : 'HBD'
     },
     feeFixedLabel () {
-      return Number(this.policy.fixed || 0).toLocaleString('en-US')
+      return formatNumber(Number(this.policy.fixed || 0))
     },
     session () {
       return posSessionTotals(this.sales)
     },
     statusLabel () {
-      if (this.status === 'paid') return 'Paid'
-      if (this.status === 'expired') return 'Expired'
-      if (this.status === 'unknown') return 'Status unavailable'
-      return this.invoice ? 'Waiting' : 'No invoice'
+      if (this.status === 'paid') return t('pos.statusPaid')
+      if (this.status === 'expired') return t('pos.statusExpired')
+      if (this.status === 'unknown') return t('pos.statusUnavailableLabel')
+      return this.invoice ? t('pos.statusWaiting') : t('pos.statusNoInvoice')
     }
   },
   watch: {
@@ -332,8 +330,8 @@ export default {
     setMeta () {
       if (!this.validAccount) return
       setPageMeta({
-        title: '@' + this.account + ' Lightning point of sale — banksia.io',
-        description: 'Accept Lightning payments as HBD or HIVE for @' + this.account + '. Create a fresh invoice for each sale; no login or keys.',
+        title: t('pos.metaTitle', { account: this.account }),
+        description: t('pos.metaDescription', { account: this.account }),
         url: '/@' + this.account + '/pos'
       })
     },
@@ -406,12 +404,12 @@ export default {
           } else {
             this.tillSaleId = ''
             this.tillSaleRef = ''
-            this.tillError = 'This sale could not be saved to the Till ledger: ' + saved.error
+            this.tillError = t('pos.tillSaveError', { error: saved.error })
           }
         } else {
           this.tillSaleId = ''
           this.tillSaleRef = ''
-          this.tillError = 'This sale could not be recorded in the Till ledger: ' + createdTill.error
+          this.tillError = t('pos.tillRecordError', { error: createdTill.error })
         }
         const invoiceMemo = [memo, tillSale ? tillSale.saleRef : ''].filter(Boolean).join(' ')
         const invoice = await createInvoice({
@@ -438,10 +436,10 @@ export default {
             if (saved.ok) {
               tillLedger = saved.ledger
             } else {
-              this.tillError = 'The invoice was created, but could not be saved to the Till ledger: ' + saved.error
+              this.tillError = t('pos.tillInvoiceSaveError', { error: saved.error })
             }
           } else {
-            this.tillError = 'The invoice was created, but could not be attached in the Till ledger: ' + recorded.error
+            this.tillError = t('pos.tillAttachError', { error: recorded.error })
           }
         }
         this.invoice = invoice
@@ -452,21 +450,21 @@ export default {
         if (tillSale && tillSaleSaved) {
           const voided = voidTillSale(tillLedger, {
             saleId: tillSale.id,
-            reason: 'Invoice could not be created.'
+            reason: t('pos.voidReason')
           }, { now: Date.now() })
           if (voided.ok) {
             const saved = saveTillLedgerDetailed(voided.ledger)
             if (!saved.ok) {
-              this.tillError = 'The failed invoice sale could not be voided in the Till ledger: ' + saved.error
+              this.tillError = t('pos.tillVoidError', { error: saved.error })
             }
           } else {
-            this.tillError = 'The failed invoice sale could not be voided in the Till ledger: ' + voided.error
+            this.tillError = t('pos.tillVoidError', { error: voided.error })
           }
           this.tillSaleId = ''
           this.tillSaleRef = ''
         }
         this.fallback = isBridgeUnavailable(error)
-        this.error = this.fallback ? '' : (error?.message || 'Could not create a Lightning invoice.')
+        this.error = this.fallback ? '' : (error?.message || t('pos.invoiceCreateError'))
         this.invoice = null
       } finally {
         this.busy = false
@@ -512,7 +510,7 @@ export default {
         const ledger = loadTillLedger(this.account)
         const sale = ledger.sales.find(entry => entry.id === this.tillSaleId)
         if (!sale) {
-          this.tillError = 'This paid invoice could not be marked paid because its sale is not in the Till ledger.'
+          this.tillError = t('pos.paidSaleMissing')
           return false
         }
         if (sale.status === 'paid') {
@@ -521,7 +519,7 @@ export default {
         }
         const txId = String(this.invoice?.rHash || this.invoice?.paymentHash || '').trim()
         if (!txId) {
-          this.tillError = 'This paid invoice has no reference, so the Till sale could not be marked paid.'
+          this.tillError = t('pos.paidNoReference')
           return false
         }
         const result = recordPaidFromPos(ledger, {
@@ -536,12 +534,12 @@ export default {
           method: 'bridge'
         }, { now: Date.now() })
         if (!result.ok) {
-          this.tillError = 'This invoice is paid, but the Till sale could not be marked paid: ' + result.error
+          this.tillError = t('pos.paidMarkError', { error: result.error })
           return false
         }
         const saved = saveTillLedgerDetailed(result.ledger)
         if (!saved.ok) {
-          this.tillError = 'This invoice is paid, but the Till sale could not be saved as paid: ' + saved.error
+          this.tillError = t('pos.paidSaveError', { error: saved.error })
           return false
         }
         const savedSale = saved.ledger.sales.find(entry => entry.id === this.tillSaleId)
@@ -549,7 +547,7 @@ export default {
         this.tillError = ''
         return true
       } catch (error) {
-        this.tillError = 'This invoice is paid, but the Till sale could not be marked paid: ' + (error?.message || 'local storage error')
+        this.tillError = t('pos.paidMarkError', { error: error?.message || t('pos.localStorageError') })
         return false
       }
     },
@@ -565,7 +563,7 @@ export default {
       const ledger = loadTillLedger(this.account)
       const sale = ledger.sales.find(entry => entry.id === this.tillSaleId)
       if (!sale) {
-        this.tillError = 'This POS sale is no longer in the Till ledger.'
+        this.tillError = t('pos.saleMissing')
         return
       }
       this.tillSaleRef = sale.saleRef

@@ -11,6 +11,7 @@
 // pages and by tests in Node/jsdom.
 
 import { validateAccountName } from '../hive/hiveNames'
+import { t } from '../../i18n'
 
 export const CLAIM_VERSION = 1
 export const CLAIM_FRAGMENT_KEY = 'claim'
@@ -58,7 +59,7 @@ function base64UrlDecode (value) {
 function requirePublicKey (value, label) {
   const key = String(value || '').trim()
   if (!PUBLIC_KEY_RE.test(key)) {
-    throw new Error('The claim link has an invalid ' + label + ' public key.')
+    throw new Error(t('accountClaim.invalidPublicKey', { label }))
   }
   return key
 }
@@ -89,10 +90,10 @@ export function buildClaimPayload ({
   if (nameError) throw new Error(nameError)
 
   const created = Number(createdAt)
-  if (!Number.isFinite(created) || created <= 0) throw new Error('The claim link has an invalid timestamp.')
+  if (!Number.isFinite(created) || created <= 0) throw new Error(t('accountClaim.invalidTimestamp'))
 
   const claimNonce = String(nonce || '').trim()
-  if (!NONCE_RE.test(claimNonce)) throw new Error('The claim link has an invalid nonce.')
+  if (!NONCE_RE.test(claimNonce)) throw new Error(t('accountClaim.invalidNonce'))
 
   return {
     v: CLAIM_VERSION,
@@ -110,7 +111,7 @@ export function buildClaimPayload ({
 export function publicKeysFromAuthorities (generated) {
   const keyAuth = authority => {
     const key = authority?.key_auths?.[0]?.[0]
-    if (!key) throw new Error('Generated keys are incomplete.')
+    if (!key) throw new Error(t('accountClaim.generatedIncomplete'))
     return key
   }
   return {
@@ -180,19 +181,19 @@ export function encodeClaimPayload (payload) {
 
 export function decodeClaimPayload (encoded) {
   if (!encoded || typeof encoded !== 'string') {
-    throw new Error('The claim link is missing its payload.')
+    throw new Error(t('accountClaim.missingPayload'))
   }
   let parsed
   try {
     parsed = JSON.parse(base64UrlDecode(encoded.trim()))
   } catch {
-    throw new Error('The claim link is not valid. Ask the new user to copy it again.')
+    throw new Error(t('accountClaim.invalidPayloadCopy'))
   }
   if (!parsed || typeof parsed !== 'object') {
-    throw new Error('The claim link is not valid.')
+    throw new Error(t('accountClaim.invalidPayload'))
   }
   if (Number(parsed.v) !== CLAIM_VERSION) {
-    throw new Error('This claim link was made by a newer version of Banksia.')
+    throw new Error(t('accountClaim.newerVersion'))
   }
   try {
     return buildClaimPayload({
@@ -205,7 +206,7 @@ export function decodeClaimPayload (encoded) {
       nonce: parsed.n
     })
   } catch (error) {
-    throw new Error(error?.message || 'The claim link is not valid.', { cause: error })
+    throw new Error(error?.message || t('accountClaim.invalidPayload'), { cause: error })
   }
 }
 

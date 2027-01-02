@@ -5,101 +5,103 @@
 // smaller lists. They are shown default-unsubscribed; subscribing is a normal
 // posting-key follow operation and never automatic.
 
+import { t } from '../../i18n'
+
 export const DISCOVERY_LISTS = [
   {
     id: 'hiveio-blacklist',
     owner: 'hiveio',
     type: 'blacklist',
     group: 'phishing',
-    title: 'Hive.io account blacklist',
-    description: 'The official @hiveio account blacklist. It is small and mainly names impersonation and airdrop-scam accounts. This client applies it by default as part of the phishing safety floor.',
+    get title () { return t('moderationLists.hiveio.title') },
+    get description () { return t('moderationLists.hiveio.description') },
     status: 'maintained',
-    statusLabel: 'Safety floor',
+    get statusLabel () { return t('moderationPage.signal.safetyFloor') },
     knownCount: 40,
     asOf: '2026-12-12',
     fetchCount: true,
     defaultOn: true,
-    caution: 'Applied by default on this device. Matching content is collapsed and its links/media are disabled. Turn off the @hiveio source in the safety floor section.'
+    get caution () { return t('moderationLists.hiveio.caution') }
   },
   {
     id: 'hive-blog-phishing',
     owner: 'hive.blog',
     type: 'mute',
     group: 'phishing',
-    title: 'Phishing accounts',
-    description: "Hive.blog's phishing and hacked-account mute list. It overlaps the Plenty of Phish source (785 shared names) and adds newer entries.",
+    get title () { return t('moderationLists.hiveBlog.title') },
+    get description () { return t('moderationLists.hiveBlog.description') },
     status: 'maintained',
-    statusLabel: 'Maintained',
+    get statusLabel () { return t('moderationLists.status.maintained') },
     knownCount: 956,
     asOf: '2026-11-24',
     fetchCount: true,
-    caution: 'Narrow phishing/hacked-account list. Safe starting point for most viewers.'
+    get caution () { return t('moderationLists.hiveBlog.caution') }
   },
   {
     id: 'plentyofphish',
     owner: 'plentyofphish',
     type: 'mute',
     group: 'phishing',
-    title: 'Plenty of Phish — source list',
-    description: 'The Plenty of Phish project list, used as a source by hive.blog and several anti-abuse tools. Static since 2021; the GitHub file is still the canonical phishing reference.',
+    get title () { return t('moderationLists.plentyOfPhish.title') },
+    get description () { return t('moderationLists.plentyOfPhish.description') },
     status: 'static',
-    statusLabel: 'Static source',
+    get statusLabel () { return t('moderationLists.status.staticSource') },
     knownCount: 914,
     asOf: '2021-02-26',
     fetchCount: true,
-    caution: 'Older than the hive.blog list; use both only if you want the extra 129 legacy entries.'
+    get caution () { return t('moderationLists.plentyOfPhish.caution') }
   },
   {
     id: 'ecency-spam',
     owner: 'ecency',
     type: 'mute',
     group: 'active',
-    title: 'Ecency team mute list',
-    description: "Ecency's active team mute list for spam, airdrop and bot accounts. It is app-maintained, not a published anti-abuse policy.",
+    get title () { return t('moderationLists.ecency.title') },
+    get description () { return t('moderationLists.ecency.description') },
     status: 'active',
-    statusLabel: 'Active',
+    get statusLabel () { return t('subscriptionsPage.statusActive') },
     knownCount: 71,
     asOf: '2026-11-24',
     fetchCount: true,
-    caution: 'Review before subscribing: it is broader than phishing and includes spam/bot accounts.'
+    get caution () { return t('moderationLists.ecency.caution') }
   },
   {
     id: 'spaminator-blacklist',
     owner: 'spaminator',
     type: 'blacklist',
     group: 'legacy',
-    title: 'Spaminator / Hivewatchers blacklist',
-    description: 'A legacy Spaminator/Hivewatchers warning list with a documented Discord appeal path. Only 35 on-chain names; the last on-chain list update was 2023.',
+    get title () { return t('moderationLists.spaminator.title') },
+    get description () { return t('moderationLists.spaminator.description') },
     status: 'legacy',
-    statusLabel: 'Legacy',
+    get statusLabel () { return t('moderationLists.status.legacy') },
     knownCount: 35,
     asOf: '2023-03-05',
     fetchCount: true,
-    caution: 'Legacy list. Prefer a current list unless you specifically want this provenance.'
+    get caution () { return t('moderationLists.spaminator.caution') }
   },
   {
     id: 'themarkymark-blacklist',
     owner: 'themarkymark',
     type: 'blacklist',
     group: 'advanced',
-    title: 'Hive Analytics blacklist (very large)',
-    description: 'An actively updated Hive Analytics warning list with roughly 70,963 on-chain names. The client indexes at most 10,000 names, so treat the count as a lower bound in this view.',
+    get title () { return t('moderationLists.themarkymark.title') },
+    get description () { return t('moderationLists.themarkymark.description') },
     status: 'large',
-    statusLabel: 'Active / very large',
+    get statusLabel () { return t('moderationLists.status.activeVeryLarge') },
     knownCount: 70963,
     asOf: '2026-11-24',
     fetchCount: false,
     supported: false,
-    unsupportedReason: '70,963 names is a 5.9 MB response and exceeds the client’s 10,000-name index cap. Only about 14% would be recognised, so this client does not offer the subscription.',
-    caution: 'Advanced use only. This is a broad bot/spam label set; it can add a label to a large share of accounts.'
+    get unsupportedReason () { return t('moderationLists.themarkymark.unsupportedReason') },
+    get caution () { return t('moderationLists.themarkymark.caution') }
   }
 ]
 
 export const DISCOVERY_GROUP_LABELS = {
-  phishing: 'Phishing and hacked accounts',
-  active: 'Active app-maintained lists',
-  legacy: 'Legacy',
-  advanced: 'Advanced / very large'
+  get phishing () { return t('moderationLists.group.phishing') },
+  get active () { return t('moderationLists.group.active') },
+  get legacy () { return t('moderationLists.group.legacy') },
+  get advanced () { return t('moderationLists.group.advanced') }
 }
 
 export function discoveryListById (id) {

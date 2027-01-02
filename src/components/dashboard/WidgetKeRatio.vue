@@ -2,10 +2,10 @@
   <div class="dw-ke">
     <q-card-section class="home-panel__head dw-ke__head">
       <div>
-        <div class="home-eyebrow">Context · not a score</div>
+        <div class="home-eyebrow">{{ $t('widgetKeRatio.eyebrow') }}</div>
         <h2 class="home-panel__title">
-          <template v-if="accountLabel">@{{ accountLabel }} accountability</template>
-          <template v-else>Accountability view</template>
+          <template v-if="accountLabel">{{ $t('widgetKeRatio.accountAccountability', { account: accountLabel }) }}</template>
+          <template v-else>{{ $t('widgetKeRatio.title') }}</template>
         </h2>
       </div>
       <q-btn
@@ -13,8 +13,8 @@
         dense
         round
         icon="refresh"
-        aria-label="Refresh accountability view"
-        title="Refresh accountability view"
+        :aria-label="$t('widgetKeRatio.refreshAria')"
+        :title="$t('widgetKeRatio.refreshAria')"
         :loading="loading || historyLoading"
         @click="refresh"
       />
@@ -23,8 +23,8 @@
     <dashboard-widget-state
       :state="state"
       :error="stateError"
-      guest-title="Log in to see this accountability view"
-      guest-text="A contextual reward-retention ratio with its reward sources and limits, never a badge or ranking."
+      :guest-title="$t('widgetKeRatio.guestTitle')"
+      :guest-text="$t('widgetKeRatio.guestText')"
       @retry="refresh"
     />
 
@@ -36,33 +36,33 @@
 
       <p v-if="summary.estimated" class="dw-ke__notice" role="status">
         <q-icon name="timeline" size="16px" aria-hidden="true" />
-        <span>Estimated from the last {{ sampledLabel }} of reward history, scaled to {{ summary.windowDays }} days.</span>
+        <span>{{ $t('widgetKeRatio.estimatedNotice', { sampled: sampledLabel, count: summary.windowDays }) }}</span>
       </p>
 
       <q-card-section class="dw-ke__hero">
         <div class="dw-ke__hero-main">
           <span class="dw-ke__hero-label">
-            Kept-reward ratio
-            <span v-if="summary.estimated" class="dw-ke__estimate-badge">estimated</span>
+            {{ $t('widgetKeRatio.keptRewardRatio') }}
+            <span v-if="summary.estimated" class="dw-ke__estimate-badge">{{ $t('widgetKeRatio.estimatedBadge') }}</span>
           </span>
           <strong class="dw-ke__hero-value">{{ summary.ratioLabel }}</strong>
           <span class="dw-ke__hero-sub">{{ summary.formula }}</span>
         </div>
         <dl class="dw-ke__hero-facts">
           <div>
-            <dt>Counted rewards</dt>
+            <dt>{{ $t('widgetKeRatio.countedRewards') }}</dt>
             <dd>{{ rewardsLabel }}</dd>
           </div>
           <div>
-            <dt>Staked HP</dt>
+            <dt>{{ $t('widgetKeRatio.stakedHp') }}</dt>
             <dd>{{ hpLabel(summary.stakedHp) }}</dd>
           </div>
           <div>
-            <dt>Window</dt>
-            <dd>{{ summary.windowDays }} days</dd>
+            <dt>{{ $t('widgetKeRatio.window') }}</dt>
+            <dd>{{ $t('widgetKeRatio.daysCount', { count: summary.windowDays }) }}</dd>
           </div>
           <div v-if="summary.estimated || summary.coverageDays < summary.windowDays">
-            <dt>Covered</dt>
+            <dt>{{ $t('widgetKeRatio.covered') }}</dt>
             <dd>{{ sampledLabel }}</dd>
           </div>
         </dl>
@@ -71,13 +71,13 @@
       <div v-if="!summary.hasRewards" class="dw-ke__empty">
         <q-icon name="receipt_long" size="22px" aria-hidden="true" />
         <div>
-          <strong>No reward income {{ summary.estimated ? 'in the sampled history' : 'in this window' }}.</strong>
-          <span>The ratio needs at least one counted reward. Try a longer window or refresh.</span>
+          <strong>{{ summary.estimated ? $t('widgetKeRatio.emptyEstimated') : $t('widgetKeRatio.emptyWindow') }}</strong>
+          <span>{{ $t('widgetKeRatio.emptyHint') }}</span>
         </div>
       </div>
 
       <q-card-section v-else-if="showBreakdown" class="dw-ke__breakdown">
-        <h3 class="dw-ke__breakdown-title">Where the counted rewards came from</h3>
+        <h3 class="dw-ke__breakdown-title">{{ $t('widgetKeRatio.breakdownTitle') }}</h3>
         <ul>
           <li v-for="source in summary.sources" :key="source.id">
             <span class="dw-ke__source">{{ source.label }}</span>
@@ -87,23 +87,23 @@
       </q-card-section>
 
       <div class="dw-ke__limits">
-        <h3>Read this carefully</h3>
+        <h3>{{ $t('widgetKeRatio.limitsTitle') }}</h3>
         <ul>
           <li v-for="limitation in summary.limitations" :key="limitation">{{ limitation }}</li>
         </ul>
       </div>
 
       <p v-if="summary.annualised !== null" class="dw-ke__annual">
-        {{ summary.annualisedLabel }} — shown only to make the window comparable, not as a target or a forecast.
+        {{ $t('widgetKeRatio.annualisedNote', { rate: summary.annualisedLabel }) }}
         <template v-if="summary.estimated">
-          This rate is calculated from the {{ sampledLabel }} actually covered, not from the requested window.
+          {{ $t('widgetKeRatio.annualisedEstimated', { sampled: sampledLabel }) }}
         </template>
       </p>
 
       <q-card-section class="home-panel__footer dw-ke__footer">
-        <router-link :to="'/@' + summary.accountName">Open @{{ summary.accountName }}</router-link>
-        <router-link :to="'/@' + summary.accountName + '/wallet'">Wallet</router-link>
-        <span>{{ historyLoading ? 'Reading history…' : 'Context, not a ranking' }}</span>
+        <router-link :to="'/@' + summary.accountName">{{ $t('widgetKeRatio.openAccount', { account: summary.accountName }) }}</router-link>
+        <router-link :to="'/@' + summary.accountName + '/wallet'">{{ $t('nav.links.wallet.title') }}</router-link>
+        <span>{{ historyLoading ? $t('widgetKeRatio.readingHistory') : $t('widgetKeRatio.contextNotRanking') }}</span>
       </q-card-section>
     </template>
   </div>
@@ -338,6 +338,7 @@ import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { fetchAccountRewardHistory } from 'src/services/chain/chainData'
 import { keRatioSummary } from 'src/services/keRatio'
 import { formatUsd, tidyNumber } from 'src/services/wallet/wallet'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WidgetKeRatio',
@@ -378,9 +379,11 @@ export default {
     },
     sampledLabel () {
       const days = Number(this.summary.coverageDays)
-      if (!Number.isFinite(days) || days <= 0) return '0 days'
-      if (days < 1) return Math.max(1, Math.round(days * 24)) + ' hours'
-      return days.toFixed(days < 10 ? 1 : 0) + ' days'
+      if (!Number.isFinite(days) || days <= 0) return t('widgetKeRatio.daysCount', { count: 0 })
+      if (days < 1) {
+        return t('widgetKeRatio.hoursCount', { count: Math.max(1, Math.round(days * 24)) })
+      }
+      return t('widgetKeRatio.daysCount', { count: days.toFixed(days < 10 ? 1 : 0) })
     },
     rewardsLabel () {
       if (this.summary.totalHiveValue <= 0) return '—'
@@ -474,16 +477,15 @@ export default {
         this.history = markRaw(Array.isArray(rows) ? rows : [])
         this.historyMeta = meta
         if (result.failed) {
-          this.historyError = 'Reward history is incomplete: ' + result.failed +
-            ' Showing the pages that loaded.'
+          this.historyError = t('widgetKeRatio.historyIncomplete', { failed: result.failed })
         }
       } catch (error) {
         if (token !== this.requestToken || error?.name === 'AbortError') return
         console.error('Failed to load accountability history', error)
         // Keep the last good rows so a flaky node does not blank the card.
         this.historyError = this.history.length
-          ? 'Could not refresh reward history. Showing the last loaded values.'
-          : 'Reward history is unavailable, so this view cannot be computed.'
+          ? t('widgetKeRatio.historyRefreshFailed')
+          : t('widgetKeRatio.historyUnavailable')
       } finally {
         if (token === this.requestToken) {
           this.historyLoading = false
