@@ -252,7 +252,20 @@ Rules:
   (12-byte IV), with AAD `banksia.vault.store.v1|<account>`. Copying the envelope
   to another account fails closed. The plaintext vault lives in a module-level
   session object only while the creator has unlocked it; a reload or explicit
-  lock clears it. The passphrase is not retained.
+  lock clears it. The passphrase is not retained across a lock or reload.
+- **Creator vault passkey and account backup:** creators can optionally wrap the
+  vault passphrase with a WebAuthn PRF passkey. Each slot stores public
+  credential metadata plus the passphrase sealed with a non-extractable
+  AES-256-GCM key (HKDF-SHA256 info `banksia.vault.creator.v1|kek`, AAD
+  `banksia.vault.creator.v1|<account>|<credentialId>`), so slots cannot move
+  between accounts or credentials and the passphrase vault remains the fallback.
+  The passphrase may stay in component memory while unlocked so the dashboard
+  can catch up rotation and save a backup; it is cleared on lock/reload and
+  never written to storage or logs. An optional encrypted backup may be posted
+  to `posting_json_metadata["banksia.io"].vault.backup` (same PBKDF2/AES-GCM
+  envelope; public summary only exposes period/ring ids/updatedAt). The posting
+  key writes it, so treat metadata writes as needing the creator's confirmation;
+  restore requires the passphrase.
 - **Reader private key:** by default, stored as a `CryptoKey` in IndexedDB
   (`banksia-vault` / `reader-keys`), with a module-level memory fallback when
   IndexedDB is unavailable. It is **generated extractable** so the reader can
@@ -514,11 +527,22 @@ sequence.
   in [`integrations/vault-relay.md`](integrations/vault-relay.md) adds
   certificate-gated delegated signing, but it is not required for the base
   paywall.
-- **Relay key custody scales with tiers.** The encrypted relay bundle carries
-  the `member` key set and every `tierKeys` entry the creator exports. The relay
-  seals them into the delegated bulletin and can decrypt those tiers' content,
-  so export only tiers the relay is meant to serve. A named product tier missing
-  from the bundle stops issuance instead of falling back to the member key.
+ - **Relay key custody scales with tiers.** The encrypted relay bundle carries
+   the `member` key set and every `tierKeys` entry the creator exports. The relay
+   seals them into the delegated bulletin and can decrypt those tiers' content,
+   so export only tiers the relay is meant to serve. A named product tier missing
+   from the bundle stops issuance instead of falling back to the member key.
+- **Relay bundle encryption:** the app prefers `banksia.vault.relay@2`, a P-256
+  ECDH envelope to the relay's published `bundle_key` (ephemeral key + HKDF +
+  AES-256-GCM, AAD bound to blog, relay account and ephemeral public key). A
+  managed portal can accept v2 uploads without receiving a passphrase; the relay
+  worker keeps `RELAY_BUNDLE_PRIVATE_KEY` in its secret file and decrypts in
+  memory. The older v1 passphrase envelope remains supported for relays without
+  a `bundle_key`; that path keeps the passphrase-custody risk described above.
+- **Pre-issued periods:** bundles may include `periodRings` for the next UTC
+  month. Relays select the current month's key and ring when present, seal only
+  `kid <= active period`, and keep future keys private. This lets a bundle stay
+  live across a month boundary without weakening the monthly key boundary.
 - Grant issuance and the reader manager scan account history in 1,000-row
   pages over a 400-day window. The dashboard loads the newest 10 pages and
   keeps every scanned payment; the *Load older members* action continues from

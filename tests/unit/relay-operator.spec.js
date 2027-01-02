@@ -250,8 +250,45 @@ describe('relay operator snapshot', () => {
       certificate: false,
       pending: 3,
       periodCurrent: false,
+      storedPeriod: '2026-10',
       needsAttention: true
     })
+  })
+
+  it('shows active, stored and preissued periods without false stale warnings', () => {
+    const snapshot = buildRelayOperatorSnapshot({
+      status: status({
+        bundleKey: { kty: 'EC', crv: 'P-256', x: 'x', y: 'y' },
+        relays: [{
+          blog: 'alice',
+          ok: true,
+          certificate: true,
+          period: '2026-12',
+          bundle_period: '2026-11',
+          preissued_periods: ['2026-12', '2027-01'],
+          pending: 0,
+          last_block: 1
+        }]
+      }),
+      provider: { author: PROVIDER, permlink: 'relay-service', price: 5, recurrenceHours: 730 },
+      product: PRODUCT,
+      payments: [],
+      recurrenceHours: 730,
+      expectedAmount: 5,
+      now: NOW
+    })
+
+    expect(snapshot.bundleEncryption).toBe('public-key')
+    expect(snapshot.tenants[0]).toMatchObject({
+      period: '2026-12',
+      storedPeriod: '2026-11',
+      periodCurrent: true,
+      storedPeriodCurrent: false,
+      preissuedPeriods: ['2026-12', '2027-01'],
+      preissuedCurrent: true,
+      needsAttention: false
+    })
+    expect(snapshot.warnings.map(warning => warning.label)).not.toContain('@alice bundle is 2026-12')
   })
 
   it('reports the current UTC period and a period age', () => {

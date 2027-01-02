@@ -121,19 +121,28 @@ app opts in:
   key (the creator never types a private key);
 - show certificate state, expiry, relay account/key and latest delegated
   bulletin;
-- export the encrypted `banksia.vault.relay@1` bundle with
-  `{ keyring, ringKid, ringKey, period, createdAt, ringId?, tierKeys? }`,
-  PBKDF2-SHA256 310k + AES-256-GCM, AAD
-  `banksia.vault.relay@1|<blog>|<relay_account>`. The envelope and sealed
-  keyring may carry `comp: "gzip"` when gzip makes them smaller; the relay
+- export the encrypted relay bundle with
+  `{ keyring, ringKid, ringKey, period, createdAt, ringId?, tierKeys?,
+  periodRings? }` (plus optional per-tier `periodRings`). The app uses
+  `banksia.vault.relay@2`, a P-256 ECDH + HKDF-SHA256 + AES-256-GCM envelope
+  encrypted to the relay's published `bundle_key`, whenever the relay status
+  provides one. AAD is
+  `banksia.vault.relay.v2|<blog>|<relay_account>|<epk.x>|<epk.y>`, HKDF salt is
+  `banksia.vault.relay.v2|<blog>|<relay_account>`, info is
+  `banksia.vault.relay.v2|key`, and the payload may be gzip-compressed. Relays
+  without a `bundle_key` fall back to the v1 passphrase envelope
+  (`banksia.vault.relay@1`, PBKDF2-SHA256 310k + AES-GCM, AAD
+  `banksia.vault.relay@1|<blog>|<relay_account>`). Both envelopes and sealed
+  keyrings may carry `comp: "gzip"` when gzip makes them smaller; the relay
   applies the same bounded decompression rule as the website. `tierKeys` is
-  the creator vault's raw named-tier map (`{ kid, keyring, ringKid, ringKey,
-  ringId? }` per tier); `member` stays in the top-level fields;
+  the creator vault's raw named-tier map per tier; `member` stays in the
+  top-level fields;
 - revoke by rewriting `blog.vault` without `relay`.
 
-The app never includes the passphrase in the bundle or stores it. A managed
-portal keeps it with the tenant secret so the relay can restart; that hand-off is
-the trust boundary described in the hosting notes.
+The app never includes the passphrase in the bundle or stores it. A v2 bundle
+never sends a passphrase to the portal at all; the relay decrypts it with its
+`RELAY_BUNDLE_PRIVATE_KEY`. A managed portal only keeps the passphrase for
+legacy v1 tenants, described in the hosting notes.
 
 `tierKeys` is additive and only present when the creator vault has named tiers.
 A relay that supports it seals the member keyring as the bulletin `keyring` and
@@ -154,17 +163,31 @@ entries.
 Relay upkeep is attached to actions the creator already takes; there is no
 monthly reminder to follow.
 
-- **Lazy rotation.** The first time the creator unlocks the vault to publish in
-  a new UTC month, the composer creates the fresh `K_kid` and `K_ring`, saves the
-  vault with the passphrase it already has, and only then encrypts the post. No
-  content key is created on a calendar timer, and a stale bundle cannot hide new
-  posts.
+- **Pre-issued periods.** Unlocking to publish, opening the dashboard, or
+  uploading a bundle ensures the current period has a content key and ring key
+  and pre-issues the next period's key and ring in `periodRings`. The vault
+  records each period's ring so the active month keeps using its own ring while
+  the next month is already ready. Top-level `kid`/`ringKid` advance to the
+  current UTC month on rollover; keyrings sealed into bulletins and bundles are
+  filtered to `kid <= active period`, so future keys are never exposed.
 - **Bundle sync.** `src/services/vault/vaultRelaySync.js` claims a one-time
-  portal token, encrypts the current period bundle and uploads it. It runs after a
-  lazy rotation, after the dashboard's manual **Rotate period**, and during the
-  dashboard's unlock catch-up. A failed upload records `pendingUpload` in
+  portal token, encrypts the bundle to the relay's public key when available
+  (or uses the v1 passphrase envelope for older relays), and uploads it. It runs
+  after a period rotation, after the dashboard's manual **Rotate period**,
+  during the dashboard's unlock catch-up, and whenever the next period has been
+  pre-issued. A failed upload records `pendingUpload` in
   `localStorage["banksia_vault_relay:<account>"]` and is retried on the next
   dashboard visit. That record contains no key material.
+- **No re-export on rollover.** A bundle with a pre-issued next period keeps
+  working across the month boundary. The relay selects the current month's
+  content key and ring from `periodRings` (falling back to the bundle `period`
+  for legacy bundles), so creators who last published in December stay live in
+  January without re-exporting.
+- **Passkey unlock and account backup.** The creator can wrap the vault
+  passphrase under a WebAuthn PRF passkey in the dashboard or composer, and can
+  store an encrypted vault backup in Hive account metadata
+  (`banksia.io.vault.backup`) so another device can restore it with the
+  passphrase. The local passphrase vault remains the fallback.
 - **Certificate renewal.** On unlock, a still-valid certificate inside 30 days
   of expiry is re-signed and its `account_update2` is queued. One attempt per
   six hours avoids repeated posting-key prompts. Readers keep the normal paywall
@@ -183,12 +206,14 @@ monthly reminder to follow.
 
 `/relays/operator` is a read-only view for the account that runs the relay or
 publishes its provider listing. It joins the relay account's on-chain
-`vault_relay` status (health, uptime, capacity, per-blog certificate, bundle
-period and queued grants) with the provider's matched HBD payment history. The
+`vault_relay` status (health, uptime, capacity, per-blog certificate, active
+period, stored bundle period, pre-issued periods and queued grants) with the
+provider's matched HBD payment history. The
 payment match uses the same JSON memo product rule as the portal, scans a bounded
 400-day window, and never writes billing state. A tenant with no matched payment
 may be comped or paid by another account; the portal remains the authority for
-grace and suspension.
+grace and suspension. The console also distinguishes relays using public-key
+bundle encryption from legacy shared-passphrase uploads.
 
 ## Compatibility with the relay repository
 
@@ -198,16 +223,16 @@ other on these points.
 
 | Contract | App | Relay |
 | --- | --- | --- |
-| Bundle plaintext | `{ keyring, ringKid, ringKey, period, createdAt, ringId?, tierKeys? }`; all periods `YYYY-MM`, keys 32-byte base64url; `tierKeys[tier] = { kid, keyring, ringKid, ringKey, ringId? }` | `src/bundle.ts#validateBundlePlaintext` requires the same; `member` is rejected inside `tierKeys` |
+| Bundle plaintext | `{ keyring, ringKid, ringKey, period, createdAt, ringId?, tierKeys?, periodRings? }`; all periods `YYYY-MM`, keys 32-byte base64url; `periodRings[period] = { ringKey, ringId }`; `tierKeys[tier] = { kid, keyring, ringKid, ringKey, ringId?, periodRings? }` | `src/bundle.ts#validateBundlePlaintext` requires the same; `member` is rejected inside `tierKeys` |
 | Named-tier relay | Passes `vault.tierKeys`; bulletin `tierKeyrings[tier]` with AAD `banksia.vault.keyring.v1\|blog\|period\|tier` | Seals every bundle tier, wraps the product tier with its ring key, and fails closed when missing. Relay v0.2.x before this addition ignores `tierKeys`, so it stays member-only. |
-| Bundle envelope | `banksia.vault.relay@1`, PBKDF2-SHA256 310k, AES-GCM, AAD `banksia.vault.relay@1\|blog\|relay`; optional `comp: "gzip"` | Same `PassphraseEnvelope`; bounded 1 MiB decompression |
+| Bundle envelope | `banksia.vault.relay@2` P-256 ECDH + HKDF-SHA256 + AES-GCM to the relay `bundle_key`; v1 `banksia.vault.relay@1` PBKDF2 fallback; optional `comp: "gzip"` | Accepts v1 and v2; v2 requires `RELAY_BUNDLE_PRIVATE_KEY`; bounded 1 MiB decompression |
 | Portal claim | `POST /api/claim { blog }`; `200 { ok, token }`, `404` no payment, `409` Vault/capacity | `deploy/relay-portal/server.mjs` |
-| Portal upload | `POST /api/upload { token, bundle, passphrase }`; one use; `409` when used | Same server; worker stores the encrypted bundle and passphrase in a 0600 tenant secret, then reloads the relay |
+| Portal upload | `POST /api/upload { token, bundle }` for v2 (no passphrase); v1 also sends `passphrase`; one use; `409` when used | Same server; worker decrypts v2 with its private key and stores only the relay posting WIF in a 0600 tenant secret, then reloads the relay |
 | Custom container | Provider listing; portal reads `blog.vault.container` | Token, inbox request and relay config preserve it |
-| Status metadata | `posting_json_metadata["banksia.io"].vault_relay` v1 | `src/status.ts` publishes the same shape |
+| Status metadata | `posting_json_metadata["banksia.io"].vault_relay` v1 with `relays[].bundle_key`, `bundle_period`, `preissued_periods` | `src/status.ts` publishes the same shape |
 | Certificate | 365-day default, revocable; signing payload `banksia.vault.delegation.v1\|…` | Accepts any valid window; repo recommends 90 days for a smaller blast radius |
 | Delegated bulletin | v1/v2 payload, `keyringHash`, `certHash`, exact delegate key, `shardAlg: 2` above 256 shards | `src/bulletin.ts` uses the same payload, shard tuple and wide index |
-| Stale bundle | Lazy rotation uploads the current `ringKid` | `allowStaleBundle` keeps an approved bundle across a month boundary |
+| Active period / stale bundle | Pre-issued next period is uploaded with `periodRings`; active period is the current UTC month when the bundle has its key and ring | Selects current period from `periodRings` or `ringKid`, filters `kid <= active period`; `allowStaleBundle` remains for legacy bundles |
 
 The relay repository recommends a 90-day certificate. Banksia issues 365 days by
 default because the certificate is revocable in one click and renewal is now

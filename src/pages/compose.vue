@@ -585,6 +585,15 @@
                     :loading="vaultUnlocking"
                     @click="unlockVaultFromComposer"
                   />
+                  <q-btn
+                    v-if="vaultPasskeySlots.length"
+                    outline
+                    no-caps
+                    color="secondary"
+                    label="Use passkey"
+                    :loading="vaultUnlocking"
+                    @click="unlockVaultWithPasskeyFromComposer"
+                  />
                 </div>
                 <p v-if="vaultSizeHint" class="compose-vault__size" :class="'is-' + vaultSize.tone">
                   <q-icon :name="vaultSize.tone === 'ok' ? 'check_circle' : 'warning'" size="15px" aria-hidden="true" />
@@ -5154,20 +5163,26 @@ function loadVaultTools () {
       import('src/services/vault/vaultKeys'),
       import('src/services/vault/vaultRelay'),
       import('src/services/vault/vaultRelayProvider'),
-      import('src/services/vault/vaultRelaySync')
-    ]).then(([unlock, keys, relay, provider, relaySync]) => ({
+      import('src/services/vault/vaultRelaySync'),
+      import('src/services/vault/vaultCreatorPasskey')
+    ]).then(([unlock, keys, relay, provider, relaySync, creatorPasskey]) => ({
       loadVaultParts: unlock.loadVaultParts,
       resolveBulletin: unlock.resolveBulletin,
       verifyBulletin: unlock.verifyBulletin,
       rotatePeriod: keys.rotatePeriod,
+      prepareVaultPeriods: keys.prepareVaultPeriods,
       saveCreatorVault: keys.saveCreatorVault,
       vaultNeedsPeriodRotation: keys.vaultNeedsPeriodRotation,
       relayCertificateFromAccount: relay.relayCertificateFromAccount,
       parseRelayAccountStatus: provider.parseRelayAccountStatus,
       readRelayState: relaySync.readRelayState,
       relayNeedsBundle: relaySync.relayNeedsBundle,
+      normalizePortalUrl: relaySync.normalizePortalUrl,
       syncRelayBundle: relaySync.syncRelayBundle,
-      writeRelayState: relaySync.writeRelayState
+      writeRelayState: relaySync.writeRelayState,
+      unlockCreatorVaultWithPasskey: creatorPasskey.unlockCreatorVaultWithPasskey,
+      readCreatorPasskey: creatorPasskey.readCreatorPasskey,
+      publicCreatorPasskeySlots: creatorPasskey.publicCreatorPasskeySlots
     })).catch((error) => {
       // Let a later action retry instead of caching a permanent failure.
       vaultToolsPromise = null
@@ -5352,6 +5367,7 @@ export default {
         { label: 'Whole post paid', value: 'post' }
       ],
       vaultPassphrase: '',
+      vaultPasskeySlots: [],
       vaultUnlocking: false,
       vaultBusy: false,
       vaultAccount: null,
@@ -6544,6 +6560,20 @@ export default {
         this.vaultAccount = null
         this.vaultAccountFor = user
       }
+      await this.refreshVaultPasskeySlots()
+    },
+    async refreshVaultPasskeySlots () {
+      const user = this.loggedInUser
+      if (!user) {
+        this.vaultPasskeySlots = []
+        return
+      }
+      try {
+        const tools = await this.vaultTools()
+        this.vaultPasskeySlots = tools.publicCreatorPasskeySlots(tools.readCreatorPasskey(user))
+      } catch {
+        this.vaultPasskeySlots = []
+      }
     },
     /** Load the on-demand vault unlock/bulletin/relay modules. */
     vaultTools () {
@@ -6551,34 +6581,50 @@ export default {
     },
     async ensureVaultUnlocked () {
       if (!this.loggedInUser) throw new Error('Log in with Keychain, SmartLock or HiveAuth first.')
-      const { rotatePeriod, saveCreatorVault, vaultNeedsPeriodRotation } = await this.vaultTools()
-      const passphrase = String(this.vaultPassphrase || '')
+      const {
+        prepareVaultPeriods,
+        saveCreatorVault,
+        unlockCreatorVaultWithPasskey
+      } = await this.vaultTools()
+      let passphrase = String(this.vaultPassphrase || '')
       let unlockedNow = false
       let vault = isCreatorVaultUnlocked(this.loggedInUser)
         ? getCreatorVault(this.loggedInUser)
         : null
-      if (vault && !vaultNeedsPeriodRotation(vault)) return vault
       if (!vault) {
         if (!passphrase) throw new Error('Enter your vault passphrase to unlock members-only publishing.')
         vault = await unlockCreatorVault(this.loggedInUser, passphrase)
-        this.vaultPassphrase = ''
         unlockedNow = true
       }
-      if (!vaultNeedsPeriodRotation(vault)) {
-        if (unlockedNow) this.vaultSessionTick += 1
-        return vault
+      let prepared = prepareVaultPeriods(vault)
+      // An unlocked session without a cached passphrase can still persist a
+      // new month's pre-issued keys through an enrolled passkey.
+      if (prepared.changed && !passphrase && this.vaultPasskeySlots.length) {
+        try {
+          const result = await unlockCreatorVaultWithPasskey({ account: this.loggedInUser })
+          passphrase = result.passphrase
+          vault = result.vault
+          unlockedNow = true
+          prepared = prepareVaultPeriods(vault)
+        } catch {
+          // Fall through to the clear passphrase error below.
+        }
       }
-      // Rotation is lazy: the first publish in a new month creates the fresh
-      // content key, saves it with the passphrase we already have, and only
-      // then lets the post be encrypted. No monthly reminder is needed.
-      if (!passphrase) {
-        throw new Error('A new access period has started. Enter your vault passphrase to refresh it, then publish again.')
+      if (prepared.changed) {
+        // Rotation is lazy: the first publish in a new period saves the fresh
+        // content/ring keys with the passphrase already supplied, and only
+        // then lets the post be encrypted. No monthly reminder is needed.
+        if (!passphrase) {
+          throw new Error('A new access period has started. Enter your vault passphrase or use a passkey to refresh it, then publish again.')
+        }
+        await saveCreatorVault(this.loggedInUser, prepared.vault, passphrase)
+        vault = setCreatorVaultSession(this.loggedInUser, prepared.vault) || prepared.vault
       }
-      const next = rotatePeriod(vault)
-      await saveCreatorVault(this.loggedInUser, next, passphrase)
-      vault = setCreatorVaultSession(this.loggedInUser, next) || next
-      this.vaultSessionTick += 1
-      this.queueRelayRefresh(vault)
+      if (unlockedNow || prepared.changed) {
+        this.vaultPassphrase = ''
+        this.vaultSessionTick += 1
+        this.queueRelayRefresh(vault)
+      }
       return vault
     },
     /**
@@ -6612,6 +6658,7 @@ export default {
         try {
           const {
             parseRelayAccountStatus,
+            normalizePortalUrl,
             readRelayState,
             relayCertificateFromAccount,
             syncRelayBundle,
@@ -6627,11 +6674,17 @@ export default {
           }
           if (!relay) return
           const state = readRelayState(account)
-          let portalUrl = state.portalUrl
-          if (!portalUrl) {
+          let portalUrl = normalizePortalUrl(state.portalUrl)
+          let relayPublicKey = null
+          try {
             const relayAccount = await fetchAccount(relay.delegate_account)
             const status = parseRelayAccountStatus(relayAccount)
-            portalUrl = status && status.portal ? status.portal : ''
+            if (status) {
+              if (status.portal) portalUrl = normalizePortalUrl(status.portal) || portalUrl
+              relayPublicKey = status.bundleKey || null
+            }
+          } catch {
+            // Fall back to the recorded portal and passphrase upload.
           }
           if (!portalUrl) return
           writeRelayState(account, {
@@ -6645,13 +6698,16 @@ export default {
             relayAccount: relay.delegate_account,
             vault,
             portalUrl,
-            ringId: typeof vault.ringId === 'string' ? vault.ringId : ''
+            ringId: typeof vault.ringId === 'string' ? vault.ringId : '',
+            relayPublicKey
           })
           if (result.ok) {
             writeRelayState(account, {
               relayAccount: relay.delegate_account,
               portalUrl,
               uploadedPeriod: result.period,
+              uploadedPreissuePeriod: result.preissuedPeriod || '',
+              bundleEncryption: result.encryption || '',
               uploadedAt: result.uploadedAt,
               certExpiresAt: relay.notAfter,
               pendingUpload: false,
@@ -6671,6 +6727,37 @@ export default {
           // The dashboard retries from the pending flag.
         }
       })
+    },
+    async unlockVaultWithPasskeyFromComposer () {
+      if (this.vaultUnlocking) return
+      this.vaultUnlocking = true
+      try {
+        const tools = await this.vaultTools()
+        const result = await tools.unlockCreatorVaultWithPasskey({ account: this.loggedInUser })
+        const prepared = tools.prepareVaultPeriods(result.vault)
+        if (prepared.changed) {
+          await tools.saveCreatorVault(this.loggedInUser, prepared.vault, result.passphrase)
+        }
+        const vault = setCreatorVaultSession(this.loggedInUser, prepared.vault) || prepared.vault
+        this.vaultPassphrase = ''
+        this.vaultSessionTick += 1
+        this.vaultPasskeySlots = tools.publicCreatorPasskeySlots(tools.readCreatorPasskey(this.loggedInUser))
+        this.queueRelayRefresh(vault)
+        await this.hydrateVaultEditPlaintext()
+        this.$q.notify({
+          type: 'positive',
+          message: 'Vault unlocked',
+          caption: 'Unlocked with a passkey for this session.'
+        })
+      } catch (error) {
+        this.$q.notify({
+          type: 'negative',
+          message: 'Could not unlock the vault with a passkey',
+          caption: error && error.message ? error.message : ''
+        })
+      } finally {
+        this.vaultUnlocking = false
+      }
     },
     async unlockVaultFromComposer () {
       if (this.vaultUnlocking) return

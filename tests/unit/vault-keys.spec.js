@@ -20,9 +20,13 @@ import {
   importCreatorVault,
   importReaderRecovery,
   loadCreatorVault,
+  periodRingFor,
+  prepareVaultPeriods,
   rotatePeriod,
   saveCreatorVault,
-  vaultNeedsPeriodRotation
+  vaultMaterialForPeriod,
+  vaultNeedsPeriodRotation,
+  vaultPreissuedPeriod
 } from '../../src/services/vault/vaultKeys'
 
 const PASS = 'correct horse battery staple'
@@ -46,6 +50,43 @@ async function vaultFixture (overrides = {}) {
     ...overrides
   })
 }
+
+describe('pre-issued vault periods', () => {
+  it('catches up the current month and pre-issues the next key and ring', async () => {
+    const vault = await vaultFixture()
+    const now = new Date('2027-01-05T10:00:00Z')
+    const prepared = prepareVaultPeriods(vault, { now })
+
+    expect(prepared.changed).toBe(true)
+    expect(prepared.vault.kid).toBe('2027-01')
+    expect(prepared.vault.ringKid).toBe('2027-01')
+    expect(Object.keys(prepared.vault.keyring).sort()).toEqual(['2026-11', '2027-01', '2027-02'])
+    expect(Object.keys(prepared.vault.periodRings).sort()).toEqual(['2026-11', '2027-01', '2027-02'])
+    expect(periodRingFor(prepared.vault, '2027-01')).toEqual({
+      ringKey: prepared.vault.ringKey,
+      ringId: prepared.vault.ringId
+    })
+    expect(vaultPreissuedPeriod(prepared.vault, now)).toBe('2027-02')
+    expect(vaultNeedsPeriodRotation(prepared.vault, now)).toBe(false)
+    expect(prepareVaultPeriods(prepared.vault, { now }).changed).toBe(false)
+
+    const material = vaultMaterialForPeriod(prepared.vault, '2027-01')
+    expect(Object.keys(material.keyring).sort()).toEqual(['2026-11', '2027-01'])
+    expect(material.ringKey).toBe(prepared.vault.ringKey)
+  })
+
+  it('keeps pre-issued periods when rotating and skips taken periods', async () => {
+    const vault = await vaultFixture()
+    const prepared = prepareVaultPeriods(vault, { now: new Date('2026-12-05T10:00:00Z') }).vault
+    expect(Object.keys(prepared.keyring).sort()).toEqual(['2026-11', '2026-12', '2027-01'])
+
+    const rotated = rotatePeriod(prepared, { now: new Date('2026-12-10T10:00:00Z') })
+    expect(Object.keys(rotated.keyring).sort()).toEqual(['2026-11', '2026-12', '2027-01', '2027-02'])
+    expect(rotated.kid).toBe('2027-02')
+    expect(Object.keys(rotated.periodRings).sort()).toEqual(['2026-11', '2026-12', '2027-01', '2027-02'])
+    expect(periodRingFor(rotated, '2027-01').ringKey).toBe(prepared.periodRings['2027-01'].ringKey)
+  })
+})
 
 describe('creator vault creation', () => {
   it('creates one content key and a separate ring key for the period', async () => {

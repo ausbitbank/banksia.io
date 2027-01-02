@@ -327,6 +327,15 @@ export function buildRelayOperatorSnapshot ({
     .map(relay => {
       const blog = normalizeAccount(relay.blog)
       const period = String(relay.period || '')
+      const rawPreissued = Array.isArray(relay.preissued_periods)
+        ? relay.preissued_periods
+        : (Array.isArray(relay.preissuedPeriods) ? relay.preissuedPeriods : [])
+      const preissuedPeriods = [...new Set(
+        rawPreissued
+          .map(value => String(value || ''))
+          .filter(value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value))
+      )].sort()
+      const storedPeriod = String(relay.bundle_period || relay.bundlePeriod || period || '')
       const payment = relayTenantPaymentState(summary.latestByBlog[blog] || null, {
         now,
         recurrenceHours,
@@ -337,7 +346,11 @@ export function buildRelayOperatorSnapshot ({
         ok: relay.ok !== false,
         certificate: relay.certificate === true,
         period,
+        storedPeriod,
+        preissuedPeriods,
         periodCurrent: period === periodNow,
+        storedPeriodCurrent: storedPeriod === periodNow,
+        preissuedCurrent: preissuedPeriods.includes(periodNow),
         periodAgeDays: relayPeriodAgeDays(period, now),
         pending: Math.max(0, Number(relay.pending) || 0),
         lastBlock: Number(relay.last_block) || 0,
@@ -427,10 +440,14 @@ export function buildRelayOperatorSnapshot ({
       })
     }
     if (tenant.period && !tenant.periodCurrent) {
+      const stored = tenant.storedPeriod && tenant.storedPeriod !== tenant.period
+        ? ' (stored bundle period ' + tenant.storedPeriod + ')'
+        : ''
       warnings.push({
         tone: 'warning',
         label: '@' + tenant.blog + ' bundle is ' + tenant.period,
-        detail: 'The current period is ' + periodNow + '. The relay may be using an approved stale bundle and miss keys created this month.'
+        detail: 'The relay is serving ' + tenant.period + stored + ' while the current period is ' + periodNow +
+          '. Upload a refreshed bundle from the Vault dashboard; public-key uploads accept pre-issued periods before month end.'
       })
     }
     if (!tenant.period) {
@@ -455,6 +472,7 @@ export function buildRelayOperatorSnapshot ({
     product: String(product || '').trim().toLowerCase(),
     status,
     health,
+    bundleEncryption: status && (status.bundleKey || status.bundle_key) ? 'public-key' : 'passphrase',
     tenants,
     payments: summary.payments.slice().reverse(),
     summary: {

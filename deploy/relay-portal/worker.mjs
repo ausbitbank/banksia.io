@@ -9,9 +9,11 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   isPlainObject,
+  isV2BundleEnvelope,
   latestRelayPayments,
   mergeRelayConfig,
   normalizeAccount,
+  openEncryptedRelayBundle,
   openRelayBundle,
   parseCompBlogs,
   parseEnvFile,
@@ -99,13 +101,24 @@ async function providerPayments ({ hiveNode, providerAccount, product, minAmount
  *
  * @returns {{ ok: boolean, blog: string, error?: string }}
  */
+function preissuedPeriods (payload) {
+  const periods = new Set(Object.keys(payload?.periodRings || {}))
+  for (const set of Object.values(payload?.tierKeys || {})) {
+    if (isPlainObject(set)) {
+      for (const period of Object.keys(set.periodRings || {})) periods.add(period)
+    }
+  }
+  return [...periods].sort()
+}
+
 export async function processRequest ({
   request,
   dataDir,
   configPath,
   wif,
   relayAccount,
-  reloadPath
+  reloadPath,
+  bundlePrivateKey = ''
 }) {
   if (!isPlainObject(request)) throw new Error('The upload request is invalid.')
   const blog = normalizeAccount(request.blog)
@@ -124,10 +137,22 @@ export async function processRequest ({
     relayAccount: tenant.relayAccount
   })
   if (problem) throw new Error(problem)
-  const passphrase = String(request.passphrase || '')
-  if (passphrase.length < 12 || passphrase.length > 1024 || /[\r\n]/.test(passphrase)) throw new Error('The bundle passphrase is invalid.')
+  const v2 = isV2BundleEnvelope(request.bundle)
+  const passphrase = v2 ? '' : String(request.passphrase || '')
+  if (v2) {
+    if (!bundlePrivateKey) {
+      throw new Error('The relay bundle private key is missing. Set RELAY_BUNDLE_PRIVATE_KEY.')
+    }
+  } else if (passphrase.length < 12 || passphrase.length > 1024 || /[\r\n]/.test(passphrase)) {
+    throw new Error('The bundle passphrase is invalid.')
+  }
   if (!WIF_RE.test(String(wif || ''))) throw new Error('The relay posting WIF is missing or invalid.')
-  await openRelayBundle(request.bundle, passphrase)
+  const payload = v2
+    ? await openEncryptedRelayBundle(request.bundle, bundlePrivateKey, {
+        blog: tenant.blog,
+        relayAccount: tenant.relayAccount
+      })
+    : await openRelayBundle(request.bundle, passphrase)
 
   const bundlePath = join(dataDir, 'relays', tenant.id, 'bundle.json')
   const secretPath = join(dataDir, 'secrets', tenant.id + '.env')
@@ -135,7 +160,7 @@ export async function processRequest ({
   await writeFileAtomic(secretPath, [
     '# Relay tenant ' + tenant.id + '. Mode 0600. Never commit this file.',
     'RELAY_POSTING_WIF=' + wif,
-    'RELAY_BUNDLE_PASSPHRASE=' + passphrase,
+    ...(v2 ? [] : ['RELAY_BUNDLE_PASSPHRASE=' + passphrase]),
     ''
   ].join('\n'), 0o600)
 
@@ -144,6 +169,7 @@ export async function processRequest ({
   await writeConfigFile(configPath, JSON.stringify(next, null, 2) + '\n', 0o600)
   await writeFileAtomic(reloadPath, String(Date.now()), 0o600)
   const previous = await readTenantState(dataDir, tenant.blog)
+  const preissued = preissuedPeriods(payload)
   await writeTenantState(dataDir, {
     blog: tenant.blog,
     product: tenant.product,
@@ -151,7 +177,10 @@ export async function processRequest ({
     container: tenant.container,
     status: 'active',
     addedAt: previous?.addedAt || new Date().toISOString(),
-    period: request.bundle?.period || previous?.period || '',
+    period: payload.period,
+    ringKid: payload.ringKid,
+    preissued: preissued.length > 0,
+    preissuedPeriods: preissued,
     lastPaymentAt: previous?.lastPaymentAt || null,
     paidThrough: previous?.paidThrough || null
   })
@@ -159,7 +188,8 @@ export async function processRequest ({
     ok: true,
     product: tenant.product,
     relayAccount: tenant.relayAccount,
-    period: request.bundle?.period || ''
+    period: payload.period,
+    ringKid: payload.ringKid
   })
   return { ok: true, blog: tenant.blog }
 }
@@ -267,6 +297,7 @@ export async function processInbox ({
   wif,
   relayAccount,
   reloadPath,
+  bundlePrivateKey = '',
   logger = console
 }) {
   const inbox = join(dataDir, 'inbox')
@@ -288,7 +319,8 @@ export async function processInbox ({
         configPath,
         wif,
         relayAccount,
-        reloadPath
+        reloadPath,
+        bundlePrivateKey
       })
       await unlink(path)
       processed++
@@ -315,10 +347,14 @@ export async function processInbox ({
   return { processed, failed }
 }
 
-async function loadWif (secretFile, env) {
-  if (env.RELAY_POSTING_WIF) return env.RELAY_POSTING_WIF.trim()
+async function loadSecretValues (secretFile, env) {
   const values = parseEnvFile(await readFile(secretFile, 'utf8').catch(() => ''))
-  return String(values.RELAY_POSTING_WIF || '').trim()
+  const envWif = String(env.RELAY_POSTING_WIF || '').trim()
+  const envBundleKey = String(env.RELAY_BUNDLE_PRIVATE_KEY || '').trim()
+  return {
+    wif: envWif || String(values.RELAY_POSTING_WIF || '').trim(),
+    bundlePrivateKey: envBundleKey || String(values.RELAY_BUNDLE_PRIVATE_KEY || '').trim()
+  }
 }
 
 async function main () {
@@ -336,7 +372,7 @@ async function main () {
   const historyPages = Number(process.env.PORTAL_HISTORY_PAGES) || 5
   const hiveNode = process.env.PORTAL_HIVE_NODE || 'https://api.hive.blog'
   const auditEvery = Math.max(60_000, Number(process.env.AUDIT_MS) || 6 * 60 * 60 * 1000)
-  const wif = await loadWif(secretFile, process.env)
+  const { wif, bundlePrivateKey } = await loadSecretValues(secretFile, process.env)
   const once = process.argv.includes('--once')
   const interval = Math.max(1000, Number(process.env.POLL_MS) || 2000)
 
@@ -371,7 +407,8 @@ async function main () {
       configPath,
       wif,
       relayAccount,
-      reloadPath
+      reloadPath,
+      bundlePrivateKey
     })
     if (result.processed || result.failed) log('cycle complete', result)
     if (Date.now() - lastAudit >= auditEvery) {
