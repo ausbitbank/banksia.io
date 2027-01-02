@@ -28,7 +28,7 @@ export const POST_SORTS = ['relevance', 'trending', 'created', 'hot']
 export const POST_SORT_LABELS = {
   get relevance () { return t('unifiedSearch.sortRelevance') },
   get trending () { return t('shortcuts.go.trending') },
-  get created () { return t('queryStudio.sortNew') },
+  get created () { return t('unifiedSearch.sortCreated') },
   get hot () { return t('browse.sort.hot') }
 }
 
@@ -64,7 +64,7 @@ export const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 export const SORT_OPTIONS = [
   { value: 'relevance', get label () { return t('unifiedSearch.sortRelevance') }, get description () { return t('unifiedSearch.sortRelevanceDesc') } },
   { value: 'trending', get label () { return t('shortcuts.go.trending') }, get description () { return t('unifiedSearch.sortTrendingDesc') } },
-  { value: 'created', get label () { return t('queryStudio.sortNew') }, get description () { return t('unifiedSearch.sortCreatedDesc') } },
+  { value: 'created', get label () { return t('unifiedSearch.sortCreated') }, get description () { return t('unifiedSearch.sortCreatedDesc') } },
   { value: 'hot', get label () { return t('browse.sort.hot') }, get description () { return t('unifiedSearch.sortHotDesc') } }
 ]
 

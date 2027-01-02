@@ -57,7 +57,7 @@ changes.
 
 ### Complete catalogs and Vue coverage
 
-- All 16 locale catalogs contain the same 15,948 keys in the same order, with
+- All 16 locale catalogs contain the same 15,950 keys in the same order, with
   matching value types, placeholders and plural categories.
 - All rendered literal copy in `src/pages` and `src/components` now goes through
   `t()` / `$t()` or locale formatters. The remaining 14 Vue files contain only
@@ -128,12 +128,12 @@ calls or telemetry.
 
 ## Verification
 
-- `node scripts/check-i18n.mjs` — clean: 16 locales, 15948 keys, 15291 static
+- `node scripts/check-i18n.mjs` — clean: 16 locales, 15950 keys, 15293 static
   references.
 - `bun run lint` — clean (eslint, theme tokens, ARIA labels, i18n, security
   sinks and docs).
 - `bun run test` — 530 test files passed, 5317 tests passed.
-- `bun run build` — succeeded (`20270102T015350Z-a44ab41cdba5` on the review
+- `bun run build` — succeeded (`20270102T021012Z-4121a07154bf` on the review
   worktree).
 - `node scripts/e2e-run.mjs --config=playwright.functional.config.js e2e/onboarding.spec.js`
   — 5 passed, including saved Japanese and Spanish locale switching, English

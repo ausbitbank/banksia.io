@@ -193,7 +193,7 @@
                       {{ formatAmount(row.output) }}
                       <span class="swap-provider__symbol">{{ toMeta.symbol }}</span>
                     </div>
-                    <div v-else class="swap-provider__output swap-provider__output--muted">{{ $t('swap.rateAtPartner') }}</div>
+                    <div v-else class="swap-provider__output swap-provider__output--muted">{{ $t('swap.rateAtPartnerTitle') }}</div>
                   </div>
 
                   <dl class="swap-provider__meta">
