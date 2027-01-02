@@ -2,10 +2,10 @@
   <div class="dw-attn">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Your account</div>
+        <div class="home-eyebrow">{{ $t('widgetNeedsAttention.eyebrow') }}</div>
         <h2 class="home-panel__title">
           <template v-if="accountName">@{{ accountName }}</template>
-          <template v-else>Needs attention</template>
+          <template v-else>{{ $t('widgetNeedsAttention.title') }}</template>
           <span v-if="summary.total" class="dw-attn__count">{{ summary.total }}</span>
         </h2>
       </div>
@@ -14,8 +14,8 @@
         dense
         round
         icon="refresh"
-        aria-label="Refresh attention list"
-        title="Refresh attention list"
+        :aria-label="$t('widgetNeedsAttention.refreshAria')"
+        :title="$t('widgetNeedsAttention.refreshAria')"
         :loading="loading || extrasLoading"
         @click="refreshAll"
       />
@@ -24,8 +24,8 @@
     <dashboard-widget-state
       :state="displayState"
       :error="loadError"
-      guest-title="Log in to see what needs your attention"
-      guest-text="Pending rewards, wallet actions, unread notifications and drafts for your account."
+      :guest-title="$t('widgetNeedsAttention.guestTitle')"
+      :guest-text="$t('widgetNeedsAttention.guestText')"
       @retry="refreshAll"
     />
 
@@ -38,19 +38,19 @@
       <q-card-section v-if="!summary.hasItems && clear" class="dw-attn__clear">
         <q-icon name="check_circle" size="24px" aria-hidden="true" />
         <div>
-          <strong>All clear.</strong>
-          <span>No pending rewards, wallet actions, unread notifications or drafts.</span>
+          <strong>{{ $t('widgetNeedsAttention.allClear') }}</strong>
+          <span>{{ $t('widgetNeedsAttention.allClearText') }}</span>
         </div>
       </q-card-section>
 
       <q-card-section v-else-if="!summary.hasItems" class="dw-attn__clear">
         <q-icon :name="sourcesFailed ? 'cloud_off' : 'hourglass_top'" size="24px" aria-hidden="true" />
         <div>
-          <strong>{{ sourcesFailed ? 'Some sources could not be checked' : loadingSources ? 'Checking your account…' : 'No pending items found' }}</strong>
-          <span v-if="sourcesFailed && loadingSources">Some sources failed and others are still loading.</span>
-          <span v-else-if="sourcesFailed">Nothing is loading right now. Retry to check the failed sources again.</span>
-          <span v-else-if="loadingSources">Some sources are still loading.</span>
-          <span v-else>No pending items were found.</span>
+          <strong>{{ sourcesFailed ? $t('widgetNeedsAttention.someSourcesFailed') : loadingSources ? $t('widgetNeedsAttention.checkingAccount') : $t('widgetNeedsAttention.noItems') }}</strong>
+          <span v-if="sourcesFailed && loadingSources">{{ $t('widgetNeedsAttention.failedAndLoading') }}</span>
+          <span v-else-if="sourcesFailed">{{ $t('widgetNeedsAttention.failedRetry') }}</span>
+          <span v-else-if="loadingSources">{{ $t('widgetNeedsAttention.sourcesStillLoading') }}</span>
+          <span v-else>{{ $t('widgetNeedsAttention.noItemsFound') }}</span>
         </div>
       </q-card-section>
 
@@ -80,13 +80,13 @@
       </ul>
 
       <q-card-section v-if="summary.hiddenCount" class="dw-attn__more">
-        +{{ summary.hiddenCount }} more in the wallet or notifications
+        {{ $t('widgetNeedsAttention.hiddenMore', { count: summary.hiddenCount }) }}
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
-        <router-link :to="walletPath">Wallet</router-link>
-        <router-link to="/compose">Drafts</router-link>
-        <span>Read-only</span>
+        <router-link :to="walletPath">{{ $t('nav.links.wallet.title') }}</router-link>
+        <router-link to="/compose">{{ $t('widgetNeedsAttention.drafts') }}</router-link>
+        <span>{{ $t('widgetNeedsAttention.readOnly') }}</span>
       </q-card-section>
     </template>
   </div>
@@ -248,6 +248,7 @@ import { draftsQueueSummary } from 'src/services/draftsQueueSummary'
 import { readDraftState } from 'src/services/drafts'
 import { browserStorage } from 'src/utils/storage'
 import { notifyAccountNotifications } from 'src/services/notifications'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WidgetNeedsAttention',
@@ -451,14 +452,14 @@ export default {
         this.extrasFailed = failed
         this.extrasLoaded = true
         this.extrasError = failed
-          ? 'Some wallet actions could not be checked — the list may be incomplete.'
+          ? t('widgetNeedsAttention.extrasError')
           : ''
       } catch (error) {
         if (token !== this.extrasRequest || this.extrasAccount !== name) return
         console.error('Failed to load wallet actions extras for @' + name, error)
         this.extrasFailed = true
         this.extrasLoaded = true
-        this.extrasError = 'Some wallet actions could not be checked — the list may be incomplete.'
+        this.extrasError = t('widgetNeedsAttention.extrasError')
       } finally {
         if (token === this.extrasRequest && this.extrasAccount === name) this.extrasLoading = false
       }
@@ -477,7 +478,7 @@ export default {
         if (token !== this.feedRequest || account !== this.accountName) return
         console.error('Failed to load attention notifications', error)
         this.notificationsUnread = 0
-        this.feedError = 'Notifications could not be checked — the list may be incomplete.'
+        this.feedError = t('widgetNeedsAttention.notificationsError')
       } finally {
         if (token === this.feedRequest && account === this.accountName) this.feedLoading = false
       }

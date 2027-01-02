@@ -5,7 +5,7 @@
     :class="{ 'follow-btn--active': isFollowing }"
     :outline="!isFollowing"
     :color="isFollowing ? undefined : 'primary'"
-    :label="isFollowing ? 'Following' : 'Follow'"
+    :label="isFollowing ? $t('followButton.following') : $t('followButton.follow')"
     :loading="busy"
     :dense="compact"
     :block="block"
@@ -17,6 +17,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { followOperation } from 'src/services/followOps'
 import { fetchFollowingNames, rememberFollowing } from 'src/services/chain/chainData'
 import { openLogin } from 'src/utils/openLogin'
@@ -48,8 +49,10 @@ export default {
       return false
     },
     ariaLabel () {
-      if (!this.loggedInUser) return 'Sign in to follow @' + this.username
-      return (this.isFollowing ? 'Unfollow @' : 'Follow @') + this.username
+      if (!this.loggedInUser) return t('followButton.signInToFollow', { username: this.username })
+      return this.isFollowing
+        ? t('followButton.unfollowAria', { username: this.username })
+        : t('followButton.followAria', { username: this.username })
     }
   },
   watch: {
@@ -127,7 +130,7 @@ export default {
       if (Array.isArray(this.followingNames) && !this.followingNames.includes(who)) this.followingNames.push(who)
       rememberFollowing(this.loggedInUser, who, true)
       this.syncModeration(store => store.noteFollowChange(who, true))
-      this.$q.notify({ type: 'positive', message: 'Follow queued for @' + who, timeout: 2200 })
+      this.$q.notify({ type: 'positive', message: t('followButton.followQueued', { username: who }), timeout: 2200 })
     },
     unfollowUser (who) {
       this.$hiveStore.addToQueue(followOperation(this.loggedInUser, who, this.relationship || {}, { blog: false }))
@@ -135,7 +138,7 @@ export default {
       if (Array.isArray(this.followingNames)) this.followingNames = this.followingNames.filter(name => name !== who)
       rememberFollowing(this.loggedInUser, who, false)
       this.syncModeration(store => store.noteFollowChange(who, false))
-      this.$q.notify({ type: 'info', message: 'Unfollow queued for @' + who, timeout: 2200 })
+      this.$q.notify({ type: 'info', message: t('followButton.unfollowQueued', { username: who }), timeout: 2200 })
     }
   }
 }

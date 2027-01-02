@@ -56,10 +56,12 @@
 </template>
 
 <script>
+import { formatNumber as formatLocaleNumber } from 'src/i18n'
+
 function formatNumber (value, digits = 0) {
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) return '0'
-  return parsed.toLocaleString('en-US', { maximumFractionDigits: digits })
+  return formatLocaleNumber(parsed, { maximumFractionDigits: digits })
 }
 
 export default {

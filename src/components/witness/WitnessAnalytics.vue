@@ -62,7 +62,7 @@
           <dl class="gov-pairs">
             <div>
               <dt>HHI</dt>
-              <dd>{{ Math.round(concentration.hhi).toLocaleString('en-US') }}</dd>
+              <dd>{{ $formatNumber(Math.round(concentration.hhi)) }}</dd>
             </div>
             <div>
               <dt>Gini</dt>
@@ -185,7 +185,7 @@
           </div>
 
           <div class="gov-metric">
-            <span class="gov-metric__value">{{ trend.missedDelta.toLocaleString('en-US') }}</span>
+            <span class="gov-metric__value">{{ $formatNumber(trend.missedDelta) }}</span>
             <span class="gov-metric__label">
               newly missed across tracked witnesses{{ trend.available ? ' since ' + formatDate(trend.firstAt) : '' }}
             </span>
@@ -203,7 +203,7 @@
             <tbody>
               <tr v-for="row in missed" :key="row.owner">
                 <th scope="row"><router-link :to="'/@' + row.owner">@{{ row.owner }}</router-link></th>
-                <td class="gov-table__num">{{ row.missed.toLocaleString('en-US') }}</td>
+                <td class="gov-table__num">{{ $formatNumber(row.missed) }}</td>
                 <td class="gov-table__num">
                   <span v-if="missedTrend(row.owner).available" :class="missedTrend(row.owner).missedDelta ? 'gov-severity--stale' : 'gov-severity--fresh'">
                     {{ missedTrend(row.owner).missedDelta ? '+' + missedTrend(row.owner).missedDelta : '0' }}

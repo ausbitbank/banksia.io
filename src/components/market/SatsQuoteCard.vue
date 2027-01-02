@@ -6,15 +6,14 @@
           <q-icon name="bolt" size="14px" aria-hidden="true" />
           Bitcoin
         </div>
-        <h3 class="home-panel__title">Sats quote</h3>
+        <h3 class="home-panel__title">{{ $t('satsQuoteCard.title') }}</h3>
       </div>
       <q-badge v-if="badge.label" :color="badge.color" text-color="black">{{ badge.label }}</q-badge>
     </q-card-section>
 
     <div class="sats-quote__body">
       <p class="sats-quote__intro">
-        The bridge's live rate for moving between sats and Hive. Lightning payments
-        settle as HIVE or HBD from @v4vapp.
+        {{ $t('satsQuoteCard.intro') }}
       </p>
 
       <dl class="sats-quote__list">
@@ -32,22 +31,21 @@
           step="1"
           dense
           outlined
-          label="Sats"
-          aria-label="Sats to convert"
+          :label="$t('satsQuoteCard.satsLabel')"
+          :aria-label="$t('satsQuoteCard.satsAria')"
           @update:model-value="scheduleQuote"
         />
         <span class="sats-quote__result" aria-live="polite">{{ conversionLabel }}</span>
       </div>
 
       <p class="sats-quote__note">
-        Estimates use the bridge's mid-market quote; its conversion fee is deducted
-        when the payment settles. <router-link to="/lightning">Open Lightning</router-link>
+        {{ $t('satsQuoteCard.note') }} <router-link to="/lightning">{{ $t('satsQuoteCard.openLightning') }}</router-link>
       </p>
     </div>
 
     <q-card-section class="home-panel__footer">
       <span>{{ ageLabel }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" :loading="loading" @click="load" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('satsQuoteCard.refresh')" :loading="loading" @click="load" />
     </q-card-section>
   </q-card>
 </template>
@@ -93,19 +91,19 @@ export default {
       ]
     },
     badge () {
-      if (this.error) return { label: 'Unavailable', color: 'orange-9' }
+      if (this.error) return { label: this.$t('satsQuoteCard.unavailable'), color: 'orange-9' }
       if (!this.quote) return { label: '', color: 'grey' }
-      if (this.quote.stale === true) return { label: 'Stale', color: 'orange-9' }
-      return { label: 'Live', color: 'green' }
+      if (this.quote.stale === true) return { label: this.$t('satsQuoteCard.stale'), color: 'orange-9' }
+      return { label: this.$t('satsQuoteCard.live'), color: 'green' }
     },
     ageLabel () {
-      if (!this.quote) return 'Quote unavailable'
+      if (!this.quote) return this.$t('satsQuoteCard.quoteUnavailable')
       const age = Number(this.quote.quote_age_s)
-      if (!Number.isFinite(age)) return 'Quote age unknown'
-      return 'Quote ' + Math.round(age) + 's old'
+      if (!Number.isFinite(age)) return this.$t('satsQuoteCard.quoteAgeUnknown')
+      return this.$t('satsQuoteCard.quoteAge', { seconds: Math.round(age) })
     },
     conversionLabel () {
-      if (!Number(this.satsInput)) return 'Enter sats to convert'
+      if (!Number(this.satsInput)) return this.$t('satsQuoteCard.enterSats')
       return this.conversionValue(this.satsInput)
     }
   },
@@ -145,9 +143,9 @@ export default {
         ])
         this.quote = quoteResult.status === 'fulfilled' ? quoteResult.value : null
         this.status = statusResult.status === 'fulfilled' ? statusResult.value : null
-        if (!this.quote) this.error = 'The bridge quote is unavailable.'
+        if (!this.quote) this.error = this.$t('satsQuoteCard.quoteError')
       } catch (error) {
-        this.error = error?.message || 'The bridge quote is unavailable.'
+        this.error = error?.message || this.$t('satsQuoteCard.quoteError')
       } finally {
         this.loading = false
         this.scheduleQuote()

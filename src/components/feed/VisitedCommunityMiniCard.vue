@@ -13,6 +13,7 @@
 
 <script>
 import CommunityMiniCard from 'components/community/CommunityMiniCard.vue'
+import { t } from 'src/i18n'
 import { markCommunityVisitedInBrowser } from 'src/services/localVisits'
 
 export default {
@@ -36,7 +37,7 @@ export default {
       return this.count > 99 ? '99+' : String(this.count)
     },
     badgeLabel () {
-      return this.count + ' new ' + (this.count === 1 ? 'post' : 'posts') + ' since your last visit'
+      return t('visitedCommunityMiniCard.badgeLabel', { count: this.count })
     }
   },
   methods: {

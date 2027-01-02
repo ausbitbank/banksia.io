@@ -2,7 +2,7 @@
   <div class="saved-accounts">
     <div v-if="loading && accounts.length === 0" class="saved-accounts__loading" role="status">
       <q-spinner size="16px" color="primary" />
-      <span>Checking saved accounts…</span>
+      <span>{{ $t('savedAccountList.checking') }}</span>
     </div>
     <div v-else-if="accounts.length === 0 && emptyText" class="saved-accounts__empty">
       {{ emptyText }}
@@ -20,11 +20,11 @@
         :type="account.isCurrent ? undefined : 'button'"
         :disabled="account.isCurrent ? undefined : false"
         :aria-current="account.isCurrent ? 'true' : undefined"
-        :aria-label="account.isCurrent ? 'Current account @' + account.username : 'Switch to @' + account.username"
+        :aria-label="account.isCurrent ? $t('savedAccountList.currentAccountAria', { account: account.username }) : $t('savedAccountList.switchAria', { account: account.username })"
         @click="select(account)"
       >
         <q-avatar size="30px" class="saved-account__avatar">
-          <q-img :src="avatarUrl(account.username)" :alt="'Avatar of @' + account.username" />
+          <q-img :src="avatarUrl(account.username)" :alt="$t('savedAccountList.avatarAlt', { account: account.username })" />
         </q-avatar>
         <span class="saved-account__text">
           <span class="saved-account__name">@{{ account.username }}</span>
@@ -66,7 +66,7 @@
         size="sm"
         icon="more_vert"
         class="saved-account__more"
-        :aria-label="'Account options for @' + account.username"
+        :aria-label="$t('savedAccountList.optionsAria', { account: account.username })"
       >
         <q-menu anchor="bottom right" self="top right" class="saved-account__menu">
           <q-list dense>
@@ -78,11 +78,11 @@
               @click="$emit('use-method', { account, method })"
             >
               <q-item-section avatar><q-icon :name="methodIcon(method)" size="18px" /></q-item-section>
-              <q-item-section>Switch with {{ methodLabel(method) }}</q-item-section>
+              <q-item-section>{{ $t('savedAccountList.switchWith', { method: methodLabel(method) }) }}</q-item-section>
             </q-item>
             <q-item v-if="!account.isCurrent" clickable v-close-popup @click="$emit('open-tab', account)">
               <q-item-section avatar><q-icon name="open_in_new" size="18px" /></q-item-section>
-              <q-item-section>Open in new tab</q-item-section>
+              <q-item-section>{{ $t('savedAccountList.openNewTab') }}</q-item-section>
             </q-item>
             <q-item
               v-if="canForget(account)"
@@ -91,7 +91,7 @@
               @click="$emit('forget', account)"
             >
               <q-item-section avatar><q-icon name="visibility_off" size="18px" /></q-item-section>
-              <q-item-section>Forget on this device</q-item-section>
+              <q-item-section>{{ $t('savedAccountList.forget') }}</q-item-section>
             </q-item>
             <q-item
               v-if="account.hasSmartlockKeys"
@@ -101,7 +101,7 @@
               @click="$emit('remove-keys', account)"
             >
               <q-item-section avatar><q-icon name="delete_forever" size="18px" /></q-item-section>
-              <q-item-section>Remove SmartLock keys</q-item-section>
+              <q-item-section>{{ $t('savedAccountList.removeSmartlockKeys') }}</q-item-section>
             </q-item>
           </q-list>
         </q-menu>
@@ -111,6 +111,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { METHOD_LABELS } from 'src/services/savedLogins'
 
@@ -143,10 +144,18 @@ export default {
       return (account.methods || []).filter(method => method !== preferred)
     },
     statusLabel (account) {
-      if (account.isCurrent) return 'Current'
+      if (account.isCurrent) return t('savedAccountList.statusCurrent')
       const method = this.preferredMethod(account)
-      if (method === 'smartlock') return account.smartlockUnlocked ? 'SmartLock unlocked' : 'Needs password'
-      if (method === 'hiveauth') return account.hiveauthReady ? 'Phone session active' : 'Needs phone approval'
+      if (method === 'smartlock') {
+        return account.smartlockUnlocked
+          ? t('savedAccountList.statusSmartlockUnlocked')
+          : t('savedAccountList.statusNeedsPassword')
+      }
+      if (method === 'hiveauth') {
+        return account.hiveauthReady
+          ? t('savedAccountList.statusPhoneSessionActive')
+          : t('savedAccountList.statusNeedsPhoneApproval')
+      }
       return 'Hive Keychain'
     },
     statusTone (account) {

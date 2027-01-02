@@ -5,6 +5,7 @@
 // records so the composer can show a title, avatar and subscriber count without
 // treating a free-form tag as a community.
 
+import { t } from '../../i18n'
 import { normalizeTag } from '../drafts'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { communityTypeKey, communityTypeLabel, isCommunityName } from './communityIdentity'
@@ -124,8 +125,8 @@ export function buildCommunityPickerOptions ({
   options.set('', {
     value: '',
     name: '',
-    label: 'My blog (no community)',
-    title: 'My blog',
+    get label () { return t('communityPicker.myBlogOption') },
+    get title () { return t('nav.myBlog') },
     avatar: communityAvatarUrl('', owner),
     subscribers: 0,
     about: '',
@@ -185,8 +186,7 @@ export function communitySubscriptionWarning (name, {
   const tag = normalizeTag(name)
   if (!tag || !owner || !loaded) return ''
   if (!isOutsideSubscriptions(tag, subscriptions)) return ''
-  return 'You are posting in #' + tag +
-    ', which is not one of your subscribed communities. Check its rules before publishing.'
+  return t('communityPicker.subscriptionWarning', { tag })
 }
 
 /**
@@ -198,11 +198,12 @@ export function communityParticipationWarning (option) {
   if (!option || option.isBlog || !option.isCommunity) return ''
   const role = String(option.role || 'guest').toLowerCase()
   if (role === 'muted') {
-    return 'You are muted in this community. New posts will be hidden from its feed.'
+    return t('communityPicker.mutedWarning')
   }
   if (option.memberRequired && !option.canPost) {
-    return 'This is a ' + (option.typeLabel || 'restricted') +
-      ' community: only members can post there. Ask a moderator for the member role first.'
+    return option.typeLabel
+      ? t('communityPicker.restrictedWarning', { type: option.typeLabel })
+      : t('communityPicker.restrictedFallbackWarning')
   }
   return ''
 }

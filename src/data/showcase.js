@@ -4,25 +4,27 @@
 // a directory: every entry should be a blog the owner is happy to point at, and
 // the page should still look good with four cards.
 
+import { t } from '../i18n/index.js'
+
 export const SHOWCASE_BLOGS = Object.freeze([
   Object.freeze({
     account: 'banksia-demo',
-    title: 'The demo blog',
-    description: 'A live example of themes, pinned posts, an archive, a portfolio and a shop.',
+    get title () { return t('showcase.blog.banksiaDemo.title') },
+    get description () { return t('showcase.blog.banksiaDemo.description') },
     theme: 'Paper',
     tags: ['demo', 'guide']
   }),
   Object.freeze({
     account: 'ausbitbank',
-    title: 'AusBitBank',
-    description: 'Hive infrastructure notes, witness updates and the occasional long-form build log.',
+    get title () { return t('showcase.blog.ausbitbank.title') },
+    get description () { return t('showcase.blog.ausbitbank.description') },
     theme: 'Studio',
     tags: ['hive', 'infrastructure']
   }),
   Object.freeze({
     account: 'banksia-io',
-    title: 'Banksia',
-    description: 'Release notes, feature tours and the thinking behind the product.',
+    get title () { return t('showcase.blog.banksiaIo.title') },
+    get description () { return t('showcase.blog.banksiaIo.description') },
     theme: 'Journal',
     tags: ['product', 'changelog']
   })

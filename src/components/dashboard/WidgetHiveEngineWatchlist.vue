@@ -10,8 +10,8 @@
         round
         dense
         icon="refresh"
-        aria-label="Refresh Hive-Engine watchlist"
-        title="Refresh Hive-Engine watchlist"
+        :aria-label="$t('widgetHiveEngineWatchlist.refreshAria')"
+        :title="$t('widgetHiveEngineWatchlist.refreshAria')"
         :loading="loading"
         @click="refresh"
       />
@@ -22,7 +22,7 @@
     <dashboard-widget-state
       v-else-if="state === 'error'"
       state="error"
-      :error="loadError || 'Hive-Engine is unavailable right now.'"
+      :error="loadError || $t('widgetHiveEngineWatchlist.loadError')"
       @retry="refresh"
     />
 
@@ -34,9 +34,9 @@
 
       <q-card-section v-if="!summary.hasData" class="home-panel__state">
         <q-icon :name="normalizedSymbols.length ? 'token' : 'tune'" size="22px" aria-hidden="true" />
-        <span v-if="!normalizedSymbols.length">Add Hive-Engine tokens in widget settings.</span>
-        <span v-else>No Hive-Engine market data for these tokens right now.</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="refresh" />
+        <span v-if="!normalizedSymbols.length">{{ $t('widgetHiveEngineWatchlist.noTokens') }}</span>
+        <span v-else>{{ $t('widgetHiveEngineWatchlist.noData') }}</span>
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('widgetHiveEngineWatchlist.retry')" @click="refresh" />
       </q-card-section>
 
       <template v-else>
@@ -60,29 +60,29 @@
                   <span v-if="row.valueQuote !== null" class="dw-he__balance-value">
                     ≈ {{ formatAmount(row.valueHive !== null ? row.valueHive : row.valueQuote) }} {{ row.quoteLabel }}
                   </span>
-                  <span v-else class="dw-he__balance-value">no market price</span>
+                  <span v-else class="dw-he__balance-value">{{ $t('widgetHiveEngineWatchlist.noMarketPrice') }}</span>
                 </span>
               </router-link>
             </li>
           </ul>
 
           <p v-if="showBalances && !accountName" class="dw-he__note">
-            Log in to show your balances next to these prices.
+            {{ $t('widgetHiveEngineWatchlist.loginForBalances') }}
           </p>
           <p v-else-if="showBalances && accountName && !summary.hasBalances" class="dw-he__note">
-            No balances for these tokens in @{{ accountName }}.
+            {{ $t('widgetHiveEngineWatchlist.noBalances', { account: '@' + accountName }) }}
           </p>
         </q-card-section>
 
         <q-card-section class="home-panel__footer dw-he__footer">
           <span v-if="showBalances && summary.hasBalances">
-            {{ formatAmount(summary.totalValueHive) }} HIVE priced
+            {{ $t('widgetHiveEngineWatchlist.totalHive', { amount: formatAmount(summary.totalValueHive) }) }}
             <template v-if="summary.totalValueHbd > 0">
-              · {{ formatAmount(summary.totalValueHbd) }} HBD priced
+              · {{ $t('widgetHiveEngineWatchlist.totalHbd', { amount: formatAmount(summary.totalValueHbd) }) }}
             </template>
           </span>
           <div class="dw-he__links">
-            <router-link to="/markets">Markets</router-link>
+            <router-link to="/markets">{{ $t('home.links.markets') }}</router-link>
             <q-btn
               flat
               dense
@@ -90,7 +90,7 @@
               size="sm"
               color="primary"
               icon="refresh"
-              label="Refresh"
+              :label="$t('widgetHiveEngineWatchlist.refresh')"
               :loading="loading"
               @click="refresh"
             />
@@ -272,6 +272,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { useSignedInUsername } from 'src/composables/useAccountWidget'
 import { getHiveEngine } from 'src/services/hive/hiveEngine'
@@ -330,7 +331,7 @@ export default {
       })
     },
     title () {
-      return this.accountName ? '@' + this.accountName : 'L2 watchlist'
+      return this.accountName ? '@' + this.accountName : t('widgetHiveEngineWatchlist.l2Watchlist')
     },
     state () {
       if (this.loading && !this.loaded) return 'loading'
@@ -426,9 +427,9 @@ export default {
       if (failed) {
         this.loadError = anyFulfilled
           ? (wasLoaded
-              ? 'Hive-Engine is unavailable or rate-limiting requests — showing the last values.'
-              : 'Some Hive-Engine data is unavailable right now.')
-          : 'Hive-Engine is unavailable or rate-limiting requests.'
+              ? t('widgetHiveEngineWatchlist.staleError')
+              : t('widgetHiveEngineWatchlist.partialError'))
+          : t('widgetHiveEngineWatchlist.unavailableError')
       }
 
       this.loading = false
@@ -450,9 +451,9 @@ export default {
       return 'is-flat'
     },
     volumeLabel (row) {
-      if (!row.hasMarket) return 'No market'
-      if (row.volume === null) return 'Volume unavailable'
-      return 'Vol ' + formatVolume(row.volume) + ' ' + row.quoteLabel
+      if (!row.hasMarket) return t('widgetHiveEngineWatchlist.noMarket')
+      if (row.volume === null) return t('widgetHiveEngineWatchlist.volumeUnavailable')
+      return t('widgetHiveEngineWatchlist.volume', { volume: formatVolume(row.volume), quote: row.quoteLabel })
     }
   }
 }

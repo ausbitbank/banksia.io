@@ -2,18 +2,18 @@
   <q-card flat bordered class="wallet-card wallet-delegations">
     <q-card-section class="wallet-card__head">
       <div>
-        <div class="wallet-eyebrow">Hive Power</div>
-        <h2 :id="headingId" class="wallet-card__title">Delegations</h2>
+        <div class="wallet-eyebrow">{{ $t('walletPage.hivePowerLabel') }}</div>
+        <h2 :id="headingId" class="wallet-card__title">{{ $t('walletDelegations.title') }}</h2>
       </div>
       <div class="wallet-delegations__head-actions">
-        <router-link :to="explorerLink" class="wallet-delegations__link">Full report</router-link>
+        <router-link :to="explorerLink" class="wallet-delegations__link">{{ $t('walletDelegations.fullReport') }}</router-link>
         <q-btn
           flat
           round
           dense
           icon="refresh"
-          aria-label="Refresh delegations"
-          title="Refresh delegations"
+          :aria-label="$t('walletDelegations.refreshAria')"
+          :title="$t('walletDelegations.refreshAria')"
           :loading="loading"
           @click="load"
         />
@@ -23,37 +23,37 @@
           no-caps
           color="primary"
           icon="add"
-          label="Delegate HP"
+          :label="$t('walletPage.actionDelegateHp')"
           @click="openDelegate"
         />
       </div>
     </q-card-section>
 
-    <div class="wallet-delegations__summary" role="group" aria-label="Delegation summary">
+    <div class="wallet-delegations__summary" role="group" :aria-label="$t('delegationsPage.summaryAria')">
       <div class="wallet-delegations__stat">
-        <span class="wallet-delegations__stat-label">Delegated out</span>
+        <span class="wallet-delegations__stat-label">{{ $t('delegationsPage.delegatedOut') }}</span>
         <strong class="wallet-delegations__stat-value">{{ tidyNumber(outHp) }} <small>HP</small></strong>
-        <span class="wallet-delegations__stat-meta">{{ countLabel(outgoing.length, 'account', 'accounts') }}</span>
+        <span class="wallet-delegations__stat-meta">{{ $t('walletDelegations.accountCount', { count: outgoing.length }) }}</span>
       </div>
       <div class="wallet-delegations__stat">
-        <span class="wallet-delegations__stat-label">Received in</span>
+        <span class="wallet-delegations__stat-label">{{ $t('delegationsPage.receivedIn') }}</span>
         <strong class="wallet-delegations__stat-value">{{ tidyNumber(inHp) }} <small>HP</small></strong>
-        <span class="wallet-delegations__stat-meta">from other accounts</span>
+        <span class="wallet-delegations__stat-meta">{{ $t('walletDelegations.fromOtherAccounts') }}</span>
       </div>
       <div class="wallet-delegations__stat">
-        <span class="wallet-delegations__stat-label">Effective HP</span>
+        <span class="wallet-delegations__stat-label">{{ $t('delegationsPage.effectiveHp') }}</span>
         <strong class="wallet-delegations__stat-value">{{ tidyNumber(effectiveHp) }} <small>HP</small></strong>
-        <span class="wallet-delegations__stat-meta">owned + received − out − power down</span>
+        <span class="wallet-delegations__stat-meta">{{ $t('walletDelegations.effectiveHpHint') }}</span>
       </div>
       <div class="wallet-delegations__stat">
-        <span class="wallet-delegations__stat-label">Available</span>
+        <span class="wallet-delegations__stat-label">{{ $t('walletDelegations.available') }}</span>
         <strong class="wallet-delegations__stat-value">{{ tidyNumber(availableHp) }} <small>HP</small></strong>
-        <span class="wallet-delegations__stat-meta">free to delegate</span>
+        <span class="wallet-delegations__stat-meta">{{ $t('walletDelegations.freeToDelegate') }}</span>
       </div>
     </div>
 
     <div class="wallet-delegations__body">
-      <div v-if="loading && !rows.length" class="wallet-delegations__state" role="status" aria-label="Loading delegations">
+      <div v-if="loading && !rows.length" class="wallet-delegations__state" role="status" :aria-label="$t('walletDelegations.loading')">
         <q-skeleton type="rect" height="54px" />
         <q-skeleton type="rect" height="54px" />
         <q-skeleton type="rect" height="54px" />
@@ -62,25 +62,25 @@
       <div v-else-if="error" class="wallet-delegations__state wallet-delegations__state--error" role="alert">
         <q-icon name="error_outline" size="1.3em" aria-hidden="true" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('walletDelegations.retry')" @click="load" />
       </div>
 
       <div v-else-if="!outgoing.length" class="wallet-delegations__empty">
         <q-icon name="handshake" size="1.5em" aria-hidden="true" />
         <div>
-          <strong>No outgoing delegations.</strong>
-          <span v-if="loggedIn">Delegate Hive Power to support another account. You keep ownership; the HP only leaves your effective balance.</span>
-          <span v-else>This account has not delegated Hive Power to another account.</span>
+          <strong>{{ $t('walletDelegations.emptyTitle') }}</strong>
+          <span v-if="loggedIn">{{ $t('walletDelegations.emptyBodyLoggedIn') }}</span>
+          <span v-else>{{ $t('walletDelegations.emptyBodyGuest') }}</span>
         </div>
-        <q-btn v-if="loggedIn" flat dense no-caps color="primary" icon="add" label="Delegate HP" @click="openDelegate" />
+        <q-btn v-if="loggedIn" flat dense no-caps color="primary" icon="add" :label="$t('walletPage.actionDelegateHp')" @click="openDelegate" />
       </div>
 
-      <ul v-else class="wallet-delegations__list" :aria-label="'Outgoing delegations from @' + username">
+      <ul v-else class="wallet-delegations__list" :aria-label="$t('walletDelegations.outgoingAria', { username })">
         <li v-for="row in outgoing" :key="row.delegatee" class="wallet-delegations__row">
           <router-link
             :to="accountLink(row.delegatee)"
             class="wallet-delegations__avatar-link"
-            :aria-label="'View @' + row.delegatee + ' profile'"
+            :aria-label="$t('walletDelegations.viewProfileAria', { account: row.delegatee })"
           >
             <q-avatar size="34px" class="wallet-delegations__avatar">
               <q-img :src="avatarFor(row.delegatee)" alt="" aria-hidden="true" />
@@ -108,8 +108,8 @@
               round
               icon="edit"
               color="primary"
-              :aria-label="'Edit delegation to @' + row.delegatee"
-              :title="'Edit delegation to @' + row.delegatee"
+              :aria-label="$t('walletDelegations.editAria', { account: row.delegatee })"
+              :title="$t('walletDelegations.editAria', { account: row.delegatee })"
               @click="openEdit(row)"
             />
             <q-btn
@@ -118,8 +118,8 @@
               round
               icon="link_off"
               color="red"
-              :aria-label="'Remove delegation to @' + row.delegatee"
-              :title="'Remove delegation to @' + row.delegatee"
+              :aria-label="$t('walletDelegations.removeAria', { account: row.delegatee })"
+              :title="$t('walletDelegations.removeAria', { account: row.delegatee })"
               @click="removeDelegation(row)"
             />
           </div>
@@ -128,8 +128,8 @@
     </div>
 
     <div class="wallet-delegations__footer">
-      <span>Changes are queued for signing with your active key. Incoming totals come from the account record.</span>
-      <router-link :to="explorerLink" class="wallet-delegations__link">Delegation explorer</router-link>
+      <span>{{ $t('walletDelegations.footerNote') }}</span>
+      <router-link :to="explorerLink" class="wallet-delegations__link">{{ $t('walletDelegations.explorerLink') }}</router-link>
     </div>
 
   </q-card>
@@ -454,6 +454,7 @@ import {
 } from 'src/services/delegations'
 import { accountEffectiveVests, parseAmount, relativeTime, vestsToHp } from 'src/services/witness/witnesses'
 import { tidyNumber } from 'src/services/wallet/wallet'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WalletDelegations',
@@ -522,21 +523,19 @@ export default {
     accountLink (account) {
       return '/@' + account
     },
-    countLabel (count, singular, plural) {
-      return count + ' ' + (count === 1 ? singular : plural)
-    },
     vestsLabel (vests) {
       return tidyNumber(vests, 0) + ' VESTS'
     },
     delegationAge (timestamp) {
       const label = relativeTime(timestamp)
-      if (!label || label === 'never') return 'Start date unknown'
-      return (label.startsWith('in ') ? 'Starts ' : 'Started ') + label
+      if (!label || label === 'never') return t('walletDelegations.startDateUnknown')
+      const key = label.startsWith('in ') ? 'walletDelegations.starts' : 'walletDelegations.started'
+      return t(key, { age: label })
     },
     percentOfOwned (row) {
       const owned = Number(this.ownedHp)
       if (!Number.isFinite(owned) || owned <= 0) return ''
-      return (Number(row.hp) / owned * 100).toFixed(1) + '% of owned HP'
+      return t('walletDelegations.percentOfOwned', { percent: (Number(row.hp) / owned * 100).toFixed(1) })
     },
     async load () {
       if (!this.username) return
@@ -548,7 +547,7 @@ export default {
         this.rows = await listOutgoingDelegations(this.username, { limit: 1000 })
       } catch {
         this.rows = []
-        this.error = 'Could not load delegations for @' + this.username + '.'
+        this.error = t('walletDelegations.loadError', { username: this.username })
       } finally {
         this.loading = false
       }
@@ -565,10 +564,10 @@ export default {
     },
     removeDelegation (row) {
       this.$q.dialog({
-        title: 'Remove delegation',
-        message: 'Remove the ' + tidyNumber(row.hp) + ' HP delegation to @' + row.delegatee + '? This queues an active-key transaction.',
-        cancel: { label: 'Keep', flat: true, noCaps: true },
-        ok: { label: 'Remove delegation', color: 'red', unelevated: true, noCaps: true },
+        title: t('walletDelegations.removeDialogTitle'),
+        message: t('walletDelegations.removeDialogMessage', { hp: tidyNumber(row.hp), account: row.delegatee }),
+        cancel: { label: t('walletDelegations.keep'), flat: true, noCaps: true },
+        ok: { label: t('walletDelegations.removeDialogOk'), color: 'red', unelevated: true, noCaps: true },
         persistent: true
       }).onOk(() => {
         try {
@@ -577,9 +576,9 @@ export default {
             'active',
             delegationOperation(this.username, row.delegatee, 0)
           ])
-          this.$q.notify({ type: 'positive', message: 'Delegation removal queued for signing.' })
+          this.$q.notify({ type: 'positive', message: t('walletDelegations.removalQueued') })
         } catch (error) {
-          this.$q.notify({ type: 'negative', message: error?.message || 'The delegation could not be removed.' })
+          this.$q.notify({ type: 'negative', message: error?.message || t('walletDelegations.removeFailed') })
         }
       })
     }

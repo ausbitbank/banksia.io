@@ -223,6 +223,7 @@ import { apiListCommunities } from 'src/services/api'
 import { buildDirectoryCards } from 'src/services/community/communityDirectory'
 import { communitySpotlightSummary } from 'src/services/community/communitySpotlight'
 import { tidyNumber } from 'src/services/wallet/wallet'
+import { formatNumber } from 'src/i18n'
 
 export default {
   name: 'WidgetCommunitySpotlight',
@@ -267,7 +268,7 @@ export default {
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     },
     formatHbd (value) {
       const number = Number(value)

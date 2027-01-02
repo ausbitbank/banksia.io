@@ -9,10 +9,11 @@ import {
 import { expandQueueOperation } from 'src/services/queue/queue'
 import { getPosting, readActiveKey, readMemoKey, readPasskeyKeys } from './store'
 import { ignoreError } from 'src/utils/bestEffort'
+import { t } from 'src/i18n'
 
 const signBuffer = async (username, data) => {
   const wif = getPosting(username)
-  if (!wif) throw new Error('SmartLock is locked. Unlock it to sign this request.')
+  if (!wif) throw new Error(t('smartlock.api.lockedSign'))
 
   // Some callers pass a JSON-serialised Node Buffer. Preserve that shape and
   // sign the bytes, matching Keychain's requestSignBuffer behaviour.
@@ -36,7 +37,7 @@ const signBuffer = async (username, data) => {
 // read-only v4v.app session, which needs both halves of the proof.
 const signBufferWithPublicKey = async (username, data) => {
   const wif = getPosting(username)
-  if (!wif) throw new Error('SmartLock is locked. Unlock it to connect to v4v.app.')
+  if (!wif) throw new Error(t('smartlock.api.lockedV4v'))
   return {
     signature: await signBufferData(data, wif),
     publicKey: await toPublicKey(wif)
@@ -51,12 +52,12 @@ const broadcastAsync = async (username, operations, role = 'posting', password, 
     typeof operation[1]?.memo === 'string' &&
     operation[1].memo.startsWith('#')
   if (operations.length > 1 && chainOperations.some(needsEncryption)) {
-    throw new Error('Encrypted # memos are not supported in batch actions. Nothing was broadcast.')
+    throw new Error(t('smartlock.api.batchEncrypted'))
   }
   const unsupportedMemo = chainOperations.find(operation =>
     operation?.[1]?.memo?.startsWith?.('#') && operation[0] !== 'transfer')
   if (unsupportedMemo) {
-    throw new Error('Encrypted memos are only supported on direct transfers. Nothing was broadcast.')
+    throw new Error(t('smartlock.api.memoTransferOnly'))
   }
 
   const normalizedRole = String(role || '').toLowerCase()
@@ -65,7 +66,7 @@ const broadcastAsync = async (username, operations, role = 'posting', password, 
   let passkeyKeys = null
   if (passkeyMode) {
     if (normalizedRole !== 'posting' && normalizedRole !== 'active') {
-      throw new Error('SmartLock cannot sign this permission with a passkey.')
+      throw new Error(t('smartlock.api.passkeyPermission'))
     }
     const needed = []
     if (needsMemo) needed.push('memo')
@@ -79,19 +80,19 @@ const broadcastAsync = async (username, operations, role = 'posting', password, 
   for (const operation of chainOperations) {
     if (!needsEncryption(operation)) continue
     if (!password && !passkeyMode) {
-      throw new Error('SmartLock needs the memo password to encrypt this #memo; nothing was broadcast.')
+      throw new Error(t('smartlock.api.memoPasswordRequired'))
     }
     try {
       const receiver = await hive.api.getAccountsAsync([operation[1].to])
-      if (!receiver?.length) throw new Error('Failed to load memo key of receiver')
+      if (!receiver?.length) throw new Error(t('smartlock.api.receiverMemoKey'))
       const receiverMemoKey = receiver[0].memo_key
       const senderMemoKey = passkeyMode
         ? (passkeyKeys && passkeyKeys.memo)
         : await readMemoKey(username, password)
-      if (!senderMemoKey) throw new Error('Failed to load own memo key')
+      if (!senderMemoKey) throw new Error(t('smartlock.api.ownMemoKey'))
       operation[1].memo = await encodeMemo(senderMemoKey, receiverMemoKey, operation[1].memo)
     } catch (error) {
-      throw new Error('The memo could not be encrypted; nothing was broadcast. ' + (error?.message || ''), { cause: error })
+      throw new Error(t('smartlock.api.memoEncryptFailed', { message: error?.message || '' }), { cause: error })
     }
   }
 
@@ -109,9 +110,9 @@ const broadcastAsync = async (username, operations, role = 'posting', password, 
   if (!wif) {
     Notify.create({
       type: 'negative',
-      message: 'The key required to sign this transaction is not available'
+      message: t('smartlock.api.signingKeyUnavailable')
     })
-    return Promise.reject(new Error('The key required to sign this transaction is not available!!'))
+    return Promise.reject(new Error(t('smartlock.api.signingKeyUnavailableError')))
   }
 
   const { tx_id } = await broadcastOperations(chainOperations, wif)

@@ -11,9 +11,9 @@
     <div v-if="staleAt" class="home-panel__notice">
       <data-notice
         variant="stale"
-        :message="offline ? 'Offline — showing saved posts.' : 'Post refresh failed — showing saved posts.'"
+        :message="offline ? $t('homeRecentPosts.offlineNotice') : $t('homeRecentPosts.refreshFailedNotice')"
         :updated-at="staleAt"
-        action-label="Retry"
+        :action-label="$t('homeRecentPosts.retry')"
         @action="loadPosts"
       />
     </div>
@@ -31,11 +31,11 @@
     <q-card-section v-else-if="error" class="home-panel__state">
       <q-icon name="error_outline" size="22px" color="orange" aria-hidden="true" />
       <span>{{ error }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadPosts" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('homeRecentPosts.retry')" @click="loadPosts" />
     </q-card-section>
 
     <q-card-section v-else-if="posts.length === 0" class="home-panel__state">
-      <span>{{ account === loggedInUser ? 'No posts yet.' : 'No recent posts.' }}</span>
+      <span>{{ account === loggedInUser ? $t('homeRecentPosts.noPostsYet') : $t('homeRecentPosts.noRecentPosts') }}</span>
       <q-btn
         v-if="account === loggedInUser"
         flat
@@ -43,7 +43,7 @@
         no-caps
         color="primary"
         icon="edit_note"
-        label="Write your first post"
+        :label="$t('homeRecentPosts.writeFirstPost')"
         to="/compose"
       />
     </q-card-section>
@@ -70,6 +70,7 @@
 <script>
 import HomePostRow from 'components/HomePostRow.vue'
 import DataNotice from 'components/ui/DataNotice.vue'
+import { t } from 'src/i18n'
 import { fetchFeedPosts, resolveAccountFeed } from 'src/services/post/postFeed'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 
@@ -120,14 +121,14 @@ export default {
       return this.feed.key + ':' + this.limit
     },
     eyebrow () {
-      return this.showFeedLabel ? this.feed.eyebrow : 'From the author'
+      return this.showFeedLabel ? this.feed.eyebrow : t('homeRecentPosts.fromAuthor')
     },
     heading () {
       return this.feed.kind === 'account' ? '@' + this.feed.account : this.feed.heading
     },
     linkLabel () {
-      if (this.showFeedLabel) return 'View all'
-      return this.feed.kind === 'account' ? 'Blog' : this.feed.linkLabel
+      if (this.showFeedLabel) return t('homeRecentPosts.viewAll')
+      return this.feed.kind === 'account' ? t('homeRecentPosts.blog') : this.feed.linkLabel
     },
     snapshotKey () {
       return SNAPSHOT_KEY + this.feed.key + ':' + this.limit
@@ -158,7 +159,7 @@ export default {
         if (this.posts.length) {
           this.staleAt = this.staleAt || Date.now()
         } else if (!this.restoreSnapshot()) {
-          this.error = 'Could not load recent posts.'
+          this.error = t('homeRecentPosts.loadError')
         }
       } finally {
         this.loading = false

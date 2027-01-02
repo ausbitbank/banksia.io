@@ -26,6 +26,7 @@ import {
   normalizeIgnoredTags
 } from 'src/services/tagFilters'
 import { ignoreError } from 'src/utils/bestEffort'
+import { t } from 'src/i18n'
 
 export const MODERATION_CONTEXT_KEY_PREFIX = 'hive:moderation:context:v1:'
 export const MODERATION_CONTEXT_TTL_MS = 10 * 60 * 1000
@@ -340,7 +341,7 @@ export const useModerationStore = defineStore('moderation', {
         })
         .catch(error => {
           if (this.scope !== requestScope) return this.context
-          const message = error && error.message ? error.message : 'Moderation lists could not be loaded'
+          const message = error && error.message ? error.message : t('moderationStore.listsLoadFailed')
           if (hadData) {
             // Keep the last proven snapshot; the policy can still explain
             // that a refresh failed without blocking every skin.

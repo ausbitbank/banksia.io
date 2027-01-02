@@ -10,14 +10,10 @@
         <div class="wrapped-head__copy">
           <div class="wrapped-head__eyebrow">
             <q-icon name="auto_awesome" size="16px" aria-hidden="true" />
-            Hive Wrapped {{ year }}
+            {{ $t('wrapped.eyebrow', { year }) }}
           </div>
-          <h1 class="wrapped-head__title">@{{ username }}’s year on Hive</h1>
-          <p class="wrapped-head__intro">
-            A six-chapter year in review with your archetype, writing rhythm, communities,
-            boosters, rewards and the posts that stood out. Computed in your browser from
-            public posts and account history — no Wrapped backend, no key, nothing uploaded.
-          </p>
+          <h1 class="wrapped-head__title">{{ $t('wrapped.title', { username }) }}</h1>
+          <p class="wrapped-head__intro">{{ $t('wrapped.intro') }}</p>
         </div>
         <div class="wrapped-head__actions">
           <q-btn
@@ -25,12 +21,12 @@
             flat
             no-caps
             icon="bookmark_add"
-            :label="source === 'snapshot' ? 'Saved snapshot' : (snapshotSaved ? 'Snapshot saved' : 'Save snapshot')"
+            :label="source === 'snapshot' ? $t('wrapped.savedSnapshot') : (snapshotSaved ? $t('wrapped.snapshotSavedState') : $t('wrapped.saveSnapshot'))"
             :disable="source === 'snapshot' || snapshotSaved"
             @click="saveSnapshot"
           />
-          <q-btn flat no-caps icon="person" label="Account" :to="'/@' + username" />
-          <q-btn flat no-caps icon="edit_note" label="Compose" to="/compose" />
+          <q-btn flat no-caps icon="person" :label="$t('wrapped.accountButton')" :to="'/@' + username" />
+          <q-btn flat no-caps icon="edit_note" :label="$t('wrapped.composeButton')" to="/compose" />
         </div>
       </header>
 
@@ -38,15 +34,15 @@
         <template #avatar><q-icon name="warning_amber" color="orange" aria-hidden="true" /></template>
         {{ error }}
         <template #action>
-          <q-btn flat no-caps color="primary" label="Try again" @click="load(true)" />
+          <q-btn flat no-caps color="primary" :label="$t('common.retry')" @click="load(true)" />
         </template>
       </q-banner>
 
-      <div v-if="loading" class="wrapped-loading" role="status" aria-label="Building your Wrapped">
+      <div v-if="loading" class="wrapped-loading" role="status" :aria-label="$t('wrapped.buildingAria')">
         <q-spinner-puff size="2em" color="primary" />
         <div>
-          <strong>Reading @{{ username }}’s year…</strong>
-          <span>Posts, replies, rewards, votes and communities from public chain history.</span>
+          <strong>{{ $t('wrapped.loadingTitle', { username }) }}</strong>
+          <span>{{ $t('wrapped.loadingBody') }}</span>
         </div>
       </div>
 
@@ -56,22 +52,22 @@
             <q-icon :name="source === 'snapshot' ? 'inventory_2' : 'public'" color="primary" aria-hidden="true" />
           </template>
           <div class="wrapped-source-banner__copy">
-            <strong>{{ source === 'snapshot' ? 'Saved snapshot' : 'Live calculation' }}</strong>
+            <strong>{{ source === 'snapshot' ? $t('wrapped.savedSnapshot') : $t('wrapped.liveCalculation') }}</strong>
             <span>{{ sourceLabel }}</span>
             <span v-if="snapshotWarning">{{ snapshotWarning }}</span>
           </div>
           <template v-if="source === 'snapshot'" #action>
-            <q-btn flat no-caps color="primary" icon="refresh" label="Refresh live" @click="loadLive" />
+            <q-btn flat no-caps color="primary" icon="refresh" :label="$t('wrapped.refreshLive')" @click="loadLive" />
           </template>
         </q-banner>
         <section
           ref="deckEl"
           class="wrapped-deck"
           :class="['wrapped-deck--' + activeChapter.id, { 'is-presenting': isPresenting }]"
-          aria-label="Hive Wrapped chapters"
+          :aria-label="$t('wrapped.deckAria')"
           tabindex="-1"
         >
-          <nav class="wrapped-deck__nav" aria-label="Wrapped chapters">
+          <nav class="wrapped-deck__nav" :aria-label="$t('wrapped.navAria')">
             <div class="wrapped-deck__dots">
               <button
                 v-for="(item, index) in chapters"
@@ -79,7 +75,7 @@
                 type="button"
                 class="wrapped-deck__dot"
                 :class="{ 'is-active': index === chapterIndex, 'is-done': index < chapterIndex }"
-                :aria-label="'Chapter ' + (index + 1) + ': ' + item.label"
+                :aria-label="$t('wrapped.chapterAria', { number: index + 1, label: item.label })"
                 :aria-current="index === chapterIndex ? 'step' : null"
                 @click="goTo(index)"
               >
@@ -94,8 +90,8 @@
                 no-caps
                 size="sm"
                 :icon="autoplay ? 'pause' : 'play_arrow'"
-                :label="autoplay ? 'Pause' : 'Play recap'"
-                :aria-label="autoplay ? 'Pause recap' : 'Play recap automatically'"
+                :label="autoplay ? $t('wrapped.pause') : $t('wrapped.playRecap')"
+                :aria-label="autoplay ? $t('wrapped.pauseRecapAria') : $t('wrapped.playRecapAria')"
                 @click="toggleAutoplay"
               />
               <q-btn
@@ -104,7 +100,7 @@
                 round
                 size="sm"
                 :icon="isPresenting ? 'fullscreen_exit' : 'fullscreen'"
-                :aria-label="isPresenting ? 'Exit full screen' : 'Present full screen'"
+                :aria-label="isPresenting ? $t('wrapped.exitFullscreen') : $t('wrapped.presentFullscreen')"
                 @click="toggleFullscreen"
               />
               <div class="wrapped-deck__count" aria-live="polite">{{ chapterIndex + 1 }} / {{ chapters.length }}</div>
@@ -134,18 +130,18 @@
                 <div class="wrapped-cover">
                   <div class="wrapped-cover__glow" aria-hidden="true"></div>
                   <div class="wrapped-cover__copy">
-                    <p class="wrapped-eyebrow">Hive Wrapped {{ summary.year }}</p>
+                    <p class="wrapped-eyebrow">{{ $t('wrapped.eyebrow', { year: summary.year }) }}</p>
                     <template v-if="archetype">
-                      <span class="wrapped-archetype__label">Your {{ summary.year }} archetype</span>
+                      <span class="wrapped-archetype__label">{{ $t('wrapped.archetypeLabel', { year: summary.year }) }}</span>
                       <h2 id="wrapped-chapter-title" class="wrapped-archetype__title">{{ archetype.title }}</h2>
                       <p class="wrapped-archetype__tagline">{{ archetype.tagline }}</p>
                     </template>
                     <h2 v-else id="wrapped-chapter-title" class="wrapped-archetype__title">
-                      {{ heroName }}’s year on Hive
+                      {{ $t('wrapped.heroTitle', { name: heroName }) }}
                     </h2>
                     <p class="wrapped-cover__sub">{{ heroName }} · {{ summary.year }}</p>
 
-                    <ul v-if="traitRows.length" class="wrapped-traits" aria-label="Archetype traits">
+                    <ul v-if="traitRows.length" class="wrapped-traits" :aria-label="$t('wrapped.archetypeTraitsAria')">
                       <li v-for="(trait, index) in traitRows" :key="trait.id" class="wrapped-trait" :style="{ '--trait-index': index }">
                         <div class="wrapped-trait__head">
                           <span>{{ trait.label }}</span>
@@ -158,11 +154,13 @@
                     </ul>
 
                     <p class="wrapped-cover__edition">
-                      {{ summary.posts.count }} posts · {{ compact(summary.words.total) }} words ·
-                      {{ compact(summary.replies.count) }} replies · {{ compact(summary.rhythm.activeDays) }} active days
+                      {{ $t('wrapped.postsCount', { count: summary.posts.count }) }} ·
+                      {{ $t('wrapped.wordsCount', { count: compact(summary.words.total) }) }} ·
+                      {{ $t('wrapped.repliesCount', { count: compact(summary.replies.count) }) }} ·
+                      {{ $t('wrapped.activeDaysCount', { count: compact(summary.rhythm.activeDays) }) }}
                     </p>
 
-                    <div v-if="topTags.length" class="wrapped-hero__tags" role="group" aria-label="Top tags">
+                    <div v-if="topTags.length" class="wrapped-hero__tags" role="group" :aria-label="$t('wrapped.topTagsAria')">
                       <router-link
                         v-for="tag in topTags"
                         :key="tag.tag"
@@ -173,7 +171,7 @@
                       </router-link>
                     </div>
                     <p v-if="!summary.hasData" class="wrapped-empty-note">
-                      No public activity found for @{{ username }} in {{ summary.year }} yet.
+                      {{ $t('wrapped.noActivity', { username, year: summary.year }) }}
                     </p>
 
                     <div class="wrapped-cover__actions">
@@ -182,14 +180,14 @@
                         no-caps
                         color="primary"
                         icon-right="arrow_forward"
-                        label="Start the recap"
+                        :label="$t('wrapped.startRecap')"
                         @click="nextChapter"
                       />
-                      <q-btn flat no-caps icon="person" label="View profile" :to="'/@' + username" />
+                      <q-btn flat no-caps icon="person" :label="$t('wrapped.viewProfile')" :to="'/@' + username" />
                     </div>
                   </div>
 
-                  <div class="wrapped-cover__numbers" role="group" aria-label="Year at a glance">
+                  <div class="wrapped-cover__numbers" role="group" :aria-label="$t('wrapped.yearAtGlanceAria')">
                     <article v-for="stat in heroStats" :key="stat.label" class="wrapped-mini-stat">
                       <span class="wrapped-mini-stat__label">{{ stat.label }}</span>
                       <strong class="wrapped-mini-stat__value">
@@ -203,30 +201,30 @@
 
               <template v-else-if="activeChapter.id === 'writing'">
                 <header class="wrapped-chapter__head">
-                  <p class="wrapped-eyebrow">Chapter 1 · Writing</p>
-                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">The words you left</h2>
+                  <p class="wrapped-eyebrow">{{ $t('wrapped.chapterWritingHeading') }}</p>
+                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">{{ $t('wrapped.writingTitle') }}</h2>
                   <p class="wrapped-chapter__lead">{{ writingLead }}</p>
                 </header>
 
                 <div class="wrapped-stats">
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Posts</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statPosts') }}</span>
                     <strong class="wrapped-stat__value">
                       <wrapped-count-up :value="summary.posts.count" :formatter="compact" />
                     </strong>
-                    <small v-if="summary.posts.top" class="wrapped-stat__detail">Top: {{ summary.posts.top.title }}</small>
+                    <small v-if="summary.posts.top" class="wrapped-stat__detail">{{ $t('wrapped.topPostDetail', { title: summary.posts.top.title }) }}</small>
                   </article>
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Words written</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statWordsWritten') }}</span>
                     <strong class="wrapped-stat__value">
                       <wrapped-count-up :value="summary.words.total" :formatter="compact" />
                     </strong>
                     <small class="wrapped-stat__detail">
-                      {{ compact(summary.words.posts) }} in posts · {{ compact(summary.words.comments) }} in comments
+                      {{ $t('wrapped.wordsSplit', { posts: compact(summary.words.posts), comments: compact(summary.words.comments) }) }}
                     </small>
                   </article>
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Longest streak</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statLongestStreak') }}</span>
                     <strong class="wrapped-stat__value">
                       <wrapped-count-up :value="summary.rhythm.longestStreak.days" :formatter="formatDays" />
                     </strong>
@@ -235,19 +233,19 @@
                     </small>
                   </article>
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Active days</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statActiveDays') }}</span>
                     <strong class="wrapped-stat__value">
                       <wrapped-count-up :value="summary.rhythm.activeDays" :formatter="compact" />
                     </strong>
-                    <small class="wrapped-stat__detail">{{ compact(summary.rhythm.writingEvents) }} writing moments</small>
+                    <small class="wrapped-stat__detail">{{ $t('wrapped.writingEvents', { count: compact(summary.rhythm.writingEvents) }) }}</small>
                   </article>
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Peak writing time</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statPeakWritingTime') }}</span>
                     <strong class="wrapped-stat__value">{{ peakPeriodLabel }}</strong>
                     <small class="wrapped-stat__detail">{{ peakHourLabel }}</small>
                   </article>
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Busiest month</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statBusiestMonth') }}</span>
                     <strong class="wrapped-stat__value">{{ busiestMonthLabel }}</strong>
                     <small class="wrapped-stat__detail">{{ busiestMonthDetail }}</small>
                   </article>
@@ -255,123 +253,122 @@
 
                 <section class="wrapped-panel" aria-labelledby="wrapped-rhythm-title">
                   <div class="wrapped-panel__head">
-                    <h3 id="wrapped-rhythm-title" class="wrapped-panel__title">Your {{ summary.year }} rhythm</h3>
-                    <span class="wrapped-panel__meta">UTC · posts, comments and votes by month</span>
+                    <h3 id="wrapped-rhythm-title" class="wrapped-panel__title">{{ $t('wrapped.rhythmTitle', { year: summary.year }) }}</h3>
+                    <span class="wrapped-panel__meta">{{ $t('wrapped.rhythmMeta') }}</span>
                   </div>
                   <wrapped-rhythm-chart :monthly="summary.rhythm.monthly" :year="summary.year" />
                 </section>
 
                 <p v-if="summary.posts.truncated || summary.historyTruncated" class="wrapped-note">
-                  This is a partial read: the chain history window was capped, so some older writing may be missing.
+                  {{ $t('wrapped.partialWriting') }}
                 </p>
               </template>
 
               <template v-else-if="activeChapter.id === 'community'">
                 <header class="wrapped-chapter__head">
-                  <p class="wrapped-eyebrow">Chapter 2 · Community</p>
-                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">Who you showed up for</h2>
+                  <p class="wrapped-eyebrow">{{ $t('wrapped.chapterCommunityHeading') }}</p>
+                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">{{ $t('wrapped.communityTitle') }}</h2>
                   <p class="wrapped-chapter__lead">{{ communityLead }}</p>
                 </header>
 
                 <div class="wrapped-stats">
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Communities</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statCommunities') }}</span>
                     <strong class="wrapped-stat__value">
                       <wrapped-count-up :value="summary.communitiesTotal" :formatter="compact" />
                     </strong>
-                    <small class="wrapped-stat__detail">{{ compact(summary.posts.count) }} posts across the year</small>
+                    <small class="wrapped-stat__detail">{{ $t('wrapped.postsAcrossYear', { count: compact(summary.posts.count) }) }}</small>
                   </article>
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Conversation partners</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statConversationPartners') }}</span>
                     <strong class="wrapped-stat__value">
                       <wrapped-count-up :value="summary.replies.distinctPartners" :formatter="compact" />
                     </strong>
-                    <small class="wrapped-stat__detail">{{ compact(summary.replies.count) }} replies written</small>
+                    <small class="wrapped-stat__detail">{{ $t('wrapped.repliesWritten', { count: compact(summary.replies.count) }) }}</small>
                   </article>
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Comments received</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statCommentsReceived') }}</span>
                     <strong class="wrapped-stat__value">
                       <wrapped-count-up :value="summary.replies.received" :formatter="compact" />
                     </strong>
                     <small v-if="summary.replies.topCommenters[0]" class="wrapped-stat__detail">
-                      @{{ summary.replies.topCommenters[0].account }} led the replies
+                      {{ $t('wrapped.topCommenterLead', { account: summary.replies.topCommenters[0].account }) }}
                     </small>
                   </article>
                   <article class="wrapped-stat">
-                    <span class="wrapped-stat__label">Votes received</span>
+                    <span class="wrapped-stat__label">{{ $t('wrapped.statVotesReceived') }}</span>
                     <strong class="wrapped-stat__value">
                       <wrapped-count-up :value="summary.supporters.totalVotes" :formatter="compact" />
                     </strong>
-                    <small class="wrapped-stat__detail">from {{ compact(summary.supporters.distinct) }} accounts</small>
+                    <small class="wrapped-stat__detail">{{ $t('wrapped.fromAccounts', { count: compact(summary.supporters.distinct) }) }}</small>
                   </article>
                 </div>
 
                 <div class="wrapped-grid">
                   <section class="wrapped-card" aria-labelledby="wrapped-communities-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="groups" size="14px" aria-hidden="true" /> Top communities</div>
-                    <h3 id="wrapped-communities-title" class="wrapped-card__title">Where you posted</h3>
+                    <div class="wrapped-card__eyebrow"><q-icon name="groups" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardTopCommunities') }}</div>
+                    <h3 id="wrapped-communities-title" class="wrapped-card__title">{{ $t('wrapped.cardWherePosted') }}</h3>
                     <ol v-if="summary.communities.length" class="wrapped-list">
                       <li v-for="community in summary.communities" :key="community.id">
                         <router-link :to="'/c/' + community.id" class="wrapped-list__link">
                           {{ community.title || community.id }}
                         </router-link>
-                        <span>{{ community.count }} {{ community.count === 1 ? 'post' : 'posts' }}</span>
+                        <span>{{ $t('wrapped.postCount', { count: community.count }) }}</span>
                       </li>
                     </ol>
-                    <p v-else class="wrapped-card__empty">No community posts recorded this year.</p>
+                    <p v-else class="wrapped-card__empty">{{ $t('wrapped.noCommunityPosts') }}</p>
                   </section>
 
                   <section class="wrapped-card" aria-labelledby="wrapped-topics-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="sell" size="14px" aria-hidden="true" /> Top tags</div>
-                    <h3 id="wrapped-topics-title" class="wrapped-card__title">What you wrote about</h3>
+                    <div class="wrapped-card__eyebrow"><q-icon name="sell" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardTopTags') }}</div>
+                    <h3 id="wrapped-topics-title" class="wrapped-card__title">{{ $t('wrapped.cardWhatYouWroteAbout') }}</h3>
                     <ol v-if="topTags.length" class="wrapped-list">
                       <li v-for="tag in topTags" :key="tag.tag">
                         <router-link :to="'/trending/' + tag.tag" class="wrapped-list__link">#{{ tag.tag }}</router-link>
-                        <span>{{ tag.count }} {{ tag.count === 1 ? 'post' : 'posts' }}</span>
+                        <span>{{ $t('wrapped.postCount', { count: tag.count }) }}</span>
                       </li>
                     </ol>
-                    <p v-else class="wrapped-card__empty">No tags to count yet.</p>
+                    <p v-else class="wrapped-card__empty">{{ $t('wrapped.noTags') }}</p>
                   </section>
 
                   <section class="wrapped-card" aria-labelledby="wrapped-partners-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="forum" size="14px" aria-hidden="true" /> Who you replied to</div>
-                    <h3 id="wrapped-partners-title" class="wrapped-card__title">Your conversation partners</h3>
+                    <div class="wrapped-card__eyebrow"><q-icon name="forum" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardWhoYouRepliedTo') }}</div>
+                    <h3 id="wrapped-partners-title" class="wrapped-card__title">{{ $t('wrapped.cardConversationPartners') }}</h3>
                     <ol v-if="summary.replies.topPartners.length" class="wrapped-list">
                       <li v-for="partner in summary.replies.topPartners" :key="partner.account">
                         <router-link :to="'/@' + partner.account" class="wrapped-list__link">@{{ partner.account }}</router-link>
-                        <span>{{ partner.count }} {{ partner.count === 1 ? 'reply' : 'replies' }}</span>
+                        <span>{{ $t('wrapped.replyCount', { count: partner.count }) }}</span>
                       </li>
                     </ol>
-                    <p v-else class="wrapped-card__empty">No replies found this year.</p>
+                    <p v-else class="wrapped-card__empty">{{ $t('wrapped.noRepliesFound') }}</p>
                   </section>
 
                   <section class="wrapped-card" aria-labelledby="wrapped-commenters-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="chat_bubble" size="14px" aria-hidden="true" /> Who replied to you</div>
-                    <h3 id="wrapped-commenters-title" class="wrapped-card__title">Your loudest corner</h3>
+                    <div class="wrapped-card__eyebrow"><q-icon name="chat_bubble" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardWhoRepliedToYou') }}</div>
+                    <h3 id="wrapped-commenters-title" class="wrapped-card__title">{{ $t('wrapped.cardLoudestCorner') }}</h3>
                     <ol v-if="summary.replies.topCommenters.length" class="wrapped-list">
                       <li v-for="commenter in summary.replies.topCommenters" :key="commenter.account">
                         <router-link :to="'/@' + commenter.account" class="wrapped-list__link">@{{ commenter.account }}</router-link>
-                        <span>{{ commenter.count }} {{ commenter.count === 1 ? 'comment' : 'comments' }}</span>
+                        <span>{{ $t('wrapped.commentCount', { count: commenter.count }) }}</span>
                       </li>
                     </ol>
-                    <p v-else class="wrapped-card__empty">No comments received this year.</p>
+                    <p v-else class="wrapped-card__empty">{{ $t('wrapped.noCommentsReceived') }}</p>
                   </section>
 
                   <section class="wrapped-card wrapped-card--wide" aria-labelledby="wrapped-boosters-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="bolt" size="14px" aria-hidden="true" /> Top boosters</div>
-                    <h3 id="wrapped-boosters-title" class="wrapped-card__title">Who lifted your posts</h3>
+                    <div class="wrapped-card__eyebrow"><q-icon name="bolt" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardTopBoosters') }}</div>
+                    <h3 id="wrapped-boosters-title" class="wrapped-card__title">{{ $t('wrapped.cardWhoLiftedPosts') }}</h3>
                     <ol v-if="summary.supporters.top.length" class="wrapped-list wrapped-list--split">
                       <li v-for="booster in summary.supporters.top" :key="booster.account">
                         <router-link :to="'/@' + booster.account" class="wrapped-list__link">@{{ booster.account }}</router-link>
                         <span>
-                          {{ compact(booster.votes) }} {{ booster.votes === 1 ? 'vote' : 'votes' }} ·
-                          est. {{ payoutLabel(booster.estimatedHbd) }}
+                          {{ $t('wrapped.boosterVotes', { count: compact(booster.votes), payout: payoutLabel(booster.estimatedHbd) }) }}
                         </span>
                       </li>
                     </ol>
-                    <p v-else class="wrapped-card__empty">No votes on your posts this year.</p>
+                    <p v-else class="wrapped-card__empty">{{ $t('wrapped.noVotesOnPosts') }}</p>
                     <p v-if="summary.supporters.top.length" class="wrapped-card__fineprint">
-                      Estimate splits the 50% curator share by positive rshares from each post's active votes.
+                      {{ $t('wrapped.estimateNote') }}
                     </p>
                   </section>
                 </div>
@@ -379,15 +376,15 @@
 
               <template v-else-if="activeChapter.id === 'impact'">
                 <header class="wrapped-chapter__head">
-                  <p class="wrapped-eyebrow">Chapter 3 · Impact</p>
-                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">What your year was worth</h2>
+                  <p class="wrapped-eyebrow">{{ $t('wrapped.chapterImpactHeading') }}</p>
+                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">{{ $t('wrapped.impactTitle') }}</h2>
                   <p class="wrapped-chapter__lead">{{ impactLead }}</p>
                 </header>
 
                 <div class="wrapped-grid">
                   <section class="wrapped-card wrapped-card--hero" aria-labelledby="wrapped-hp-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="trending_up" size="14px" aria-hidden="true" /> HP grown</div>
-                    <h3 id="wrapped-hp-title" class="wrapped-card__title">Your stake over the year</h3>
+                    <div class="wrapped-card__eyebrow"><q-icon name="trending_up" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardHpGrown') }}</div>
+                    <h3 id="wrapped-hp-title" class="wrapped-card__title">{{ $t('wrapped.cardStakeTitle') }}</h3>
                     <strong class="wrapped-big-value" :class="{ 'is-negative': summary.hp.grown < 0 }">
                       <wrapped-count-up :value="summary.hp.grown" :formatter="formatHp" />
                     </strong>
@@ -399,56 +396,54 @@
                       </li>
                     </ul>
                     <p v-if="summary.hp.hbd || summary.hp.hive" class="wrapped-card__fineprint">
-                      Liquid rewards: {{ payoutLabel(summary.hp.hbd) }} HBD + {{ compact(summary.hp.hive, 3) }} HIVE.
+                      {{ $t('wrapped.liquidRewards', { hbd: payoutLabel(summary.hp.hbd), hive: compact(summary.hp.hive, 3) }) }}
                     </p>
                   </section>
 
                   <section class="wrapped-card" aria-labelledby="wrapped-votes-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="how_to_vote" size="14px" aria-hidden="true" /> Votes cast</div>
-                    <h3 id="wrapped-votes-title" class="wrapped-card__title">You backed other creators</h3>
+                    <div class="wrapped-card__eyebrow"><q-icon name="how_to_vote" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardVotesCast') }}</div>
+                    <h3 id="wrapped-votes-title" class="wrapped-card__title">{{ $t('wrapped.cardVotesTitle') }}</h3>
                     <template v-if="summary.votes.available">
                       <strong class="wrapped-big-value">
                         <wrapped-count-up :value="summary.votes.cast" :formatter="compact" />
                       </strong>
                       <p class="wrapped-card__detail">
-                        {{ compact(summary.votes.upvotes) }} upvotes ·
-                        {{ compact(summary.votes.downvotes) }} downvotes ·
-                        {{ compact(summary.votes.distinctAuthors) }} authors supported
+                        {{ $t('wrapped.votesBreakdown', { upvotes: compact(summary.votes.upvotes), downvotes: compact(summary.votes.downvotes), authors: compact(summary.votes.distinctAuthors) }) }}
                       </p>
                       <ol v-if="summary.votes.top.length" class="wrapped-list">
                         <li v-for="row in summary.votes.top" :key="row.account">
                           <router-link :to="'/@' + row.account" class="wrapped-list__link">@{{ row.account }}</router-link>
-                          <span>{{ row.count }} {{ row.count === 1 ? 'vote' : 'votes' }}</span>
+                          <span>{{ $t('wrapped.voteCount', { count: row.count }) }}</span>
                         </li>
                       </ol>
                       <p v-if="summary.votes.truncated" class="wrapped-card__fineprint">
-                        Vote history was capped, so this count may be partial.
+                        {{ $t('wrapped.voteHistoryCapped') }}
                       </p>
                     </template>
                     <p v-else class="wrapped-card__empty">
-                      Vote history was unavailable for this read, so votes cast are omitted.
+                      {{ $t('wrapped.votesUnavailable') }}
                     </p>
                   </section>
 
                   <section class="wrapped-card wrapped-card--wide" aria-labelledby="wrapped-governance-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="account_balance" size="14px" aria-hidden="true" /> Governance</div>
-                    <h3 id="wrapped-governance-title" class="wrapped-card__title">Your voice in Hive</h3>
+                    <div class="wrapped-card__eyebrow"><q-icon name="account_balance" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardGovernance') }}</div>
+                    <h3 id="wrapped-governance-title" class="wrapped-card__title">{{ $t('wrapped.cardGovernanceTitle') }}</h3>
                     <div class="wrapped-pair">
                       <div>
-                        <span class="wrapped-stat__label">Witness votes</span>
+                        <span class="wrapped-stat__label">{{ $t('wrapped.labelWitnessVotes') }}</span>
                         <strong class="wrapped-stat__value">
                           <wrapped-count-up :value="summary.governance.witnessVotes" :formatter="compact" />
                         </strong>
                       </div>
                       <div>
-                        <span class="wrapped-stat__label">Proposal votes</span>
+                        <span class="wrapped-stat__label">{{ $t('wrapped.labelProposalVotes') }}</span>
                         <strong class="wrapped-stat__value">
                           <wrapped-count-up :value="summary.governance.proposalVotes" :formatter="compact" />
                         </strong>
                       </div>
                     </div>
                     <p v-if="!summary.governance.witnessVotes && !summary.governance.proposalVotes" class="wrapped-card__empty">
-                      No witness or proposal votes recorded this year.
+                      {{ $t('wrapped.noGovernanceVotes') }}
                     </p>
                   </section>
                 </div>
@@ -456,80 +451,80 @@
 
               <template v-else-if="activeChapter.id === 'moments'">
                 <header class="wrapped-chapter__head">
-                  <p class="wrapped-eyebrow">Chapter 4 · Moments</p>
-                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">Posts that defined the year</h2>
+                  <p class="wrapped-eyebrow">{{ $t('wrapped.chapterMomentsHeading') }}</p>
+                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">{{ $t('wrapped.momentsTitle') }}</h2>
                   <p class="wrapped-chapter__lead">{{ momentsLead }}</p>
                 </header>
 
                 <div class="wrapped-grid">
                   <section class="wrapped-card" aria-labelledby="wrapped-discussed-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="chat" size="14px" aria-hidden="true" /> Most-discussed post</div>
+                    <div class="wrapped-card__eyebrow"><q-icon name="chat" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardMostDiscussed') }}</div>
                     <h3 id="wrapped-discussed-title" class="wrapped-card__title">
                       <router-link v-if="discussed" :to="postLink(discussed)" class="wrapped-list__link">
                         {{ discussed.title }}
                       </router-link>
-                      <span v-else>No discussion yet</span>
+                      <span v-else>{{ $t('wrapped.noDiscussion') }}</span>
                     </h3>
                     <template v-if="discussed">
                       <strong class="wrapped-big-value">
                         <wrapped-count-up :value="discussed.comments" :formatter="formatReplies" />
                       </strong>
                       <p class="wrapped-card__detail">
-                        {{ payoutLabel(discussed.payoutHbd) }} payout · {{ dateLabel(discussed.created) }}
+                        {{ $t('wrapped.payoutAndDate', { payout: payoutLabel(discussed.payoutHbd), date: dateLabel(discussed.created) }) }}
                       </p>
                     </template>
                     <p v-else class="wrapped-card__detail">
-                      No replies this year. The comment section is still waiting.
+                      {{ $t('wrapped.noRepliesThisYear') }}
                     </p>
                   </section>
 
                   <section v-if="controversial" class="wrapped-card" aria-labelledby="wrapped-controversial-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="local_fire_department" size="14px" aria-hidden="true" /> Most controversial</div>
+                    <div class="wrapped-card__eyebrow"><q-icon name="local_fire_department" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardMostControversial') }}</div>
                     <h3 id="wrapped-controversial-title" class="wrapped-card__title">
                       <router-link :to="postLink(controversial)" class="wrapped-list__link">{{ controversial.title }}</router-link>
                     </h3>
                     <p class="wrapped-card__detail">
-                      {{ controversial.downvotes }} {{ controversial.downvotes === 1 ? 'downvote' : 'downvotes' }}
-                      · {{ controversial.upvotes }} {{ controversial.upvotes === 1 ? 'upvote' : 'upvotes' }}
-                      · {{ payoutLabel(controversial.payoutHbd) }} payout
+                      {{ $t('wrapped.downvoteCount', { count: controversial.downvotes }) }}
+                      · {{ $t('wrapped.upvoteCount', { count: controversial.upvotes }) }}
+                      · {{ $t('wrapped.payoutValue', { payout: payoutLabel(controversial.payoutHbd) }) }}
                     </p>
                   </section>
 
                   <section v-if="topPost" class="wrapped-card" aria-labelledby="wrapped-top-post-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="emoji_events" size="14px" aria-hidden="true" /> Top post</div>
+                    <div class="wrapped-card__eyebrow"><q-icon name="emoji_events" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardTopPost') }}</div>
                     <h3 id="wrapped-top-post-title" class="wrapped-card__title">
                       <router-link :to="postLink(topPost)" class="wrapped-list__link">{{ topPost.title }}</router-link>
                     </h3>
                     <p class="wrapped-card__detail">
-                      {{ payoutLabel(topPost.payoutHbd) }} payout ·
-                      {{ topPost.comments }} {{ topPost.comments === 1 ? 'comment' : 'comments' }} ·
+                      {{ $t('wrapped.payoutValue', { payout: payoutLabel(topPost.payoutHbd) }) }} ·
+                      {{ $t('wrapped.commentCount', { count: topPost.comments }) }} ·
                       {{ dateLabel(topPost.created) }}
                     </p>
                   </section>
 
                   <section class="wrapped-card" aria-labelledby="wrapped-first-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="first_page" size="14px" aria-hidden="true" /> First post</div>
+                    <div class="wrapped-card__eyebrow"><q-icon name="first_page" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardFirstPost') }}</div>
                     <h3 id="wrapped-first-title" class="wrapped-card__title">
                       <router-link v-if="summary.posts.first" :to="postLink(summary.posts.first)" class="wrapped-list__link">
                         {{ summary.posts.first.title }}
                       </router-link>
-                      <span v-else>No post yet</span>
+                      <span v-else>{{ $t('wrapped.noPostYet') }}</span>
                     </h3>
                     <p class="wrapped-card__detail">
-                      {{ summary.posts.first ? dateLabel(summary.posts.first.created) : 'Your first post of the year will appear here.' }}
+                      {{ summary.posts.first ? dateLabel(summary.posts.first.created) : $t('wrapped.firstPostPlaceholder') }}
                     </p>
                   </section>
 
                   <section class="wrapped-card" aria-labelledby="wrapped-last-title">
-                    <div class="wrapped-card__eyebrow"><q-icon name="last_page" size="14px" aria-hidden="true" /> Last post</div>
+                    <div class="wrapped-card__eyebrow"><q-icon name="last_page" size="14px" aria-hidden="true" /> {{ $t('wrapped.cardLastPost') }}</div>
                     <h3 id="wrapped-last-title" class="wrapped-card__title">
                       <router-link v-if="summary.posts.last" :to="postLink(summary.posts.last)" class="wrapped-list__link">
                         {{ summary.posts.last.title }}
                       </router-link>
-                      <span v-else>No post yet</span>
+                      <span v-else>{{ $t('wrapped.noPostYet') }}</span>
                     </h3>
                     <p class="wrapped-card__detail">
-                      {{ summary.posts.last ? dateLabel(summary.posts.last.created) : 'Your last post of the year will appear here.' }}
+                      {{ summary.posts.last ? dateLabel(summary.posts.last.created) : $t('wrapped.lastPostPlaceholder') }}
                     </p>
                   </section>
                 </div>
@@ -537,12 +532,9 @@
 
               <template v-else-if="activeChapter.id === 'share'">
                 <header class="wrapped-chapter__head">
-                  <p class="wrapped-eyebrow">Chapter 5 · Share</p>
-                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">Share your year</h2>
-                  <p class="wrapped-chapter__lead">
-                    A 1200×630 card plus a 9:16 story version with your archetype, top community,
-                    top booster and monthly rhythm, ready for Hive, X, Warpcast or anywhere else.
-                  </p>
+                  <p class="wrapped-eyebrow">{{ $t('wrapped.chapterShareHeading') }}</p>
+                  <h2 id="wrapped-chapter-title" class="wrapped-chapter__title">{{ $t('wrapped.shareHeading') }}</h2>
+                  <p class="wrapped-chapter__lead">{{ $t('wrapped.shareLead') }}</p>
                 </header>
 
                 <div class="wrapped-share">
@@ -557,7 +549,7 @@
                     ></canvas>
                   </div>
                   <aside class="wrapped-share__panel">
-                    <h3 class="wrapped-panel__title">Take it with you</h3>
+                    <h3 class="wrapped-panel__title">{{ $t('wrapped.takeWithYou') }}</h3>
                     <p class="wrapped-card__detail">{{ shareText }}</p>
                     <share-card-actions
                       v-if="model"
@@ -569,17 +561,17 @@
                       :get-story-blob="getStoryBlob"
                       :story-filename="storyFilename"
                     />
-                    <q-btn flat no-caps icon="arrow_back" label="Back to cover" @click="goTo(0)" />
+                    <q-btn flat no-caps icon="arrow_back" :label="$t('wrapped.backToCover')" @click="goTo(0)" />
                   </aside>
                 </div>
 
                 <p class="wrapped-note">
-                  {{ summary.posts.count }} posts counted in {{ summary.year }}.
+                  {{ $t('wrapped.postsCounted', { count: summary.posts.count, year: summary.year }) }}
                   <template v-if="summary.posts.truncated || summary.historyTruncated || summary.votes.truncated">
-                    This is a partial read: the chain history window was capped, so some older activity may be missing.
+                    {{ $t('wrapped.partialActivity') }}
                   </template>
                   <template v-else>
-                    Computed locally from public chain data. Nothing was uploaded.
+                    {{ $t('wrapped.computedLocally') }}
                   </template>
                 </p>
               </template>
@@ -591,18 +583,18 @@
               flat
               no-caps
               icon="arrow_back"
-              label="Previous"
+              :label="$t('wrapped.previous')"
               :disable="chapterIndex === 0"
               @click="prevChapter"
             />
-            <span class="wrapped-deck__hint">← → chapters · Space plays · F presents · swipe on touch</span>
+            <span class="wrapped-deck__hint">{{ $t('wrapped.shortcutsHint') }}</span>
             <q-btn
               v-if="chapterIndex < chapters.length - 1"
               unelevated
               no-caps
               color="primary"
               icon-right="arrow_forward"
-              :label="nextChapterLabel ? 'Next: ' + nextChapterLabel : 'Next chapter'"
+              :label="nextChapterLabel ? $t('wrapped.nextWithLabel', { label: nextChapterLabel }) : $t('wrapped.nextChapter')"
               @click="nextChapter"
             />
             <q-btn
@@ -611,7 +603,7 @@
               no-caps
               color="primary"
               icon="restart_alt"
-              label="Back to cover"
+              :label="$t('wrapped.backToCover')"
               @click="goTo(0)"
             />
           </footer>
@@ -630,6 +622,7 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import { BASE_URL, setPageMeta } from 'src/utils/pageMeta'
+import { formatNumber } from 'src/i18n'
 import { fetchWrappedSummary, normalizeWrappedYear, wrappedSeasonYear } from 'src/services/wrapped'
 import {
   buildWrappedCardModel,
@@ -645,18 +638,18 @@ import WrappedCountUp from 'components/wrapped/WrappedCountUp.vue'
 import WrappedRhythmChart from 'components/wrapped/WrappedRhythmChart.vue'
 
 const CHAPTERS = Object.freeze([
-  { id: 'cover', label: 'Cover' },
-  { id: 'writing', label: 'Writing' },
-  { id: 'community', label: 'Community' },
-  { id: 'impact', label: 'Impact' },
-  { id: 'moments', label: 'Moments' },
-  { id: 'share', label: 'Share' }
+  { id: 'cover', labelKey: 'wrapped.chapterCover' },
+  { id: 'writing', labelKey: 'wrapped.chapterWriting' },
+  { id: 'community', labelKey: 'wrapped.chapterCommunity' },
+  { id: 'impact', labelKey: 'wrapped.chapterImpact' },
+  { id: 'moments', labelKey: 'wrapped.chapterMoments' },
+  { id: 'share', labelKey: 'wrapped.chapterShare' }
 ])
 
 function compact (value, digits = 0) {
   const number = Number(value)
   if (!Number.isFinite(number)) return '0'
-  return number.toLocaleString('en-US', {
+  return formatNumber(number, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits
   })
@@ -666,7 +659,7 @@ function signedHp (value) {
   const number = Number(value)
   if (!Number.isFinite(number)) return '—'
   const sign = number > 0 ? '+' : ''
-  return sign + number.toLocaleString('en-US', {
+  return sign + formatNumber(number, {
     minimumFractionDigits: 0,
     maximumFractionDigits: Math.abs(number) >= 100 ? 0 : 1
   }) + ' HP'
@@ -677,7 +670,7 @@ function signedAmount (value, suffix = '') {
   if (!Number.isFinite(number) || number === 0) return '0' + suffix
   const sign = number > 0 ? '+' : ''
   const digits = Math.abs(number) >= 100 ? 0 : 1
-  return sign + number.toLocaleString('en-US', { maximumFractionDigits: digits }) + suffix
+  return sign + formatNumber(number, { maximumFractionDigits: digits }) + suffix
 }
 
 export default {
@@ -697,7 +690,6 @@ export default {
       loading: false,
       error: '',
       requestToken: 0,
-      chapters: CHAPTERS,
       chapterIndex: 0,
       direction: 'next',
       autoplay: false,
@@ -715,24 +707,32 @@ export default {
     }
   },
   computed: {
+    chapters () {
+      return CHAPTERS.map(chapter => ({
+        id: chapter.id,
+        label: this.$t(chapter.labelKey)
+      }))
+    },
     activeChapter () {
       return this.chapters[this.chapterIndex] || this.chapters[0]
     },
     sourceLabel () {
       if (!this.summary) return ''
       if (this.source === 'snapshot' && this.snapshot) {
-        const saved = this.snapshot.savedAt ? ' · saved ' + this.dateLabel(this.snapshot.savedAt) : ''
+        const saved = this.snapshot.savedAt
+          ? ' · ' + this.$t('wrapped.sourceSaved', { date: this.dateLabel(this.snapshot.savedAt) })
+          : ''
         return snapshotSourceLabel(this.snapshot) + saved
       }
       if (this.summary.votes && this.summary.votes.available === false) {
-        return 'Live read · partial read (votes unavailable)'
+        return this.$t('wrapped.sourceVotesUnavailable')
       }
       const labels = []
-      if (this.summary.posts && this.summary.posts.truncated) labels.push('posts')
-      if (this.summary.historyTruncated) labels.push('history')
-      if (this.summary.votes && this.summary.votes.truncated) labels.push('votes')
-      if (labels.length) return 'Live read · partial read (' + labels.join(', ') + ' capped)'
-      return 'Live read · full available window'
+      if (this.summary.posts && this.summary.posts.truncated) labels.push(this.$t('wrapped.sourceCappedPosts'))
+      if (this.summary.historyTruncated) labels.push(this.$t('wrapped.sourceCappedHistory'))
+      if (this.summary.votes && this.summary.votes.truncated) labels.push(this.$t('wrapped.sourceCappedVotes'))
+      if (labels.length) return this.$t('wrapped.sourcePartial', { labels: labels.join(', ') })
+      return this.$t('wrapped.sourceFull')
     },
     isPresenting () {
       return this.nativeFullscreen || this.fallbackPresenting
@@ -757,12 +757,12 @@ export default {
       if (!this.summary) return []
       const summary = this.summary
       const stats = [
-        { label: 'Posts', value: summary.posts.count, formatter: this.compact, detail: summary.posts.top ? summary.posts.top.title : '' },
-        { label: 'Words', value: summary.words.total, formatter: this.compact, detail: compact(summary.words.averagePerPost) + ' per post' },
-        { label: 'Replies', value: summary.replies.count, formatter: this.compact, detail: compact(summary.replies.received) + ' received' },
-        { label: 'Active days', value: summary.rhythm.activeDays, formatter: this.compact, detail: summary.rhythm.peakPeriod ? summary.rhythm.peakPeriod.label : '' },
-        { label: 'Communities', value: summary.communitiesTotal, formatter: this.compact, detail: compact(summary.supporters.distinct) + ' boosters' },
-        { label: 'HP grown', value: summary.hp.grown, formatter: this.formatHp, detail: summary.votes.available ? compact(summary.votes.cast) + ' votes cast' : '' }
+        { label: this.$t('wrapped.statPosts'), value: summary.posts.count, formatter: this.compact, detail: summary.posts.top ? summary.posts.top.title : '' },
+        { label: this.$t('wrapped.statWords'), value: summary.words.total, formatter: this.compact, detail: this.$t('wrapped.perPostDetail', { value: compact(summary.words.averagePerPost) }) },
+        { label: this.$t('wrapped.statReplies'), value: summary.replies.count, formatter: this.compact, detail: this.$t('wrapped.receivedDetail', { value: compact(summary.replies.received) }) },
+        { label: this.$t('wrapped.statActiveDays'), value: summary.rhythm.activeDays, formatter: this.compact, detail: summary.rhythm.peakPeriod ? summary.rhythm.peakPeriod.label : '' },
+        { label: this.$t('wrapped.statCommunities'), value: summary.communitiesTotal, formatter: this.compact, detail: this.$t('wrapped.boostersDetail', { value: compact(summary.supporters.distinct) }) },
+        { label: this.$t('wrapped.statHpGrown'), value: summary.hp.grown, formatter: this.formatHp, detail: summary.votes.available ? this.$t('wrapped.votesCastDetail', { value: compact(summary.votes.cast) }) : '' }
       ]
       return stats
     },
@@ -771,10 +771,13 @@ export default {
       const comments = this.summary.words.comments
       const posts = this.summary.words.posts
       const bits = []
-      if (this.summary.words.total) bits.push(`You wrote ${compact(this.summary.words.total)} words this year`)
-      bits.push(`${compact(posts)} in posts`, `${compact(comments)} in comments`)
+      if (this.summary.words.total) bits.push(this.$t('wrapped.writingLeadWords', { count: compact(this.summary.words.total) }))
+      bits.push(
+        this.$t('wrapped.writingLeadPosts', { count: compact(posts) }),
+        this.$t('wrapped.writingLeadComments', { count: compact(comments) })
+      )
       if (this.summary.rhythm.longestStreak.days > 1) {
-        bits.push(`with a ${this.summary.rhythm.longestStreak.days}-day streak`)
+        bits.push(this.$t('wrapped.writingLeadStreak', { count: this.summary.rhythm.longestStreak.days }))
       }
       return bits.join(' · ') + '.'
     },
@@ -782,32 +785,32 @@ export default {
       if (!this.summary) return ''
       const summary = this.summary
       const clauses = []
-      if (summary.communitiesTotal) clauses.push(`posted in ${summary.communitiesTotal} ${summary.communitiesTotal === 1 ? 'community' : 'communities'}`)
-      if (summary.replies.top) clauses.push(`replied to @${summary.replies.top.account} most`)
-      if (summary.supporters.top[0]) clauses.push(`were boosted most by @${summary.supporters.top[0].account}`)
-      if (!clauses.length) return 'Your community footprint for the year.'
+      if (summary.communitiesTotal) clauses.push(this.$t('wrapped.communityPosted', { count: summary.communitiesTotal }))
+      if (summary.replies.top) clauses.push(this.$t('wrapped.communityRepliedTo', { account: summary.replies.top.account }))
+      if (summary.supporters.top[0]) clauses.push(this.$t('wrapped.communityBoostedBy', { account: summary.supporters.top[0].account }))
+      if (!clauses.length) return this.$t('wrapped.communityLeadEmpty')
       const joined = clauses.length > 1
-        ? clauses.slice(0, -1).join(', ') + ' and ' + clauses[clauses.length - 1]
+        ? clauses.slice(0, -1).join(', ') + this.$t('wrapped.communityAnd') + clauses[clauses.length - 1]
         : clauses[0]
-      return 'You ' + joined + '.'
+      return this.$t('wrapped.youPrefix') + joined + '.'
     },
     impactLead () {
       if (!this.summary) return ''
       const summary = this.summary
       const bits = []
-      if (summary.hp.grown) bits.push(`${signedHp(summary.hp.grown)} from rewards and power activity`)
-      if (summary.votes.available && summary.votes.cast) bits.push(`${compact(summary.votes.cast)} votes cast for other creators`)
+      if (summary.hp.grown) bits.push(this.$t('wrapped.impactRewards', { value: signedHp(summary.hp.grown) }))
+      if (summary.votes.available && summary.votes.cast) bits.push(this.$t('wrapped.impactVotesCast', { count: compact(summary.votes.cast) }))
       if (summary.governance.witnessVotes || summary.governance.proposalVotes) {
-        bits.push(`${compact(summary.governance.witnessVotes + summary.governance.proposalVotes)} governance votes`)
+        bits.push(this.$t('wrapped.impactGovernanceVotes', { count: compact(summary.governance.witnessVotes + summary.governance.proposalVotes) }))
       }
-      return bits.length ? bits.join(' · ') + '.' : 'Rewards, votes and governance for the year.'
+      return bits.length ? bits.join(' · ') + '.' : this.$t('wrapped.impactLeadEmpty')
     },
     momentsLead () {
       if (!this.summary) return ''
       const bits = []
-      if (this.summary.posts.count) bits.push(`${compact(this.summary.posts.count)} posts from ${this.dateLabel(this.summary.posts.first?.created)} to ${this.dateLabel(this.summary.posts.last?.created)}`)
-      if (this.summary.discussed) bits.push(`${this.summary.discussed.comments} replies on your most-discussed post`)
-      return bits.length ? bits.join(' · ') + '.' : 'The posts that stood out this year.'
+      if (this.summary.posts.count) bits.push(this.$t('wrapped.momentsPostsRange', { posts: compact(this.summary.posts.count), from: this.dateLabel(this.summary.posts.first?.created), to: this.dateLabel(this.summary.posts.last?.created) }))
+      if (this.summary.discussed) bits.push(this.$t('wrapped.momentsReplies', { count: this.summary.discussed.comments }))
+      return bits.length ? bits.join(' · ') + '.' : this.$t('wrapped.momentsLeadEmpty')
     },
     discussed () {
       return this.summary?.discussed || null
@@ -817,7 +820,9 @@ export default {
     },
     discussedLabel () {
       const comments = this.discussed?.comments || 0
-      return comments ? comments + (comments === 1 ? ' reply' : ' replies') : 'No replies yet'
+      return comments
+        ? this.$t('wrapped.discussedReplies', { count: comments })
+        : this.$t('wrapped.noRepliesYet')
     },
     hpGrownLabel () {
       return signedHp(this.summary?.hp?.grown || 0)
@@ -825,19 +830,19 @@ export default {
     hpDetail () {
       const hp = this.summary?.hp || {}
       return [
-        hp.rewards ? compact(hp.rewards, 1) + ' HP rewards' : '',
-        hp.poweredUp ? compact(hp.poweredUp, 1) + ' HP powered up' : '',
-        hp.poweredDown ? compact(hp.poweredDown, 1) + ' HP powered down' : ''
+        hp.rewards ? this.$t('wrapped.hpDetailRewards', { value: compact(hp.rewards, 1) }) : '',
+        hp.poweredUp ? this.$t('wrapped.hpDetailPoweredUp', { value: compact(hp.poweredUp, 1) }) : '',
+        hp.poweredDown ? this.$t('wrapped.hpDetailPoweredDown', { value: compact(hp.poweredDown, 1) }) : ''
       ].filter(Boolean).join(' · ')
     },
     hpBreakdown () {
       const hp = this.summary?.hp || {}
       const rows = [
-        { label: 'Author rewards', value: hp.author },
-        { label: 'Curation rewards', value: hp.curation },
-        { label: 'Benefactor rewards', value: hp.benefactor },
-        { label: 'Powered up', value: hp.poweredUp },
-        { label: 'Powered down', value: hp.poweredDown }
+        { label: this.$t('wrapped.breakdownAuthor'), value: hp.author },
+        { label: this.$t('wrapped.breakdownCuration'), value: hp.curation },
+        { label: this.$t('wrapped.breakdownBenefactor'), value: hp.benefactor },
+        { label: this.$t('wrapped.breakdownPoweredUp'), value: hp.poweredUp },
+        { label: this.$t('wrapped.breakdownPoweredDown'), value: hp.poweredDown }
       ].filter(row => Number(row.value) > 0)
       return rows.map(row => ({
         label: row.label,
@@ -846,7 +851,7 @@ export default {
     },
     streakLabel () {
       const days = Number(this.summary?.rhythm?.longestStreak?.days) || 0
-      return days ? days + (days === 1 ? ' day' : ' days') : '—'
+      return days ? this.$t('wrapped.streakDays', { count: days }) : '—'
     },
     peakPeriodLabel () {
       const period = this.summary?.rhythm?.peakPeriod
@@ -856,7 +861,7 @@ export default {
       const peak = this.summary?.rhythm?.peakHour
       if (!peak) return ''
       const hour = String(peak.hour).padStart(2, '0') + ':00 UTC'
-      return `${peak.count} ${peak.count === 1 ? 'entry' : 'entries'} around ${hour}`
+      return this.$t('wrapped.peakHourEntry', { count: peak.count, hour })
     },
     busiestMonthLabel () {
       const month = this.summary?.rhythm?.busiestMonth
@@ -865,23 +870,23 @@ export default {
     busiestMonthDetail () {
       const month = this.summary?.rhythm?.busiestMonth
       if (!month) return ''
-      return `${month.posts} posts · ${month.comments} comments`
+      return this.$t('wrapped.busiestMonthDetail', { posts: month.posts, comments: month.comments })
     },
     controversial () {
       return this.summary?.controversial || null
     },
     shareTitle () {
-      return '@' + this.username + ' — Hive Wrapped ' + this.year
+      return this.$t('wrapped.shareTitle', { account: '@' + this.username, year: this.year })
     },
     shareText () {
       if (!this.summary) return ''
       const bits = []
       if (this.archetype?.title) bits.push(this.archetype.title)
-      bits.push(this.summary.posts.count + ' posts')
-      if (this.summary.words.total) bits.push(compact(this.summary.words.total) + ' words')
-      if (this.summary.rhythm.activeDays) bits.push(this.summary.rhythm.activeDays + ' active days')
-      if (this.summary.hp.grown) bits.push(this.hpGrownLabel + ' grown')
-      return 'My ' + this.year + ' on Hive: ' + bits.join(' · ') + '.'
+      bits.push(this.$t('wrapped.postsLabel', { count: this.summary.posts.count }))
+      if (this.summary.words.total) bits.push(this.$t('wrapped.wordsLabel', { count: compact(this.summary.words.total) }))
+      if (this.summary.rhythm.activeDays) bits.push(this.$t('wrapped.activeDaysLabel', { count: this.summary.rhythm.activeDays }))
+      if (this.summary.hp.grown) bits.push(this.$t('wrapped.grownSuffix', { value: this.hpGrownLabel }))
+      return this.$t('wrapped.shareTextTemplate', { year: this.year, summary: bits.join(' · ') })
     },
     shareUrl () {
       return BASE_URL + '/@' + this.username + '/wrapped/' + this.year
@@ -893,11 +898,18 @@ export default {
       return 'banksia-wrapped-story-' + this.username + '-' + this.year + '.png'
     },
     canvasLabel () {
-      if (!this.summary) return 'Hive Wrapped card'
-      return 'Hive Wrapped ' + this.year + ' for @' + this.summary.author +
-        (this.archetype ? ', ' + this.archetype.title : '') +
-        ': ' + this.summary.posts.count + ' posts, ' + this.discussedLabel + ' on the most-discussed post, ' +
-        this.hpGrownLabel + ' grown.'
+      if (!this.summary) return this.$t('wrapped.canvasLabelDefault')
+      const params = {
+        year: this.year,
+        account: '@' + this.summary.author,
+        posts: this.summary.posts.count,
+        replies: this.discussedLabel,
+        hp: this.hpGrownLabel
+      }
+      if (this.archetype) {
+        return this.$t('wrapped.canvasLabelWithArchetype', { ...params, archetype: this.archetype.title })
+      }
+      return this.$t('wrapped.canvasLabel', params)
     }
   },
   watch: {
@@ -948,11 +960,11 @@ export default {
     },
     formatDays (value) {
       const days = Math.round(Number(value) || 0)
-      return days ? days + (days === 1 ? ' day' : ' days') : '—'
+      return days ? this.$t('wrapped.streakDays', { count: days }) : '—'
     },
     formatReplies (value) {
       const count = Math.round(Number(value) || 0)
-      return count ? count + (count === 1 ? ' reply' : ' replies') : 'No replies yet'
+      return count ? this.$t('wrapped.discussedReplies', { count }) : this.$t('wrapped.noRepliesYet')
     },
     async load (force = false, options = {}) {
       const { ignoreSnapshot = false } = options || {}
@@ -961,7 +973,7 @@ export default {
         ? normalizeWrappedYear(this.$route.params.year)
         : (this.year || wrappedSeasonYear())
       if (!name) {
-        this.error = 'A Hive account is required.'
+        this.error = this.$t('wrapped.accountRequired')
         return
       }
       this.username = name
@@ -992,7 +1004,7 @@ export default {
           this.renderCard()
           return
         }
-        this.snapshotWarning = saved.warning || saved.error || 'No saved snapshot was found for this year.'
+        this.snapshotWarning = saved.warning || saved.error || this.$t('wrapped.noSavedSnapshot')
       }
       try {
         const result = await fetchWrappedSummary(name, year, { force })
@@ -1013,7 +1025,7 @@ export default {
         if (token !== this.requestToken) return
         const saved = loadWrappedSnapshot(undefined, name, year)
         if (saved.ok) {
-          const note = 'Live data could not be loaded, so this saved snapshot is shown.' +
+          const note = this.$t('wrapped.liveLoadFallback') +
             (this.snapshotWarning ? ' ' + this.snapshotWarning : '')
           this.applySnapshot(saved.snapshot, note)
           this.loading = false
@@ -1021,7 +1033,7 @@ export default {
           this.renderCard()
           return
         }
-        this.error = error?.message || 'Could not build this Wrapped page.'
+        this.error = error?.message || this.$t('wrapped.buildError')
       } finally {
         if (token === this.requestToken) this.loading = false
       }
@@ -1044,7 +1056,7 @@ export default {
       if (!this.summary || this.source === 'snapshot') return
       const result = saveWrappedSnapshot(undefined, this.summary, { year: this.summary.year })
       if (!result.ok) {
-        this.snapshotWarning = result.error || 'Could not save this snapshot locally.'
+        this.snapshotWarning = result.error || this.$t('wrapped.saveSnapshotError')
         if (this.$q && typeof this.$q.notify === 'function') {
           this.$q.notify({ message: this.snapshotWarning, color: 'negative' })
         }
@@ -1052,7 +1064,7 @@ export default {
       }
       this.snapshotSaved = true
       this.snapshotWarning = ''
-      const message = 'Saved @' + this.username + ' ' + this.summary.year + ' snapshot on this device.'
+      const message = this.$t('wrapped.snapshotSavedNotice', { account: this.username, year: this.summary.year })
       if (this.$q && typeof this.$q.notify === 'function') {
         this.$q.notify({ message, color: 'positive' })
       }
@@ -1068,11 +1080,11 @@ export default {
       drawWrappedCard(ctx, this.model)
     },
     getBlob () {
-      if (!this.model) return Promise.reject(new Error('The Wrapped card is not ready yet.'))
+      if (!this.model) return Promise.reject(new Error(this.$t('wrapped.cardNotReady')))
       return renderWrappedCardBlob(this.model)
     },
     getStoryBlob () {
-      if (!this.model) return Promise.reject(new Error('The Wrapped story card is not ready yet.'))
+      if (!this.model) return Promise.reject(new Error(this.$t('wrapped.storyCardNotReady')))
       return renderWrappedStoryBlob(this.model)
     },
     chapterIndexForValue (value) {
@@ -1246,14 +1258,14 @@ export default {
       if (!summary) return
       const description = [
         summary.archetype ? summary.archetype.title : '',
-        summary.posts.count + ' posts in ' + summary.year,
-        summary.words.total ? compact(summary.words.total) + ' words' : '',
-        summary.rhythm.activeDays ? summary.rhythm.activeDays + ' active days' : '',
-        summary.hp.grown ? signedHp(summary.hp.grown) + ' grown' : ''
+        this.$t('wrapped.metaPosts', { count: summary.posts.count, year: summary.year }),
+        summary.words.total ? this.$t('wrapped.wordsLabel', { count: compact(summary.words.total) }) : '',
+        summary.rhythm.activeDays ? this.$t('wrapped.activeDaysLabel', { count: summary.rhythm.activeDays }) : '',
+        summary.hp.grown ? this.$t('wrapped.grownSuffix', { value: signedHp(summary.hp.grown) }) : ''
       ].filter(Boolean).join(' · ')
       setPageMeta({
-        title: '@' + this.username + ' — Hive Wrapped ' + summary.year,
-        description: description + '. A year in review computed in the browser from public Hive data.',
+        title: this.$t('wrapped.shareTitle', { account: '@' + this.username, year: summary.year }),
+        description: description + this.$t('wrapped.metaDescriptionSuffix'),
         image: '/statics/og-wrapped-2026.png',
         url: '/@' + this.username + '/wrapped/' + summary.year,
         type: 'article'

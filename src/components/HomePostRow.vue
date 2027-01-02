@@ -6,7 +6,7 @@
       v-if="postImage"
       :to="postLink"
       class="home-post-row__thumb"
-      :aria-label="'Open post: ' + displayTitle"
+      :aria-label="$t('homePostRow.openPostAria', { title: displayTitle })"
     >
       <q-img :src="postImage" :alt="displayTitle" fit="cover" loading="lazy">
         <template #loading>
@@ -30,29 +30,29 @@
         <template v-if="membersOnly">
           <span aria-hidden="true">·</span>
           <span class="home-post-row__members">
-            <q-icon name="lock" size="12px" aria-hidden="true" />Members
+            <q-icon name="lock" size="12px" aria-hidden="true" />{{ $t('homePostRow.members') }}
           </span>
         </template>
         <template v-if="isPoll">
           <span aria-hidden="true">·</span>
           <span class="home-post-row__poll">
-            <q-icon name="how_to_vote" size="12px" aria-hidden="true" />Poll
+            <q-icon name="how_to_vote" size="12px" aria-hidden="true" />{{ $t('homePostRow.poll') }}
           </span>
         </template>
         <template v-if="communityTitle">
           <span aria-hidden="true">·</span>
           <span class="home-post-row__community">{{ communityTitle }}</span>
         </template>
-        <span v-if="votedByMe" class="home-post-row__voted" title="You voted on this post">
-          <q-icon name="thumb_up_alt" size="13px" aria-hidden="true" /> voted
+        <span v-if="votedByMe" class="home-post-row__voted" :title="$t('homePostRow.youVoted')">
+          <q-icon name="thumb_up_alt" size="13px" aria-hidden="true" /> {{ $t('homePostRow.voted') }}
         </span>
       </div>
     </div>
 
     <div v-if="!compact" class="home-post-row__stats">
-      <span title="Votes" :class="{ 'is-voted': votedByMe }"><q-icon name="thumb_up_alt" aria-hidden="true" />{{ votes }}</span>
-      <span title="Comments"><q-icon name="comment" aria-hidden="true" />{{ comments }}</span>
-      <span title="Payout"><q-icon name="monetization_on" aria-hidden="true" />{{ payout }}</span>
+      <span :title="$t('homePostRow.votes')" :class="{ 'is-voted': votedByMe }"><q-icon name="thumb_up_alt" aria-hidden="true" />{{ votes }}</span>
+      <span :title="$t('homePostRow.comments')"><q-icon name="comment" aria-hidden="true" />{{ comments }}</span>
+      <span :title="$t('homePostRow.payout')"><q-icon name="monetization_on" aria-hidden="true" />{{ payout }}</span>
     </div>
   </article>
 </template>

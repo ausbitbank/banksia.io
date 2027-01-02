@@ -1,4 +1,5 @@
 import { batchOperationError, isBatchAction, queueOperations } from './queue/queue'
+import { t } from '../i18n'
 
 // Who must sign a queued Hive operation?
 //
@@ -135,44 +136,44 @@ export function buildQueueItem (owner, operation) {
  * owner cannot be reconciled with the signed-in account. `''` means valid.
  */
 export function queueAuthorityError (action, user = '') {
-  if (!Array.isArray(action) || action.length !== 3) return 'Malformed queue item.'
+  if (!Array.isArray(action) || action.length !== 3) return t('queue.error.malformedItem')
   const [owner, keyType, payload] = action
-  if (!owner || typeof owner !== 'string') return 'Queue item has no owner.'
-  if (keyType !== 'posting' && keyType !== 'active') return 'Queue item has an unknown authority.'
+  if (!owner || typeof owner !== 'string') return t('queue.error.noOwner')
+  if (keyType !== 'posting' && keyType !== 'active') return t('queue.error.unknownAuthority')
   const batch = isBatchAction(action)
   const operations = queueOperations(action)
-  if (!operations.length) return 'Malformed queue item.'
+  if (!operations.length) return t('queue.error.malformedItem')
   if (batch) {
     const batchError = batchOperationError(operations)
     if (batchError) return batchError
   } else if (!Array.isArray(payload) || payload.length === 0) {
-    return 'Malformed queue item.'
+    return t('queue.error.malformedItem')
   }
 
   const roles = new Set()
   for (const operation of operations) {
     if (!Array.isArray(operation) || operation.length < 2 || typeof operation[0] !== 'string' ||
       !operation[0] || !operation[1] || typeof operation[1] !== 'object' || Array.isArray(operation[1])) {
-      return 'Malformed queue item.'
+      return t('queue.error.malformedItem')
     }
     const required = operationAuthority(operation)
-    if (!required) return 'This operation has no known signing authority.'
+    if (!required) return t('queue.error.noKnownAuthority')
     if (required === 'owner') {
-      return 'This operation needs owner authority. Banksia cannot queue owner signing; use the owner-operation handoff.'
+      return t('queue.error.ownerAuthority')
     }
     roles.add(required)
   }
-  if (roles.size > 1) return 'A batch cannot mix posting and active operations.'
+  if (roles.size > 1) return t('queue.error.mixedBatchAuthority')
   const required = [...roles][0]
   if (required !== keyType) {
     return batch
-      ? 'This batch needs the ' + required + ' key, not the ' + keyType + ' key.'
-      : 'This operation needs the ' + required + ' key, not the ' + keyType + ' key.'
+      ? t('queue.error.batchNeedsKey', { required, declared: keyType })
+      : t('queue.error.operationNeedsKey', { required, declared: keyType })
   }
   const signedIn = String(user || '').trim().replace(/^@/, '').toLowerCase()
   const ownerName = String(owner).trim().replace(/^@/, '').toLowerCase()
   if (signedIn && ownerName !== signedIn) {
-    return 'This queue item belongs to @' + owner + ', not the signed-in account.'
+    return t('queue.error.wrongOwner', { owner })
   }
   return ''
 }

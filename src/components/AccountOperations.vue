@@ -5,10 +5,10 @@
         <span class="account-operation__index">#{{ entry[0] }}</span>
         <time :datetime="entry[1].timestamp" :title="absoluteTime(entry[1].timestamp)">{{ timeLabel(entry[1].timestamp) }}</time>
         <q-space />
-        <q-badge v-if="entry[1].virtual_op" color="blue-grey-9">virtual</q-badge>
-        <router-link :to="blockLink(entry[1])" class="account-operation__link">block {{ tidyNumber(entry[1].block) }}</router-link>
+        <q-badge v-if="entry[1].virtual_op" color="blue-grey-9">{{ $t('accountOperations.virtual') }}</q-badge>
+        <router-link :to="blockLink(entry[1])" class="account-operation__link">{{ $t('accountOperations.blockLink', { block: tidyNumber(entry[1].block) }) }}</router-link>
         <router-link v-if="transactionId(entry[1])" :to="'/tx/' + transactionId(entry[1])" class="account-operation__link">
-          tx {{ transactionId(entry[1]).slice(0, 8) }}
+          {{ $t('accountOperations.transactionLink', { tx: transactionId(entry[1]).slice(0, 8) }) }}
         </router-link>
       </q-card-section>
       <q-card-section class="account-operation__body">
@@ -67,6 +67,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { formatNumber } from 'src/i18n'
 import BlockOperation from 'components/BlockOperation.vue'
 import { dedupeRcDelegations } from 'src/services/rcDelegation'
 
@@ -99,7 +100,7 @@ export default {
     },
     tidyNumber (value) {
       const number = Number(value)
-      return Number.isFinite(number) ? number.toLocaleString('en-US') : ''
+      return Number.isFinite(number) ? formatNumber(number) : ''
     }
   }
 }

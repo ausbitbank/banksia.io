@@ -2,35 +2,35 @@
   <q-card flat bordered class="wallet-card wallet-pending">
     <q-card-section class="wallet-card__head">
       <div>
-        <div class="wallet-eyebrow">Pending</div>
-        <h2 :id="headingId" class="wallet-card__title">Waiting on the chain</h2>
+        <div class="wallet-eyebrow">{{ $t('walletPendingPanel.pending') }}</div>
+        <h2 :id="headingId" class="wallet-card__title">{{ $t('walletPendingPanel.waitingOnChain') }}</h2>
       </div>
-      <q-btn flat round dense icon="refresh" aria-label="Refresh pending wallet actions" title="Refresh pending wallet actions" @click="$emit('refresh')" />
+      <q-btn flat round dense icon="refresh" :aria-label="$t('walletPendingPanel.refresh')" :title="$t('walletPendingPanel.refresh')" @click="$emit('refresh')" />
     </q-card-section>
 
     <p class="wallet-pending__authority-note">
       <q-icon name="key" aria-hidden="true" />
-      Cancel and claim actions use your active key. Pending post rewards use your posting key.
+      {{ $t('walletPendingPanel.authorityNote') }}
     </p>
 
     <div v-if="!hasAnything" class="wallet-pending__clear">
       <q-icon name="check_circle" color="green" size="1.6em" aria-hidden="true" />
       <div>
-        <strong>All clear.</strong>
-        <span>No power-down, savings withdrawals, conversions, open orders or rewards are pending.</span>
+        <strong>{{ $t('walletPendingPanel.allClear') }}</strong>
+        <span>{{ $t('walletPendingPanel.allClearBody') }}</span>
       </div>
     </div>
 
     <q-card-section v-if="hasAnything" class="wallet-pending__grid">
       <section v-if="powerdownHp > 0" class="wallet-pending__item" aria-labelledby="wallet-powerdown-title">
         <div class="wallet-pending__item-head">
-          <h3 id="wallet-powerdown-title"><q-icon name="arrow_circle_down" color="orange" aria-hidden="true" /> Power down</h3>
+          <h3 id="wallet-powerdown-title"><q-icon name="arrow_circle_down" color="orange" aria-hidden="true" /> {{ $t('walletPendingPanel.powerDown') }}</h3>
           <q-badge color="orange-9" text-color="black">{{ timeDelta(account.next_vesting_withdrawal) }}</q-badge>
         </div>
         <div class="wallet-pending__facts">
-          <div><span>Total</span><strong>{{ tidyNumber(vestToHive(parseInt(account.to_withdraw / 1000000))) }} HIVE</strong></div>
-          <div><span>Withdrawn</span><strong>{{ tidyNumber(vestToHive(parseInt(account.withdrawn / 1000000))) }} HIVE</strong></div>
-          <div><span>Next payment</span><strong>{{ tidyNumber(powerdownHp) }} HIVE</strong></div>
+          <div><span>{{ $t('walletPendingPanel.total') }}</span><strong>{{ tidyNumber(vestToHive(parseInt(account.to_withdraw / 1000000))) }} HIVE</strong></div>
+          <div><span>{{ $t('walletPendingPanel.withdrawn') }}</span><strong>{{ tidyNumber(vestToHive(parseInt(account.withdrawn / 1000000))) }} HIVE</strong></div>
+          <div><span>{{ $t('walletPendingPanel.nextPayment') }}</span><strong>{{ tidyNumber(powerdownHp) }} HIVE</strong></div>
         </div>
         <q-linear-progress
           rounded
@@ -38,7 +38,7 @@
           color="orange"
           track-color="grey-10"
           :value="powerdownProgress"
-          aria-label="Power down progress"
+          :aria-label="$t('walletPendingPanel.powerDownProgress')"
         />
         <q-btn
           v-if="loggedIn"
@@ -47,7 +47,7 @@
           no-caps
           color="red"
           icon="cancel"
-          label="Cancel power down"
+          :label="$t('walletPendingPanel.cancelPowerDown')"
           class="wallet-pending__action"
           @click="$emit('cancel-powerdown')"
         />
@@ -55,15 +55,15 @@
 
       <section v-if="savingsWithdrawals.length" class="wallet-pending__item" aria-labelledby="wallet-withdrawals-title">
         <div class="wallet-pending__item-head">
-          <h3 id="wallet-withdrawals-title"><q-icon name="savings" color="orange" aria-hidden="true" /> Savings withdrawals</h3>
+          <h3 id="wallet-withdrawals-title"><q-icon name="savings" color="orange" aria-hidden="true" /> {{ $t('walletPendingPanel.savingsWithdrawals') }}</h3>
           <q-badge color="blue-grey-9">{{ savingsWithdrawals.length }}</q-badge>
         </div>
         <ul class="wallet-pending__list">
           <li v-for="request in savingsWithdrawals" :key="request.request_id">
             <div>
               <strong>{{ tidyAmount(request.amount) }}</strong>
-              <span v-if="request.to !== username">to @{{ request.to }}</span>
-              <span>due {{ timeDelta(request.complete) }}</span>
+              <span v-if="request.to !== username">{{ $t('walletPendingPanel.toAccount', { account: request.to }) }}</span>
+              <span>{{ $t('walletPendingPanel.due', { time: timeDelta(request.complete) }) }}</span>
             </div>
             <q-btn
               v-if="loggedIn"
@@ -72,8 +72,8 @@
               round
               icon="cancel"
               color="red"
-              aria-label="Cancel savings withdrawal"
-              title="Cancel savings withdrawal"
+              :aria-label="$t('walletPendingPanel.cancelSavingsWithdrawal')"
+              :title="$t('walletPendingPanel.cancelSavingsWithdrawal')"
               @click="$emit('cancel-savings-withdrawal', request.request_id)"
             />
           </li>
@@ -82,20 +82,20 @@
 
       <section v-if="conversions.length || collateralizedConversions.length" class="wallet-pending__item" aria-labelledby="wallet-conversions-title">
         <div class="wallet-pending__item-head">
-          <h3 id="wallet-conversions-title"><q-icon name="cached" color="blue" aria-hidden="true" /> Conversions</h3>
+          <h3 id="wallet-conversions-title"><q-icon name="cached" color="blue" aria-hidden="true" /> {{ $t('walletPendingPanel.conversions') }}</h3>
           <q-badge color="blue-grey-9">{{ conversions.length + collateralizedConversions.length }}</q-badge>
         </div>
         <ul class="wallet-pending__list">
           <li v-for="conversion in conversions" :key="'c-' + conversion.id">
             <div>
               <strong>{{ tidyAmount(conversion.amount) }}</strong>
-              <span>to HIVE {{ timeDelta(conversion.conversion_date) }}</span>
+              <span>{{ $t('walletPendingPanel.toHive', { time: timeDelta(conversion.conversion_date) }) }}</span>
             </div>
           </li>
           <li v-for="conversion in collateralizedConversions" :key="'cc-' + conversion.id">
             <div>
               <strong>{{ tidyAmount(conversion.collateral_amount) }}</strong>
-              <span>collateral · {{ tidyAmount(conversion.converted_amount) }} converted to HBD {{ timeDelta(conversion.conversion_date) }}</span>
+              <span>{{ $t('walletPendingPanel.collateralConverted', { amount: tidyAmount(conversion.converted_amount), time: timeDelta(conversion.conversion_date) }) }}</span>
             </div>
           </li>
         </ul>
@@ -103,14 +103,14 @@
 
       <section v-if="orders.length" class="wallet-pending__item" aria-labelledby="wallet-orders-title">
         <div class="wallet-pending__item-head">
-          <h3 id="wallet-orders-title"><q-icon name="store" color="orange" aria-hidden="true" /> Open market orders</h3>
-          <router-link to="/market" class="wallet-pending__link">Market</router-link>
+          <h3 id="wallet-orders-title"><q-icon name="store" color="orange" aria-hidden="true" /> {{ $t('walletPendingPanel.openMarketOrders') }}</h3>
+          <router-link to="/market" class="wallet-pending__link">{{ $t('walletPendingPanel.market') }}</router-link>
         </div>
         <ul class="wallet-pending__list">
           <li v-for="order in orders" :key="order.orderid">
             <div>
               <strong>{{ tidyAmount(order.sell_price.base) }}</strong>
-              <span>for {{ tidyAmount(order.sell_price.quote) }}</span>
+              <span>{{ $t('walletPendingPanel.forAmount', { amount: tidyAmount(order.sell_price.quote) }) }}</span>
             </div>
             <q-btn
               v-if="loggedIn"
@@ -119,8 +119,8 @@
               round
               icon="cancel"
               color="red"
-              aria-label="Cancel market order"
-              title="Cancel market order"
+              :aria-label="$t('walletPendingPanel.cancelMarketOrder')"
+              :title="$t('walletPendingPanel.cancelMarketOrder')"
               @click="$emit('cancel-order', order)"
             />
           </li>
@@ -129,28 +129,28 @@
 
       <section v-if="hasRewards" class="wallet-pending__item" aria-labelledby="wallet-rewards-title">
         <div class="wallet-pending__item-head">
-          <h3 id="wallet-rewards-title"><q-icon name="stars" color="amber" aria-hidden="true" /> Pending rewards</h3>
+          <h3 id="wallet-rewards-title"><q-icon name="stars" color="amber" aria-hidden="true" /> {{ $t('walletPendingPanel.pendingRewards') }}</h3>
           <span class="wallet-pending__value">{{ usdLabel(rewardsUsd) }}</span>
         </div>
         <div class="wallet-pending__facts">
           <div v-if="account.reward_hive_balance !== '0.000 HIVE'"><span>HIVE</span><strong>{{ tidyAmount(account.reward_hive_balance) }}</strong></div>
           <div v-if="account.reward_hbd_balance !== '0.000 HBD'"><span>HBD</span><strong>{{ tidyAmount(account.reward_hbd_balance) }}</strong></div>
-          <div v-if="account.reward_vesting_balance !== '0.000000 VESTS'"><span>Hive Power</span><strong>{{ tidyNumber(vestToHive(parseFloat(account.reward_vesting_balance))) }} HP</strong></div>
+          <div v-if="account.reward_vesting_balance !== '0.000000 VESTS'"><span>{{ $t('walletPendingPanel.hivePower') }}</span><strong>{{ tidyNumber(vestToHive(parseFloat(account.reward_vesting_balance))) }} HP</strong></div>
         </div>
         <div v-if="loggedIn" class="wallet-pending__action-row">
           <claim-rewards :A="account" class="wallet-pending__action" />
-          <q-badge color="green-9">posting key</q-badge>
+          <q-badge color="green-9">{{ $t('walletPendingPanel.postingKey') }}</q-badge>
         </div>
       </section>
 
       <section v-if="pendingInterest > 0.01" class="wallet-pending__item" aria-labelledby="wallet-interest-title">
         <div class="wallet-pending__item-head">
-          <h3 id="wallet-interest-title"><q-icon name="trending_up" color="green" aria-hidden="true" /> HBD interest</h3>
-          <q-badge v-if="claimable" color="green-9">claimable</q-badge>
+          <h3 id="wallet-interest-title"><q-icon name="trending_up" color="green" aria-hidden="true" /> {{ $t('walletPendingPanel.hbdInterest') }}</h3>
+          <q-badge v-if="claimable" color="green-9">{{ $t('walletPendingPanel.claimable') }}</q-badge>
         </div>
         <div class="wallet-pending__facts">
-          <div><span>Pending</span><strong>{{ tidyNumber(pendingInterest, 3) }} HBD</strong></div>
-          <div><span>Next payout</span><strong>{{ timeTillInterestPayout(account.savings_hbd_last_interest_payment) }}</strong></div>
+          <div><span>{{ $t('walletPendingPanel.pending') }}</span><strong>{{ tidyNumber(pendingInterest, 3) }} HBD</strong></div>
+          <div><span>{{ $t('walletPendingPanel.nextPayout') }}</span><strong>{{ timeTillInterestPayout(account.savings_hbd_last_interest_payment) }}</strong></div>
         </div>
         <div v-if="loggedIn" class="wallet-pending__action-row">
           <q-btn
@@ -159,15 +159,15 @@
             no-caps
             color="primary"
             icon="redeem"
-            label="Claim HBD interest"
+            :label="$t('walletPendingPanel.claimHbdInterest')"
             class="wallet-pending__action"
             :disable="!claimable"
-            :title="!claimable ? 'Interest can be claimed once every 30 days' : 'Claim your HBD savings interest'"
+            :title="!claimable ? $t('walletPendingPanel.claimUnavailable') : $t('walletPendingPanel.claimInterestTitle')"
             @click="$emit('claim-interest')"
           />
-          <q-badge color="orange-9" text-color="black">active key</q-badge>
+          <q-badge color="orange-9" text-color="black">{{ $t('walletPendingPanel.activeKey') }}</q-badge>
         </div>
-        <p class="wallet-pending__note">Interest is paid once per month into your HBD savings balance.</p>
+        <p class="wallet-pending__note">{{ $t('walletPendingPanel.interestNote') }}</p>
       </section>
 
     </q-card-section>
@@ -466,7 +466,7 @@ export default {
       if (!timestamp) return '—'
       const next = dayjs.utc(timestamp).add(30, 'days')
       const minutes = next.diff(dayjs.utc(), 'minutes')
-      if (minutes <= 0) return 'Ready to claim'
+      if (minutes <= 0) return this.$t('walletPendingPanel.readyToClaim')
       return dayjs.duration(minutes, 'minutes').humanize(true)
     }
   }

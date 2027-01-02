@@ -2,10 +2,10 @@
   <div class="dw-vitals">
     <q-card-section class="home-panel__head dw-vitals__head">
       <div>
-        <div class="home-eyebrow">Your account</div>
+        <div class="home-eyebrow">{{ $t('widgetAccountVitals.eyebrow') }}</div>
         <h2 class="home-panel__title">
           <template v-if="accountName">@{{ accountName }}</template>
-          <template v-else>Account vitals</template>
+          <template v-else>{{ $t('widgetAccountVitals.title') }}</template>
         </h2>
       </div>
     </q-card-section>
@@ -13,8 +13,8 @@
     <dashboard-widget-state
       :state="displayState"
       :error="loadError"
-      guest-title="Log in to see your account vitals"
-      guest-text="Voting power, resource credits, vote value and effective Hive Power for your account."
+      :guest-title="$t('widgetAccountVitals.guestTitle')"
+      :guest-text="$t('widgetAccountVitals.guestText')"
       @retry="refresh"
     />
 
@@ -27,7 +27,7 @@
       <q-card-section class="dw-vitals__grid">
         <article class="dw-vitals__stat">
           <div class="dw-vitals__stat-head">
-            <span class="dw-vitals__label">Voting power</span>
+            <span class="dw-vitals__label">{{ $t('widgetAccountVitals.votingPower') }}</span>
             <span class="dw-vitals__value">{{ vitals.votingPower.label }}</span>
           </div>
           <div
@@ -36,21 +36,21 @@
             aria-valuemin="0"
             aria-valuemax="100"
             :aria-valuenow="Math.round(vitals.votingPower.percent || 0)"
-            :aria-label="'Voting power ' + vitals.votingPower.label"
+            :aria-label="$t('widgetAccountVitals.votingPowerProgress', { value: vitals.votingPower.label })"
           >
             <span :class="'is-' + vitals.votingPower.status" :style="{ width: (vitals.votingPower.percent || 0) + '%' }"></span>
           </div>
           <div class="dw-vitals__meta">
             <span class="dw-vitals__status" :class="'is-' + vitals.votingPower.status">{{ votingPowerStatusLabel }}</span>
             <span class="dw-vitals__hint">
-              {{ vitals.votingPower.status === 'full' ? 'Fully recharged' : 'Full in ' + vitals.votingPower.fullInLabel }}
+              {{ vitals.votingPower.status === 'full' ? $t('widgetAccountVitals.fullyRecharged') : $t('widgetAccountVitals.fullIn', { time: vitals.votingPower.fullInLabel }) }}
             </span>
           </div>
         </article>
 
         <article class="dw-vitals__stat">
           <div class="dw-vitals__stat-head">
-            <span class="dw-vitals__label">Downvote power</span>
+            <span class="dw-vitals__label">{{ $t('widgetAccountVitals.downvotePower') }}</span>
             <span class="dw-vitals__value">{{ vitals.downvote.label }}</span>
           </div>
           <div
@@ -59,18 +59,18 @@
             aria-valuemin="0"
             aria-valuemax="100"
             :aria-valuenow="Math.round(vitals.downvote.percent || 0)"
-            :aria-label="'Downvote power ' + vitals.downvote.label"
+            :aria-label="$t('widgetAccountVitals.downvotePowerProgress', { value: vitals.downvote.label })"
           >
             <span :style="{ width: (vitals.downvote.percent || 0) + '%' }"></span>
           </div>
           <span class="dw-vitals__hint">
-            {{ vitals.downvote.percent === null ? 'Unavailable for this account' : 'Based on effective HP' }}
+            {{ vitals.downvote.percent === null ? $t('widgetAccountVitals.unavailableForAccount') : $t('widgetAccountVitals.basedOnEffectiveHp') }}
           </span>
         </article>
 
         <article class="dw-vitals__stat">
           <div class="dw-vitals__stat-head">
-            <span class="dw-vitals__label">Resource credits</span>
+            <span class="dw-vitals__label">{{ $t('widgetAccountVitals.resourceCredits') }}</span>
             <span class="dw-vitals__value">{{ vitals.rc.label }}</span>
           </div>
           <div
@@ -79,57 +79,57 @@
             aria-valuemin="0"
             aria-valuemax="100"
             :aria-valuenow="Math.round(vitals.rc.percent || 0)"
-            :aria-label="'Resource credits ' + vitals.rc.label"
+            :aria-label="$t('widgetAccountVitals.resourceCreditsProgress', { value: vitals.rc.label })"
           >
             <span :class="'is-' + vitals.rc.status" :style="{ width: (vitals.rc.percent || 0) + '%' }"></span>
           </div>
           <div class="dw-vitals__meta">
             <span class="dw-vitals__status" :class="'is-' + vitals.rc.status">{{ rcStatusLabel }}</span>
-            <span class="dw-vitals__hint">Approximate op budget</span>
+            <span class="dw-vitals__hint">{{ $t('widgetAccountVitals.approximateBudget') }}</span>
           </div>
           <dl class="dw-vitals__budget">
-            <div><dt>Comments</dt><dd>{{ vitals.rc.budget.comments }}</dd></div>
-            <div><dt>Votes</dt><dd>{{ vitals.rc.budget.votes }}</dd></div>
-            <div><dt>Transfers</dt><dd>{{ vitals.rc.budget.transfers }}</dd></div>
-            <div><dt>Claims</dt><dd>{{ vitals.rc.budget.claimAccounts }}</dd></div>
+            <div><dt>{{ $t('widgetAccountVitals.budgetComments') }}</dt><dd>{{ vitals.rc.budget.comments }}</dd></div>
+            <div><dt>{{ $t('widgetAccountVitals.budgetVotes') }}</dt><dd>{{ vitals.rc.budget.votes }}</dd></div>
+            <div><dt>{{ $t('widgetAccountVitals.budgetTransfers') }}</dt><dd>{{ vitals.rc.budget.transfers }}</dd></div>
+            <div><dt>{{ $t('widgetAccountVitals.budgetClaims') }}</dt><dd>{{ vitals.rc.budget.claimAccounts }}</dd></div>
           </dl>
         </article>
 
         <article v-if="showVoteValue" class="dw-vitals__stat">
           <div class="dw-vitals__stat-head">
-            <span class="dw-vitals__label">Vote value</span>
+            <span class="dw-vitals__label">{{ $t('widgetAccountVitals.voteValue') }}</span>
             <span class="dw-vitals__value">{{ vitals.voteValue.label }}</span>
           </div>
-          <span class="dw-vitals__badge">Estimate</span>
+          <span class="dw-vitals__badge">{{ $t('widgetAccountVitals.estimate') }}</span>
           <span class="dw-vitals__hint">
-            {{ vitals.voteValue.available ? '100% vote weight · price feed dependent' : 'Price feed unavailable' }}
+            {{ vitals.voteValue.available ? $t('widgetAccountVitals.voteValueAvailable') : $t('widgetAccountVitals.priceFeedUnavailable') }}
           </span>
         </article>
 
         <article class="dw-vitals__stat" :class="{ 'dw-vitals__stat--wide': showVoteValue }">
           <div class="dw-vitals__stat-head">
-            <span class="dw-vitals__label">Effective HP</span>
+            <span class="dw-vitals__label">{{ $t('widgetAccountVitals.effectiveHp') }}</span>
             <span class="dw-vitals__value">{{ vitals.hp.label }}</span>
           </div>
           <div class="dw-vitals__hp-context">
-            <span>{{ hpLabel(vitals.hp.owned) }} owned · {{ hpLabel(vitals.hp.received) }} received</span>
-            <span>{{ hpLabel(vitals.hp.delegated) }} delegated · {{ hpLabel(vitals.hp.powerdown) }} powering down</span>
+            <span>{{ $t('widgetAccountVitals.hpOwnedReceived', { owned: hpLabel(vitals.hp.owned), received: hpLabel(vitals.hp.received) }) }}</span>
+            <span>{{ $t('widgetAccountVitals.hpDelegatedPowerdown', { delegated: hpLabel(vitals.hp.delegated), powerdown: hpLabel(vitals.hp.powerdown) }) }}</span>
           </div>
         </article>
       </q-card-section>
 
       <q-card-section class="home-panel__footer dw-vitals__footer">
         <div class="dw-vitals__links">
-          <router-link :to="profilePath">Profile</router-link>
-          <router-link :to="walletPath">Wallet</router-link>
+          <router-link :to="profilePath">{{ $t('userLogin.menu.profile') }}</router-link>
+          <router-link :to="walletPath">{{ $t('nav.links.wallet.title') }}</router-link>
         </div>
         <q-btn
           flat
           dense
           round
           icon="refresh"
-          aria-label="Refresh account vitals"
-          title="Refresh account vitals"
+          :aria-label="$t('widgetAccountVitals.refreshAria')"
+          :title="$t('widgetAccountVitals.refreshAria')"
           :loading="loading || extrasLoading"
           @click="refresh"
         />
@@ -358,6 +358,7 @@ import { accountVitalsSummary } from 'src/services/account/accountVitals'
 import { fetchMedianHistoryPrice } from 'src/services/chain/chainData'
 import { pollWhileVisible } from 'src/services/polling'
 import { formatHp } from 'src/services/witness/witnesses'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WidgetAccountVitals',
@@ -401,7 +402,7 @@ export default {
     },
     staleNotice () {
       if (this.state === 'stale') {
-        return this.loadError || 'Refresh failed — showing the last good account data.'
+        return this.loadError || t('widgetAccountVitals.staleRefreshFailed')
       }
       return this.extrasError
     },
@@ -441,17 +442,17 @@ export default {
     statusLabel (status) {
       switch (status) {
         case 'full':
-          return 'Full'
+          return t('widgetAccountVitals.statusFull')
         case 'healthy':
-          return 'Healthy'
+          return t('widgetAccountVitals.statusHealthy')
         case 'low':
-          return 'Running low'
+          return t('widgetAccountVitals.statusLow')
         case 'critical':
-          return 'Very low'
+          return t('widgetAccountVitals.statusCritical')
         case 'unavailable':
-          return 'Unavailable'
+          return t('widgetAccountVitals.statusUnavailable')
         default:
-          return 'Unknown'
+          return t('widgetAccountVitals.statusUnknown')
       }
     },
     hpLabel (value) {
@@ -520,8 +521,8 @@ export default {
         this.extrasLoaded = true
         this.extrasError = failed
           ? this.hasExtraData
-            ? 'Some live RC and vote data could not refresh — showing the last known values.'
-            : 'Live RC and vote data are unavailable right now.'
+            ? t('widgetAccountVitals.extrasRefreshFailed')
+            : t('widgetAccountVitals.extrasUnavailable')
           : ''
       } catch (error) {
         if (token !== this.extrasRequest || this.extrasAccount !== name) return
@@ -529,8 +530,8 @@ export default {
         this.extrasFailed = true
         this.extrasLoaded = true
         this.extrasError = this.hasExtraData
-          ? 'Some live RC and vote data could not refresh — showing the last known values.'
-          : 'Live RC and vote data are unavailable right now.'
+          ? t('widgetAccountVitals.extrasRefreshFailed')
+          : t('widgetAccountVitals.extrasUnavailable')
       } finally {
         if (token === this.extrasRequest && this.extrasAccount === name) this.extrasLoading = false
       }

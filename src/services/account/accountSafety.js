@@ -9,6 +9,7 @@
 // This module is pure. The widget performs the cached list reads.
 
 import { isValidHiveAccountName } from '../blog/blogHost'
+import { t } from '../../i18n'
 
 export const SAFETY_SOURCES = [
   {
@@ -16,36 +17,36 @@ export const SAFETY_SOURCES = [
     owner: 'hiveio',
     type: 'blacklist',
     followType: 'blacklisted',
-    title: 'Hive.io account blacklist',
+    get title () { return t('accountSafety.hiveioBlacklist.title') },
     asOf: '2026-12-12',
-    caution: 'Small official warning list for impersonation and airdrop-scam accounts.'
+    get caution () { return t('accountSafety.hiveioBlacklist.caution') }
   },
   {
     id: 'hive-blog-phishing',
     owner: 'hive.blog',
     type: 'mute',
     followType: 'muted',
-    title: 'hive.blog phishing and hacked-account list',
+    get title () { return t('accountSafety.hiveBlog.title') },
     asOf: '2026-11-24',
-    caution: 'Narrow phishing and compromised-account list.'
+    get caution () { return t('accountSafety.hiveBlog.caution') }
   },
   {
     id: 'plentyofphish',
     owner: 'plentyofphish',
     type: 'mute',
     followType: 'muted',
-    title: 'Plenty of Phish source list',
+    get title () { return t('accountSafety.plentyOfPhish.title') },
     asOf: '2021-02-26',
-    caution: 'Static since 2021; useful as a legacy phishing reference.'
+    get caution () { return t('accountSafety.plentyOfPhish.caution') }
   },
   {
     id: 'spaminator-blacklist',
     owner: 'spaminator',
     type: 'blacklist',
     followType: 'blacklisted',
-    title: 'Spaminator / Hivewatchers blacklist',
+    get title () { return t('accountSafety.spaminator.title') },
     asOf: '2023-03-05',
-    caution: 'Legacy warning list with a documented appeal path.'
+    get caution () { return t('accountSafety.spaminator.caution') }
   }
 ]
 
@@ -124,10 +125,10 @@ export function safetySummary ({ account = '', reads = [] } = {}) {
         : 'unknown'
 
   const levelLabel = {
-    listed: 'On a warning list',
-    partial: 'Partial check',
-    clear: 'No warning found',
-    unknown: 'Not checked'
+    listed: t('accountSafety.level.listed'),
+    partial: t('accountSafety.level.partial'),
+    clear: t('accountSafety.level.clear'),
+    unknown: t('widgetNodeHealth.notChecked')
   }[level]
 
   return {
@@ -140,6 +141,6 @@ export function safetySummary ({ account = '', reads = [] } = {}) {
     checked,
     total,
     hasWarnings: matches.length > 0,
-    limitation: 'A warning is informational only. This widget never hides, downvotes or blocks an account, and no match is not a safety guarantee.'
+    limitation: t('accountSafety.limitation')
   }
 }

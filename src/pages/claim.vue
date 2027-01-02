@@ -1,23 +1,23 @@
 <template>
   <q-page class="claim-page">
     <div class="claim-shell">
-      <nav class="claim-crumb" aria-label="Breadcrumb">
+      <nav class="claim-crumb" :aria-label="$t('claim.breadcrumbAria')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Claim your blog</span>
+        <span>{{ $t('claim.crumb') }}</span>
       </nav>
 
       <header class="claim-head">
-        <p class="claim-eyebrow">Free Hive blog</p>
-        <h1 class="claim-title">Claim your blog in 60 seconds.</h1>
+        <p class="claim-eyebrow">{{ $t('claim.eyebrow') }}</p>
+        <h1 class="claim-title">{{ $t('claim.title') }}</h1>
         <p class="claim-lede">
-          Your posts are already on Hive. Pick a theme, claim
-          <code>yourname.banksia.io</code>, and share one link. No migration, no
-          new account, no platform fee.
+          {{ $t('claim.ledeBefore') }}
+          <code>yourname.banksia.io</code>
+          {{ $t('claim.ledeAfter') }}
         </p>
       </header>
 
-      <ol class="claim-progress" aria-label="Claim progress">
+      <ol class="claim-progress" :aria-label="$t('claim.progressAria')">
         <li
           v-for="(item, index) in steps"
           :key="item.id"
@@ -35,19 +35,16 @@
       <!-- Step 1: find the account. -->
       <q-card v-if="step === 'find'" flat bordered class="claim-card">
         <q-card-section>
-          <h2 class="claim-card__title">Find your Hive account</h2>
-          <p class="claim-muted">
-            Enter the account you already use. Banksia reads its public posts;
-            nothing is moved or imported.
-          </p>
+          <h2 class="claim-card__title">{{ $t('claim.findTitle') }}</h2>
+          <p class="claim-muted">{{ $t('claim.findCopy') }}</p>
 
           <form class="claim-form" @submit.prevent="findAccount">
             <q-input
               v-model="usernameInput"
               outlined
               dense
-              label="Hive username"
-              placeholder="alice"
+              :label="$t('claim.usernameLabel')"
+              :placeholder="$t('claim.usernamePlaceholder')"
               prefix="@"
               maxlength="16"
               autocapitalize="none"
@@ -62,7 +59,7 @@
               unelevated
               no-caps
               color="primary"
-              label="Find my account"
+              :label="$t('claim.findAccount')"
               :loading="loading"
             />
           </form>
@@ -71,23 +68,21 @@
             <img :src="avatar" alt="" class="claim-account__avatar" width="56" height="56" />
             <div class="claim-account__copy">
               <strong>@{{ account.name }}</strong>
-              <span>{{ postCount }} posts · joined {{ joinedLabel }}</span>
+              <span>{{ $t('claim.postsJoined', { count: postCount, joined: joinedLabel }) }}</span>
             </div>
             <a :href="previewUrl" target="_blank" rel="noopener noreferrer" class="claim-account__preview">
-              Preview live
+              {{ $t('claim.previewLive') }}
             </a>
           </div>
 
           <q-banner v-if="account && claimed" rounded class="claim-note">
             <template #avatar><q-icon name="check_circle" /></template>
-            This blog is already claimed. You can update its title, description
-            and theme here, or open the full editor.
+            {{ $t('claim.alreadyClaimed') }}
           </q-banner>
 
           <q-banner v-if="account && !claimed" rounded class="claim-note claim-note--quiet">
             <template #avatar><q-icon name="visibility" /></template>
-            The preview is public. Claiming makes it indexable, lets you choose a
-            theme, and adds it to your account.
+            {{ $t('claim.previewNote') }}
           </q-banner>
 
           <div v-if="account" class="claim-actions">
@@ -95,10 +90,10 @@
               unelevated
               no-caps
               color="primary"
-              :label="claimed ? 'Update my blog' : 'Continue'"
+              :label="claimed ? $t('claim.updateMyBlog') : $t('claim.continue')"
               @click="goStyle"
             />
-            <q-btn flat no-caps label="Open full settings" :to="settingsUrl" />
+            <q-btn flat no-caps :label="$t('claim.openFullSettings')" :to="settingsUrl" />
           </div>
         </q-card-section>
       </q-card>
@@ -107,20 +102,18 @@
       <template v-else-if="step === 'style'">
         <q-card flat bordered class="claim-card">
           <q-card-section>
-            <h2 class="claim-card__title">Make it yours</h2>
-            <p class="claim-muted">
-              These are the first things a reader sees. You can change them later.
-            </p>
+            <h2 class="claim-card__title">{{ $t('claim.styleTitle') }}</h2>
+            <p class="claim-muted">{{ $t('claim.styleCopy') }}</p>
 
             <div class="claim-fields">
               <q-input
                 v-model="form.title"
                 outlined
                 dense
-                label="Blog title"
+                :label="$t('claim.blogTitleLabel')"
                 maxlength="80"
                 counter
-                hint="Defaults to your Hive profile name."
+                :hint="$t('claim.blogTitleHint')"
               />
               <q-input
                 v-model="form.description"
@@ -128,14 +121,14 @@
                 dense
                 type="textarea"
                 autogrow
-                label="Short description"
+                :label="$t('claim.shortDescriptionLabel')"
                 maxlength="240"
                 counter
-                hint="One or two sentences for the blog and link previews."
+                :hint="$t('claim.shortDescriptionHint')"
               />
             </div>
 
-            <div class="claim-themes" role="radiogroup" aria-label="Blog theme">
+            <div class="claim-themes" role="radiogroup" :aria-label="$t('claim.blogThemeAria')">
               <button
                 v-for="theme in themes"
                 :key="theme.id"
@@ -171,54 +164,50 @@
             class="claim-preview"
           />
           <p class="claim-preview__caption">
-            Live preview of <code>{{ previewHost }}</code> with the selected blog look.
+            {{ $t('claim.previewCaptionBefore') }} <code>{{ previewHost }}</code> {{ $t('claim.previewCaptionAfter') }}
           </p>
         </div>
 
         <div class="claim-actions">
-          <q-btn flat no-caps label="Back" @click="step = 'find'" />
-          <q-btn unelevated no-caps color="primary" label="Continue" @click="goReview" />
+          <q-btn flat no-caps :label="$t('claim.back')" @click="step = 'find'" />
+          <q-btn unelevated no-caps color="primary" :label="$t('claim.continue')" @click="goReview" />
         </div>
       </template>
 
       <!-- Step 3: review and claim. -->
       <q-card v-else-if="step === 'review'" flat bordered class="claim-card">
         <q-card-section>
-          <h2 class="claim-card__title">{{ claimed ? 'Update your blog' : 'Claim your blog' }}</h2>
-          <p class="claim-muted">
-            This queues one posting-key update. Nothing is published until you
-            approve it in your wallet.
-          </p>
+          <h2 class="claim-card__title">{{ claimed ? $t('claim.updateBlogTitle') : $t('claim.claimBlogTitle') }}</h2>
+          <p class="claim-muted">{{ $t('claim.reviewCopy') }}</p>
 
           <dl class="claim-summary">
             <div>
-              <dt>Account</dt>
+              <dt>{{ $t('claim.accountLabel') }}</dt>
               <dd>@{{ account && account.name }}</dd>
             </div>
             <div>
-              <dt>Address</dt>
+              <dt>{{ $t('claim.addressLabel') }}</dt>
               <dd><code>{{ previewHost }}</code></dd>
             </div>
             <div>
-              <dt>Title</dt>
+              <dt>{{ $t('claim.titleLabel') }}</dt>
               <dd>{{ form.title || defaultTitle }}</dd>
             </div>
             <div>
-              <dt>Theme</dt>
+              <dt>{{ $t('claim.themeLabel') }}</dt>
               <dd>{{ selectedTheme ? selectedTheme.name : form.theme }}</dd>
             </div>
             <div>
-              <dt>Platform fee</dt>
-              <dd>0% on memberships and shop sales</dd>
+              <dt>{{ $t('claim.platformFeeLabel') }}</dt>
+              <dd>{{ $t('claim.platformFeeValue') }}</dd>
             </div>
           </dl>
 
           <q-banner v-if="!loggedInUser" rounded class="claim-note claim-note--warning">
             <template #avatar><q-icon name="login" /></template>
             <div>
-              Sign in as <strong>@{{ account && account.name }}</strong> to claim
-              this blog. After signing in, return to this page — the account is
-              already filled in.
+              {{ $t('claim.signInToClaimBefore') }} <strong>@{{ account && account.name }}</strong>
+              {{ $t('claim.signInToClaimAfter') }}
             </div>
           </q-banner>
           <q-banner
@@ -227,20 +216,20 @@
             class="claim-note claim-note--warning"
           >
             <template #avatar><q-icon name="info" /></template>
-            You are signed in as <strong>@{{ loggedInUser }}</strong>. Switch to
-            <strong>@{{ account && account.name }}</strong> to claim this blog.
+            {{ $t('claim.wrongUserBefore') }} <strong>@{{ loggedInUser }}</strong>{{ $t('claim.wrongUserMid') }}
+            <strong>@{{ account && account.name }}</strong> {{ $t('claim.wrongUserAfter') }}
           </q-banner>
 
           <p v-if="error" class="claim-error" role="alert">{{ error }}</p>
 
           <div class="claim-actions">
-            <q-btn flat no-caps label="Back" @click="step = 'style'" />
+            <q-btn flat no-caps :label="$t('claim.back')" @click="step = 'style'" />
             <q-btn
               v-if="!loggedInUser || loggedInUser !== (account && account.name)"
               unelevated
               no-caps
               color="primary"
-              label="Sign in"
+              :label="$t('claim.signIn')"
               to="/start"
             />
             <q-btn
@@ -248,7 +237,7 @@
               unelevated
               no-caps
               color="primary"
-              :label="claimed ? 'Save changes' : 'Claim my blog'"
+              :label="claimed ? $t('claim.saveChanges') : $t('claim.claimMyBlog')"
               :loading="claiming"
               @click="claim"
             />
@@ -260,51 +249,45 @@
       <q-card v-else flat bordered class="claim-card claim-card--done">
         <q-card-section>
           <div class="claim-done__mark" aria-hidden="true">✓</div>
-          <h2 class="claim-card__title">Your blog is queued.</h2>
-          <p class="claim-muted">
-            Approve the update in your signing queue. Once it confirms, your blog
-            is claimed and ready to share.
-          </p>
+          <h2 class="claim-card__title">{{ $t('claim.doneTitle') }}</h2>
+          <p class="claim-muted">{{ $t('claim.doneCopy') }}</p>
 
           <div class="claim-share">
             <code>{{ previewUrl }}</code>
-            <q-btn flat no-caps icon="content_copy" label="Copy link" @click="copyLink" />
+            <q-btn flat no-caps icon="content_copy" :label="$t('claim.copyLink')" @click="copyLink" />
           </div>
 
           <div class="claim-actions claim-actions--stack">
-            <q-btn unelevated no-caps color="primary" icon="playlist_add_check" label="Approve in signing queue" @click="reviewQueue" />
-            <q-btn outline no-caps color="primary" icon="open_in_new" label="Open your blog" :href="previewUrl" target="_blank" rel="noopener noreferrer" />
-            <q-btn flat no-caps label="Open blog settings" :to="settingsUrl" />
+            <q-btn unelevated no-caps color="primary" icon="playlist_add_check" :label="$t('claim.approveInQueue')" @click="reviewQueue" />
+            <q-btn outline no-caps color="primary" icon="open_in_new" :label="$t('claim.openYourBlog')" :href="previewUrl" target="_blank" rel="noopener noreferrer" />
+            <q-btn flat no-caps :label="$t('claim.openBlogSettings')" :to="settingsUrl" />
           </div>
 
           <div class="claim-next">
-            <h3>Make it useful</h3>
+            <h3>{{ $t('claim.nextTitle') }}</h3>
             <ul>
               <li>
-                <router-link :to="domainsUrl">Use your own domain</router-link>
-                — keep your registrar and DNS; Banksia serves the blog and manages HTTPS.
+                <router-link :to="domainsUrl">{{ $t('claim.ownDomainLink') }}</router-link>
+                {{ $t('claim.ownDomainText') }}
               </li>
               <li>
-                <router-link :to="vaultUrl">Turn on memberships</router-link>
-                — readers pay you directly in HBD, 0% platform fee.
+                <router-link :to="vaultUrl">{{ $t('claim.membershipsLink') }}</router-link>
+                {{ $t('claim.membershipsText') }}
               </li>
               <li>
-                <a :href="rssUrl" target="_blank" rel="noopener noreferrer">Follow the RSS feed</a>
-                or connect it to an email newsletter.
+                <a :href="rssUrl" target="_blank" rel="noopener noreferrer">{{ $t('claim.rssLink') }}</a>
+                {{ $t('claim.rssText') }}
               </li>
               <li>
-                <router-link to="/import">Bring your archive</router-link>
-                — export your posts and clean your subscriber list in the browser.
+                <router-link to="/import">{{ $t('claim.archiveLink') }}</router-link>
+                {{ $t('claim.archiveText') }}
               </li>
             </ul>
           </div>
         </q-card-section>
       </q-card>
 
-      <p class="claim-footnote">
-        Your keys stay in your wallet. Banksia never holds funds and never takes a
-        cut of your memberships or shop sales.
-      </p>
+      <p class="claim-footnote">{{ $t('claim.footnote') }}</p>
     </div>
   </q-page>
 </template>
@@ -331,13 +314,20 @@ import { BRAND } from 'src/config/brand'
 import BlogDesignPreview from 'components/theme/BlogDesignPreview.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
+import { formatNumber, t } from 'src/i18n'
+
+const STEP_LABEL_KEYS = {
+  find: 'claim.stepFind',
+  style: 'claim.stepStyle',
+  review: 'claim.stepReview',
+  done: 'claim.stepDone'
+}
 
 export default {
   name: 'ClaimBlog',
   components: { BlogDesignPreview },
   data () {
     return {
-      steps: CLAIM_STEPS,
       step: 'find',
       usernameInput: '',
       account: null,
@@ -355,6 +345,12 @@ export default {
     }
   },
   computed: {
+    steps () {
+      return CLAIM_STEPS.map(item => ({
+        ...item,
+        label: STEP_LABEL_KEYS[item.id] ? t(STEP_LABEL_KEYS[item.id]) : item.label
+      }))
+    },
     loggedInUser () {
       return useHiveStore().user.username || ''
     },
@@ -369,10 +365,10 @@ export default {
       return [
         {
           id: 'auto',
-          name: 'My profile skin',
+          name: t('claim.autoThemeName'),
           mood: this.profileTheme
-            ? 'Use the colours and type from your published profile skin'
-            : 'No profile skin yet; the blog will start on Paper',
+            ? t('claim.autoThemeMood')
+            : t('claim.autoThemeMoodFallback'),
           tokens: this.profileTheme?.tokens || fallback.tokens
         },
         ...BLOG_THEMES
@@ -399,7 +395,7 @@ export default {
       return defaultClaimDescription(this.account)
     },
     postCount () {
-      return Number(this.account && this.account.post_count || 0).toLocaleString()
+      return formatNumber(Number(this.account && this.account.post_count || 0))
     },
     joinedLabel () {
       const created = this.account && this.account.created
@@ -424,7 +420,7 @@ export default {
       return this.previewUrl ? this.previewUrl + '/rss.xml' : ''
     },
     previewBlogTitle () {
-      return this.form.title || this.defaultTitle || 'Your blog'
+      return this.form.title || this.defaultTitle || t('claim.yourBlog')
     }
   },
   created () {
@@ -439,8 +435,8 @@ export default {
     updateMeta () {
       if (typeof window === 'undefined') return
       setPageMeta({
-        title: 'Claim your Hive blog — Banksia',
-        description: 'Claim a free Hive blog at yourname.banksia.io. Pick a theme, keep your posts, and share one link.',
+        title: t('claim.metaTitle'),
+        description: t('claim.metaDescription'),
         url: '/claim',
         baseUrl: BRAND.url
       })
@@ -451,7 +447,7 @@ export default {
     async findAccount () {
       const name = normalizeClaimUsername(this.usernameInput)
       if (!name) {
-        this.error = 'Enter a valid Hive account name.'
+        this.error = t('claim.invalidName')
         return
       }
       this.loading = true
@@ -461,7 +457,7 @@ export default {
         const account = await fetchAccount(name, { force: true })
         if (!account) {
           this.account = null
-          this.error = 'That Hive account could not be found.'
+          this.error = t('claim.accountNotFound')
           return
         }
         this.usernameInput = name
@@ -473,7 +469,7 @@ export default {
         this.form.theme = defaultClaimTheme(this.blogRead.settings)
       } catch (error) {
         this.account = null
-        this.error = error && error.message ? error.message : 'The account could not be loaded.'
+        this.error = error && error.message ? error.message : t('claim.accountLoadFailed')
       } finally {
         this.loading = false
       }
@@ -491,7 +487,7 @@ export default {
     },
     async claim () {
       if (!this.account || !this.loggedInUser || this.loggedInUser !== this.account.name) {
-        this.error = 'Sign in as @' + (this.account && this.account.name) + ' to claim this blog.'
+        this.error = t('claim.signInAsError', { username: this.account && this.account.name })
         return
       }
       this.claiming = true
@@ -502,14 +498,14 @@ export default {
           ? updateBlog(this.account, { ...(this.blogRead && this.blogRead.settings), ...patch })
           : claimBlog(this.account, { ...patch, blocks: defaultBlogBlocks() })
         if (!result.ok || !result.operation) {
-          this.error = result.error || 'The blog settings are not valid.'
+          this.error = result.error || t('claim.invalidSettings')
           return
         }
         useHiveStore().addToQueue([this.account.name, 'posting', result.operation])
         this.queued = true
         this.step = 'done'
         this.$q.notify({
-          message: 'Blog update queued. Approve it in the signing queue.',
+          message: t('claim.queued'),
           color: 'primary',
           icon: 'schedule',
           timeout: 6000
@@ -524,9 +520,9 @@ export default {
     async copyLink () {
       try {
         await navigator.clipboard.writeText(this.previewUrl)
-        this.$q.notify({ message: 'Blog link copied.', color: 'primary', icon: 'link', timeout: 2000 })
+        this.$q.notify({ message: t('claim.linkCopied'), color: 'primary', icon: 'link', timeout: 2000 })
       } catch {
-        this.$q.notify({ message: 'Copy this link: ' + this.previewUrl, color: 'primary', timeout: 8000 })
+        this.$q.notify({ message: t('claim.copyLinkManual', { url: this.previewUrl }), color: 'primary', timeout: 8000 })
       }
     }
   }

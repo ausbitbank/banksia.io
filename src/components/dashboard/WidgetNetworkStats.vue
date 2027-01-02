@@ -2,8 +2,8 @@
   <div class="dw-network">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Network</div>
-        <h2 class="home-panel__title">Network stats</h2>
+        <div class="home-eyebrow">{{ $t('settings.network.title') }}</div>
+        <h2 class="home-panel__title">{{ $t('widgetNetworkStats.title') }}</h2>
       </div>
       <div class="home-panel__actions">
         <q-btn
@@ -11,20 +11,20 @@
           dense
           round
           icon="refresh"
-          aria-label="Refresh network stats"
-          title="Refresh network stats"
+          :aria-label="$t('widgetNetworkStats.refreshAria')"
+          :title="$t('widgetNetworkStats.refreshAria')"
           :loading="refreshing"
           :disable="loading || refreshing"
           @click="refresh"
         />
-        <router-link to="/health" class="home-panel__link">Health</router-link>
+        <router-link to="/health" class="home-panel__link">{{ $t('nav.links.health.title') }}</router-link>
       </div>
     </q-card-section>
 
     <p v-if="loadError && stats" class="row items-center q-gutter-xs text-warning text-caption q-px-md q-pt-sm" role="status">
       <q-icon name="cloud_off" size="15px" aria-hidden="true" />
       <span>{{ loadError }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="reload({ force: true })" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('healthPage.retry')" @click="reload({ force: true })" />
     </p>
 
     <q-card-section v-if="loading && !stats" class="dw-network__grid">
@@ -34,37 +34,37 @@
     <q-card-section v-else-if="loadError && !stats" class="home-panel__state">
       <q-icon name="cloud_off" size="22px" color="orange" aria-hidden="true" />
       <span>{{ loadError }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="reload({ force: true })" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('healthPage.retry')" @click="reload({ force: true })" />
     </q-card-section>
 
     <template v-else-if="stats">
       <div class="dw-network__grid">
         <div class="dw-network__stat">
-          <span class="dw-network__label">Head block</span>
+          <span class="dw-network__label">{{ $t('healthPage.headBlock') }}</span>
           <router-link v-if="stats.headBlock" :to="'/b/' + stats.headBlock" class="dw-network__value">
             {{ formatCount(stats.headBlock) }}
           </router-link>
           <span v-else class="dw-network__value">—</span>
         </div>
         <div class="dw-network__stat">
-          <span class="dw-network__label">Witness participation</span>
+          <span class="dw-network__label">{{ $t('healthPage.witnessParticipation') }}</span>
           <span class="dw-network__value">{{ stats.participationLabel }}</span>
           <span class="dw-network__hint">{{ participationLabelText }}</span>
         </div>
         <div class="dw-network__stat">
-          <span class="dw-network__label">Staked HIVE</span>
+          <span class="dw-network__label">{{ $t('widgetNetworkStats.stakedHive') }}</span>
           <span class="dw-network__value">{{ formatCount(stats.stakedHive) }} HP</span>
-          <span class="dw-network__hint">{{ formatCount(stats.hiveSupply) }} HIVE supply</span>
+          <span class="dw-network__hint">{{ $t('widgetNetworkStats.hiveSupply', { amount: formatCount(stats.hiveSupply) }) }}</span>
         </div>
         <div class="dw-network__stat">
-          <span class="dw-network__label">HBD debt ratio</span>
+          <span class="dw-network__label">{{ $t('healthPage.hbdDebtRatio') }}</span>
           <span class="dw-network__value">{{ stats.debtLabel }}</span>
-          <span class="dw-network__hint">{{ stats.haircutActive ? 'Haircut active' : 'soft 20% · hard 30%' }}</span>
+          <span class="dw-network__hint">{{ stats.haircutActive ? $t('healthPage.haircutActive') : $t('widgetNetworkStats.haircutSoftHard') }}</span>
         </div>
       </div>
 
       <q-card-section class="home-panel__footer">
-        <span>{{ aprLabel }} HBD savings APR</span>
+        <span>{{ aprLabel }} {{ $t('healthPage.hbdSavingsApr') }}</span>
         <span>{{ updatedLabel }}</span>
       </q-card-section>
     </template>
@@ -128,6 +128,7 @@ import { hbdCondition } from 'src/services/hbdPeg'
 import { networkStats } from 'src/services/dashboard/dashboardWidgets'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/home/homeSnapshot'
+import { formatDate, t } from 'src/i18n'
 
 const SNAPSHOT_KEY = 'home:network-stats'
 
@@ -142,13 +143,13 @@ function hasTreasuryBalance (value) {
 function participationStatusLabel (key) {
   switch (key) {
     case 'ok':
-      return 'Healthy'
+      return t('widgetNetworkStats.healthy')
     case 'warning':
-      return 'Degraded'
+      return t('nodesPage.degraded')
     case 'critical':
-      return 'Critical'
+      return t('widgetNetworkStats.critical')
     default:
-      return 'Unknown'
+      return t('healthPage.versionUnknown')
   }
 }
 
@@ -166,17 +167,19 @@ export default {
   },
   computed: {
     participationLabelText () {
-      return this.stats ? participationStatusLabel(this.stats.participationStatus) : 'Unknown'
+      return this.stats ? participationStatusLabel(this.stats.participationStatus) : t('healthPage.versionUnknown')
     },
     aprLabel () {
       const apr = Number(this.stats?.hbdSavingsApr)
       return Number.isFinite(apr) ? apr.toFixed(1) + '%' : '—'
     },
     updatedLabel () {
-      if (!this.updatedAt) return 'Updating…'
-      return 'Updated ' + new Date(this.updatedAt).toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit'
+      if (!this.updatedAt) return t('widgetNetworkStats.updating')
+      return t('healthPage.updatedAt', {
+        time: formatDate(this.updatedAt, {
+          hour: '2-digit',
+          minute: '2-digit'
+        })
       })
     }
   },
@@ -241,9 +244,9 @@ export default {
         if (token !== this.requestToken) return
         console.error('Failed to load network stats', error)
         if (this.stats) {
-          this.loadError = 'Refresh failed — showing the last good numbers.'
+          this.loadError = t('widgetNetworkStats.refreshFailed')
         } else if (!this.restoreSnapshot()) {
-          this.loadError = 'Network stats are unavailable right now.'
+          this.loadError = t('widgetNetworkStats.unavailable')
         }
       } finally {
         if (token === this.requestToken) {
@@ -262,7 +265,7 @@ export default {
         treasuryHbd: data.treasuryHbd
       })
       this.updatedAt = snapshot.savedAt
-      this.loadError = 'Showing saved network stats.'
+      this.loadError = t('widgetNetworkStats.showingSaved')
       return true
     }
   }

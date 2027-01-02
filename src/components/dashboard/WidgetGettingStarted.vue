@@ -2,10 +2,10 @@
   <div class="dw-start">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Your account</div>
+        <div class="home-eyebrow">{{ $t('widgetGettingStarted.eyebrow') }}</div>
         <h2 class="home-panel__title">
           <template v-if="accountName">@{{ accountName }}</template>
-          <template v-else>Getting started</template>
+          <template v-else>{{ $t('widgetGettingStarted.title') }}</template>
         </h2>
       </div>
       <span v-if="summary.total" class="dw-start__progress">{{ summary.doneCount }}/{{ summary.total }}</span>
@@ -14,8 +14,8 @@
     <dashboard-widget-state
       :state="state"
       :error="loadError"
-      guest-title="Log in to track your first steps"
-      guest-text="Profile, first post and follows for your own account."
+      :guest-title="$t('widgetGettingStarted.guestTitle')"
+      :guest-text="$t('widgetGettingStarted.guestText')"
       @retry="refresh"
     />
 
@@ -25,7 +25,7 @@
         <span>{{ followError }}</span>
       </p>
 
-      <div class="dw-start__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="summary.percent" aria-label="Getting started progress">
+      <div class="dw-start__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="summary.percent" :aria-label="$t('widgetGettingStarted.progressAria')">
         <span :style="{ width: summary.percent + '%' }"></span>
       </div>
 
@@ -39,20 +39,20 @@
               <span class="dw-start__label">{{ step.label }}</span>
               <span class="dw-start__detail">{{ step.detail }}</span>
             </span>
-            <span class="dw-start__cta">{{ step.done ? 'Done' : step.cta }}</span>
+            <span class="dw-start__cta">{{ step.done ? $t('pairing.done') : step.cta }}</span>
           </router-link>
         </li>
       </ul>
 
       <p v-if="summary.complete" class="dw-start__complete" role="status">
         <q-icon name="celebration" size="16px" aria-hidden="true" />
-        You are set up. Keep posting, curating and finding your people.
+        {{ $t('widgetGettingStarted.complete') }}
       </p>
 
       <q-card-section class="home-panel__footer">
-        <router-link to="/start">New to Hive</router-link>
-        <router-link to="/communities">Find a community</router-link>
-        <span>Browser-local drafts</span>
+        <router-link to="/start">{{ $t('widgetGettingStarted.newToHive') }}</router-link>
+        <router-link to="/communities">{{ $t('widgetGettingStarted.findCommunity') }}</router-link>
+        <span>{{ $t('widgetGettingStarted.browserLocalDrafts') }}</span>
       </q-card-section>
     </template>
   </div>
@@ -201,6 +201,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { fetchFollowCount } from 'src/services/chain/chainData'
 import { gettingStartedSummary } from 'src/services/gettingStarted'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WidgetGettingStarted',
@@ -249,7 +250,7 @@ export default {
         if (this.followAccount !== name) return
         console.error('Failed to load follow count for @' + name, error)
         this.followCount = null
-        this.followError = 'Follow counts could not be checked — that step may be incomplete.'
+        this.followError = t('widgetGettingStarted.followCountFailed')
       } finally {
         if (this.followAccount === name) this.followLoading = false
       }

@@ -2,18 +2,18 @@
   <q-card flat bordered class="home-card home-panel market-orders">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Your activity</div>
-        <h2 :id="headingId" class="home-panel__title">Open orders</h2>
+        <div class="home-eyebrow">{{ $t('marketOpenOrders.eyebrow') }}</div>
+        <h2 :id="headingId" class="home-panel__title">{{ $t('marketOpenOrders.title') }}</h2>
       </div>
       <span class="market-orders__authority">
         <q-icon name="lock" size="13px" aria-hidden="true" />
-        Active key
+        {{ $t('marketOpenOrders.activeKey') }}
       </span>
     </q-card-section>
 
     <div v-if="!loggedIn" class="home-panel__state">
       <q-icon name="lock_person" size="24px" color="grey" aria-hidden="true" />
-      <span>Log in from the header to view and cancel your open orders.</span>
+      <span>{{ $t('marketOpenOrders.loginHint') }}</span>
     </div>
 
     <div v-else-if="loading && orders.length === 0" class="market-orders__skeleton">
@@ -22,7 +22,7 @@
 
     <template v-else>
       <div class="market-orders__toolbar">
-        <div class="market-orders__filters" role="group" aria-label="Filter open orders">
+        <div class="market-orders__filters" role="group" :aria-label="$t('marketOpenOrders.filterAria')">
           <button
             v-for="option in filters"
             :key="option.value"
@@ -40,7 +40,7 @@
           size="sm"
           color="red"
           icon="cancel"
-          label="Cancel all"
+          :label="$t('marketOpenOrders.cancelAll')"
           :loading="cancellingAll"
           @click="$emit('cancel-all', filtered.map(order => order.orderid))"
         />
@@ -48,29 +48,29 @@
 
       <div v-if="filtered.length === 0" class="home-panel__state">
         <q-icon name="playlist_remove" size="24px" color="grey" aria-hidden="true" />
-        <span v-if="orders.length">No {{ filter === 'all' ? '' : filter }} orders right now.</span>
-        <span v-else>No open orders. Orders you place will appear here until filled, cancelled or expired.</span>
+        <span v-if="orders.length">{{ emptyOrdersMessage }}</span>
+        <span v-else>{{ $t('marketOpenOrders.noOrders') }}</span>
       </div>
 
       <div v-else class="market-orders__body">
         <table class="market-orders__table">
-          <caption class="sr-only">Your open internal market limit orders</caption>
+          <caption class="sr-only">{{ $t('marketOpenOrders.tableCaption') }}</caption>
           <thead>
             <tr>
-              <th scope="col">Side</th>
-              <th scope="col">Sell</th>
-              <th scope="col">Receive</th>
-              <th scope="col">Price</th>
-              <th scope="col" class="market-orders__distance-col">vs mid</th>
-              <th scope="col" class="market-orders__expiry-col">Expires</th>
-              <th scope="col"><span class="sr-only">Actions</span></th>
+              <th scope="col">{{ $t('marketOpenOrders.colSide') }}</th>
+              <th scope="col">{{ $t('marketOpenOrders.colSell') }}</th>
+              <th scope="col">{{ $t('marketOpenOrders.colReceive') }}</th>
+              <th scope="col">{{ $t('marketOpenOrders.colPrice') }}</th>
+              <th scope="col" class="market-orders__distance-col">{{ $t('marketOpenOrders.colVsMid') }}</th>
+              <th scope="col" class="market-orders__expiry-col">{{ $t('marketOpenOrders.colExpires') }}</th>
+              <th scope="col"><span class="sr-only">{{ $t('marketOpenOrders.colActions') }}</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="order in filtered" :key="order.id">
               <td>
                 <span :class="order.side === 'buy' ? 'market-orders__buy' : 'market-orders__sell'">
-                  {{ order.side === 'buy' ? 'Buy HIVE' : 'Sell HIVE' }}
+                  {{ order.side === 'buy' ? $t('marketOpenOrders.buyHive') : $t('marketOpenOrders.sellHive') }}
                 </span>
               </td>
               <td>{{ formatAmount(order.amount) }} {{ order.asset }}</td>
@@ -89,9 +89,9 @@
                   no-caps
                   color="red"
                   icon="cancel"
-                  label="Cancel"
+                  :label="$t('marketOpenOrders.cancel')"
                   :loading="cancellingId === order.orderid"
-                  :aria-label="'Cancel order ' + order.orderid"
+                  :aria-label="$t('marketOpenOrders.cancelOrderAria', { id: order.orderid })"
                   @click="$emit('cancel', order.orderid)"
                 />
               </td>
@@ -102,17 +102,21 @@
 
       <div class="market-orders__summary">
         <span v-if="orders.length">
-          {{ counts.buy }} buy · {{ counts.sell }} sell ·
-          {{ formatAmount(totalBuyHbd) }} HBD bid · {{ formatAmount(totalSellHive) }} HIVE offered
+          {{ $t('marketOpenOrders.summary', {
+            buy: counts.buy,
+            sell: counts.sell,
+            hbd: formatAmount(totalBuyHbd),
+            hive: formatAmount(totalSellHive)
+          }) }}
         </span>
-        <span v-else>No resting orders.</span>
-        <span>{{ orders.length }} open</span>
+        <span v-else>{{ $t('marketOpenOrders.noResting') }}</span>
+        <span>{{ $t('marketOpenOrders.openCount', { count: orders.length }) }}</span>
       </div>
     </template>
 
     <q-card-section v-if="loggedIn" class="home-panel__footer">
-      <span>Cancelling queues a limit_order_cancel with active authority.</span>
-      <span>Orders expire automatically</span>
+      <span>{{ $t('marketOpenOrders.footerNote') }}</span>
+      <span>{{ $t('marketOpenOrders.ordersExpire') }}</span>
     </q-card-section>
   </q-card>
 </template>
@@ -135,15 +139,22 @@ export default {
   emits: ['cancel', 'cancel-all'],
   data () {
     return {
-      filter: 'all',
-      filters: [
-        { value: 'all', label: 'All' },
-        { value: 'buy', label: 'Buys' },
-        { value: 'sell', label: 'Sells' }
-      ]
+      filter: 'all'
     }
   },
   computed: {
+    filters () {
+      return [
+        { value: 'all', label: this.$t('marketOpenOrders.filterAll') },
+        { value: 'buy', label: this.$t('marketOpenOrders.filterBuys') },
+        { value: 'sell', label: this.$t('marketOpenOrders.filterSells') }
+      ]
+    },
+    emptyOrdersMessage () {
+      if (this.filter === 'buy') return this.$t('marketOpenOrders.noBuyOrders')
+      if (this.filter === 'sell') return this.$t('marketOpenOrders.noSellOrders')
+      return this.$t('marketOpenOrders.noOrders')
+    },
     filtered () {
       if (this.filter === 'all') return this.orders
       return this.orders.filter(order => order.side === this.filter)
@@ -175,8 +186,10 @@ export default {
     distanceLabel (order) {
       const value = this.distance(order)
       if (value === null) return '—'
-      if (Math.abs(value) < 0.005) return 'at mid'
-      return Math.abs(value).toFixed(2) + '% ' + (value > 0 ? 'above' : 'below')
+      if (Math.abs(value) < 0.005) return this.$t('marketOpenOrders.atMid')
+      const percent = Math.abs(value).toFixed(2)
+      if (value > 0) return this.$t('marketOpenOrders.aboveMid', { percent })
+      return this.$t('marketOpenOrders.belowMid', { percent })
     },
     distanceClass (order) {
       const value = this.distance(order)

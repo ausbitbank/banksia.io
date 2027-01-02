@@ -10,13 +10,14 @@
     @click="toggle"
   >
     <span aria-hidden="true">{{ following ? '✓' : '+' }}</span>
-    <span>{{ following ? 'Following' : 'Follow blog' }}</span>
+    <span>{{ following ? $t('blogFollowButton.following') : $t('blogFollowButton.follow') }}</span>
   </button>
 </template>
 
 <script>
 import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 import { normalizeLocalBlog } from 'src/services/localSubscriptions'
+import { t } from 'src/i18n'
 
 export default {
   name: 'BlogFollowButton',
@@ -34,8 +35,9 @@ export default {
       return Boolean(this.accountName && this.store.hasBlog(this.accountName))
     },
     ariaLabel () {
-      return (this.following ? 'Unfollow @' : 'Follow @') + this.accountName +
-        ' in this browser (no Hive broadcast)'
+      return this.following
+        ? t('blogFollowButton.unfollowAria', { account: this.accountName })
+        : t('blogFollowButton.followAria', { account: this.accountName })
     }
   },
   watch: {
@@ -52,8 +54,9 @@ export default {
       this.store.load()
       this.store.toggleBlog(this.accountName)
       this.$q.notify({
-        message: (this.following ? 'Following @' : 'Unfollowed @') + this.accountName +
-          (this.following ? ' in this browser.' : '.'),
+        message: this.following
+          ? t('blogFollowButton.followedToast', { account: this.accountName })
+          : t('blogFollowButton.unfollowedToast', { account: this.accountName }),
         color: this.following ? 'positive' : 'grey-8',
         timeout: 2200
       })

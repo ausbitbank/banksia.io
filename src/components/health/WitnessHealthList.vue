@@ -3,24 +3,24 @@
     <ul class="health-witness-list">
       <li v-for="row in rows" :key="row.owner" class="health-witness" :class="'health-witness--' + row.status">
         <span class="health-witness__rank">{{ row.rank ? '#' + row.rank : '—' }}</span>
-        <router-link :to="'/@' + row.owner" class="health-witness__avatar" :aria-label="'View @' + row.owner + ' profile'">
+        <router-link :to="'/@' + row.owner" class="health-witness__avatar" :aria-label="$t('witnessHealthList.viewProfileAria', { account: row.owner })">
           <q-avatar size="30px">
-            <q-img :src="avatarUrl(row.owner)" :alt="'Avatar of @' + row.owner" />
+            <q-img :src="avatarUrl(row.owner)" :alt="$t('witnessHealthList.avatarAlt', { account: row.owner })" />
           </q-avatar>
         </router-link>
         <div class="health-witness__body">
           <div class="health-witness__title">
             <router-link :to="'/@' + row.owner">{{ row.owner }}</router-link>
-            <q-badge v-if="row.scheduled" color="green-9" text-color="white" class="health-witness__badge">Scheduled</q-badge>
-            <q-badge v-else-if="row.rank && row.rank <= 21" color="green-9" text-color="white" class="health-witness__badge">Top 21</q-badge>
+            <q-badge v-if="row.scheduled" color="green-9" text-color="white" class="health-witness__badge">{{ $t('witnessHealthList.scheduled') }}</q-badge>
+            <q-badge v-else-if="row.rank && row.rank <= 21" color="green-9" text-color="white" class="health-witness__badge">{{ $t('witnessHealthList.top21') }}</q-badge>
             <q-badge :color="row.status === 'critical' ? 'red-9' : (row.status === 'warning' ? 'orange-9' : 'green-9')" :text-color="row.status === 'warning' ? 'black' : 'white'" class="health-witness__badge">
               v{{ row.running_version || '?' }}
             </q-badge>
           </div>
           <div class="health-witness__meta">
             <span>{{ row.votesHp }}</span>
-            <span>Missed {{ row.missed }}</span>
-            <span>Feed {{ row.feedAge }}</span>
+            <span>{{ $t('witnessHealthList.missed', { count: row.missed }) }}</span>
+            <span>{{ $t('witnessHealthList.feed', { age: row.feedAge }) }}</span>
           </div>
           <ul v-if="row.primaryWarnings.length" class="health-witness__warnings">
             <li v-for="warning in row.primaryWarnings" :key="warning.id">{{ warning.label }}</li>
@@ -30,14 +30,14 @@
           :name="row.status === 'critical' ? 'error' : (row.status === 'warning' ? 'warning' : 'check_circle')"
           :color="row.status === 'critical' ? 'red' : (row.status === 'warning' ? 'orange' : 'green')"
           size="18px"
-          :aria-label="row.status === 'ok' ? 'Witness healthy' : 'Witness has ' + row.status + ' warnings'"
+          :aria-label="row.status === 'ok' ? $t('witnessHealthList.healthyAria') : $t('witnessHealthList.warningsAria', { status: row.status })"
         />
       </li>
     </ul>
 
     <div v-if="!rows.length" class="net-state">
       <q-icon name="emoji_people" size="2em" color="grey" aria-hidden="true" />
-      <div>No witness data available.</div>
+      <div>{{ $t('witnessHealthList.noData') }}</div>
     </div>
   </q-card>
 </template>

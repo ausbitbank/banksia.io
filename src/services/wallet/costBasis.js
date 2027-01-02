@@ -33,6 +33,7 @@
 // Tax CSV export writes disposal rows followed by a blank line and a summary
 // section (summary_metric,asset,value).
 
+import { t } from '../../i18n'
 import { csvCell } from '../../utils/csv'
 import { normalizeAccountName } from '../../utils/primitives'
 
@@ -50,10 +51,10 @@ export const COST_BASIS_EVENT_TYPES = Object.freeze([
 export const COST_BASIS_METHODS = Object.freeze(['fifo', 'lifo', 'hifo', 'average'])
 
 export const COST_BASIS_METHOD_OPTIONS = Object.freeze([
-  { value: 'fifo', label: 'FIFO' },
-  { value: 'lifo', label: 'LIFO' },
-  { value: 'hifo', label: 'HIFO' },
-  { value: 'average', label: 'Average cost' }
+  { value: 'fifo', get label () { return t('costBasis.method.fifo') } },
+  { value: 'lifo', get label () { return t('costBasis.method.lifo') } },
+  { value: 'hifo', get label () { return t('costBasis.method.hifo') } },
+  { value: 'average', get label () { return t('costBasis.method.average') } }
 ])
 
 export const COST_BASIS_CSV_COLUMNS = Object.freeze([
@@ -193,17 +194,17 @@ export function parseCostBasisTimestamp (value) {
 
 function parseNumberValue (value, { allowEmpty = false, blankValue = null } = {}) {
   if (value === null || value === undefined) {
-    return allowEmpty ? { value: blankValue } : { error: 'is required' }
+    return allowEmpty ? { value: blankValue } : { error: t('costBasis.error.valueRequired') }
   }
   if (typeof value === 'string') {
     const text = value.trim()
-    if (!text) return allowEmpty ? { value: blankValue } : { error: 'is required' }
+    if (!text) return allowEmpty ? { value: blankValue } : { error: t('costBasis.error.valueRequired') }
     const parsed = Number(text.replace(/,/g, ''))
-    if (!Number.isFinite(parsed)) return { error: 'must be a finite number' }
+    if (!Number.isFinite(parsed)) return { error: t('costBasis.error.valueFinite') }
     return { value: parsed }
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return { error: 'must be a finite number' }
+    return { error: t('costBasis.error.valueFinite') }
   }
   return { value }
 }
@@ -225,61 +226,61 @@ function normalizeId (raw, fallbackPrefix) {
 export function validateCostBasisEvent (raw, { source = 'manual', id = null } = {}) {
   const errors = []
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { event: null, errors: [{ field: 'event', message: 'Event must be an object.' }] }
+    return { event: null, errors: [{ field: 'event', message: t('costBasis.error.eventObject') }] }
   }
 
   const type = normalizeCostBasisType(raw.type)
   if (!type) {
     errors.push({
       field: 'type',
-      message: 'type must be one of ' + COST_BASIS_EVENT_TYPES.join(', ') + '.'
+      message: t('costBasis.error.typeInvalid', { types: COST_BASIS_EVENT_TYPES.join(', ') })
     })
   }
 
   const asset = normalizeCostBasisAsset(raw.asset)
   if (!asset) {
-    errors.push({ field: 'asset', message: 'asset must be HIVE, HBD, HP or HE:<SYMBOL>.' })
+    errors.push({ field: 'asset', message: t('costBasis.error.assetInvalid') })
   }
 
   const timestamp = parseCostBasisTimestamp(raw.timestamp)
   if (timestamp === null) {
-    errors.push({ field: 'timestamp', message: 'timestamp must be a valid date or epoch milliseconds.' })
+    errors.push({ field: 'timestamp', message: t('costBasis.error.timestampInvalid') })
   }
 
   const quantityResult = parseNumberValue(raw.quantity)
   if (quantityResult.error) {
-    errors.push({ field: 'quantity', message: 'quantity ' + quantityResult.error + '.' })
+    errors.push({ field: 'quantity', message: t('costBasis.error.quantityInvalid', { reason: quantityResult.error }) })
   } else if (quantityResult.value < 0) {
-    errors.push({ field: 'quantity', message: 'quantity must be a non-negative number.' })
+    errors.push({ field: 'quantity', message: t('costBasis.error.quantityNegative') })
   } else if (quantityResult.value > MAX_QUANTITY) {
-    errors.push({ field: 'quantity', message: 'quantity exceeds the supported cap.' })
+    errors.push({ field: 'quantity', message: t('costBasis.error.quantityCap') })
   }
 
   const priceResult = parseNumberValue(raw.priceUsd, { allowEmpty: true, blankValue: null })
   if (priceResult.error) {
-    errors.push({ field: 'priceUsd', message: 'priceUsd ' + priceResult.error + '.' })
+    errors.push({ field: 'priceUsd', message: t('costBasis.error.priceInvalid', { reason: priceResult.error }) })
   } else if (priceResult.value !== null && priceResult.value < 0) {
-    errors.push({ field: 'priceUsd', message: 'priceUsd must be a non-negative number.' })
+    errors.push({ field: 'priceUsd', message: t('costBasis.error.priceNegative') })
   } else if (priceResult.value !== null && priceResult.value > MAX_USD) {
-    errors.push({ field: 'priceUsd', message: 'priceUsd exceeds the supported cap.' })
+    errors.push({ field: 'priceUsd', message: t('costBasis.error.priceCap') })
   }
 
   const proceedsResult = parseNumberValue(raw.proceedsUsd, { allowEmpty: true, blankValue: null })
   if (proceedsResult.error) {
-    errors.push({ field: 'proceedsUsd', message: 'proceedsUsd ' + proceedsResult.error + '.' })
+    errors.push({ field: 'proceedsUsd', message: t('costBasis.error.proceedsInvalid', { reason: proceedsResult.error }) })
   } else if (proceedsResult.value !== null && proceedsResult.value < 0) {
-    errors.push({ field: 'proceedsUsd', message: 'proceedsUsd must be a non-negative number.' })
+    errors.push({ field: 'proceedsUsd', message: t('costBasis.error.proceedsNegative') })
   } else if (proceedsResult.value !== null && proceedsResult.value > MAX_USD) {
-    errors.push({ field: 'proceedsUsd', message: 'proceedsUsd exceeds the supported cap.' })
+    errors.push({ field: 'proceedsUsd', message: t('costBasis.error.proceedsCap') })
   }
 
   const feeResult = parseNumberValue(raw.feeUsd, { allowEmpty: true, blankValue: 0 })
   if (feeResult.error) {
-    errors.push({ field: 'feeUsd', message: 'feeUsd ' + feeResult.error + '.' })
+    errors.push({ field: 'feeUsd', message: t('costBasis.error.feeInvalid', { reason: feeResult.error }) })
   } else if (feeResult.value < 0) {
-    errors.push({ field: 'feeUsd', message: 'feeUsd must be a non-negative number.' })
+    errors.push({ field: 'feeUsd', message: t('costBasis.error.feeNegative') })
   } else if (feeResult.value > MAX_USD) {
-    errors.push({ field: 'feeUsd', message: 'feeUsd exceeds the supported cap.' })
+    errors.push({ field: 'feeUsd', message: t('costBasis.error.feeCap') })
   }
 
   if (errors.length) return { event: null, errors }
@@ -326,7 +327,7 @@ function addWarning (warnings, message) {
   if (warnings.length < MAX_COST_BASIS_WARNINGS) {
     warnings.push(message)
   } else if (warnings.length === MAX_COST_BASIS_WARNINGS) {
-    warnings.push('Further warnings omitted (limit reached).')
+    warnings.push(t('costBasis.error.warningLimit'))
   }
 }
 
@@ -373,7 +374,7 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
   const rawMethod = String(method ?? 'fifo').trim().toLowerCase()
   const normalizedMethod = normalizeCostBasisMethod(rawMethod, '')
   if (!normalizedMethod && rawMethod) {
-    addWarning(warnings, 'Unknown cost-basis method "' + rawMethod + '"; using FIFO.')
+    addWarning(warnings, t('costBasis.warning.unknownMethod', { method: rawMethod }))
   }
   const methodName = normalizedMethod || 'fifo'
 
@@ -399,8 +400,12 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
       asset: event.asset,
       reason
     })
-    addWarning(warnings, 'Missing USD price for ' + event.type + ' ' + event.asset +
-      ' (event ' + event.id + '): ' + reason + '.')
+    addWarning(warnings, t('costBasis.warning.missingPrice', {
+      type: event.type,
+      asset: event.asset,
+      id: event.id,
+      reason
+    }))
   }
 
   // Normalize and sort events deterministically. Invalid or duplicate entries
@@ -413,8 +418,10 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
     })
     if (!event) {
       coverage.invalidEvents += 1
-      addWarning(warnings, 'Skipped invalid event #' + (index + 1) + ': ' +
-        errors.map(item => item.field + ' ' + item.message).join(' '))
+      addWarning(warnings, t('costBasis.warning.skippedInvalidEvent', {
+        number: index + 1,
+        errors: errors.map(item => item.field + ' ' + item.message).join(' ')
+      }))
       continue
     }
     normalized.push({ event, index })
@@ -429,7 +436,7 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
   const uniqueEvents = []
   for (const item of normalized) {
     if (seenIds.has(item.event.id)) {
-      addWarning(warnings, 'Skipped duplicate event id "' + item.event.id + '".')
+      addWarning(warnings, t('costBasis.warning.duplicateEventId', { id: item.event.id }))
       continue
     }
     seenIds.add(item.event.id)
@@ -608,13 +615,13 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
         if (event.priceUsd !== null) {
           feeValue = event.quantity * event.priceUsd
         } else {
-          noteUnpriced(event, 'fee amount unknown')
+          noteUnpriced(event, t('costBasis.reason.feeAmountUnknown'))
           summary.missingPriceCount += 1
           feeValue = 0
         }
       }
       if (feeValue > 0) recordFee(event, feeValue)
-      else if (event.priceUsd !== null) addWarning(warnings, 'Fee event ' + event.id + ' has a zero amount.')
+      else if (event.priceUsd !== null) addWarning(warnings, t('costBasis.warning.feeZeroAmount', { id: event.id }))
       continue
     }
 
@@ -625,7 +632,7 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
       if (event.type === 'income') {
         summary.incomeCount += 1
         if (event.priceUsd === null) {
-          noteUnpriced(event, 'income value unknown')
+          noteUnpriced(event, t('costBasis.reason.incomeValueUnknown'))
           summary.missingPriceCount += 1
         } else {
           const grossIncome = event.quantity * event.priceUsd
@@ -633,7 +640,7 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
           summary.incomeUsd = cleanNumber(summary.incomeUsd + grossIncome)
         }
       } else if (event.priceUsd === null) {
-        noteUnpriced(event, 'lot cost basis unknown')
+        noteUnpriced(event, t('costBasis.reason.lotCostBasisUnknown'))
         summary.missingPriceCount += 1
       }
       const { unitCost, costBasisUsd } = lotUnitCost(event.quantity, event.priceUsd, fee)
@@ -651,13 +658,16 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
       let netProceeds = null
       if (taxable) {
         if (grossProceeds === null) {
-          noteUnpriced(event, 'sale proceeds unknown')
+          noteUnpriced(event, t('costBasis.reason.saleProceedsUnknown'))
           summary.missingPriceCount += 1
         } else {
           netProceeds = grossProceeds - fee
           if (fee > grossProceeds) {
-            addWarning(warnings, 'Fee exceeds gross proceeds for ' + event.type + ' ' +
-              event.asset + ' (event ' + event.id + ').')
+            addWarning(warnings, t('costBasis.warning.feeExceedsProceeds', {
+              type: event.type,
+              asset: event.asset,
+              id: event.id
+            }))
           }
         }
       } else {
@@ -714,7 +724,7 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
       }
 
       if (matchedQuantity > 0 && !consumed.costKnown) {
-        noteUnpriced(event, 'matched lot cost basis unknown')
+        noteUnpriced(event, t('costBasis.reason.matchedLotCostBasisUnknown'))
         summary.missingPriceCount += 1
       }
 
@@ -729,8 +739,12 @@ export function computeCostBasis ({ events = [], method = 'fifo', unknownOps = [
           requestedQuantity: event.quantity
         })
         summary.unmatchedQuantity = cleanNumber(summary.unmatchedQuantity + unmatchedQuantity)
-        addWarning(warnings, 'Unmatched ' + event.type + ' quantity: ' + unmatchedQuantity + ' ' +
-          event.asset + ' could not be matched to lots (event ' + event.id + ').')
+        addWarning(warnings, t('costBasis.warning.unmatchedQuantity', {
+          type: event.type,
+          quantity: unmatchedQuantity,
+          asset: event.asset,
+          id: event.id
+        }))
       } else {
         coverage.matchedEvents += 1
       }
@@ -934,7 +948,7 @@ function parseCsvRecords (text) {
     i += 1
   }
   if (quoted) {
-    return { records, error: 'Unterminated quoted field starting near line ' + recordLine + '.' }
+    return { records, error: t('costBasis.error.unterminatedQuote', { line: recordLine }) }
   }
   if (cell !== '' || cells.length > 0) {
     cells.push(cell)
@@ -960,7 +974,7 @@ export function parseCostBasisCsv (text) {
   if (rawText.length > MAX_COST_BASIS_CSV_CHARS) {
     return {
       events: [],
-      errors: [{ row: 0, line: 1, field: 'csv', message: 'CSV is too large (maximum 2 MB).' }]
+      errors: [{ row: 0, line: 1, field: 'csv', message: t('costBasis.error.csvTooLarge') }]
     }
   }
   const parsed = parseCsvRecords(rawText)
@@ -970,7 +984,12 @@ export function parseCostBasisCsv (text) {
   }
   const nonBlank = parsed.records.filter(record => !isBlankRecord(record))
   if (!nonBlank.length) {
-    errors.push({ row: 0, line: 1, field: 'header', message: 'CSV is empty; expected header: ' + COST_BASIS_CSV_HEADER + '.' })
+    errors.push({
+      row: 0,
+      line: 1,
+      field: 'header',
+      message: t('costBasis.error.csvEmpty', { header: COST_BASIS_CSV_HEADER })
+    })
     return { events, errors }
   }
 
@@ -991,7 +1010,7 @@ export function parseCostBasisCsv (text) {
       row: 0,
       line: headerRecord.line,
       field: 'header',
-      message: 'Duplicate column(s): ' + [...new Set(duplicateHeader)].join(', ') + '.'
+      message: t('costBasis.error.csvDuplicateColumns', { columns: [...new Set(duplicateHeader)].join(', ') })
     })
   }
   if (missingColumns.length) {
@@ -999,7 +1018,10 @@ export function parseCostBasisCsv (text) {
       row: 0,
       line: headerRecord.line,
       field: 'header',
-      message: 'Missing column(s): ' + missingColumns.join(', ') + '. Expected header: ' + COST_BASIS_CSV_HEADER + '.'
+      message: t('costBasis.error.csvMissingColumns', {
+        columns: missingColumns.join(', '),
+        header: COST_BASIS_CSV_HEADER
+      })
     })
   }
   if (extraColumns.length) {
@@ -1007,7 +1029,10 @@ export function parseCostBasisCsv (text) {
       row: 0,
       line: headerRecord.line,
       field: 'header',
-      message: 'Unexpected column(s): ' + extraColumns.join(', ') + '. Expected header: ' + COST_BASIS_CSV_HEADER + '.'
+      message: t('costBasis.error.csvUnexpectedColumns', {
+        columns: extraColumns.join(', '),
+        header: COST_BASIS_CSV_HEADER
+      })
     })
   }
   if (errors.length) return { events, errors }
@@ -1018,7 +1043,7 @@ export function parseCostBasisCsv (text) {
       row: 0,
       line: dataRecords[MAX_COST_BASIS_IMPORT_ROWS].line,
       field: 'csv',
-      message: 'CSV has more than ' + MAX_COST_BASIS_IMPORT_ROWS + ' rows; later rows were ignored.'
+      message: t('costBasis.error.csvRowsExceeded', { max: MAX_COST_BASIS_IMPORT_ROWS })
     })
   }
 
@@ -1031,7 +1056,10 @@ export function parseCostBasisCsv (text) {
         row: rowNumber,
         line: record.line,
         field: 'columns',
-        message: 'Expected ' + COST_BASIS_CSV_COLUMNS.length + ' columns, found ' + record.cells.length + '.'
+        message: t('costBasis.error.csvColumnCount', {
+          expected: COST_BASIS_CSV_COLUMNS.length,
+          actual: record.cells.length
+        })
       })
       continue
     }
@@ -1228,8 +1256,8 @@ export function attachMissingPrices (events = [], prices = null) {
         event.priceUsd = supplied
         if (event.source === 'hive-history' && typeof event.memo === 'string') {
           event.memo = event.memo.replace(
-            'USD price not supplied.',
-            'Historical USD price attached from daily market history (HBD can use its $1 peg where sparse); verify before filing.'
+            t('costBasis.memo.usdPriceNotSupplied'),
+            t('costBasis.memo.historicalPriceAttached')
           )
         }
       }
@@ -1357,7 +1385,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     ? options.producerRewardTotals
     : null
   if (!owner) {
-    addWarning(warnings, 'A Hive account is required to normalize history.')
+    addWarning(warnings, t('costBasis.warning.accountRequired'))
     for (let index = 0; index < rows.length; index++) {
       const parts = historyRowParts(rows[index], index)
       unmapped.push({
@@ -1365,7 +1393,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
         type: parts?.type || 'unknown',
         timestamp: parts?.tx?.timestamp || '',
         txId: parts?.tx?.trx_id || '',
-        reason: 'Account missing.'
+        reason: t('costBasis.reason.accountMissing')
       })
     }
     return { events, unmapped, warnings }
@@ -1388,7 +1416,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     if (!type || !asset || !(quantity > 0)) return null
     const id = (baseId + '-' + leg + '-' + type + '-' + asset).replace(/[^A-Za-z0-9._:@=-]+/g, '-').slice(0, MAX_EVENT_ID_LENGTH)
     if (seenIds.has(id)) {
-      addWarning(warnings, 'Skipped duplicate Hive history event ' + id + '.')
+      addWarning(warnings, t('costBasis.warning.duplicateHiveEvent', { id }))
       return null
     }
     seenIds.add(id)
@@ -1407,7 +1435,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       source: 'hive-history'
     }, { source: 'hive-history' })
     if (!event) {
-      addWarning(warnings, 'Could not normalize Hive ' + type + ' ' + asset + ' event near ' + txId + '.')
+      addWarning(warnings, t('costBasis.warning.normalizeHiveEventFailed', { type, asset, txId }))
       return null
     }
     events.push(event)
@@ -1446,8 +1474,11 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     if (rawAmount === undefined || rawAmount === null || String(rawAmount).trim() === '') return
     const amount = parseHiveAmount(rawAmount)
     if (!amount) {
-      addWarning(warnings, 'Skipped unrecognized reward amount in ' + parts.type + ' at index ' + parts.index + '.')
-      addUnmapped(parts, parts.index, 'Unrecognized reward amount.')
+      addWarning(warnings, t('costBasis.warning.unrecognizedRewardAmount', {
+        type: parts.type,
+        index: parts.index
+      }))
+      addUnmapped(parts, parts.index, t('costBasis.reason.unrecognizedRewardAmount'))
       return
     }
     if (amount.quantity <= 0) return
@@ -1458,16 +1489,22 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     if (rawVests === undefined || rawVests === null || String(rawVests).trim() === '') return
     const vests = parseVestsField(rawVests)
     if (vests === null) {
-      addWarning(warnings, 'Skipped unrecognized VESTS amount in ' + parts.type + ' at index ' + parts.index + '.')
-      addUnmapped(parts, parts.index, 'Unrecognized VESTS reward amount.')
+      addWarning(warnings, t('costBasis.warning.unrecognizedVestsAmount', {
+        type: parts.type,
+        index: parts.index
+      }))
+      addUnmapped(parts, parts.index, t('costBasis.reason.unrecognizedVestsRewardAmount'))
       return
     }
     if (vests <= 0) return
     const hp = vestsToHpFromProps(vests, globalProps)
     if (hp === null) {
-      addWarning(warnings, 'Could not convert ' + String(rawVests).trim() + ' in ' + parts.type + ' at index ' +
-        parts.index + ' to HP; global properties were unavailable.')
-      addUnmapped(parts, parts.index, 'VESTS reward could not be converted to HP without global properties.')
+      addWarning(warnings, t('costBasis.warning.convertVestsFailed', {
+        vests: String(rawVests).trim(),
+        type: parts.type,
+        index: parts.index
+      }))
+      addUnmapped(parts, parts.index, t('costBasis.reason.vestsRewardConversionFailed'))
       return
     }
     addDailyReward({ timestamp, category, asset: 'HP', quantity: hp, label })
@@ -1490,20 +1527,21 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       const vests = Number(total && total.vests)
       const count = Math.max(1, Math.floor(Number(total && total.count) || 1))
       if (timestamp === null || !Number.isFinite(vests) || vests <= 0) {
-        addWarning(warnings, 'Skipped an invalid aggregated producer_reward total.')
+        addWarning(warnings, t('costBasis.warning.invalidAggregatedProducerReward'))
         continue
       }
       const hp = vestsToHpFromProps(vests, globalProps)
       if (hp === null) {
         if (!conversionFailed) {
-          addWarning(warnings, 'Could not convert ' + producerTotals.length +
-            ' daily producer_reward total(s) to HP; global properties were unavailable.')
+          addWarning(warnings, t('costBasis.warning.convertAggregatedProducerRewardFailed', {
+            count: producerTotals.length
+          }))
           unmapped.push({
             index: null,
             type: 'producer_reward',
             timestamp: '',
             txId: '',
-            reason: 'Daily producer_reward totals could not be converted to HP without global properties.'
+            reason: t('costBasis.reason.producerRewardTotalsConversionFailed')
           })
           conversionFailed = true
         }
@@ -1514,7 +1552,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
         category: 'producer-reward',
         asset: 'HP',
         quantity: hp,
-        label: 'Witness producer reward',
+        label: t('costBasis.label.witnessProducerReward'),
         count
       })
     }
@@ -1523,7 +1561,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
   for (let index = 0; index < partsList.length; index++) {
     const parts = partsList[index]
     if (!parts) {
-      addUnmapped(null, index, 'History row could not be read.')
+      addUnmapped(null, index, t('costBasis.reason.historyRowUnreadable'))
       continue
     }
     const { tx, type, data } = parts
@@ -1531,8 +1569,8 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     const txId = cleanText(tx.trx_id || tx.trxId || '', MAX_TX_ID_LENGTH)
     const baseId = 'hive-' + (txId ? txId.slice(0, 40) : 'idx' + parts.index)
     if (timestamp === null) {
-      addWarning(warnings, 'Skipped Hive ' + type + ' row with an invalid timestamp (index ' + parts.index + ').')
-      addUnmapped(parts, index, 'Invalid or missing timestamp.')
+      addWarning(warnings, t('costBasis.warning.invalidHiveTimestamp', { type, index: parts.index }))
+      addUnmapped(parts, index, t('costBasis.reason.invalidTimestamp'))
       continue
     }
 
@@ -1541,16 +1579,26 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       const to = normalizeAccountName(data.to)
       const amount = parseHiveAmount(data.amount)
       if (!amount) {
-        addWarning(warnings, 'Skipped Hive ' + type + ' with an unrecognized amount at index ' + parts.index + '.')
-        addUnmapped(parts, index, 'Unrecognized or unsupported amount.')
+        addWarning(warnings, t('costBasis.warning.skippedHiveOperationUnrecognizedAmount', {
+          type,
+          index: parts.index
+        }))
+        addUnmapped(parts, index, t('costBasis.reason.unrecognizedAmount'))
         continue
       }
       if (from === to) {
-        addWarning(warnings, 'Ignored self-transfer of ' + data.amount + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredSelfTransfer', {
+          amount: data.amount,
+          index: parts.index
+        }))
         continue
       }
       if (to !== owner && from !== owner) {
-        addWarning(warnings, 'Ignored Hive ' + type + ' not involving @' + owner + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredHiveOperationNotInvolvingOwner', {
+          type,
+          owner,
+          index: parts.index
+        }))
         continue
       }
       const incoming = to === owner
@@ -1571,7 +1619,11 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     if (type === 'claim_reward_balance') {
       const rewardOwner = normalizeAccountName(data.account)
       if (rewardOwner && rewardOwner !== owner) {
-        addWarning(warnings, 'Ignored claim_reward_balance for @' + rewardOwner + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationForAccount', {
+          type,
+          account: rewardOwner,
+          index: parts.index
+        }))
         continue
       }
       skippedClaims += 1
@@ -1585,8 +1637,11 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     if (type === 'producer_reward') {
       if (producerTotals) continue
       if (ownerMismatch(data.producer)) {
-        addWarning(warnings, 'Ignored producer_reward for @' + normalizeAccountName(data.producer) +
-          ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationForAccount', {
+          type,
+          account: normalizeAccountName(data.producer),
+          index: parts.index
+        }))
         continue
       }
       addVestsReward({
@@ -1594,15 +1649,18 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
         timestamp,
         rawVests: data.vesting_shares,
         category: 'producer-reward',
-        label: 'Witness producer reward'
+        label: t('costBasis.label.witnessProducerReward')
       })
       continue
     }
 
     if (type === 'curation_reward') {
       if (ownerMismatch(data.curator)) {
-        addWarning(warnings, 'Ignored curation_reward for @' + normalizeAccountName(data.curator) +
-          ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationForAccount', {
+          type,
+          account: normalizeAccountName(data.curator),
+          index: parts.index
+        }))
         continue
       }
       addVestsReward({
@@ -1610,7 +1668,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
         timestamp,
         rawVests: data.reward,
         category: 'curation-reward',
-        label: 'Curation reward'
+        label: t('wallet.op.curationReward')
       })
       continue
     }
@@ -1618,12 +1676,17 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     if (type === 'author_reward' || type === 'comment_benefactor_reward') {
       const ownerField = type === 'author_reward' ? 'author' : 'benefactor'
       if (ownerMismatch(data[ownerField])) {
-        addWarning(warnings, 'Ignored ' + type + ' for @' + normalizeAccountName(data[ownerField]) +
-          ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationForAccount', {
+          type,
+          account: normalizeAccountName(data[ownerField]),
+          index: parts.index
+        }))
         continue
       }
       const prefix = type === 'author_reward' ? 'author-reward' : 'benefactor-reward'
-      const label = type === 'author_reward' ? 'Author reward' : 'Comment benefactor reward'
+      const label = type === 'author_reward'
+        ? t('wallet.op.authorReward')
+        : t('costBasis.label.commentBenefactorReward')
       addLiquidReward({
         parts,
         timestamp,
@@ -1650,8 +1713,11 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
 
     if (type === 'liquidity_reward' || type === 'interest') {
       if (ownerMismatch(data.owner)) {
-        addWarning(warnings, 'Ignored ' + type + ' for @' + normalizeAccountName(data.owner) +
-          ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationForAccount', {
+          type,
+          account: normalizeAccountName(data.owner),
+          index: parts.index
+        }))
         continue
       }
       addLiquidReward({
@@ -1659,7 +1725,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
         timestamp,
         rawAmount: type === 'liquidity_reward' ? data.payout : data.interest,
         category: type === 'liquidity_reward' ? 'liquidity-reward' : 'savings-interest',
-        label: type === 'liquidity_reward' ? 'Liquidity reward' : 'HBD savings interest'
+        label: type === 'liquidity_reward' ? t('wallet.op.liquidityReward') : t('wallet.op.savingsInterest')
       })
       continue
     }
@@ -1667,19 +1733,26 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     if (type === 'convert' || type === 'collateralized_convert') {
       const convertOwner = normalizeAccountName(data.owner || data.account)
       if (convertOwner && convertOwner !== owner) {
-        addWarning(warnings, 'Ignored ' + type + ' for @' + convertOwner + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationForAccount', {
+          type,
+          account: convertOwner,
+          index: parts.index
+        }))
         continue
       }
       const requestId = data.requestid !== undefined ? data.requestid : data.request_id
       if (requestId !== undefined && requestId !== null &&
         fillRequests.has(owner + ':' + String(requestId))) {
-        addWarning(warnings, 'Skipped conversion request ' + requestId + ' because a fill op is included.')
+        addWarning(warnings, t('costBasis.warning.skippedConversionRequest', { requestId }))
         continue
       }
       const amount = parseHiveAmount(data.amount)
       if (!amount) {
-        addWarning(warnings, 'Skipped ' + type + ' with an unrecognized amount at index ' + parts.index + '.')
-        addUnmapped(parts, index, 'Unrecognized or unsupported amount.')
+        addWarning(warnings, t('costBasis.warning.skippedOperationUnrecognizedAmount', {
+          type,
+          index: parts.index
+        }))
+        addUnmapped(parts, index, t('costBasis.reason.unrecognizedAmount'))
         continue
       }
       pushEvent({
@@ -1689,7 +1762,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
         type: 'convert',
         asset: amount.asset,
         quantity: amount.quantity,
-        memo: 'Conversion request; received asset and USD proceeds not supplied.',
+        memo: t('costBasis.memo.conversionRequest'),
         txId
       })
       continue
@@ -1698,7 +1771,11 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
     if (type === 'fill_convert_request' || type === 'fill_collateralized_convert_request') {
       const fillOwner = normalizeAccountName(data.owner)
       if (fillOwner && fillOwner !== owner) {
-        addWarning(warnings, 'Ignored ' + type + ' for @' + fillOwner + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationForAccount', {
+          type,
+          account: fillOwner,
+          index: parts.index
+        }))
         continue
       }
       const amountIn = parseHiveAmount(data.amount_in)
@@ -1712,7 +1789,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
           type: 'convert',
           asset: amountIn.asset,
           quantity: amountIn.quantity,
-          memo: 'Conversion fill outgoing leg; received asset and USD proceeds not supplied.',
+          memo: t('costBasis.memo.conversionFillOutgoing'),
           txId
         })
         if (event) pushed += 1
@@ -1725,12 +1802,12 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
           type: 'transfer_in',
           asset: amountOut.asset,
           quantity: amountOut.quantity,
-          memo: 'Conversion fill incoming leg; cost basis unknown without a price.',
+          memo: t('costBasis.memo.conversionFillIncoming'),
           txId
         })
         if (event) pushed += 1
       }
-      if (!pushed) addUnmapped(parts, index, 'Conversion fill with no recognized amounts.')
+      if (!pushed) addUnmapped(parts, index, t('costBasis.reason.conversionFillNoAmounts'))
       continue
     }
 
@@ -1740,14 +1817,18 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       const openPays = parseHiveAmount(data.open_pays)
       const currentPays = parseHiveAmount(data.current_pays)
       if (!openPays || !currentPays) {
-        addWarning(warnings, 'Skipped fill_order with unrecognized amounts at index ' + parts.index + '.')
-        addUnmapped(parts, index, 'Order fill with unrecognized amounts.')
+        addWarning(warnings, t('costBasis.warning.skippedFillOrderUnrecognizedAmounts', { index: parts.index }))
+        addUnmapped(parts, index, t('costBasis.reason.orderFillUnrecognizedAmounts'))
         continue
       }
       const isOpenOwner = openOwner === owner
       const isCurrentOwner = currentOwner === owner
       if (!isOpenOwner && !isCurrentOwner) {
-        addWarning(warnings, 'Ignored fill_order not involving @' + owner + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationNotInvolvingAccount', {
+          type,
+          account: owner,
+          index: parts.index
+        }))
         continue
       }
       const outgoing = isOpenOwner ? openPays : currentPays
@@ -1763,7 +1844,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
           asset: outgoing.asset,
           quantity: outgoing.quantity,
           counterparty,
-          memo: 'Limit order fill outgoing leg; USD proceeds not supplied.',
+          memo: t('costBasis.memo.limitOrderFillOutgoing'),
           txId
         })
         if (event) pushed += 1
@@ -1777,12 +1858,12 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
           asset: incoming.asset,
           quantity: incoming.quantity,
           counterparty,
-          memo: 'Limit order fill incoming leg; USD cost not supplied.',
+          memo: t('costBasis.memo.limitOrderFillIncoming'),
           txId
         })
         if (event) pushed += 1
       }
-      if (!pushed) addUnmapped(parts, index, 'Order fill with no positive legs.')
+      if (!pushed) addUnmapped(parts, index, t('costBasis.reason.orderFillNoPositiveLegs'))
       continue
     }
 
@@ -1791,12 +1872,19 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       const to = normalizeAccountName(data.to)
       const amount = parseHiveAmount(data.amount)
       if (!amount) {
-        addWarning(warnings, 'Skipped ' + type + ' with an unrecognized amount at index ' + parts.index + '.')
-        addUnmapped(parts, index, 'Unrecognized or unsupported amount.')
+        addWarning(warnings, t('costBasis.warning.skippedOperationUnrecognizedAmount', {
+          type,
+          index: parts.index
+        }))
+        addUnmapped(parts, index, t('costBasis.reason.unrecognizedAmount'))
         continue
       }
       if (from !== owner && to !== owner) {
-        addWarning(warnings, 'Ignored ' + type + ' not involving @' + owner + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationNotInvolvingAccount', {
+          type,
+          account: owner,
+          index: parts.index
+        }))
         continue
       }
       if (from === owner && to === owner) {
@@ -1812,7 +1900,9 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
         asset: amount.asset,
         quantity: amount.quantity,
         counterparty: incoming ? from : to,
-        memo: data.memo || (incoming ? 'Savings deposit incoming.' : 'Savings deposit outgoing.'),
+        memo: data.memo || (incoming
+          ? t('costBasis.memo.savingsDepositIncoming')
+          : t('costBasis.memo.savingsDepositOutgoing')),
         txId
       })
       continue
@@ -1823,12 +1913,19 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       const to = normalizeAccountName(data.to)
       const amount = parseHiveAmount(data.amount)
       if (!amount) {
-        addWarning(warnings, 'Skipped ' + type + ' with an unrecognized amount at index ' + parts.index + '.')
-        addUnmapped(parts, index, 'Unrecognized or unsupported amount.')
+        addWarning(warnings, t('costBasis.warning.skippedOperationUnrecognizedAmount', {
+          type,
+          index: parts.index
+        }))
+        addUnmapped(parts, index, t('costBasis.reason.unrecognizedAmount'))
         continue
       }
       if (from !== owner && to !== owner) {
-        addWarning(warnings, 'Ignored ' + type + ' not involving @' + owner + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationNotInvolvingAccount', {
+          type,
+          account: owner,
+          index: parts.index
+        }))
         continue
       }
       if (from === owner && to === owner) {
@@ -1844,7 +1941,9 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
         asset: amount.asset,
         quantity: amount.quantity,
         counterparty: incoming ? from : to,
-        memo: data.memo || (incoming ? 'Savings withdrawal received.' : 'Savings withdrawal sent.'),
+        memo: data.memo || (incoming
+          ? t('costBasis.memo.savingsWithdrawalReceived')
+          : t('costBasis.memo.savingsWithdrawalSent')),
         txId
       })
       continue
@@ -1856,16 +1955,19 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       const isFromOwner = from === owner
       const isToOwner = to === owner
       if (!isFromOwner && !isToOwner) {
-        addWarning(warnings, 'Ignored ' + type + ' not involving @' + owner + ' at index ' + parts.index + '.')
+        addWarning(warnings, t('costBasis.warning.ignoredOperationNotInvolvingAccount', {
+          type,
+          account: owner,
+          index: parts.index
+        }))
         continue
       }
       if (isFromOwner) {
         const vests = parseVestsField(data.withdrawn)
         const hp = vests === null ? null : vestsToHpFromProps(vests, globalProps)
         if (hp === null) {
-          addWarning(warnings, 'Could not convert power-down VESTS at index ' + parts.index +
-            ' to HP; global properties may be unavailable.')
-          addUnmapped(parts, index, 'Power-down payout could not be converted to HP without global properties.')
+          addWarning(warnings, t('costBasis.warning.convertPowerDownVestsFailed', { index: parts.index }))
+          addUnmapped(parts, index, t('costBasis.reason.powerDownConversionFailed'))
         } else {
           pushEvent({
             baseId,
@@ -1875,7 +1977,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
             asset: 'HP',
             quantity: hp,
             counterparty: isToOwner ? '' : to,
-            memo: 'Power-down payout outgoing HP leg; VESTS converted to HP using current global properties; USD price not supplied.',
+            memo: t('costBasis.memo.powerDownOutgoing'),
             txId
           })
         }
@@ -1883,8 +1985,8 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       if (isToOwner) {
         const deposited = parseHiveAmount(data.deposited)
         if (!deposited || !(deposited.quantity > 0)) {
-          addWarning(warnings, 'Skipped power-down payout with an unrecognized deposited amount at index ' + parts.index + '.')
-          addUnmapped(parts, index, 'Power-down payout with an unrecognized deposited amount.')
+          addWarning(warnings, t('costBasis.warning.skippedPowerDownPayout', { index: parts.index }))
+          addUnmapped(parts, index, t('costBasis.reason.powerDownUnrecognizedDeposit'))
         } else {
           pushEvent({
             baseId,
@@ -1894,7 +1996,7 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
             asset: deposited.asset,
             quantity: deposited.quantity,
             counterparty: isFromOwner ? '' : from,
-            memo: 'Power-down payout incoming HIVE leg; USD price not supplied.',
+            memo: t('costBasis.memo.powerDownIncoming'),
             txId
           })
         }
@@ -1915,13 +2017,16 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       continue
     }
 
-    addUnmapped(parts, index, 'Unsupported operation type.')
+    addUnmapped(parts, index, t('costBasis.reason.unsupportedOperation'))
   }
 
   for (const bucket of rewardBuckets.values()) {
     const note = bucket.asset === 'HP'
-      ? ' VESTS converted to HP using current global properties.'
+      ? ' ' + t('walletTaxPack.note.vestsConverted')
       : ''
+    const memoKey = bucket.count === 1
+      ? 'costBasis.memo.rewardAggregateOne'
+      : 'costBasis.memo.rewardAggregateOther'
     pushEvent({
       baseId: 'hive-day-' + bucket.day,
       leg: 'reward-' + bucket.category,
@@ -1929,14 +2034,18 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       type: 'income',
       asset: bucket.asset,
       quantity: bucket.quantity,
-      memo: bucket.label + ': ' + bucket.count + ' op' + (bucket.count === 1 ? '' : 's') +
-        ' aggregated per UTC day; USD price not supplied.' + note
+      memo: t(memoKey, {
+        label: bucket.label,
+        count: bucket.count,
+        note
+      })
     })
   }
 
   if (skippedClaims) {
-    addWarning(warnings, 'Skipped ' + skippedClaims + ' claim_reward_balance operation(s); rewards are recorded ' +
-      'as income when earned by reward operations.')
+    addWarning(warnings, t('costBasis.warning.skippedClaimRewardBalanceOperations', {
+      count: skippedClaims
+    }))
   }
   if (skippedRequests.size) {
     const skippedTotal = [...skippedRequests.values()].reduce((sum, count) => sum + count, 0)
@@ -1944,16 +2053,18 @@ export function normalizeHiveHistoryOps (ops = [], account = '', options = {}) {
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([operationType, count]) => count + ' ' + operationType)
       .join(', ')
-    addWarning(warnings, 'Skipped ' + skippedTotal +
-      ' non-taxable or request-only Hive operation(s) (' + detail +
-      '); economic movements are recorded from settlement operations.')
+    addWarning(warnings, t('costBasis.warning.skippedRequestOperations', {
+      count: skippedTotal,
+      detail
+    }))
   }
   if (skippedSelfSavings) {
-    addWarning(warnings, 'Skipped ' + skippedSelfSavings +
-      ' self-to-self savings transfer(s); savings balances are not tracked as separate tax lots.')
+    addWarning(warnings, t('costBasis.warning.skippedSelfSavingsTransfers', {
+      count: skippedSelfSavings
+    }))
   }
   if (unmapped.length) {
-    addWarning(warnings, unmapped.length + ' Hive operation(s) were not mapped; review the unmapped list.')
+    addWarning(warnings, t('costBasis.warning.unmappedOperations', { count: unmapped.length }))
   }
   return { events, unmapped, warnings }
 }

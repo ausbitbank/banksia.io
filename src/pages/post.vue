@@ -1783,6 +1783,7 @@ import { fetchHiveSenseSimilar } from 'src/services/hive/hiveSenseSearch'
 import { fetchPostRevisions, revisionHistoryErrorMessage } from 'src/services/hive/revisions'
 import { setPageMeta, stripHtml as stripHtmlForMeta, buildBreadcrumbList, BASE_URL, SITE_NAME } from 'src/utils/pageMeta'
 import { scrollToElement } from 'src/utils/scroll'
+import { formatNumber } from 'src/i18n'
 import { isValidTag } from 'src/utils/hiveTag'
 import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
 import { postPayoutValue } from 'src/services/post/posts'
@@ -2837,7 +2838,7 @@ export default {
     tidyNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '0'
-      return number.toLocaleString('en-US')
+      return formatNumber(number)
     },
     stripHtml,
     scrollToComments () {

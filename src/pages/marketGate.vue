@@ -4,8 +4,8 @@
     <div class="market-shell">
       <market-page-header />
       <route-loading-preview
-        label="Loading the Hive exchange…"
-        error-label="We couldn't load the Hive exchange. Check your connection and try again."
+        :label="$t('marketGate.loading')"
+        :error-label="$t('marketGate.loadError')"
         @retry="load"
       >
         <div class="market-gate__skeleton" aria-hidden="true">

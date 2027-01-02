@@ -7,6 +7,8 @@
 // Kept out of lightning.js so the Home/tip chunks do not carry the keepsats
 // parsing; only the async KeepsatsPanel/session path imports it.
 
+import { t } from '../i18n'
+
 function numberOrNull (value) {
   if (value === null || value === undefined || value === '') return null
   const number = Number(value)
@@ -113,15 +115,15 @@ export function describeKeepsatsCustomJson (data = {}) {
   const parsed = parseKeepsatsCustomJson(data)
   if (!parsed) return ''
   if (parsed.notification) {
-    return 'v4vapp notification' + (parsed.parentId ? ' · ' + parsed.parentId : '')
+    return t('queue.summary.keepsatsNotification') + (parsed.parentId ? ' · ' + parsed.parentId : '')
   }
   const memo = parsed.memo
-  if (/^lnbc[0-9a-z]+$/i.test(memo)) return 'Pay Lightning invoice with keepsats'
-  if (LIGHTNING_ADDRESS_RE.test(memo)) return 'Send keepsats to ' + memo
-  if (/^#HBD\b/i.test(memo)) return 'Convert keepsats to HBD'
-  if (/^#HIVE\b/i.test(memo)) return 'Convert keepsats to HIVE'
-  if (parsed.to && parsed.to !== KEEPSATS_SERVER_ACCOUNT) return 'Send keepsats to @' + parsed.to
-  return 'Keepsats action'
+  if (/^lnbc[0-9a-z]+$/i.test(memo)) return t('queue.summary.keepsatsPayInvoice')
+  if (LIGHTNING_ADDRESS_RE.test(memo)) return t('keepsats.sendTo', { recipient: memo })
+  if (/^#HBD\b/i.test(memo)) return t('queue.summary.keepsatsConvertHbd')
+  if (/^#HIVE\b/i.test(memo)) return t('queue.summary.keepsatsConvertHive')
+  if (parsed.to && parsed.to !== KEEPSATS_SERVER_ACCOUNT) return t('keepsats.sendTo', { recipient: '@' + parsed.to })
+  return t('queue.summary.keepsatsAction')
 }
 
 /**
@@ -140,7 +142,7 @@ export function buildKeepsatsTransfer ({
   invoiceMessage = ''
 } = {}) {
   const account = String(from || '').trim().replace(/^@/, '').toLowerCase()
-  if (!account) throw new Error('A Hive account is required for a keepsats transfer.')
+  if (!account) throw new Error(t('keepsats.accountRequiredTransfer'))
   const json = {
     from_account: account,
     to_account: String(to || KEEPSATS_SERVER_ACCOUNT).trim().replace(/^@/, '').toLowerCase()
@@ -162,8 +164,8 @@ export function buildKeepsatsDeposit ({ from, amount, asset = 'HBD' } = {}) {
   const account = String(from || '').trim().replace(/^@/, '').toLowerCase()
   const value = Number(amount)
   const symbol = String(asset || 'HBD').toUpperCase() === 'HIVE' ? 'HIVE' : 'HBD'
-  if (!account) throw new Error('A Hive account is required for a keepsats deposit.')
-  if (!Number.isFinite(value) || value <= 0) throw new Error('Enter an amount greater than zero.')
+  if (!account) throw new Error(t('keepsats.accountRequiredDeposit'))
+  if (!Number.isFinite(value) || value <= 0) throw new Error(t('delegationDialog.amountPositive'))
   return ['transfer', {
     from: account,
     to: KEEPSATS_SERVER_ACCOUNT,

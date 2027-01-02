@@ -6,13 +6,14 @@
 // its own outcome so one failure never hides another.
 
 import { clearAllSessions, listSessions } from 'src/services/hiveauth/session'
+import { t } from '../../i18n'
 
 export async function lockDownDevice ({
   smartlock = null,
   vault = null,
   hiveStore = null,
   pauseRecoveryMode = false,
-  note = 'Device lock',
+  note = '',
   clearSessions = clearAllSessions,
   listSessionMetadata = listSessions
 } = {}) {
@@ -20,7 +21,7 @@ export async function lockDownDevice ({
 
   // SmartLock: lock every stored account's in-memory posting session.
   try {
-    if (!smartlock) throw new Error('SmartLock is not loaded.')
+    if (!smartlock) throw new Error(t('deviceLockdown.error.smartlockNotLoaded'))
     const accounts = typeof smartlock.allAccounts === 'function' ? smartlock.allAccounts() : []
     if (typeof smartlock.lockAllAccounts === 'function') {
       await smartlock.lockAllAccounts()
@@ -31,14 +32,14 @@ export async function lockDownDevice ({
     }
     outcomes.push({
       id: 'smartlock',
-      label: 'SmartLock',
+      label: t('settings.smartlock.title'),
       ok: true,
       detail: accounts.length
-        ? 'Locked ' + accounts.length + ' local SmartLock account session' + (accounts.length === 1 ? '' : 's') + '.'
-        : 'No SmartLock accounts were stored on this device.'
+        ? t('deviceLockdown.detail.smartlockLocked', { count: accounts.length })
+        : t('deviceLockdown.detail.noSmartlock')
     })
   } catch (error) {
-    outcomes.push({ id: 'smartlock', label: 'SmartLock', ok: false, detail: error?.message || 'SmartLock could not be locked.' })
+    outcomes.push({ id: 'smartlock', label: t('settings.smartlock.title'), ok: false, detail: error?.message || t('deviceLockdown.error.smartlockLockFailed') })
   }
 
   // HiveAuth: drop in-memory keys and clear persisted session metadata.
@@ -48,41 +49,41 @@ export async function lockDownDevice ({
     const count = Number.isFinite(Number(removed)) && Number(removed) > 0 ? Number(removed) : before
     outcomes.push({
       id: 'hiveauth',
-      label: 'HiveAuth',
+      label: t('hiveAuthSessionsCard.eyebrow'),
       ok: true,
       detail: count
-        ? 'Revoked ' + count + ' HiveAuth session' + (count === 1 ? '' : 's') + ' on this browser.'
-        : 'No HiveAuth sessions were stored on this browser.'
+        ? t('deviceLockdown.detail.hiveauthRevoked', { count })
+        : t('deviceLockdown.detail.noHiveauth')
     })
   } catch (error) {
-    outcomes.push({ id: 'hiveauth', label: 'HiveAuth', ok: false, detail: error?.message || 'HiveAuth sessions could not be cleared.' })
+    outcomes.push({ id: 'hiveauth', label: t('hiveAuthSessionsCard.eyebrow'), ok: false, detail: error?.message || t('deviceLockdown.error.hiveauthClearFailed') })
   }
 
   // Banksia Vault: stop polls and drop decrypted post plaintext from memory.
   try {
-    if (!vault || typeof vault.lockAll !== 'function') throw new Error('The Vault store is not available.')
+    if (!vault || typeof vault.lockAll !== 'function') throw new Error(t('deviceLockdown.error.vaultUnavailable'))
     const result = vault.lockAll()
     const count = Number.isFinite(Number(result)) ? Number(result) : null
     outcomes.push({
       id: 'vault',
-      label: 'Banksia Vault',
+      label: t('deviceLockdown.label.vault'),
       ok: true,
-      detail: count ? 'Locked ' + count + ' unlocked Vault item' + (count === 1 ? '' : 's') + '.' : 'Dropped decrypted Vault posts and stopped local poll timers.'
+      detail: count ? t('deviceLockdown.detail.vaultLocked', { count }) : t('deviceLockdown.detail.vaultDropped')
     })
   } catch (error) {
-    outcomes.push({ id: 'vault', label: 'Banksia Vault', ok: false, detail: error?.message || 'Vault could not be locked.' })
+    outcomes.push({ id: 'vault', label: t('deviceLockdown.label.vault'), ok: false, detail: error?.message || t('deviceLockdown.error.vaultLockFailed') })
   }
 
   // Optional incident pause. This changes only the local recovery flag.
   if (pauseRecoveryMode) {
     try {
       const username = String(hiveStore?.user?.username || '').trim()
-      if (!username) throw new Error('Sign in to pause recovery mode for your account.')
-      if (typeof hiveStore.startRecoveryMode !== 'function') throw new Error('Recovery mode is not available.')
-      hiveStore.startRecoveryMode(note)
-      outcomes.push({ id: 'recovery', label: 'Recovery mode', ok: true, detail: 'Paused normal signing prompts for @' + username + ' on this browser.' })
+      if (!username) throw new Error(t('deviceLockdown.error.signInToPause'))
+      if (typeof hiveStore.startRecoveryMode !== 'function') throw new Error(t('deviceLockdown.error.recoveryUnavailable'))
+      hiveStore.startRecoveryMode(note || t('deviceLockdown.note.default'))
+      outcomes.push({ id: 'recovery', label: t('recoveryModeCard.title'), ok: true, detail: t('deviceLockdown.detail.recoveryPaused', { username }) })
     } catch (error) {
-      outcomes.push({ id: 'recovery', label: 'Recovery mode', ok: false, detail: error?.message || 'Recovery mode could not be started.' })
+      outcomes.push({ id: 'recovery', label: t('recoveryModeCard.title'), ok: false, detail: error?.message || t('deviceLockdown.error.recoveryStartFailed') })
     }
   }
 

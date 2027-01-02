@@ -12,18 +12,16 @@
           </q-avatar>
           <div>
             <div class="lightning-eyebrow">Lightning</div>
-            <h2 class="lightning-pay__title">Pay a Lightning invoice with Hive</h2>
+            <h2 class="lightning-pay__title">{{ $t('lightningPayDialog.title') }}</h2>
           </div>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close Lightning payment dialog" @click="$emit('update:modelValue', false)" />
+        <q-btn flat dense round icon="close" :aria-label="$t('lightningPayDialog.closeAria')" @click="$emit('update:modelValue', false)" />
       </q-card-section>
 
       <q-card-section class="lightning-pay__body">
         <template v-if="step === 'input'">
           <p class="lightning-pay__lede">
-            Paste a mainnet BOLT11 invoice to pay it, or a Lightning address (name@domain) to send
-            sats to that address. The payment is sent as HIVE or HBD to <strong>@v4vapp</strong>,
-            which pays the invoice or address.
+            {{ $t('lightningPayDialog.ledeBefore') }} <strong>@v4vapp</strong>{{ $t('lightningPayDialog.ledeAfter') }}
           </p>
 
           <q-input
@@ -31,32 +29,32 @@
             type="textarea"
             outlined
             autogrow
-            label="Lightning invoice or address"
-            aria-label="Lightning invoice or address"
-            placeholder="lnbc… or name@wallet.example"
+            :label="$t('lightningPayDialog.inputLabel')"
+            :aria-label="$t('lightningPayDialog.inputLabel')"
+            :placeholder="$t('lightningPayDialog.inputPlaceholder')"
             :error="Boolean(decodeError)"
             :error-message="decodeError"
             @update:model-value="onInput"
           >
             <template #append>
-              <q-btn flat dense round icon="content_paste" aria-label="Paste from clipboard" title="Paste" @click="paste" />
+              <q-btn flat dense round icon="content_paste" :aria-label="$t('lightningPayDialog.pasteAria')" :title="$t('lightningPayDialog.pasteTitle')" @click="paste" />
             </template>
           </q-input>
 
           <div class="lightning-pay__hint">
             <q-icon name="info_outline" size="15px" aria-hidden="true" />
-            Only mainnet invoices (lnbc…) are accepted. Testnet and regtest invoices are rejected.
+            {{ $t('lightningPayDialog.mainnetHint') }}
           </div>
 
           <div class="lightning-pay__actions">
-            <q-btn flat no-caps color="grey" label="Cancel" @click="$emit('update:modelValue', false)" />
+            <q-btn flat no-caps color="grey" :label="$t('lightningPayDialog.cancel')" @click="$emit('update:modelValue', false)" />
             <q-btn
               unelevated
               no-caps
               color="amber-9"
               text-color="black"
               icon="search"
-              label="Review payment"
+              :label="$t('lightningPayDialog.reviewPayment')"
               :disable="!canReview"
               @click="review"
             />
@@ -66,23 +64,23 @@
         <template v-else-if="step === 'review'">
           <button class="lightning-pay__back" type="button" @click="backToInput">
             <q-icon name="arrow_back" size="15px" aria-hidden="true" />
-            Change invoice
+            {{ $t('lightningPayDialog.changeInvoice') }}
           </button>
 
           <div class="lightning-pay__invoice">
             <div class="lightning-pay__invoice-top">
               <div>
-                <div class="lightning-pay__invoice-label">{{ isAddress ? 'Lightning address' : 'Lightning invoice' }}</div>
+                <div class="lightning-pay__invoice-label">{{ isAddress ? $t('lightningPayDialog.lightningAddress') : $t('lightningPayDialog.lightningInvoice') }}</div>
                 <div class="lightning-pay__invoice-value">{{ displayTarget }}</div>
               </div>
               <q-badge :color="expired ? 'orange-9' : 'amber-9'" text-color="black">
-                {{ expired ? 'Expired' : (quoteSource === 'bridge' ? 'Live quote' : 'Estimated') }}
+                {{ expired ? $t('lightningPayDialog.expiredBadge') : (quoteSource === 'bridge' ? $t('lightningPayDialog.liveQuote') : $t('lightningPayDialog.estimated')) }}
               </q-badge>
             </div>
 
             <div v-if="isAmountless" class="lightning-pay__sats-input">
               <div class="lightning-pay__amount-head">
-                <span class="lightning-pay__amount-label">Amount</span>
+                <span class="lightning-pay__amount-label">{{ $t('lightningPayDialog.amount') }}</span>
                 <q-btn-toggle
                   v-model="amountUnit"
                   no-caps
@@ -92,7 +90,7 @@
                   toggle-text-color="black"
                   text-color="blue-grey-4"
                   :options="amountUnitOptions"
-                  aria-label="Choose the amount unit"
+                  :aria-label="$t('lightningPayDialog.amountUnitAria')"
                   @update:model-value="onUnitChange"
                 />
               </div>
@@ -113,73 +111,71 @@
                     dense
                     no-caps
                     color="amber-9"
-                    label="Use full balance"
+                    :label="$t('lightningPayDialog.useFullBalance')"
                     :disable="!assetBalance"
                     @click="useFullBalance"
                   />
                 </template>
               </q-input>
               <div v-if="amountUnit !== 'sats'" class="lightning-pay__spend-hint">
-                Liquid {{ amountUnit.toUpperCase() }}: <strong>{{ formatAsset(assetBalance) }}</strong>
+                {{ $t('lightningPayDialog.liquidBalance', { asset: amountUnit.toUpperCase() }) }} <strong>{{ formatAsset(assetBalance) }}</strong>
               </div>
               <div v-if="amountUnit !== 'sats' && quote?.valid" class="lightning-pay__conversion">
                 <q-icon name="bolt" size="14px" aria-hidden="true" />
                 <span>
-                  {{ formatAsset(quote.spend) }} total = {{ formatSats(quote.amountSats) }} invoice
-                  + {{ formatSats(quote.bridgeFeeSats ?? quote.feeSats) }} fee
-                  + {{ formatSats(quote.bufferSats || 0) }} routing buffer
-                  + {{ formatSats(quote.safetySats || 0) }} rate cushion (last two returned) at {{ rateLabel }}.
+                  {{ $t('lightningPayDialog.conversion', {
+                    spend: formatAsset(quote.spend),
+                    invoice: formatSats(quote.amountSats),
+                    fee: formatSats(quote.bridgeFeeSats ?? quote.feeSats),
+                    buffer: formatSats(quote.bufferSats || 0),
+                    cushion: formatSats(quote.safetySats || 0),
+                    rate: rateLabel
+                  }) }}
                 </span>
               </div>
               <div v-else-if="amountUnit !== 'sats' && amountError" class="lightning-pay__conversion lightning-pay__conversion--warn">
                 <q-icon name="info_outline" size="14px" aria-hidden="true" />
                 <span>{{ amountError }}</span>
               </div>
-              <div v-if="amountUnit === 'sats'" class="lightning-pay__presets" role="group" aria-label="Common sats amounts">
-                <q-btn v-for="preset in presets" :key="preset" flat dense no-caps :label="preset.toLocaleString()" @click="setSats(preset)" />
+              <div v-if="amountUnit === 'sats'" class="lightning-pay__presets" role="group" :aria-label="$t('lightningPayDialog.commonSatsAria')">
+                <q-btn v-for="preset in presets" :key="preset" flat dense no-caps :label="$formatNumber(preset)" @click="setSats(preset)" />
               </div>
             </div>
 
             <div class="lightning-pay__summary-row">
-              <span>Invoice amount</span>
+              <span>{{ $t('lightningPayDialog.invoiceAmount') }}</span>
               <strong>{{ formatSats(amountSats) }}</strong>
             </div>
             <div class="lightning-pay__summary-row">
-              <span>Bridge fee <small>({{ feePercentLabel }} + {{ formatSats(quote?.fixed || 0) }})</small></span>
+              <span>{{ $t('lightningPayDialog.bridgeFee') }} <small>{{ $t('lightningPayDialog.bridgeFeeDetail', { percent: feePercentLabel, fixed: formatSats(quote?.fixed || 0) }) }}</small></span>
               <strong>{{ formatSats(quote?.bridgeFeeSats ?? quote?.feeSats ?? 0) }}</strong>
             </div>
             <div v-if="quote?.bufferSats" class="lightning-pay__summary-row">
-              <span>Routing buffer <small>(returned as change)</small></span>
+              <span>{{ $t('lightningPayDialog.routingBuffer') }} <small>{{ $t('lightningPayDialog.returnedAsChange') }}</small></span>
               <strong>{{ formatSats(quote.bufferSats) }}</strong>
             </div>
             <div v-if="quote?.safetySats" class="lightning-pay__summary-row">
-              <span>Rate cushion <small>(returned as change)</small></span>
+              <span>{{ $t('lightningPayDialog.rateCushion') }} <small>{{ $t('lightningPayDialog.returnedAsChange') }}</small></span>
               <strong>{{ formatSats(quote.safetySats) }}</strong>
             </div>
             <div class="lightning-pay__summary-row lightning-pay__summary-row--total">
-              <span>Total sent</span>
+              <span>{{ $t('lightningPayDialog.totalSent') }}</span>
               <strong>{{ formatSats(quote?.totalSats || 0) }}</strong>
             </div>
 
             <div v-if="decoded?.description" class="lightning-pay__description">
-              <span>Description</span>
+              <span>{{ $t('lightningPayDialog.description') }}</span>
               <p>{{ decoded.description }}</p>
             </div>
             <div v-if="decoded?.expiresAt" class="lightning-pay__description">
-              <span>Invoice expiry</span>
+              <span>{{ $t('lightningPayDialog.invoiceExpiry') }}</span>
               <p>{{ expiryLabel }}</p>
             </div>
           </div>
 
           <div v-if="isAddress" class="lightning-pay__hint lightning-pay__hint--warn">
             <q-icon name="info_outline" size="15px" aria-hidden="true" />
-            <span>
-              An address payment sends sats to that address. Some addresses (for example a
-              Bitrefill address) top up an account balance rather than paying a specific invoice.
-              banksia.io resolves the address to a BOLT11 invoice before queuing, so v4vapp pays
-              that invoice instead of re-resolving the address. Paste the BOLT11 invoice instead
-              when you are paying for an order.
-            </span>
+            <span>{{ $t('lightningPayDialog.addressWarning') }}</span>
           </div>
 
           <div v-if="quoteError" class="lightning-pay__error" role="alert">
@@ -193,7 +189,7 @@
           </div>
 
           <div class="lightning-pay__asset">
-            <div class="lightning-pay__asset-label">Pay with</div>
+            <div class="lightning-pay__asset-label">{{ $t('lightningPayDialog.payWith') }}</div>
             <q-btn-toggle
               v-model="asset"
               no-caps
@@ -204,41 +200,34 @@
               text-color="blue-grey-4"
               :options="assetOptions"
               :disable="assetLocked"
-              :aria-label="'Choose the asset to spend'"
+              :aria-label="$t('lightningPayDialog.chooseAssetAria')"
             />
             <div class="lightning-pay__balance">
-              Available: <strong>{{ formatAsset(balance) }}</strong>
-              <template v-if="cost !== null"> · cost <strong>{{ formatAsset(cost) }}</strong></template>
+              {{ $t('lightningPayDialog.availableLabel') }} <strong>{{ formatAsset(balance) }}</strong>
+              <template v-if="cost !== null"> {{ $t('lightningPayDialog.costLabel') }} <strong>{{ formatAsset(cost) }}</strong></template>
             </div>
           </div>
 
           <div v-if="insufficient" class="lightning-pay__error" role="alert">
             <q-icon name="account_balance_wallet" size="16px" aria-hidden="true" />
-            <span>Not enough {{ asset }} in the wallet for this payment.</span>
+            <span>{{ $t('lightningPayDialog.insufficient', { asset }) }}</span>
           </div>
 
           <div class="lightning-pay__warning">
             <q-icon name="warning_amber" size="16px" aria-hidden="true" />
-            <span v-if="isAddress">
-              This sends {{ asset }} to @v4vapp, which pays the BOLT11 invoice resolved from the
-              address. If the Lightning payment fails, the bridge refunds the deposit to this
-              account, minus its fee. Anyone can see the amount and memo on chain.
-            </span>
-            <span v-else>
-              This sends {{ asset }} to @v4vapp. If the Lightning payment fails, the bridge refunds
-              the deposit to this account, minus its fee. Anyone can see the amount and memo on chain.
-            </span>
+            <span v-if="isAddress">{{ $t('lightningPayDialog.addressSendWarning', { asset }) }}</span>
+            <span v-else>{{ $t('lightningPayDialog.sendWarning', { asset }) }}</span>
           </div>
 
           <div class="lightning-pay__actions">
-            <q-btn flat no-caps color="grey" label="Cancel" @click="$emit('update:modelValue', false)" />
+            <q-btn flat no-caps color="grey" :label="$t('lightningPayDialog.cancel')" @click="$emit('update:modelValue', false)" />
             <q-btn
               unelevated
               no-caps
               color="amber-9"
               text-color="black"
               icon="playlist_add"
-              label="Queue payment"
+              :label="$t('lightningPayDialog.queuePayment')"
               :loading="busy"
               :disable="!canQueue"
               @click="queue"
@@ -250,23 +239,19 @@
           <div class="lightning-pay__queued" role="status" aria-live="polite">
             <q-icon name="check_circle" size="26px" aria-hidden="true" />
             <div>
-              <strong>Payment queued.</strong>
-              <p>
-                Open the signing queue in the header and send it with your active key.
-                Keychain and HiveAuth ask you to approve the payment; SmartLock holds
-                every action for individual review.
-              </p>
+              <strong>{{ $t('lightningPayDialog.paymentQueued') }}</strong>
+              <p>{{ $t('lightningPayDialog.queuedHint') }}</p>
             </div>
           </div>
 
           <div class="lightning-pay__queued-details">
             <span>{{ formatSats(quote?.totalSats || 0) }} · {{ formatAsset(cost) }} to @v4vapp</span>
             <span v-if="isAddress">{{ displayTarget }} · {{ formatSats(amountSats) }}<template v-if="shortHash"> · {{ shortHash }}</template></span>
-            <span v-else>Invoice {{ shortHash }}</span>
+            <span v-else>{{ $t('lightningPayDialog.invoiceHash', { hash: shortHash }) }}</span>
           </div>
 
           <div class="lightning-pay__actions">
-            <q-btn unelevated no-caps color="amber-9" text-color="black" label="Done" @click="$emit('update:modelValue', false)" />
+            <q-btn unelevated no-caps color="amber-9" text-color="black" :label="$t('lightningPayDialog.done')" @click="$emit('update:modelValue', false)" />
           </div>
         </template>
       </q-card-section>
@@ -277,6 +262,7 @@
 <script>
 import { getHivePrices } from 'src/services/prices'
 import { decodeBolt11 } from 'src/services/bolt11'
+import { formatDate, formatNumber, t } from 'src/i18n'
 import {
   ceilAmount,
   formatSats,
@@ -347,22 +333,24 @@ export default {
       ]
     },
     amountInputLabel () {
-      if (this.amountUnit === 'hbd') return 'Total to spend (HBD)'
-      if (this.amountUnit === 'hive') return 'Total to spend (HIVE)'
-      return 'Amount to send (sats)'
+      if (this.amountUnit === 'hbd') return t('lightningPayDialog.totalToSpendHbd')
+      if (this.amountUnit === 'hive') return t('lightningPayDialog.totalToSpendHive')
+      return t('lightningPayDialog.amountToSendSats')
     },
     assetLocked () {
       return this.isAmountless && this.amountUnit !== 'sats'
     },
     rateLabel () {
       const rate = this.amountUnit === 'hive' ? this.rates.satsPerHive : this.rates.satsPerHbd
-      return Number(rate) > 0 ? '1 ' + this.amountUnit.toUpperCase() + ' ≈ ' + Math.round(rate) + ' sats' : 'the live rate'
+      return Number(rate) > 0
+        ? t('lightningPayDialog.rateKnown', { asset: this.amountUnit.toUpperCase(), sats: Math.round(rate) })
+        : t('lightningPayDialog.liveRateFallback')
     },
     amountError () {
       if (this.busy || this.amountUnit === 'sats' || !(Number(this.manualSats) > 0)) return ''
       const rate = this.amountUnit === 'hive' ? this.rates.satsPerHive : this.rates.satsPerHbd
       if (Number(rate) > 0) return ''
-      return 'Could not read a ' + this.amountUnit.toUpperCase() + ' price to convert the amount.'
+      return t('lightningPayDialog.amountPriceError', { asset: this.amountUnit.toUpperCase() })
     },
     amountSats () {
       if (!this.isAmountless) return Number(this.decoded?.amountSats) || 0
@@ -421,12 +409,12 @@ export default {
     },
     bridgeIssueText () {
       if (this.bridgeIssue === BRIDGE_STATES.OFFLINE) {
-        return 'You are offline. The HBD/HIVE cost is estimated from the last known market prices; queueing still works and nothing is sent until you review and sign it.'
+        return t('lightningPayDialog.bridgeOffline')
       }
       if (this.bridgeIssue === BRIDGE_STATES.BLOCKED) {
-        return 'This browser could not reach the bridge API — usually an extension, VPN or intermediary. The cost is estimated from market prices; the transfer still works on chain.'
+        return t('lightningPayDialog.bridgeBlocked')
       }
-      return 'Live bridge quotes are unavailable right now. The HBD/HIVE cost is estimated from market prices; the transfer still works on chain.'
+      return t('lightningPayDialog.bridgeUnavailable')
     },
     displayTarget () {
       if (this.isAddress) return this.target?.value || ''
@@ -437,7 +425,7 @@ export default {
       if (!this.decoded?.expiresAt) return ''
       const date = new Date(this.decoded.expiresAt)
       if (Number.isNaN(date.getTime())) return ''
-      return date.toLocaleString()
+      return formatDate(date)
     },
     shortHash () {
       const hash = String(this.decoded?.paymentHash || '')
@@ -466,7 +454,7 @@ export default {
     formatAsset (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '—'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 3, minimumFractionDigits: 3 }) + ' ' + this.asset
+      return formatNumber(number, { maximumFractionDigits: 3, minimumFractionDigits: 3 }) + ' ' + this.asset
     },
     openWithInput () {
       this.reset()
@@ -534,7 +522,7 @@ export default {
           this.review()
         }
       } catch {
-        this.$q.notify({ message: 'Clipboard access was blocked. Paste manually.', color: 'orange', timeout: 3000, position: 'top' })
+        this.$q.notify({ message: t('lightningPayDialog.clipboardBlocked'), color: 'orange', timeout: 3000, position: 'top' })
       }
     },
     async review () {
@@ -552,7 +540,7 @@ export default {
         }
         this.decoded = decoded
         if (decoded.expired) {
-          this.decodeError = 'This invoice has already expired.'
+          this.decodeError = t('lightningPayDialog.invoiceExpired')
           return
         }
         this.step = 'review'
@@ -564,7 +552,7 @@ export default {
         this.decoded = {
           valid: true,
           amountSats: null,
-          description: 'Payment to ' + parsed.value,
+          description: t('lightningPayDialog.paymentTo', { target: parsed.value }),
           raw: parsed.value
         }
         this.step = 'review'
@@ -573,11 +561,11 @@ export default {
       }
 
       if (parsed.type === 'lnurl') {
-        this.decodeError = 'Paste the Lightning address (name@domain) instead of an LNURL.'
+        this.decodeError = t('lightningPayDialog.lnurlError')
         return
       }
 
-      this.decodeError = 'Paste a mainnet BOLT11 invoice or a Lightning address.'
+      this.decodeError = t('lightningPayDialog.parseError')
     },
     backToInput () {
       this.step = 'input'
@@ -671,14 +659,14 @@ export default {
 
         if (!quote.hbd && !quote.hive) {
           this.quote = quote
-          this.quoteError = 'Could not read a Hive/HBD price to estimate the cost.'
+          this.quoteError = t('lightningPayDialog.priceEstimateError')
           return
         }
 
         this.quote = quote
       } catch (error) {
         this.quote = null
-        this.quoteError = error?.message || 'Could not estimate the Hive cost.'
+        this.quoteError = error?.message || t('lightningPayDialog.estimateError')
       } finally {
         this.busy = false
       }
@@ -697,17 +685,17 @@ export default {
           const resolved = await resolveLightningAddress(this.target.value, this.quote.amountSats)
           const decoded = decodeBolt11(resolved.paymentRequest)
           if (!decoded.valid) throw new Error(decoded.error)
-          if (decoded.expired) throw new Error('The address provider returned an expired invoice.')
-          if (!decoded.hasAmount) throw new Error('The address provider returned an invoice without an amount. Try again.')
+          if (decoded.expired) throw new Error(t('lightningPayDialog.providerExpired'))
+          if (!decoded.hasAmount) throw new Error(t('lightningPayDialog.providerNoAmount'))
           if (decoded.amountSats > this.quote.amountSats + 1) {
-            throw new Error('The address provider returned a larger invoice than quoted. Try again.')
+            throw new Error(t('lightningPayDialog.providerLarger'))
           }
           invoice = resolved.paymentRequest
           this.decoded = { ...decoded, raw: invoice }
         }
         memo = lightningMemo(invoice)
       } catch (error) {
-        this.quoteError = error?.message || 'Could not resolve this Lightning address.'
+        this.quoteError = error?.message || t('lightningPayDialog.resolveAddressError')
         this.busy = false
         return
       }
@@ -731,7 +719,7 @@ export default {
         memo
       })
       this.$q.notify({
-        message: 'Lightning payment queued. Approve it with your active key in the signing queue.',
+        message: t('lightningPayDialog.queuedToast'),
         color: 'amber-9',
         textColor: 'black',
         icon: 'bolt',

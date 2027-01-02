@@ -3,30 +3,28 @@
     <div class="home-panel__head">
       <div>
         <div class="home-eyebrow">Hive Open Polls</div>
-        <h2 id="compose-poll-title" class="home-panel__title">Poll</h2>
+        <h2 id="compose-poll-title" class="home-panel__title">{{ $t('pollFields.title') }}</h2>
       </div>
       <span class="poll-fields__pill" :class="fields.enabled ? 'is-on' : 'is-off'">
-        {{ fields.enabled ? 'On' : 'Off' }}
+        {{ fields.enabled ? $t('pollFields.statusOn') : $t('pollFields.statusOff') }}
       </span>
     </div>
     <div class="home-panel__body poll-fields__body">
       <q-toggle
         :model-value="fields.enabled"
-        label="Add a poll to this post"
-        aria-label="Add a poll to this post"
+        :label="$t('pollFields.addPoll')"
+        :aria-label="$t('pollFields.addPoll')"
         :disable="disabled || readOnly"
         dense
         @update:model-value="setEnabled"
       />
       <p class="poll-fields__hint">
-        A poll is a normal Hive post with the question and choices in
-        <code>json_metadata</code>. Other frontends that support Hive Open Polls
-        (PeakD, Ecency and others) can show and vote on it too.
+        {{ $t('pollFields.hintPrefix') }}
+        <code>json_metadata</code>{{ $t('pollFields.hintSuffix') }}
       </p>
 
       <p v-if="readOnly" class="poll-fields__hint poll-fields__hint--warn">
-        This post already carries a poll. Poll metadata is immutable by convention,
-        so it can be shown but not changed here.
+        {{ $t('pollFields.readOnlyHint') }}
       </p>
 
       <template v-if="fields.enabled">
@@ -34,22 +32,22 @@
           :model-value="fields.question"
           outlined
           dense
-          label="Question"
-          aria-label="Poll question"
+          :label="$t('pollFields.question')"
+          :aria-label="$t('pollFields.questionAria')"
           maxlength="280"
           counter
           :disable="disabled || readOnly"
           @update:model-value="setQuestion"
         />
 
-        <div class="poll-fields__choices" role="group" aria-label="Poll choices">
+        <div class="poll-fields__choices" role="group" :aria-label="$t('pollFields.choicesAria')">
           <div v-for="(choice, index) in fields.choices" :key="index" class="poll-fields__choice">
             <q-input
               :model-value="choice"
               outlined
               dense
-              :label="'Choice ' + (index + 1)"
-              :aria-label="'Choice ' + (index + 1)"
+              :label="$t('pollFields.choiceLabel', { number: index + 1 })"
+              :aria-label="$t('pollFields.choiceLabel', { number: index + 1 })"
               maxlength="120"
               :disable="disabled || readOnly"
               @update:model-value="value => setChoice(index, value)"
@@ -61,7 +59,7 @@
               round
               icon="delete_outline"
               color="red-4"
-              :aria-label="'Remove choice ' + (index + 1)"
+              :aria-label="$t('pollFields.removeChoice', { number: index + 1 })"
               :disable="disabled || readOnly"
               @click="removeChoice(index)"
             />
@@ -71,7 +69,7 @@
             outline
             no-caps
             icon="add"
-            label="Add choice"
+            :label="$t('pollFields.addChoice')"
             :disable="disabled || readOnly"
             @click="addChoice"
           />
@@ -82,7 +80,7 @@
           :options="interpretationOptions"
           color="primary"
           :disable="disabled || readOnly"
-          :aria-label="'How votes are counted'"
+          :aria-label="$t('pollFields.interpretationAria')"
           @update:model-value="setInterpretation"
         />
 
@@ -91,10 +89,10 @@
           :model-value="fields.token"
           outlined
           dense
-          label="Token"
-          aria-label="Poll token"
+          :label="$t('pollFields.token')"
+          :aria-label="$t('pollFields.tokenAria')"
           placeholder="HIVE:HP"
-          hint="HIVE:HP for Hive Power, or a Hive Engine token such as HE:LEO."
+          :hint="$t('pollFields.tokenHint')"
           :disable="disabled || readOnly"
           @update:model-value="setToken"
         />
@@ -105,8 +103,8 @@
             type="datetime-local"
             outlined
             dense
-            label="Ends (optional)"
-            aria-label="Poll end time"
+            :label="$t('pollFields.endsOptional')"
+            :aria-label="$t('pollFields.endsAria')"
             :disable="disabled || readOnly"
             @update:model-value="setEndTime"
           />
@@ -118,8 +116,8 @@
             step="1"
             outlined
             dense
-            label="Choices per voter"
-            aria-label="Maximum choices per voter"
+            :label="$t('pollFields.choicesPerVoter')"
+            :aria-label="$t('pollFields.maxChoicesAria')"
             :disable="disabled || readOnly"
             @update:model-value="setMaxChoices"
           />
@@ -128,16 +126,16 @@
         <div class="poll-fields__toggle">
           <q-toggle
             :model-value="fields.hideResultsUntilVoted"
-            label="Hide results until the reader votes"
-            aria-label="Hide results until the reader votes"
+            :label="$t('pollFields.hideResults')"
+            :aria-label="$t('pollFields.hideResults')"
             :disable="disabled || readOnly"
             dense
             @update:model-value="setHideResults"
           />
           <q-toggle
             :model-value="fields.allowVoteChanges"
-            label="Allow voters to change their vote"
-            aria-label="Allow voters to change their vote"
+            :label="$t('pollFields.allowVoteChanges')"
+            :aria-label="$t('pollFields.allowVoteChanges')"
             :disable="disabled || readOnly"
             dense
             @update:model-value="setAllowVoteChanges"
@@ -152,9 +150,9 @@
           step="1"
           outlined
           dense
-          label="Minimum account age in days"
-          aria-label="Minimum account age in days"
-          hint="0 lets every account vote. The indexer enforces this, not just the client."
+          :label="$t('pollFields.minAccountAge')"
+          :aria-label="$t('pollFields.minAccountAge')"
+          :hint="$t('pollFields.minAccountAgeHint')"
           :disable="disabled || readOnly"
           @update:model-value="setAccountAge"
         />
@@ -169,7 +167,7 @@
           <ul v-else class="poll-fields__ok">
             <li>
               <q-icon name="check_circle" size="16px" aria-hidden="true" />
-              <span>Poll details are ready.</span>
+              <span>{{ $t('pollFields.ready') }}</span>
             </li>
           </ul>
           <ul v-if="validation.warnings.length" class="poll-fields__warnings">
@@ -180,20 +178,20 @@
           </ul>
         </div>
 
-        <div class="poll-fields__preview" role="group" aria-label="Poll preview">
-          <div class="poll-fields__preview-label">Poll preview</div>
+        <div class="poll-fields__preview" role="group" :aria-label="$t('pollFields.previewAria')">
+          <div class="poll-fields__preview-label">{{ $t('pollFields.preview') }}</div>
           <div class="poll-preview">
-            <p class="poll-preview__question">{{ fields.question || 'Your poll question' }}</p>
+            <p class="poll-preview__question">{{ fields.question || $t('pollFields.questionPlaceholder') }}</p>
             <ul class="poll-preview__choices">
               <li v-for="(choice, index) in filledChoices" :key="index">
                 <q-icon name="radio_button_unchecked" size="15px" aria-hidden="true" />
                 <span>{{ choice }}</span>
               </li>
-              <li v-if="!filledChoices.length" class="poll-preview__empty">Choices appear here.</li>
+              <li v-if="!filledChoices.length" class="poll-preview__empty">{{ $t('pollFields.choicesEmpty') }}</li>
             </ul>
             <p class="poll-preview__meta">
               {{ interpretationLabel }}
-              <template v-if="fields.endTime"> · closes {{ endTimeLabel }}</template>
+              <template v-if="fields.endTime"> {{ $t('pollFields.previewCloses', { time: endTimeLabel }) }}</template>
             </p>
           </div>
         </div>
@@ -378,6 +376,7 @@ import {
   pollTimeToMs,
   validatePollFields
 } from 'src/services/polls'
+import { formatDate, t } from 'src/i18n'
 
 function pad2 (value) {
   return String(value).padStart(2, '0')
@@ -399,6 +398,12 @@ function fromLocalDateTimeInput (value) {
   return Number.isFinite(time) ? new Date(time).toISOString() : ''
 }
 
+function pollInterpretationLabel (value) {
+  if (value === 'number_of_votes') return t('pollFields.interpretationNumberOfVotes')
+  if (value === 'tokens') return t('pollFields.interpretationTokens')
+  return ''
+}
+
 export default {
   name: 'PollFields',
   props: {
@@ -412,14 +417,16 @@ export default {
     return {
       minChoices: POLL_MIN_CHOICES,
       maxChoices: POLL_MAX_CHOICES,
-      maxAccountAge: POLL_ACCOUNT_AGE_MAX,
-      interpretationOptions: Object.entries(POLL_INTERPRETATION_LABELS).map(([value, label]) => ({
-        label,
-        value
-      }))
+      maxAccountAge: POLL_ACCOUNT_AGE_MAX
     }
   },
   computed: {
+    interpretationOptions () {
+      return Object.keys(POLL_INTERPRETATION_LABELS).map(value => ({
+        label: pollInterpretationLabel(value),
+        value
+      }))
+    },
     fields () {
       return normalizePollFields(this.modelValue)
     },
@@ -429,13 +436,13 @@ export default {
     endTimeLabel () {
       const time = pollTimeToMs(this.fields.endTime)
       if (!time) return ''
-      return new Date(time).toLocaleString()
+      return formatDate(time)
     },
     filledChoices () {
       return this.fields.choices.map(item => String(item || '').trim()).filter(Boolean)
     },
     interpretationLabel () {
-      return POLL_INTERPRETATION_LABELS[this.fields.interpretation] || ''
+      return pollInterpretationLabel(this.fields.interpretation)
     },
     validation () {
       return validatePollFields(this.fields)

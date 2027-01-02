@@ -2,38 +2,38 @@
   <q-card flat bordered class="wallet-card wallet-recurring">
     <q-card-section class="wallet-card__head">
       <div>
-        <div class="wallet-eyebrow">Recurring</div>
-        <h2 :id="headingId" class="wallet-card__title">Subscriptions &amp; recurring payments</h2>
+        <div class="wallet-eyebrow">{{ $t('walletRecurring.eyebrow') }}</div>
+        <h2 :id="headingId" class="wallet-card__title">{{ $t('walletRecurring.title') }}</h2>
       </div>
       <div class="wallet-recurring__head-actions">
-        <router-link v-if="hasMemberships" to="/subscriptions" class="wallet-recurring__link">Manage memberships</router-link>
-        <q-btn flat round dense icon="refresh" aria-label="Refresh recurring payments" title="Refresh recurring payments" :loading="loading" @click="$emit('refresh')" />
+        <router-link v-if="hasMemberships" to="/subscriptions" class="wallet-recurring__link">{{ $t('walletRecurring.manageMemberships') }}</router-link>
+        <q-btn flat round dense icon="refresh" :aria-label="$t('walletRecurring.refreshAria')" :title="$t('walletRecurring.refreshAria')" :loading="loading" @click="$emit('refresh')" />
       </div>
     </q-card-section>
 
     <div v-if="summary && summary.total" class="wallet-recurring__chips">
       <span v-if="summary.outgoingCount" class="wallet-chip">
         <q-icon name="north_east" aria-hidden="true" />
-        {{ summary.outgoingCount }} outgoing
+        {{ $t('walletRecurring.outgoing', { count: summary.outgoingCount }) }}
         <template v-if="summary.monthlyOut.length"> · {{ monthlyLabel(summary.monthlyOut) }}</template>
       </span>
       <span v-if="summary.incomingCount" class="wallet-chip wallet-chip--up">
         <q-icon name="south_west" aria-hidden="true" />
-        {{ summary.incomingCount }} incoming
+        {{ $t('walletRecurring.incoming', { count: summary.incomingCount }) }}
         <template v-if="summary.monthlyIn.length"> · {{ monthlyLabel(summary.monthlyIn) }}</template>
       </span>
       <span v-if="summary.detectedCount" class="wallet-chip">
         <q-icon name="insights" aria-hidden="true" />
-        {{ summary.detectedCount }} detected in history
+        {{ $t('walletRecurring.detectedHistory', { count: summary.detectedCount }) }}
       </span>
       <span v-if="summary.next" class="wallet-chip">
         <q-icon name="event" aria-hidden="true" />
-        Next {{ relativeDay(summary.next.date) }}
+        {{ $t('walletRecurring.nextLabel', { when: relativeDay(summary.next.date) }) }}
       </span>
     </div>
 
     <div class="wallet-recurring__body">
-      <div role="status" v-if="loading && !items.length" class="wallet-recurring__state" aria-label="Loading recurring payments">
+      <div role="status" v-if="loading && !items.length" class="wallet-recurring__state" :aria-label="$t('walletRecurring.loadingAria')">
         <q-skeleton type="rect" height="54px" />
         <q-skeleton type="rect" height="54px" />
       </div>
@@ -46,10 +46,10 @@
       <div v-else-if="!items.length" class="wallet-recurring__state">
         <q-icon name="autorenew" size="1.3em" aria-hidden="true" />
         <span>
-          No recurring payments found. Open subscriptions and repeated transfers to the same account appear here.
+          {{ $t('walletRecurring.empty') }}
         </span>
       </div>
-      <ul v-if="items.length" class="wallet-recurring__list" :aria-label="'Recurring payments for @' + username">
+      <ul v-if="items.length" class="wallet-recurring__list" :aria-label="$t('walletRecurring.listAria', { username })">
         <li v-for="item in items" :key="item.id" class="wallet-recurring__item">
           <div class="wallet-recurring__icon" :class="'wallet-recurring__icon--' + item.direction">
             <q-icon :name="iconFor(item)" aria-hidden="true" />
@@ -58,39 +58,39 @@
           <div class="wallet-recurring__main">
             <div class="wallet-recurring__title-row">
               <h3 class="wallet-recurring__title">{{ item.title }}</h3>
-              <q-badge v-if="item.source === 'scheduled'" color="green-9">On-chain</q-badge>
-              <q-badge v-else color="blue-grey-9">Detected</q-badge>
-              <q-badge v-if="!item.active" color="orange-9" text-color="black">Ended</q-badge>
+              <q-badge v-if="item.source === 'scheduled'" color="green-9">{{ $t('walletRecurring.onChain') }}</q-badge>
+              <q-badge v-else color="blue-grey-9">{{ $t('walletRecurring.detected') }}</q-badge>
+              <q-badge v-if="!item.active" color="orange-9" text-color="black">{{ $t('walletRecurring.ended') }}</q-badge>
             </div>
 
             <p class="wallet-recurring__amount">
               <strong>{{ tidyAmount(item.amount) }}</strong>
               <span>{{ item.recurrenceLabel || item.recurrenceHours + 'h' }}</span>
               <span aria-hidden="true">·</span>
-              <span>{{ item.direction === 'out' ? 'to' : 'from' }} @{{ item.counterparty }}</span>
+              <span>{{ item.direction === 'out' ? $t('walletRecurring.toAccount', { account: item.counterparty }) : $t('walletRecurring.fromAccount', { account: item.counterparty }) }}</span>
             </p>
 
             <p v-if="item.memoLabel" class="wallet-recurring__memo">{{ item.memoLabel }}</p>
 
             <dl class="wallet-recurring__facts">
               <div v-if="item.active && item.nextExecution">
-                <dt>Next payment</dt>
+                <dt>{{ $t('walletRecurring.nextPayment') }}</dt>
                 <dd :title="fullDate(item.nextExecution)">{{ relativeDay(item.nextExecution) }}</dd>
               </div>
               <div v-else-if="!item.active && item.lastPayment">
-                <dt>Last payment</dt>
+                <dt>{{ $t('walletRecurring.lastPayment') }}</dt>
                 <dd :title="fullDate(item.lastPayment)">{{ shortDate(item.lastPayment) }}</dd>
               </div>
               <div v-if="item.remainingExecutions !== null && item.remainingExecutions !== undefined">
-                <dt>Payments left</dt>
+                <dt>{{ $t('walletRecurring.paymentsLeft') }}</dt>
                 <dd>{{ item.remainingExecutions }}</dd>
               </div>
               <div v-if="item.occurrences">
-                <dt>Seen</dt>
-                <dd>{{ item.occurrences }} payments</dd>
+                <dt>{{ $t('walletRecurring.seen') }}</dt>
+                <dd>{{ $t('walletRecurring.paymentsCount', { count: item.occurrences }) }}</dd>
               </div>
               <div v-if="item.source === 'detected' && item.occurrences">
-                <dt>Cadence</dt>
+                <dt>{{ $t('walletRecurring.cadence') }}</dt>
                 <dd>{{ item.recurrenceLabel }}</dd>
               </div>
             </dl>
@@ -101,15 +101,15 @@
               v-if="item.kind === 'membership'"
               class="wallet-recurring__link"
               :to="'/@' + item.counterparty"
-            >Blog</router-link>
+            >{{ $t('walletRecurring.blog') }}</router-link>
             <q-btn
               v-if="loggedIn && item.cancellable && item.active"
               flat
               dense
               no-caps
               color="warning"
-              label="Cancel"
-              :aria-label="'Cancel recurring payment to @' + item.counterparty"
+              :label="$t('common.cancel')"
+              :aria-label="$t('walletRecurring.cancelAria', { account: item.counterparty })"
               @click="$emit('cancel', item)"
             />
           </div>
@@ -119,9 +119,9 @@
 
     <div class="wallet-recurring__footer">
       <span>
-        On-chain schedules are enforced by Hive. Detected patterns come from this account's transfer history and are never assumed to be active.
+        {{ $t('walletRecurring.footerNote') }}
       </span>
-      <router-link v-if="loggedIn && hasMemberships" to="/subscriptions" class="wallet-recurring__link">Open subscriptions</router-link>
+      <router-link v-if="loggedIn && hasMemberships" to="/subscriptions" class="wallet-recurring__link">{{ $t('walletRecurring.openSubscriptions') }}</router-link>
     </div>
   </q-card>
 </template>
@@ -376,6 +376,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { formatNumber, t } from 'src/i18n'
 import { tidyAmount } from 'src/services/wallet/wallet'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -407,20 +408,20 @@ export default {
     monthAmount (entry) {
       const value = Number(entry.amount)
       if (!Number.isFinite(value)) return ''
-      return value.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + entry.currency
+      return formatNumber(value, { maximumFractionDigits: 2 }) + ' ' + entry.currency
     },
     monthlyLabel (list) {
-      return list.map(entry => '≈ ' + this.monthAmount(entry) + '/mo').join(' · ')
+      return list.map(entry => t('walletRecurring.monthlySuffix', { amount: this.monthAmount(entry) })).join(' · ')
     },
     relativeDay (value) {
       const time = Date.parse(value)
       if (!Number.isFinite(time)) return '—'
       const days = Math.round((time - Date.now()) / DAY_MS)
-      if (days === 0) return 'today'
-      if (days === 1) return 'tomorrow'
-      if (days === -1) return 'yesterday'
-      if (days > 1) return 'in ' + days + ' days'
-      return Math.abs(days) + ' days ago'
+      if (days === 0) return t('walletRecurring.today')
+      if (days === 1) return t('walletRecurring.tomorrow')
+      if (days === -1) return t('walletRecurring.yesterday')
+      if (days > 1) return t('walletRecurring.inDays', { count: days })
+      return t('walletRecurring.daysAgo', { count: Math.abs(days) })
     },
     shortDate (value) {
       const time = Date.parse(value)

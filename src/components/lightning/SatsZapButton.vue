@@ -6,9 +6,9 @@
       class="sats-zap__btn"
       :class="{ 'sats-zap__btn--compact': compact }"
       icon="bolt"
-      label="Zap"
-      aria-label="Zap this author with Lightning sats"
-      title="Zap with Lightning"
+      :label="$t('satsZapButton.zap')"
+      :aria-label="$t('satsZapButton.ariaLabel')"
+      :title="$t('satsZapButton.title')"
       @click="open = true"
     />
     <lightning-receive-dialog
@@ -28,6 +28,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
+import { t } from 'src/i18n'
 
 export default {
   name: 'SatsZapButton',
@@ -46,7 +47,7 @@ export default {
   computed: {
     note () {
       const reference = String(this.permlink || '').slice(0, 48)
-      return ['Zap', reference, 'banksia.io'].filter(Boolean).join(' · ')
+      return [t('satsZapButton.zap'), reference, 'banksia.io'].filter(Boolean).join(' · ')
     }
   }
 }

@@ -2,10 +2,10 @@
   <q-page class="search-page">
     <header class="search-head">
       <div class="search-head__text">
-        <div class="home-eyebrow">Search</div>
-        <h1 class="page-title">Search Hive</h1>
+        <div class="home-eyebrow">{{ $t('searchPage.eyebrow') }}</div>
+        <h1 class="page-title">{{ $t('searchPage.title') }}</h1>
         <p class="page-intro">
-          Accounts, posts, tags, communities, blocks, transactions, proposals and witnesses in one place.
+          {{ $t('searchPage.intro') }}
         </p>
       </div>
       <div class="search-head__actions">
@@ -14,7 +14,7 @@
           flat
           no-caps
           :icon="isSaved ? 'bookmark' : 'bookmark_border'"
-          :label="isSaved ? 'Saved' : 'Save search'"
+          :label="isSaved ? $t('searchPage.savedLabel') : $t('searchPage.saveSearch')"
           :aria-pressed="isSaved"
           @click="toggleSavedSearch"
         />
@@ -28,9 +28,9 @@
         class="search-bar__input"
         outlined
         dense
-        label="Search or paste a Hive URL"
-        aria-label="Search or paste a Hive URL"
-        placeholder="@account, #tag, block, tx id, proposal, post URL…"
+        :label="$t('searchPage.inputLabel')"
+        :aria-label="$t('searchPage.inputLabel')"
+        :placeholder="$t('searchPage.inputPlaceholder')"
         autocomplete="off"
         @keyup.enter="onInputEnter"
         @keydown.down.prevent="onInputArrow(1)"
@@ -41,8 +41,8 @@
           <q-icon name="search" aria-hidden="true" />
         </template>
         <template #append>
-          <q-btn v-if="query" flat dense round icon="close" aria-label="Clear search" title="Clear search" @click="clearSearch" />
-          <q-btn flat dense round icon="arrow_forward" aria-label="Run search" title="Run search" :loading="loading" @click="submit" />
+          <q-btn v-if="query" flat dense round icon="close" :aria-label="$t('searchPage.clearSearchLabel')" :title="$t('searchPage.clearSearchLabel')" @click="clearSearch" />
+          <q-btn flat dense round icon="arrow_forward" :aria-label="$t('searchPage.runSearchLabel')" :title="$t('searchPage.runSearchLabel')" :loading="loading" @click="submit" />
         </template>
       </q-input>
     </div>
@@ -51,25 +51,25 @@
       v-if="operatorChips.length || invalidQueryOperators.length"
       class="search-operators"
       role="group"
-      aria-label="Search operators"
+      :aria-label="$t('searchPage.operatorsAria')"
     >
-      <span class="search-operators__label">Operators</span>
+      <span class="search-operators__label">{{ $t('searchPage.operatorsLabel') }}</span>
       <button
         v-for="chip in operatorChips"
         :key="chip.id"
         type="button"
         class="search-chip search-chip--active"
-        :aria-label="'Remove operator ' + chip.label"
+        :aria-label="$t('searchPage.removeOperatorAria', { operator: chip.label })"
         @click="removeOperator(chip)"
       >
         {{ chip.label }} <q-icon name="close" size="13px" aria-hidden="true" />
       </button>
       <span v-if="invalidQueryOperators.length" class="search-operators__invalid" role="status">
-        Not valid operators (kept as text): {{ invalidQueryOperators.join(', ') }}
+        {{ $t('searchPage.invalidOperators', { operators: invalidQueryOperators.join(', ') }) }}
       </span>
     </div>
 
-    <nav class="search-tabs" aria-label="Search result types">
+    <nav class="search-tabs" :aria-label="$t('searchPage.resultTypesAria')">
       <button
         v-for="tab in typeTabs"
         :key="tab.value"
@@ -89,70 +89,79 @@
         <section v-if="!hasSearchCriteria" class="search-start home-card home-panel" aria-labelledby="search-start-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Start here</div>
-              <h2 id="search-start-title" class="home-panel__title">What are you looking for?</h2>
+              <div class="home-eyebrow">{{ $t('searchPage.startHereEyebrow') }}</div>
+              <h2 id="search-start-title" class="home-panel__title">{{ $t('searchPage.startHereTitle') }}</h2>
             </div>
           </div>
           <div class="home-panel__body search-start__body">
-            <div class="search-chips" role="group" aria-label="Example searches">
+            <div class="search-chips" role="group" :aria-label="$t('searchPage.examplesAria')">
               <button v-for="example in examples" :key="example.value" type="button" class="search-chip" @click="useExample(example.value)">
                 <q-icon :name="example.icon" size="15px" aria-hidden="true" />
                 {{ example.label }}
               </button>
             </div>
             <ol class="search-tips">
-              <li>Type an account name to see its profile, posts and witness status.</li>
-              <li>Use <code>#tag</code> or a community id such as <code>hive-174578</code> to explore a topic.</li>
-              <li>Paste a hive.blog, peakd or banksia.io post link to jump straight to it.</li>
-              <li>Paste a block number, transaction id or proposal number to verify it exists.</li>
+              <li>{{ $t('searchPage.tipAccount') }}</li>
+              <li>{{ $t('searchPage.tipTag', { tag: '#tag', community: 'hive-174578' }) }}</li>
+              <li>{{ $t('searchPage.tipPostLink') }}</li>
+              <li>{{ $t('searchPage.tipVerify') }}</li>
             </ol>
           </div>
         </section>
 
         <section class="search-status" aria-live="polite" role="status">
           <template v-if="hasSearchCriteria">
-            <template v-if="loading">Searching…</template>
+            <template v-if="loading">{{ $t('searchPage.searching') }}</template>
             <div v-else-if="searchError" class="search-status__error" role="alert">
               <q-icon name="cloud_off" size="15px" aria-hidden="true" />
               <span>{{ searchError }}</span>
-              <button type="button" class="search-status__retry" @click="submit">Retry</button>
+              <button type="button" class="search-status__retry" @click="submit">{{ $t('common.retry') }}</button>
             </div>
-            <template v-else-if="totalCount">Showing {{ totalCount }} {{ totalCount === 1 ? 'result' : 'results' }}<template v-if="submittedQuery"> for “{{ submittedQuery }}”</template></template>
-            <template v-else-if="hasErrors">Some results could not be loaded. Retry or narrow the query.</template>
-            <template v-else-if="tagSuggestion">No results<template v-if="submittedQuery"> for “{{ submittedQuery }}”</template>. You can still explore the #{{ tagSuggestion.tag }} feed below.</template>
-            <template v-else>No results<template v-if="submittedQuery"> for “{{ submittedQuery }}”</template>. Try a shorter or differently spelled query.</template>
+            <template v-else-if="totalCount">
+              <template v-if="submittedQuery">{{ $t('searchPage.showingResultsQuery', { count: totalCount, query: submittedQuery }) }}</template>
+              <template v-else>{{ $t('searchPage.showingResults', { count: totalCount }) }}</template>
+            </template>
+            <template v-else-if="hasErrors">{{ $t('searchPage.someErrors') }}</template>
+            <template v-else-if="tagSuggestion">
+              <template v-if="submittedQuery">{{ $t('searchPage.noResultsTag', { query: submittedQuery, tag: tagSuggestion.tag }) }}</template>
+              <template v-else>{{ $t('searchPage.noResultsTagPlain', { tag: tagSuggestion.tag }) }}</template>
+            </template>
+            <template v-else>
+              <template v-if="submittedQuery">{{ $t('searchPage.noResults', { query: submittedQuery }) }}</template>
+              <template v-else>{{ $t('searchPage.noResultsPlain') }}</template>
+            </template>
           </template>
         </section>
 
         <div v-if="newSinceCount && !loading" class="search-new" role="status">
           <q-icon name="fiber_new" size="15px" aria-hidden="true" />
-          <span>{{ newSinceCount }} new since {{ newSinceSince || 'your saved search' }}</span>
-          <button type="button" class="search-chip" @click="markNewSinceSeen">Mark as seen</button>
+          <span>{{ $t('searchPage.newSince', { count: newSinceCount, since: newSinceSince || $t('searchPage.yourSavedSearch') }) }}</span>
+          <button type="button" class="search-chip" @click="markNewSinceSeen">{{ $t('searchPage.markAsSeen') }}</button>
         </div>
 
         <div v-if="hasSearchCriteria && hiddenCount" class="search-hidden-notice" role="status">
-          <span>{{ hiddenCount }} hidden by your filters</span>
+          <span>{{ $t('searchPage.hiddenByFilters', { count: hiddenCount }) }}</span>
           <button
             type="button"
             class="search-chip"
             :aria-pressed="showHiddenResults"
             @click="showHiddenResults = !showHiddenResults"
           >
-            {{ showHiddenResults ? 'Hide filtered results' : 'Show hidden' }}
+            {{ showHiddenResults ? $t('searchPage.hideFilteredResults') : $t('searchPage.showHidden') }}
           </button>
         </div>
 
         <section v-if="lightningRoute" class="search-lightning home-card home-panel" aria-labelledby="search-lightning-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Lightning</div>
+              <div class="home-eyebrow">{{ $t('searchPage.lightningEyebrow') }}</div>
               <h2 id="search-lightning-title" class="home-panel__title">{{ lightningRoute.label }}</h2>
             </div>
             <q-badge color="amber-9" text-color="black">v4v.app bridge</q-badge>
           </div>
           <div class="search-lightning__body">
             <div>
-              <p>{{ lightningRoute.description }}. The invoice or address stays public on chain.</p>
+              <p>{{ lightningRoute.description }}. {{ $t('searchPage.lightningNote') }}</p>
               <code>{{ lightningValueLabel }}</code>
             </div>
             <q-btn
@@ -161,7 +170,7 @@
               color="amber-9"
               text-color="black"
               icon="bolt"
-              label="Open payment"
+              :label="$t('searchPage.openPayment')"
               :to="lightningRoute.path"
             />
           </div>
@@ -182,13 +191,13 @@
               <div class="home-panel__actions">
                 <span v-if="group.id === 'posts' && result?.semantic?.ok" class="search-semantic-badge">
                   <q-icon name="auto_awesome" size="13px" aria-hidden="true" />
-                  Semantic
+                  {{ $t('searchPage.semanticBadge') }}
                 </span>
                 <span
                   v-else-if="group.id === 'posts' && result?.semantic?.attempted && !loading"
                   class="search-semantic-note"
-                  title="HiveSense did not answer, so these are keyword matches."
-                >Keyword only</span>
+                  :title="$t('searchPage.keywordOnlyTitle')"
+                >{{ $t('searchPage.keywordOnly') }}</span>
                 <button
                   v-if="group.id === 'posts' && group.moreRows"
                   type="button"
@@ -201,8 +210,8 @@
                   class="search-more"
                   :disabled="shortsLoading"
                   @click="loadMoreShorts"
-                >{{ shortsLoading ? 'Loading…' : 'Load more short posts' }}</button>
-                <router-link v-if="group.more" :to="group.more" class="home-panel__link">View all</router-link>
+                >{{ shortsLoading ? $t('searchPage.loading') : $t('searchPage.loadMoreShorts') }}</button>
+                <router-link v-if="group.more" :to="group.more" class="home-panel__link">{{ $t('searchPage.viewAll') }}</router-link>
               </div>
             </div>
             <div class="home-panel__body">
@@ -214,15 +223,15 @@
                   map-options
                   dense
                   outlined
-                  label="Short-form format"
-                  aria-label="Short-form format"
+                  :label="$t('searchPage.shortFormatLabel')"
+                  :aria-label="$t('searchPage.shortFormatLabel')"
                   @update:model-value="setShortFormat"
                 />
               </div>
               <result-list
                 :rows="group.rows"
                 :active-key="activeKey"
-                :empty="group.error || group.empty || 'No matches in this group.'"
+                :empty="group.error || group.empty || $t('searchPage.noGroupMatches')"
                 @hover="setActive"
                 @open="openRow"
                 @show="showResult"
@@ -239,63 +248,63 @@
         <section v-if="analytics" class="search-analytics home-card home-panel" aria-labelledby="search-analytics-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Topic analytics</div>
+              <div class="home-eyebrow">{{ $t('searchPage.analyticsEyebrow') }}</div>
               <h2 id="search-analytics-title" class="home-panel__title">{{ analytics.label }}</h2>
             </div>
-            <span class="search-analytics__window">Last 14 days</span>
+            <span class="search-analytics__window">{{ $t('searchPage.last14Days') }}</span>
           </div>
           <div class="home-panel__body search-analytics__body">
             <dl class="search-stats">
               <div class="search-stat">
-                <dt>Posts</dt>
+                <dt>{{ $t('searchPage.analyticsPosts') }}</dt>
                 <dd>{{ analytics.posts }}</dd>
               </div>
               <div class="search-stat">
-                <dt>Authors</dt>
+                <dt>{{ $t('searchPage.analyticsAuthors') }}</dt>
                 <dd>{{ analytics.authors }}</dd>
               </div>
               <div class="search-stat">
-                <dt>Posts / day</dt>
+                <dt>{{ $t('searchPage.analyticsPostsPerDay') }}</dt>
                 <dd>{{ analytics.postsPerDay }}</dd>
               </div>
               <div class="search-stat">
-                <dt>Median payout</dt>
+                <dt>{{ $t('searchPage.analyticsMedianPayout') }}</dt>
                 <dd>{{ formatHbd(analytics.medianPayout) }}</dd>
               </div>
               <div class="search-stat">
-                <dt>Top 10% share</dt>
+                <dt>{{ $t('searchPage.analyticsTopDecile') }}</dt>
                 <dd>{{ analytics.topDecileShare }}%</dd>
               </div>
               <div class="search-stat">
-                <dt>Comments</dt>
+                <dt>{{ $t('searchPage.analyticsComments') }}</dt>
                 <dd>{{ analytics.comments }}</dd>
               </div>
             </dl>
 
-            <div class="search-cadence" role="img" :aria-label="'Posting cadence: ' + cadenceSummary">
+            <div class="search-cadence" role="img" :aria-label="$t('searchPage.postingCadenceAria', { summary: cadenceSummary })">
               <span
                 v-for="day in analytics.cadence"
                 :key="day.key"
                 class="search-cadence__bar"
                 :style="{ height: cadenceHeight(day.count) + '%' }"
-                :title="day.label + ': ' + day.count + ' posts'"
+                :title="$t('searchPage.cadenceBarTitle', { day: day.label, count: day.count })"
               />
             </div>
 
             <div class="search-analytics__columns">
               <div v-if="analytics.topAuthors.length">
-                <h3 class="search-subhead">Top authors</h3>
+                <h3 class="search-subhead">{{ $t('searchPage.topAuthors') }}</h3>
                 <ul class="search-author-list">
                   <li v-for="author in analytics.topAuthors" :key="author.author">
                     <button type="button" class="search-author" @click="filterAuthor(author.author)">
                       @{{ author.author }}
-                      <span>{{ author.posts }} posts · {{ formatHbd(author.payout) }}</span>
+                      <span>{{ $t('searchPage.authorPosts', { count: author.posts, payout: formatHbd(author.payout) }) }}</span>
                     </button>
                   </li>
                 </ul>
               </div>
               <div v-if="analytics.relatedTags.length">
-                <h3 class="search-subhead">Related tags</h3>
+                <h3 class="search-subhead">{{ $t('searchPage.relatedTags') }}</h3>
                 <div class="search-chips">
                   <button
                     v-for="tag in analytics.relatedTags"
@@ -315,12 +324,12 @@
         <section v-if="recommendedAuthors.length" class="search-authors home-card home-panel" aria-labelledby="search-authors-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Written by experts</div>
-              <h2 id="search-authors-title" class="home-panel__title">Authors who write about this</h2>
+              <div class="home-eyebrow">{{ $t('searchPage.authorsEyebrow') }}</div>
+              <h2 id="search-authors-title" class="home-panel__title">{{ $t('searchPage.authorsTitle') }}</h2>
             </div>
           </div>
           <div class="home-panel__body search-authors__body">
-            <p class="search-authors__hint">Ranked by thematic specialisation from the HiveSense author index.</p>
+            <p class="search-authors__hint">{{ $t('searchPage.authorsHint') }}</p>
             <div class="search-chips">
               <button
                 v-for="account in recommendedAuthors"
@@ -338,8 +347,8 @@
         <section v-if="savedSearches.length" class="search-saved home-card home-panel" aria-labelledby="search-saved-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">On this device</div>
-              <h2 id="search-saved-title" class="home-panel__title">Saved searches</h2>
+              <div class="home-eyebrow">{{ $t('searchPage.onDeviceEyebrow') }}</div>
+              <h2 id="search-saved-title" class="home-panel__title">{{ $t('searchPage.savedSearchesTitle') }}</h2>
             </div>
           </div>
           <div class="home-panel__body search-saved__body">
@@ -355,7 +364,7 @@
                   <span class="search-saved__label">{{ saved.label }}</span>
                   <span class="search-saved__meta">{{ saved.description }}</span>
                 </router-link>
-                <span v-if="newSinceCount && saved.url === newSinceUrl" class="search-saved__new">{{ newSinceCount }} new</span>
+                <span v-if="newSinceCount && saved.url === newSinceUrl" class="search-saved__new">{{ $t('searchPage.newCount', { count: newSinceCount }) }}</span>
                 <q-btn
                   flat
                   dense
@@ -363,33 +372,33 @@
                   size="sm"
                   icon="delete_outline"
                   color="red-4"
-                  :aria-label="'Remove saved search ' + saved.label"
-                  title="Remove saved search"
+                  :aria-label="$t('searchPage.removeSavedSearchAria', { label: saved.label })"
+                  :title="$t('searchPage.removeSavedSearchTitle')"
                   @click="removeSavedSearch(saved.url)"
                 />
               </li>
             </ul>
             <div class="search-saved__actions">
-              <q-btn flat dense no-caps icon="archive" label="Export saved searches" @click="exportSavedSearches" />
-              <q-btn flat dense no-caps icon="upload_file" label="Import" @click="triggerSavedImport" />
-              <input ref="savedImport" type="file" accept="application/json,.json" class="search-file-input" aria-label="Import saved searches JSON file" @change="onSavedImport" />
+              <q-btn flat dense no-caps icon="archive" :label="$t('searchPage.exportSavedSearches')" @click="exportSavedSearches" />
+              <q-btn flat dense no-caps icon="upload_file" :label="$t('searchPage.importButton')" @click="triggerSavedImport" />
+              <input ref="savedImport" type="file" accept="application/json,.json" class="search-file-input" :aria-label="$t('searchPage.importFileAria')" @change="onSavedImport" />
             </div>
           </div>
         </section>
       </div>
 
-      <aside class="search-side" aria-label="Search filters">
+      <aside class="search-side" :aria-label="$t('searchPage.filtersAria')">
         <section class="home-card home-panel" aria-labelledby="search-sort-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Order</div>
-              <h2 id="search-sort-title" class="home-panel__title">Sort and window</h2>
+              <div class="home-eyebrow">{{ $t('searchPage.orderEyebrow') }}</div>
+              <h2 id="search-sort-title" class="home-panel__title">{{ $t('searchPage.sortWindowTitle') }}</h2>
             </div>
           </div>
           <div class="home-panel__body search-fields">
             <fieldset class="search-fieldset">
-              <legend class="search-legend">Sort posts</legend>
-              <div class="search-options" role="group" aria-label="Sort posts">
+              <legend class="search-legend">{{ $t('searchPage.sortPosts') }}</legend>
+              <div class="search-options" role="group" :aria-label="$t('searchPage.sortPosts')">
                 <button
                   v-for="option in sortOptions"
                   :key="option.value"
@@ -411,21 +420,20 @@
               map-options
               dense
               outlined
-              label="Posting window"
-              aria-label="Posting window"
+              :label="$t('searchPage.postingWindow')"
+              :aria-label="$t('searchPage.postingWindow')"
               @update:model-value="setPeriod"
             />
             <div class="search-smart">
               <q-toggle
                 :model-value="filters.smart"
-                label="Smart search"
+                :label="$t('searchPage.smartSearch')"
                 color="primary"
-                aria-label="Smart search: use semantic search for posts"
+                :aria-label="$t('searchPage.smartSearchAria')"
                 @update:model-value="setSmart"
               />
               <p class="search-smart__hint">
-                Adds AI semantic matches (HiveSense) that understand meaning, not just
-                keywords. Turns off automatically when no node offers it.
+                {{ $t('searchPage.smartHint') }}
               </p>
             </div>
           </div>
@@ -434,16 +442,16 @@
         <section v-if="facets || hasFilters" class="home-card home-panel" aria-labelledby="search-facet-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Narrow down</div>
+              <div class="home-eyebrow">{{ $t('searchPage.narrowDownEyebrow') }}</div>
               <h2 id="search-facet-title" class="home-panel__title">{{ facetTitle }}</h2>
             </div>
             <div v-if="hasFilters" class="home-panel__actions">
-              <q-btn flat dense no-caps label="Clear" @click="clearAllFilters" />
+              <q-btn flat dense no-caps :label="$t('searchPage.clearButton')" @click="clearAllFilters" />
             </div>
           </div>
           <div class="home-panel__body search-fields">
             <div v-if="facets?.tags?.length">
-              <h3 class="search-subhead">Tags</h3>
+              <h3 class="search-subhead">{{ $t('searchPage.tags') }}</h3>
               <div class="search-chips">
                 <button
                   v-for="tag in facets.tags"
@@ -459,7 +467,7 @@
               </div>
             </div>
             <div v-if="facets?.communities?.length">
-              <h3 class="search-subhead">Communities</h3>
+              <h3 class="search-subhead">{{ $t('searchPage.communities') }}</h3>
               <div class="search-chips">
                 <button
                   v-for="community in facets.communities"
@@ -475,14 +483,14 @@
               </div>
             </div>
             <div v-if="hasFilters" class="search-active-filters">
-              <h3 class="search-subhead">Active filters</h3>
+              <h3 class="search-subhead">{{ $t('searchPage.activeFilters') }}</h3>
               <div class="search-chips">
                 <button
                   v-for="tag in filters.tags"
                   :key="'active-tag-' + tag"
                   type="button"
                   class="search-chip search-chip--active"
-                  :aria-label="'Remove tag filter ' + tag"
+                  :aria-label="$t('searchPage.removeTagFilterAria', { tag })"
                   @click="filterTag(tag, { toggle: true })"
                 >
                   #{{ tag }} <q-icon name="close" size="13px" aria-hidden="true" />
@@ -492,7 +500,7 @@
                   :key="'active-community-' + community"
                   type="button"
                   class="search-chip search-chip--active"
-                  :aria-label="'Remove community filter ' + community"
+                  :aria-label="$t('searchPage.removeCommunityFilterAria', { community })"
                   @click="filterCommunity(community)"
                 >
                   {{ community }} <q-icon name="close" size="13px" aria-hidden="true" />
@@ -502,7 +510,7 @@
                   :key="'active-author-' + author"
                   type="button"
                   class="search-chip search-chip--active"
-                  :aria-label="'Remove author filter ' + author"
+                  :aria-label="$t('searchPage.removeAuthorFilterAria', { author })"
                   @click="clearAuthor(author)"
                 >
                   @{{ author }} <q-icon name="close" size="13px" aria-hidden="true" />
@@ -510,7 +518,7 @@
               </div>
             </div>
             <p v-if="!(facets?.tags?.length) && !(facets?.communities?.length) && !hasFilters" class="search-hint">
-              Run a keyword search to gather tag and community facets.
+              {{ $t('searchPage.facetsHint') }}
             </p>
           </div>
         </section>
@@ -518,16 +526,16 @@
         <section class="home-card home-panel" aria-labelledby="search-help-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Keyboard</div>
-              <h2 id="search-help-title" class="home-panel__title">Search shortcuts</h2>
+              <div class="home-eyebrow">{{ $t('searchPage.keyboardEyebrow') }}</div>
+              <h2 id="search-help-title" class="home-panel__title">{{ $t('searchPage.shortcutsTitle') }}</h2>
             </div>
           </div>
           <div class="home-panel__body">
             <dl class="search-keys">
-              <div><dt><kbd>/</kbd> or <kbd>Ctrl K</kbd></dt><dd>Open search</dd></div>
-              <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move between results</dd></div>
-              <div><dt><kbd>↵</kbd></dt><dd>Open the active result</dd></div>
-              <div><dt><kbd>Esc</kbd></dt><dd>Clear focus or the query</dd></div>
+              <div><dt><kbd>/</kbd> or <kbd>Ctrl K</kbd></dt><dd>{{ $t('searchPage.shortcutOpen') }}</dd></div>
+              <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>{{ $t('searchPage.shortcutMove') }}</dd></div>
+              <div><dt><kbd>↵</kbd></dt><dd>{{ $t('searchPage.shortcutOpenActive') }}</dd></div>
+              <div><dt><kbd>Esc</kbd></dt><dd>{{ $t('searchPage.shortcutClear') }}</dd></div>
             </dl>
           </div>
         </section>
@@ -1196,6 +1204,7 @@
 
 <script>
 import { exportFile } from 'quasar'
+import { formatNumber, t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import ResultList from 'src/components/search/ResultList.vue'
 import { formatHbd } from 'src/services/proposals'
@@ -1246,19 +1255,6 @@ import { parseSearchRoute, searchJumpTarget } from 'src/services/search/search'
 import { setPageMeta } from 'src/utils/pageMeta'
 import moderation from 'src/mixins/moderation'
 
-const EXAMPLES = [
-  { label: 'Popular tags', value: '#photography', icon: 'tag' },
-  { label: 'A community', value: 'hive-174578', icon: 'groups' },
-  { label: 'An account', value: '@ausbitbank', icon: 'person' },
-  { label: 'Trending posts', value: 'hive', icon: 'article' },
-  { label: 'A block', value: 'block 100000000', icon: 'view_agenda' }
-]
-
-const SHORT_FORMAT_OPTIONS = SHORT_FORM_SEARCH_FORMATS.map(id => ({
-  value: id,
-  label: id === 'all' ? 'All short forms' : (SHORT_FORMATS[id]?.label || id)
-}))
-
 function hasSearchConstraints (state) {
   return Boolean(
     state &&
@@ -1287,15 +1283,13 @@ export default {
       loading: false,
       searchError: '',
       activeKey: '',
-      typeTabs: SEARCH_TYPES.map(type => ({ value: type, label: SEARCH_TYPE_LABELS[type], count: 0 })),
+      typeCounts: {},
       sortOptions: SORT_OPTIONS,
       periodOptions: PERIOD_OPTIONS,
-      examples: EXAMPLES,
       savedSearches: [],
       searchToken: 0,
       postsVisible: POSTS_PAGE_SIZE,
       shortFormat: 'all',
-      shortFormatOptions: SHORT_FORMAT_OPTIONS,
       shortsLoading: false,
       showHiddenResults: false,
       newSinceCount: 0,
@@ -1304,6 +1298,28 @@ export default {
     }
   },
   computed: {
+    typeTabs () {
+      return SEARCH_TYPES.map(type => ({
+        value: type,
+        label: SEARCH_TYPE_LABELS[type],
+        count: this.typeCounts[type] || 0
+      }))
+    },
+    examples () {
+      return [
+        { label: t('searchPage.examplePopularTags'), value: '#photography', icon: 'tag' },
+        { label: t('searchPage.exampleCommunity'), value: 'hive-174578', icon: 'groups' },
+        { label: t('searchPage.exampleAccount'), value: '@ausbitbank', icon: 'person' },
+        { label: t('searchPage.exampleTrendingPosts'), value: 'hive', icon: 'article' },
+        { label: t('searchPage.exampleBlock'), value: 'block 100000000', icon: 'view_agenda' }
+      ]
+    },
+    shortFormatOptions () {
+      return SHORT_FORM_SEARCH_FORMATS.map(id => ({
+        value: id,
+        label: id === 'all' ? t('searchPage.allShortForms') : (SHORT_FORMATS[id]?.label || id)
+      }))
+    },
     loggedInUser () {
       return this.$hiveStore.user.username || null
     },
@@ -1379,15 +1395,15 @@ export default {
       groups.push({
         id: 'accounts',
         type: 'accounts',
-        label: 'Accounts',
-        eyebrow: 'Account',
+        label: t('searchPage.accounts'),
+        eyebrow: t('searchPage.accountEyebrow'),
         rows: (result.accounts.items || []).map((account, index) => {
           const profile = account.posting_json_metadata || account.json_metadata || {}
           const about = typeof profile === 'object' ? profile.profile?.about : ''
           return {
             key: rowKey('account', { id: account.name }, index),
             title: '@' + account.name,
-            description: about || 'Hive account',
+            description: about || t('searchPage.hiveAccount'),
             badge: this.reputation(account.reputation),
             icon: 'person',
             path: '/@' + account.name
@@ -1401,8 +1417,8 @@ export default {
       groups.push({
         id: 'posts',
         type: 'posts',
-        label: 'Posts',
-        eyebrow: 'Post',
+        label: t('searchPage.posts'),
+        eyebrow: t('searchPage.postEyebrow'),
         rows: postPool.slice(0, this.postsVisible).map(post => ({
           // Posts share an author, so the permlink must be part of the key; the
           // generic rowKey fallback would give every post by one author the
@@ -1410,7 +1426,7 @@ export default {
           key: 'post-' + post.author + '-' + post.permlink,
           kind: 'post',
           post,
-          title: post.title || 'Untitled post',
+          title: post.title || t('searchPage.untitledPost'),
           description: '@' + post.author + ' · ' + dayjs.utc(post.created).fromNow() + ' · ' + (post.community_title || post.category || 'Hive'),
           badge: post.pending_payout_value || null,
           icon: post.semantic ? 'auto_awesome' : 'article',
@@ -1424,11 +1440,11 @@ export default {
           })
         })),
         moreRows: Math.max(0, postPool.length - this.postsVisible),
-        moreLabel: 'Show ' + Math.min(POSTS_PAGE_SIZE, Math.max(0, postPool.length - this.postsVisible)) + ' more',
+        moreLabel: t('searchPage.showMore', { count: Math.min(POSTS_PAGE_SIZE, Math.max(0, postPool.length - this.postsVisible)) }),
         hiddenCount: postSplit.hidden.length,
         error: result.posts.error,
         empty: !postPool.length && postSplit.hidden.length
-          ? 'All results in this group are hidden by your filters.'
+          ? t('searchPage.allHidden')
           : ''
       })
 
@@ -1438,14 +1454,14 @@ export default {
       groups.push({
         id: 'shorts',
         type: 'shorts',
-        label: 'Short posts',
-        eyebrow: 'Short post',
+        label: t('searchPage.shortPosts'),
+        eyebrow: t('searchPage.shortPostEyebrow'),
         rows: shortPool.map(post => ({
           key: 'short-' + (post.shortFormat || 'all') + '-' + post.author + '-' + post.permlink,
           kind: 'post',
           post,
-          title: post.title || (post.body ? String(post.body).slice(0, 80) : 'Short post'),
-          description: '@' + post.author + ' · ' + (post.shortFormatLabel || 'Short') + ' · ' + dayjs.utc(post.created).fromNow(),
+          title: post.title || (post.body ? String(post.body).slice(0, 80) : t('searchPage.shortPost')),
+          description: '@' + post.author + ' · ' + (post.shortFormatLabel || t('searchPage.shortLabel')) + ' · ' + dayjs.utc(post.created).fromNow(),
           icon: SHORT_FORMATS[post.shortFormat]?.icon || 'bolt',
           path: '/@' + post.author + '/' + post.permlink,
           shareUrl: post.shortUrl || '',
@@ -1460,23 +1476,23 @@ export default {
         warning: result.shorts?.warning || '',
         error: result.shorts?.error || '',
         empty: !shortPool.length && shortSplit.hidden.length
-          ? 'All short posts are hidden by your filters.'
-          : 'No short posts match your search.'
+          ? t('searchPage.allShortsHidden')
+          : t('searchPage.noShortPosts')
       })
 
       groups.push({
         id: 'tags',
         type: 'tags',
-        label: 'Tags',
-        eyebrow: 'Tag',
+        label: t('searchPage.tags'),
+        eyebrow: t('searchPage.tagEyebrow'),
         rows: (result.tags.items || []).map((tag, index) => ({
           key: rowKey('tag', { value: tag.tag }, index),
           kind: 'tag',
           title: '#' + tag.tag,
           description: tag.synthetic
-            ? 'Explore the #' + tag.tag + ' feed'
-            : 'Trending and new posts tagged #' + tag.tag,
-          badge: tag.count ? tag.count + ' recent' : '',
+            ? t('searchPage.tagExploreFeed', { tag: tag.tag })
+            : t('searchPage.tagTrending', { tag: tag.tag }),
+          badge: tag.count ? t('searchPage.tagRecentCount', { count: tag.count }) : '',
           icon: 'tag',
           path: '/trending/' + tag.tag,
           shareUrl: '/trending/' + tag.tag
@@ -1487,14 +1503,14 @@ export default {
       groups.push({
         id: 'communities',
         type: 'communities',
-        label: 'Communities',
-        eyebrow: 'Community',
+        label: t('searchPage.communities'),
+        eyebrow: t('searchPage.communityEyebrow'),
         rows: (result.communities.items || []).map((community, index) => ({
           key: rowKey('community', { id: community.name }, index),
           kind: 'community',
           title: community.title || community.name,
           description: community.name + (community.about ? ' · ' + community.about : ''),
-          badge: community.subscribers ? Number(community.subscribers).toLocaleString('en-US') + ' members' : '',
+          badge: community.subscribers ? t('searchPage.membersCount', { count: formatNumber(Number(community.subscribers)) }) : '',
           icon: 'groups',
           path: '/c/' + community.name,
           shareUrl: '/c/' + community.name
@@ -1505,12 +1521,12 @@ export default {
       groups.push({
         id: 'blocks',
         type: 'blocks',
-        label: 'Blocks',
-        eyebrow: 'Block',
+        label: t('searchPage.blocks'),
+        eyebrow: t('searchPage.blockEyebrow'),
         rows: (result.blocks.items || []).map((block, index) => ({
           key: rowKey('block', block, index),
-          title: 'Block ' + Number(block.blockNum).toLocaleString('en-US'),
-          description: 'Witness @' + block.witness + ' · ' + dayjs.utc(block.timestamp).fromNow() + ' · ' + block.txCount + ' transactions',
+          title: t('searchPage.blockTitle', { number: formatNumber(Number(block.blockNum)) }),
+          description: t('searchPage.blockDescription', { witness: block.witness, time: dayjs.utc(block.timestamp).fromNow(), count: block.txCount }),
           icon: 'view_agenda',
           path: '/b/' + block.blockNum
         })),
@@ -1520,12 +1536,12 @@ export default {
       groups.push({
         id: 'transactions',
         type: 'transactions',
-        label: 'Transactions',
-        eyebrow: 'Transaction',
+        label: t('searchPage.transactions'),
+        eyebrow: t('searchPage.transactionEyebrow'),
         rows: (result.transactions.items || []).map((tx, index) => ({
           key: rowKey('tx', tx, index),
           title: tx.txId.slice(0, 16) + '…',
-          description: 'Open the transaction and its operations',
+          description: t('searchPage.txDescription'),
           icon: 'receipt_long',
           path: '/tx/' + tx.txId
         })),
@@ -1535,12 +1551,12 @@ export default {
       groups.push({
         id: 'proposals',
         type: 'proposals',
-        label: 'Proposals',
-        eyebrow: 'Proposal',
+        label: t('searchPage.proposals'),
+        eyebrow: t('searchPage.proposalEyebrow'),
         rows: (result.proposals.items || []).map((proposal, index) => ({
           key: rowKey('proposal', { id: proposal.proposal_id ?? proposal.id }, index),
-          title: proposal.subject || 'Proposal #' + proposal.proposal_id,
-          description: 'By @' + (proposal.creator || 'unknown') + ' · #' + (proposal.proposal_id ?? proposal.id),
+          title: proposal.subject || t('searchPage.proposalNumber', { id: proposal.proposal_id }),
+          description: t('searchPage.proposalDescription', { creator: proposal.creator || t('searchPage.unknownAuthor'), id: proposal.proposal_id ?? proposal.id }),
           icon: 'account_balance',
           path: '/proposals/' + (proposal.proposal_id ?? proposal.id)
         })),
@@ -1550,13 +1566,13 @@ export default {
       groups.push({
         id: 'witnesses',
         type: 'witnesses',
-        label: 'Witnesses',
-        eyebrow: 'Witness',
+        label: t('searchPage.witnesses'),
+        eyebrow: t('searchPage.witnessEyebrow'),
         rows: (result.witnesses.items || []).map((witness, index) => ({
           key: rowKey('witness', { id: witness.owner }, index),
           title: '@' + witness.owner,
-          description: witness.url || 'Hive witness',
-          badge: witness.votes ? Number(witness.votes).toLocaleString('en-US') + ' votes' : '',
+          description: witness.url || t('searchPage.hiveWitness'),
+          badge: witness.votes ? t('searchPage.witnessVotes', { count: formatNumber(Number(witness.votes)) }) : '',
           icon: 'how_to_vote',
           path: '/witnesses?search=' + encodeURIComponent(witness.owner)
         })),
@@ -1617,9 +1633,9 @@ export default {
       return context.facets || null
     },
     facetTitle () {
-      if (this.result?.authorContext) return 'Facets for @' + this.result.authorContext.author
+      if (this.result?.authorContext) return t('searchPage.facetAuthor', { account: this.result.authorContext.author })
       const label = this.result?.plan?.tags || this.result?.plan?.communities
-      return label ? 'Refine #' + label : 'Refine results'
+      return label ? t('searchPage.facetTag', { tag: label }) : t('searchPage.refineResults')
     },
     analytics () {
       return this.result?.analytics || null
@@ -1665,10 +1681,10 @@ export default {
     setMeta () {
       const text = this.submittedQuery
       setPageMeta({
-        title: text ? 'Search: ' + text + ' — banksia.io' : 'Search Hive — accounts, posts, tags and more',
+        title: text ? t('searchPage.metaTitleQuery', { query: text }) : t('searchPage.metaTitle'),
         description: text
-          ? 'Hive search results for “' + text + '”: accounts, posts, tags, communities, blocks, transactions, proposals and witnesses.'
-          : 'Search accounts, posts, tags, communities, blocks, transactions, proposals and witnesses on banksia.io.',
+          ? t('searchPage.metaDescriptionQuery', { query: text })
+          : t('searchPage.metaDescription'),
         url: '/search',
         noindex: true
       })
@@ -1761,7 +1777,7 @@ export default {
         console.error('Search failed', error)
         if (token === this.searchToken) {
           this.result = null
-          this.searchError = 'Search could not be completed. Check your connection and try again.'
+          this.searchError = t('searchPage.searchError')
         }
       } finally {
         if (token === this.searchToken) this.loading = false
@@ -1780,7 +1796,7 @@ export default {
     },
     updateTypeCounts () {
       if (!this.result) {
-        this.typeTabs = SEARCH_TYPES.map(type => ({ value: type, label: SEARCH_TYPE_LABELS[type], count: 0 }))
+        this.typeCounts = {}
         return
       }
       const counts = {
@@ -1795,11 +1811,7 @@ export default {
         witnesses: this.result.witnesses.items.length
       }
       const total = Object.values(counts).reduce((sum, value) => sum + value, 0)
-      this.typeTabs = SEARCH_TYPES.map(type => ({
-        value: type,
-        label: SEARCH_TYPE_LABELS[type],
-        count: type === 'all' ? total : counts[type]
-      }))
+      this.typeCounts = { ...counts, all: total }
     },
     pushState (state) {
       this.filters = normalizeSearchState({ ...state, page: 1 })
@@ -1918,10 +1930,10 @@ export default {
         result.shorts.done = page.done
         result.shorts.format = page.format
         result.shorts.warning = page.errors.length && page.errors.length < page.formats.length
-          ? 'Some short-form formats could not be loaded.'
+          ? t('searchPage.shortsPartialError')
           : ''
         if (page.errors.length >= page.formats.length && !merged.length) {
-          result.shorts.error = 'Short posts could not be loaded.'
+          result.shorts.error = t('searchPage.shortsLoadError')
           result.shorts.done = true
         } else {
           result.shorts.error = ''
@@ -1929,7 +1941,7 @@ export default {
         this.updateTypeCounts()
       } catch (error) {
         if (token === this.searchToken && this.result === result) {
-          result.shorts.error = error?.message || 'Short posts could not be loaded.'
+          result.shorts.error = error?.message || t('searchPage.shortsLoadError')
         }
       } finally {
         if (token === this.searchToken) this.shortsLoading = false
@@ -2070,22 +2082,22 @@ export default {
         this.removeSavedSearch(url)
         return
       }
-      const queryLabel = this.submittedQuery.trim() ? '“' + this.submittedQuery.trim() + '”' : 'Filtered search'
+      const queryLabel = this.submittedQuery.trim() ? '“' + this.submittedQuery.trim() + '”' : t('searchPage.filteredSearch')
       const label = (this.filters.type !== 'all' ? SEARCH_TYPE_LABELS[this.filters.type] + ': ' : '') + queryLabel
       const description = [
         this.filters.tags.length ? this.filters.tags.map(tag => '#' + tag).join(' ') : '',
         this.filters.communities.join(', '),
         this.filters.authors.map(author => '@' + author).join(', '),
-        this.filters.after ? 'after ' + this.filters.after.slice(0, 10) : '',
-        this.filters.before ? 'before ' + this.filters.before.slice(0, 10) : '',
+        this.filters.after ? t('searchPage.savedAfter', { date: this.filters.after.slice(0, 10) }) : '',
+        this.filters.before ? t('searchPage.savedBefore', { date: this.filters.before.slice(0, 10) }) : '',
         this.filters.sort !== 'relevance' ? this.filters.sort : ''
-      ].filter(Boolean).join(' · ') || 'Search on this device'
+      ].filter(Boolean).join(' · ') || t('searchPage.searchOnDevice')
       this.setSavedSearches(addSavedSearch(readSavedSearches(window.localStorage), savedSearchRecord({ label, url, description })))
-      this.$q.notify({ type: 'positive', message: 'Search saved', caption: 'Available in Saved searches on this device.' })
+      this.$q.notify({ type: 'positive', message: t('searchPage.savedToast'), caption: t('searchPage.savedToastCaption') })
     },
     removeSavedSearch (url) {
       this.setSavedSearches(removeSavedSearch(readSavedSearches(window.localStorage), url))
-      this.$q.notify({ message: 'Saved search removed' })
+      this.$q.notify({ message: t('searchPage.removedToast') })
     },
     setSavedSearches (list) {
       this.savedSearches = list
@@ -2098,8 +2110,8 @@ export default {
         serializeSavedSearches(this.savedSearches),
         'application/json'
       )
-      if (status === true) this.$q.notify({ type: 'positive', message: 'Saved searches exported' })
-      else this.$q.notify({ type: 'negative', message: 'Could not export saved searches', caption: String(status) })
+      if (status === true) this.$q.notify({ type: 'positive', message: t('searchPage.exportedToast') })
+      else this.$q.notify({ type: 'negative', message: t('searchPage.exportFailedToast'), caption: String(status) })
     },
     triggerSavedImport () {
       this.$refs.savedImport?.click()
@@ -2113,14 +2125,18 @@ export default {
         const text = await file.text()
         const parsed = importSavedSearches(text)
         if (parsed.error) {
-          this.$q.notify({ type: 'negative', message: 'Import failed', caption: parsed.error })
+          this.$q.notify({ type: 'negative', message: t('searchPage.importFailed'), caption: parsed.error })
           return
         }
         const merged = defaultSavedSearches([...readSavedSearches(window.localStorage), ...parsed.searches])
         this.setSavedSearches(merged)
-        this.$q.notify({ type: 'positive', message: 'Saved searches imported', caption: parsed.searches.length + ' added (limit ' + SAVED_SEARCH_LIMIT + ').' })
+        this.$q.notify({
+          type: 'positive',
+          message: t('searchPage.importedToast'),
+          caption: t('searchPage.importedCaption', { count: parsed.searches.length, limit: SAVED_SEARCH_LIMIT })
+        })
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: 'Could not read that file', caption: error.message })
+        this.$q.notify({ type: 'negative', message: t('searchPage.readFileFailed'), caption: error.message })
       }
     }
   }

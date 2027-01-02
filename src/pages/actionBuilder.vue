@@ -2,12 +2,12 @@
   <q-page class="action-builder">
     <div class="action-builder__shell">
       <page-header
-        eyebrow="Developers"
-        title="Action link builder"
-        intro="Build an unsigned Hive action packet and share it as a fragment-only link. The recipient reviews every operation and explicitly adds it to their own signing queue. Nothing here signs, broadcasts or contacts a server."
+        :eyebrow="$t('actionBuilder.eyebrow')"
+        :title="$t('actionBuilder.title')"
+        :intro="$t('actionBuilder.intro')"
       >
         <template #actions>
-          <q-btn no-caps flat color="primary" icon="fact_check" label="Review a link" to="/actions/review" />
+          <q-btn no-caps flat color="primary" icon="fact_check" :label="$t('actionBuilder.reviewLink')" to="/actions/review" />
         </template>
       </page-header>
 
@@ -15,7 +15,7 @@
         <div class="ab-column">
           <q-card flat bordered class="ab-card">
             <q-card-section>
-              <h2 class="ab-section-title">1. Packet details</h2>
+              <h2 class="ab-section-title">{{ $t('actionBuilder.packetDetails') }}</h2>
               <div class="ab-fields">
                 <q-select
                   v-model="actionType"
@@ -23,15 +23,15 @@
                   dense
                   emit-value
                   map-options
-                  label="Action"
+                  :label="$t('actionBuilder.actionLabel')"
                   :options="actionOptions"
                 />
                 <q-input
                   v-model="title"
                   outlined
                   dense
-                  label="Title (optional)"
-                  placeholder="Pay the design invoice"
+                  :label="$t('actionBuilder.titleOptional')"
+                  :placeholder="$t('actionBuilder.titlePlaceholder')"
                   maxlength="120"
                 />
                 <q-input
@@ -40,15 +40,15 @@
                   dense
                   autogrow
                   type="textarea"
-                  label="Note for the reviewer (optional)"
-                  placeholder="Short context shown above the actions."
+                  :label="$t('actionBuilder.noteOptional')"
+                  :placeholder="$t('actionBuilder.notePlaceholder')"
                   maxlength="280"
                 />
                 <q-input
                   v-model="origin"
                   outlined
                   dense
-                  label="Origin (optional)"
+                  :label="$t('actionBuilder.originOptional')"
                   placeholder="https://banksia.io"
                   maxlength="200"
                 />
@@ -58,17 +58,17 @@
                   dense
                   emit-value
                   map-options
-                  label="Link expires after"
+                  :label="$t('actionBuilder.expiresLabel')"
                   :options="expiryOptions"
-                  hint="Maximum 7 days from creation."
+                  :hint="$t('actionBuilder.expiresHint')"
                 />
                 <q-input
                   v-model="bindAccount"
                   outlined
                   dense
-                  :label="bindFieldLabel + ' (optional)'"
+                  :label="$t('actionBuilder.fieldWithOptional', { field: bindFieldLabel })"
                   placeholder="alice"
-                  hint="Leave blank to let any signed-in account review this action. If set, only that account can queue it."
+                  :hint="$t('actionBuilder.bindHint')"
                 />
               </div>
             </q-card-section>
@@ -76,35 +76,35 @@
             <q-separator />
 
             <q-card-section>
-              <h2 class="ab-section-title">2. Action fields</h2>
+              <h2 class="ab-section-title">{{ $t('actionBuilder.actionFields') }}</h2>
 
               <div v-if="actionType === 'transfer'" class="ab-fields">
-                <q-input v-model="to" outlined dense label="Recipient account" placeholder="bob" />
+                <q-input v-model="to" outlined dense :label="$t('actionBuilder.recipientAccount')" placeholder="bob" />
                 <div class="ab-inline">
-                  <q-input v-model="amount" outlined dense label="Amount" placeholder="1.000" inputmode="decimal" />
-                  <q-select v-model="asset" outlined dense emit-value map-options label="Asset" :options="assetOptions" />
+                  <q-input v-model="amount" outlined dense :label="$t('actionBuilder.amountLabel')" placeholder="1.000" inputmode="decimal" />
+                  <q-select v-model="asset" outlined dense emit-value map-options :label="$t('actionBuilder.assetLabel')" :options="assetOptions" />
                 </div>
                 <q-input
                   v-model="memo"
                   outlined
                   dense
-                  label="Memo (optional, public)"
-                  placeholder="Invoice #42"
+                  :label="$t('actionBuilder.memoOptional')"
+                  :placeholder="$t('actionBuilder.memoPlaceholder')"
                   maxlength="120"
-                  hint="Memos are public and visible on chain. Encrypted # memos are rejected."
+                  :hint="$t('actionBuilder.memoHint')"
                 />
               </div>
 
               <div v-else-if="actionType === 'vote'" class="ab-fields">
-                <q-input v-model="author" outlined dense label="Author account" placeholder="alice" />
-                <q-input v-model="permlink" outlined dense label="Post permlink" placeholder="my-post-slug" />
+                <q-input v-model="author" outlined dense :label="$t('actionBuilder.authorAccount')" placeholder="alice" />
+                <q-input v-model="permlink" outlined dense :label="$t('actionBuilder.postPermlink')" placeholder="my-post-slug" />
                 <q-input
                   v-model.number="weight"
                   outlined
                   dense
                   type="number"
-                  label="Vote weight (0–10000)"
-                  hint="10000 is a full vote, 0 removes an existing vote."
+                  :label="$t('actionBuilder.voteWeight')"
+                  :hint="$t('actionBuilder.voteWeightHint')"
                   :min="0"
                   :max="10000"
                   step="100"
@@ -112,8 +112,8 @@
               </div>
 
               <div v-else-if="actionType === 'follow'" class="ab-fields">
-                <q-input v-model="followTarget" outlined dense label="Target account" placeholder="bob" />
-                <q-checkbox v-model="unfollow" label="Unfollow instead of follow" />
+                <q-input v-model="followTarget" outlined dense :label="$t('actionBuilder.targetAccount')" placeholder="bob" />
+                <q-checkbox v-model="unfollow" :label="$t('actionBuilder.unfollowLabel')" />
               </div>
 
               <div v-else-if="actionType === 'proposal'" class="ab-fields">
@@ -121,39 +121,39 @@
                   v-model="proposalIds"
                   outlined
                   dense
-                  label="Proposal ids"
+                  :label="$t('actionBuilder.proposalIdsLabel')"
                   placeholder="123, 456"
-                  hint="Comma-separated positive integers, up to 20 per link."
+                  :hint="$t('actionBuilder.proposalIdsHint')"
                 />
-                <q-checkbox v-model="approveProposal" label="Approve these proposals (unchecked removes the votes)" />
+                <q-checkbox v-model="approveProposal" :label="$t('actionBuilder.approveProposals')" />
               </div>
 
               <div v-else-if="actionType === 'witness'" class="ab-fields">
-                <q-input v-model="witness" outlined dense label="Witness account" placeholder="good-witness" />
-                <q-checkbox v-model="approveWitness" label="Vote for this witness (unchecked removes the vote)" />
+                <q-input v-model="witness" outlined dense :label="$t('actionBuilder.witnessAccount')" placeholder="good-witness" />
+                <q-checkbox v-model="approveWitness" :label="$t('actionBuilder.approveWitness')" />
               </div>
 
               <div v-else-if="actionType === 'limit_order_create'" class="ab-fields">
                 <div class="ab-inline">
-                  <q-input v-model="amountToSell" outlined dense label="Amount to sell" placeholder="10.000" inputmode="decimal" />
-                  <q-select v-model="assetToSell" outlined dense emit-value map-options label="Sell asset" :options="assetOptions" />
+                  <q-input v-model="amountToSell" outlined dense :label="$t('actionBuilder.amountToSell')" placeholder="10.000" inputmode="decimal" />
+                  <q-select v-model="assetToSell" outlined dense emit-value map-options :label="$t('actionBuilder.sellAsset')" :options="assetOptions" />
                 </div>
                 <div class="ab-inline">
-                  <q-input v-model="minToReceive" outlined dense label="Minimum to receive" placeholder="9.500" inputmode="decimal" />
-                  <q-input :model-value="assetToReceive" outlined dense readonly label="Receive asset" />
+                  <q-input v-model="minToReceive" outlined dense :label="$t('actionBuilder.minToReceive')" placeholder="9.500" inputmode="decimal" />
+                  <q-input :model-value="assetToReceive" outlined dense readonly :label="$t('actionBuilder.receiveAsset')" />
                 </div>
                 <q-input
                   v-model="expiration"
                   outlined
                   dense
-                  label="Order expiration (optional UTC ISO)"
+                  :label="$t('actionBuilder.orderExpiration')"
                   placeholder="2026-12-24T12:00:00Z"
-                  hint="Defaults to 7 days from queueing when left blank."
+                  :hint="$t('actionBuilder.expirationHint')"
                 />
               </div>
 
               <div v-else-if="actionType === 'limit_order_cancel'" class="ab-fields">
-                <q-input v-model="orderId" outlined dense label="Order id" placeholder="123456" inputmode="numeric" />
+                <q-input v-model="orderId" outlined dense :label="$t('actionBuilder.orderId')" placeholder="123456" inputmode="numeric" />
               </div>
 
               <ul v-if="packetErrors.length" class="ab-errors" aria-live="polite">
@@ -169,9 +169,9 @@
           <q-card flat bordered class="ab-card">
             <q-card-section>
               <div class="ab-head-row">
-                <h2 class="ab-section-title">JSON preview</h2>
+                <h2 class="ab-section-title">{{ $t('actionBuilder.jsonPreview') }}</h2>
                 <span class="ab-badge" :class="packetErrors.length ? 'ab-badge--error' : 'ab-badge--ok'">
-                  {{ packetErrors.length ? 'Needs fixes' : 'Valid packet' }}
+                  {{ packetErrors.length ? $t('actionBuilder.needsFixes') : $t('actionBuilder.validPacket') }}
                 </span>
               </div>
               <pre class="ab-pre"><code>{{ packetJson }}</code></pre>
@@ -180,72 +180,71 @@
             <q-separator />
 
             <q-card-section>
-              <h2 class="ab-section-title">Generated link</h2>
+              <h2 class="ab-section-title">{{ $t('actionBuilder.generatedLink') }}</h2>
               <template v-if="generatedLink">
-                <q-input :model-value="generatedLink" outlined dense readonly class="ab-link-input" label="Fragment-only review link">
+                <q-input :model-value="generatedLink" outlined dense readonly class="ab-link-input" :label="$t('actionBuilder.fragmentReviewLink')">
                   <template #after>
-                    <q-btn no-caps unelevated color="primary" icon="content_copy" label="Copy" @click="copyLink" />
+                    <q-btn no-caps unelevated color="primary" icon="content_copy" :label="$t('actionBuilder.copy')" @click="copyLink" />
                   </template>
                 </q-input>
               </template>
               <p v-else-if="expired" class="ab-copy ab-copy--expired" role="alert">
-                This action link has expired. Generate a new packet id and time before copying.
+                {{ $t('actionBuilder.expiredNotice') }}
               </p>
               <p v-else class="ab-copy">
-                Fix the validation errors to generate a link. Links are built locally and never leave this page.
+                {{ $t('actionBuilder.fixErrorsToGenerate') }}
               </p>
               <p v-if="copyState" class="ab-copy-state" role="status">{{ copyState }}</p>
               <div class="ab-link-actions">
-                <q-btn no-caps flat color="primary" icon="refresh" label="New packet id and time" @click="regenerate" />
+                <q-btn no-caps flat color="primary" icon="refresh" :label="$t('actionBuilder.newPacketId')" @click="regenerate" />
               </div>
             </q-card-section>
           </q-card>
 
           <q-card flat bordered class="ab-card ab-docs">
             <q-card-section>
-              <h2 class="ab-section-title">Format and limits</h2>
+              <h2 class="ab-section-title">{{ $t('actionBuilder.formatAndLimits') }}</h2>
               <p class="ab-copy">
-                Packets use <code>HIVE-ACTION-1.&lt;base64url(JSON)&gt;</code> and must sit in the URL fragment
-                (after <code>#</code>). The schema is
+                {{ $t('actionBuilder.formatIntroBefore') }} <code>HIVE-ACTION-1.&lt;base64url(JSON)&gt;</code> {{ $t('actionBuilder.formatIntroMiddle') }} <code>#</code>{{ $t('actionBuilder.formatIntroAfter') }}
                 <code>{ v: 1, id, createdAt, expiresAt, origin?, title?, note?, actions: [...] }</code>.
               </p>
               <ul class="ab-list">
-                <li>Maximum packet: 4096 characters, with at most 3000 bytes of UTF-8 JSON.</li>
-                <li>At most {{ maxActions }} actions per packet; at least one action is required.</li>
-                <li>Expiry must be after creation and no more than {{ maxExpiryDays }} days after creation.</li>
-                <li>Creation time may not be more than a small clock skew in the future.</li>
-                <li>Amounts use at most 3 decimal places and must be greater than zero. Assets are HIVE or HBD.</li>
-                <li>Memos are public, capped at {{ maxMemoChars }} characters, and encrypted <code>#</code> memos are rejected.</li>
-                <li>Unknown fields, unknown operations and extra action keys fail closed.</li>
+                <li>{{ $t('actionBuilder.limitPacketLength') }}</li>
+                <li>{{ $t('actionBuilder.limitActions', { maxActions }) }}</li>
+                <li>{{ $t('actionBuilder.limitExpiry', { maxDays: maxExpiryDays }) }}</li>
+                <li>{{ $t('actionBuilder.limitClock') }}</li>
+                <li>{{ $t('actionBuilder.limitAmounts') }}</li>
+                <li>{{ $t('actionBuilder.limitMemosBefore', { maxChars: maxMemoChars }) }} <code>#</code> {{ $t('actionBuilder.limitMemosAfter') }}</li>
+                <li>{{ $t('actionBuilder.limitUnknown') }}</li>
               </ul>
             </q-card-section>
 
             <q-separator />
 
             <q-card-section>
-              <h2 class="ab-section-title">Allowlisted actions</h2>
+              <h2 class="ab-section-title">{{ $t('actionBuilder.allowlistedActions') }}</h2>
               <ul class="ab-list">
-                <li><strong>transfer</strong> — active key; optional <code>from</code>, <code>to</code>, <code>amount</code>, <code>asset</code>, public <code>memo</code>.</li>
-                <li><strong>limit_order_create</strong> — active key; optional <code>owner</code>, amounts, complementary assets and optional <code>expiration</code>.</li>
-                <li><strong>limit_order_cancel</strong> — active key; optional <code>owner</code> and <code>orderId</code>.</li>
-                <li><strong>vote</strong> — posting key; optional <code>voter</code>, <code>author</code>, <code>permlink</code>, <code>weight</code> 0–10000.</li>
-                <li><strong>custom_json</strong> — posting key; only the safe <code>follow</code> allowlist (follow/unfollow target) and standard <code>hive-XXXXXX</code> community subscribe/unsubscribe.</li>
-                <li><strong>update_proposal_votes</strong> — active key; optional <code>voter</code>, unique <code>proposal_ids</code> and <code>approve</code>.</li>
-                <li><strong>account_witness_vote</strong> — active key; optional <code>account</code>, <code>witness</code> and <code>approve</code>.</li>
+                <li><strong>transfer</strong> — {{ $t('actionBuilder.docTransferBefore') }} <code>from</code>, <code>to</code>, <code>amount</code>, <code>asset</code>, {{ $t('actionBuilder.docTransferPublic') }} <code>memo</code>.</li>
+                <li><strong>limit_order_create</strong> — {{ $t('actionBuilder.docLimitCreateBefore') }} <code>owner</code>{{ $t('actionBuilder.docLimitCreateMiddle') }} <code>expiration</code>.</li>
+                <li><strong>limit_order_cancel</strong> — {{ $t('actionBuilder.docLimitCancelBefore') }} <code>owner</code> {{ $t('actionBuilder.docAnd') }} <code>orderId</code>.</li>
+                <li><strong>vote</strong> — {{ $t('actionBuilder.docVoteBefore') }} <code>voter</code>, <code>author</code>, <code>permlink</code>, <code>weight</code> {{ $t('actionBuilder.docVoteAfter') }}.</li>
+                <li><strong>custom_json</strong> — {{ $t('actionBuilder.docCustomJsonBefore') }} <code>follow</code> {{ $t('actionBuilder.docCustomJsonAfter') }} <code>hive-XXXXXX</code> {{ $t('actionBuilder.docCustomJsonEnd') }}</li>
+                <li><strong>update_proposal_votes</strong> — {{ $t('actionBuilder.docProposalVotesBefore') }} <code>voter</code>{{ $t('actionBuilder.docProposalVotesMiddle') }} <code>proposal_ids</code> {{ $t('actionBuilder.docAnd') }} <code>approve</code>.</li>
+                <li><strong>account_witness_vote</strong> — {{ $t('actionBuilder.docWitnessVoteBefore') }} <code>account</code>, <code>witness</code> {{ $t('actionBuilder.docAnd') }} <code>approve</code>.</li>
               </ul>
             </q-card-section>
 
             <q-separator />
 
             <q-card-section>
-              <h2 class="ab-section-title">Security model</h2>
+              <h2 class="ab-section-title">{{ $t('actionBuilder.securityModel') }}</h2>
               <ul class="ab-list">
-                <li><strong>Unsigned.</strong> A link is only a request. It contains no signatures and no keys.</li>
-                <li><strong>Fragment only.</strong> The packet lives after <code>#</code>, so browsers do not send it to the server or include it in HTTP requests. Never put it in a query string.</li>
-                <li><strong>Authority stays explicit.</strong> Review shows whether each action needs a posting or active key. The queue later asks for that authority and wallet approval.</li>
-                <li><strong>User review in queue.</strong> The review page never auto-adds. The recipient ticks a confirmation box, adds actions to their own queue, and still signs nothing until they approve each queue item.</li>
-                <li><strong>Account binding.</strong> Optional <code>from</code>, <code>voter</code>, <code>owner</code> or <code>account</code> fields must match the signed-in account or be omitted.</li>
-                <li><strong>Replay guard.</strong> Used packet ids and canonical SHA-256 digests are recorded locally in <code>banksia.actionLinks.seen.v1</code> after an explicit queue add.</li>
+                <li><strong>{{ $t('actionBuilder.secUnsignedTitle') }}</strong> {{ $t('actionBuilder.secUnsignedBody') }}</li>
+                <li><strong>{{ $t('actionBuilder.secFragmentTitle') }}</strong> {{ $t('actionBuilder.secFragmentBefore') }} <code>#</code>{{ $t('actionBuilder.secFragmentAfter') }}</li>
+                <li><strong>{{ $t('actionBuilder.secAuthorityTitle') }}</strong> {{ $t('actionBuilder.secAuthorityBody') }}</li>
+                <li><strong>{{ $t('actionBuilder.secReviewTitle') }}</strong> {{ $t('actionBuilder.secReviewBody') }}</li>
+                <li><strong>{{ $t('actionBuilder.secBindingTitle') }}</strong> {{ $t('actionBuilder.secBindingBefore') }} <code>from</code>, <code>voter</code>, <code>owner</code> {{ $t('actionBuilder.secBindingOr') }} <code>account</code> {{ $t('actionBuilder.secBindingAfter') }}</li>
+                <li><strong>{{ $t('actionBuilder.secReplayTitle') }}</strong> {{ $t('actionBuilder.secReplayBefore') }} <code>banksia.actionLinks.seen.v1</code> {{ $t('actionBuilder.secReplayAfter') }}</li>
               </ul>
             </q-card-section>
           </q-card>
@@ -294,22 +293,6 @@ export default {
         : '',
       expiryHours: 24,
       bindAccount: '',
-      actionOptions: [
-        { label: 'Transfer HIVE/HBD', value: 'transfer' },
-        { label: 'Vote on a post', value: 'vote' },
-        { label: 'Follow / unfollow an account', value: 'follow' },
-        { label: 'Vote on DHF proposals', value: 'proposal' },
-        { label: 'Vote for a witness', value: 'witness' },
-        { label: 'Create limit order', value: 'limit_order_create' },
-        { label: 'Cancel limit order', value: 'limit_order_cancel' }
-      ],
-      expiryOptions: [
-        { label: '1 hour', value: 1 },
-        { label: '6 hours', value: 6 },
-        { label: '24 hours', value: 24 },
-        { label: '3 days', value: 72 },
-        { label: '7 days', value: 168 }
-      ],
       assetOptions: [
         { label: 'HIVE', value: 'HIVE' },
         { label: 'HBD', value: 'HBD' }
@@ -339,6 +322,26 @@ export default {
     }
   },
   computed: {
+    actionOptions () {
+      return [
+        { label: this.$t('actionBuilder.actionTransfer'), value: 'transfer' },
+        { label: this.$t('actionBuilder.actionVotePost'), value: 'vote' },
+        { label: this.$t('actionBuilder.actionFollow'), value: 'follow' },
+        { label: this.$t('actionBuilder.actionProposal'), value: 'proposal' },
+        { label: this.$t('actionBuilder.actionWitness'), value: 'witness' },
+        { label: this.$t('actionBuilder.actionLimitCreate'), value: 'limit_order_create' },
+        { label: this.$t('actionBuilder.actionLimitCancel'), value: 'limit_order_cancel' }
+      ]
+    },
+    expiryOptions () {
+      return [
+        { label: this.$t('actionBuilder.expiryHours', { count: 1 }), value: 1 },
+        { label: this.$t('actionBuilder.expiryHours', { count: 6 }), value: 6 },
+        { label: this.$t('actionBuilder.expiryHours', { count: 24 }), value: 24 },
+        { label: this.$t('actionBuilder.expiryDays', { count: 3 }), value: 72 },
+        { label: this.$t('actionBuilder.expiryDays', { count: 7 }), value: 168 }
+      ]
+    },
     assetToReceive () {
       return this.assetToSell === 'HIVE' ? 'HBD' : 'HIVE'
     },
@@ -362,15 +365,15 @@ export default {
     bindFieldLabel () {
       switch (this.bindField) {
         case 'from':
-          return 'From account'
+          return this.$t('actionBuilder.bindFieldFrom')
         case 'voter':
-          return 'Voter account'
+          return this.$t('actionBuilder.bindFieldVoter')
         case 'account':
-          return 'Acting account'
+          return this.$t('actionBuilder.bindFieldAccount')
         case 'owner':
-          return 'Order owner'
+          return this.$t('actionBuilder.bindFieldOwner')
         default:
-          return 'Bound account'
+          return this.$t('actionBuilder.bindFieldDefault')
       }
     },
     expiresAt () {
@@ -521,8 +524,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Action link builder — banksia.io',
-      description: 'Build an unsigned Hive action packet and copy a fragment-only link for review before queueing.'
+      title: this.$t('actionBuilder.metaTitle'),
+      description: this.$t('actionBuilder.metaDescription')
     })
     this.clockTimer = setInterval(() => this.refreshClock(), 30000)
     this.focusHandler = () => this.refreshClock()
@@ -565,8 +568,8 @@ export default {
       if (!check.valid) {
         const expired = check.errors.some(error => error.code === 'expired')
         this.copyState = expired
-          ? 'This action link has expired. Generate a new packet id and time before copying.'
-          : 'Fix the validation errors before copying.'
+          ? this.$t('actionBuilder.expiredNotice')
+          : this.$t('actionBuilder.fixBeforeCopying')
         return
       }
       let text
@@ -574,7 +577,7 @@ export default {
         encodeActionPacket(check.packet, { now: this.packetCheckNow })
         text = createActionLink(check.packet, this.reviewBaseUrl)
       } catch {
-        this.copyState = 'Fix the validation errors before copying.'
+        this.copyState = this.$t('actionBuilder.fixBeforeCopying')
         return
       }
       try {
@@ -582,9 +585,9 @@ export default {
           throw new Error('Clipboard API unavailable')
         }
         await navigator.clipboard.writeText(text)
-        this.copyState = 'Copied to clipboard.'
+        this.copyState = this.$t('actionBuilder.copied')
       } catch {
-        this.copyState = 'Could not copy automatically. Select the link and copy it manually.'
+        this.copyState = this.$t('actionBuilder.copyManual')
       }
     }
   }

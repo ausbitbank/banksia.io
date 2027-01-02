@@ -10,8 +10,8 @@
 // scripts/stamp-build.mjs replaces the placeholder on every production build.
 // The changed worker refreshes the offline cache on the next deploy.
 const CACHE = 'banksia-shell-__HIVE_BUILD_ID__'
-const SHELL = ['/', '/index.html', '/offline.html', '/manifest.webmanifest']
-const OFFLINE_FALLBACK = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Offline — Banksia</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#121212;color:#e4eaed;font-family:Roboto,Helvetica,Arial,sans-serif}main{max-width:32rem;padding:2rem;text-align:center}a{color:#4fc3f7}</style></head><body><main><h1>Offline</h1><p>Banksia could not load this page. Reconnect and try again.</p><p><a href="/">Retry</a></p></main></body></html>'
+const SHELL = ['/', '/index.html', '/offline.html', '/manifest.webmanifest', '/statics/offline-i18n.js', '/statics/boot-i18n.js']
+const OFFLINE_FALLBACK = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Offline — Banksia</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#121212;color:#e4eaed;font-family:Roboto,Helvetica,Arial,sans-serif}main{max-width:32rem;padding:2rem;text-align:center}a{color:#4fc3f7}</style><script src="/statics/offline-i18n.js" defer></script></head><body><main><h1 data-i18n="offline.fallbackTitle">Offline</h1><p data-i18n="offline.fallbackDescription">Banksia could not load this page. Reconnect and try again.</p><p><a href="/" data-i18n="offline.retry">Retry</a></p></main></body></html>'
 
 function textResponse (status) {
   return new Response(OFFLINE_FALLBACK, {

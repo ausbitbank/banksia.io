@@ -7,6 +7,7 @@
 
 import { validateAccountName } from '../hive/hiveNames'
 import { validateAuthority } from './recoveryOperations'
+import { t } from '../../i18n'
 
 export const RECOVERY_PACKET_VERSION = 1
 export const RECOVERY_PACKET_FRAGMENT_KEY = 'recovery'
@@ -57,7 +58,7 @@ function normaliseSignature (value) {
   const signature = String(value || '').trim().replace(/^0x/i, '')
   if (!signature) return ''
   if (!/^[0-9a-fA-F]{130}$/.test(signature)) {
-    throw new Error('The recovery proof signature must be a 130-character hexadecimal signature.')
+    throw new Error(t('recoveryPacket.invalidSignature'))
   }
   return signature.toLowerCase()
 }
@@ -96,10 +97,10 @@ export function buildRecoveryRequestPacket ({
   if (nameError) throw new Error(nameError)
 
   const created = Number(createdAt)
-  if (!Number.isFinite(created) || created <= 0) throw new Error('The recovery packet has an invalid timestamp.')
+  if (!Number.isFinite(created) || created <= 0) throw new Error(t('recoveryPacket.invalidTimestamp'))
 
   const claimNonce = String(nonce || '').trim().toLowerCase()
-  if (!NONCE_RE.test(claimNonce)) throw new Error('The recovery packet has an invalid nonce.')
+  if (!NONCE_RE.test(claimNonce)) throw new Error(t('recoveryPacket.invalidNonce'))
 
   const authority = validateAuthority(newOwnerAuthority, {
     label: 'New owner authority',
@@ -108,7 +109,12 @@ export function buildRecoveryRequestPacket ({
   const recovery = String(recoveryAccount || '').trim().replace(/^@/, '').toLowerCase()
   if (recovery) {
     const recoveryError = validateAccountName(recovery)
-    if (recoveryError) throw new Error('Recovery account: ' + recoveryError)
+    if (recoveryError) {
+      throw new Error(t('recoveryPacket.recoveryAccountError', {
+        label: t('recoveryOperations.label.recoveryAccount'),
+        error: recoveryError
+      }))
+    }
   }
   const proof = normaliseSignature(signature)
 
@@ -131,9 +137,9 @@ export function buildRecoveryRequestPacket ({
  */
 export function recoveryRequestChallenge (packet) {
   const name = String(packet?.a || '').trim().toLowerCase()
-  if (!name) throw new Error('The recovery packet has no account.')
+  if (!name) throw new Error(t('recoveryPacket.challengeNoAccount'))
   const issued = Number(packet?.t)
-  if (!Number.isFinite(issued) || issued <= 0) throw new Error('The recovery packet has no timestamp.')
+  if (!Number.isFinite(issued) || issued <= 0) throw new Error(t('recoveryPacket.challengeNoTimestamp'))
   return 'banksia.io/recovery-request/v1' +
     '|account=' + name +
     '|recovery=' + String(packet?.r || '').trim().toLowerCase() +
@@ -161,17 +167,17 @@ export function encodeRecoveryPacket (packet) {
 
 export function decodeRecoveryPacket (encoded) {
   if (!encoded || typeof encoded !== 'string') {
-    throw new Error('The recovery request link is missing its payload.')
+    throw new Error(t('recoveryPacket.missingPayload'))
   }
   let parsed
   try {
     parsed = JSON.parse(base64UrlDecode(encoded.trim()))
   } catch {
-    throw new Error('The recovery request link is not valid. Ask the account owner to copy it again.')
+    throw new Error(t('recoveryPacket.invalidPayloadCopy'))
   }
-  if (!parsed || typeof parsed !== 'object') throw new Error('The recovery request link is not valid.')
+  if (!parsed || typeof parsed !== 'object') throw new Error(t('recoveryPacket.invalidPayload'))
   if (Number(parsed.v) !== RECOVERY_PACKET_VERSION) {
-    throw new Error('This recovery request was made by a newer version of Banksia.')
+    throw new Error(t('recoveryPacket.newerVersion'))
   }
   return buildRecoveryRequestPacket({
     account: parsed.a,

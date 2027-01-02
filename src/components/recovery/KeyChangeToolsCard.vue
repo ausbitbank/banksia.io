@@ -3,21 +3,21 @@
     <q-card-section>
       <div class="recovery-mini__head">
         <div>
-          <div class="recovery-mini__eyebrow">Key changes</div>
-          <h2 class="recovery-mini__title">Existing Permissions editor</h2>
+          <div class="recovery-mini__eyebrow">{{ $t('keyChangeToolsCard.eyebrow') }}</div>
+          <h2 class="recovery-mini__title">{{ $t('keyChangeToolsCard.title') }}</h2>
         </div>
-        <q-badge color="grey-7" label="Active authority" />
+        <q-badge color="grey-7" :label="$t('keyChangeToolsCard.activeAuthority')" />
       </div>
 
       <p class="recovery-mini__hint">
-        Use the account Permissions editor to add or remove <strong>active</strong> and <strong>posting</strong> keys and account authorities. It queues an active-authority update, so review it in the signing queue.
+        {{ $t('keyChangeToolsCard.hintBefore') }} <strong>{{ $t('keyChangeToolsCard.hintActive') }}</strong> {{ $t('keyChangeToolsCard.hintMid') }} <strong>{{ $t('keyChangeToolsCard.hintPosting') }}</strong> {{ $t('keyChangeToolsCard.hintAfter') }}
       </p>
 
       <ul class="recovery-key-changes__list">
-        <li><strong>Active / posting keys</strong> — Permissions editor, signed with active authority.</li>
-        <li><strong>Owner key or threshold</strong> — owner workflow or Keychain Change Keys; never the active queue.</li>
-        <li><strong>Memo key</strong> — full key reset in the owner workflow.</li>
-        <li><strong>Recovery account</strong> — owner workflow, takes effect after 30 days.</li>
+        <li><strong>{{ $t('keyChangeToolsCard.activeKeysTitle') }}</strong> — {{ $t('keyChangeToolsCard.activeKeysBody') }}</li>
+        <li><strong>{{ $t('keyChangeToolsCard.ownerTitle') }}</strong> — {{ $t('keyChangeToolsCard.ownerBody') }}</li>
+        <li><strong>{{ $t('keyChangeToolsCard.memoTitle') }}</strong> — {{ $t('keyChangeToolsCard.memoBody') }}</li>
+        <li><strong>{{ $t('keyChangeToolsCard.recoveryTitle') }}</strong> — {{ $t('keyChangeToolsCard.recoveryBody') }}</li>
       </ul>
 
       <div class="recovery-mini__actions">
@@ -27,7 +27,7 @@
           outline
           color="primary"
           icon="key"
-          label="Open Permissions editor"
+          :label="$t('keyChangeToolsCard.openPermissions')"
           :to="authoritiesLink"
         />
         <q-btn
@@ -36,13 +36,13 @@
           flat
           color="primary"
           icon="shield"
-          label="Owner key changes"
+          :label="$t('keyChangeToolsCard.ownerChanges')"
           @click="$emit('owner')"
         />
       </div>
 
       <p v-if="!isSelf" class="recovery-mini__hint">
-        Sign in as @{{ account?.name }} to edit these permissions. Viewing is open to anyone.
+        {{ $t('keyChangeToolsCard.signInHint', { account: account?.name }) }}
       </p>
     </q-card-section>
   </q-card>

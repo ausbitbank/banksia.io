@@ -2,8 +2,8 @@
   <q-card flat bordered class="home-card home-panel market-pulse">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Market pulse</div>
-        <h2 class="home-panel__title">Flow and pressure</h2>
+        <div class="home-eyebrow">{{ $t('marketPulse.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('marketPulse.title') }}</h2>
       </div>
       <span class="market-pulse__bias" :class="'is-' + pulse.bias">{{ biasLabel }}</span>
     </q-card-section>
@@ -19,46 +19,46 @@
         <span class="market-pulse__bar-sell" :style="{ width: sellWidth }"></span>
       </div>
       <p class="market-pulse__legend">
-        <span>{{ formatAmount(pulse.buyHive) }} HIVE bought</span>
-        <span>{{ formatAmount(pulse.sellHive) }} HIVE sold</span>
+        <span>{{ $t('marketPulse.bought', { amount: formatAmount(pulse.buyHive) }) }}</span>
+        <span>{{ $t('marketPulse.sold', { amount: formatAmount(pulse.sellHive) }) }}</span>
       </p>
 
       <dl class="market-pulse__rows">
         <div>
-          <dt>VWAP (24h)</dt>
+          <dt>{{ $t('marketPulse.vwap') }}</dt>
           <dd>{{ formatPrice(pulse.vwap) }}</dd>
         </div>
         <div>
-          <dt>Book imbalance</dt>
+          <dt>{{ $t('marketPulse.bookImbalance') }}</dt>
           <dd :class="imbalanceClass">{{ imbalanceLabel }}</dd>
         </div>
         <div>
-          <dt>Spread</dt>
+          <dt>{{ $t('marketPulse.spread') }}</dt>
           <dd>{{ formatPercent(pulse.spreadPct) }}</dd>
         </div>
         <div>
-          <dt>RSI 14</dt>
+          <dt>{{ $t('marketPulse.rsi') }}</dt>
           <dd>{{ pulse.rsi === null ? '—' : pulse.rsi.toFixed(1) }}</dd>
         </div>
         <div>
-          <dt>Volatility</dt>
+          <dt>{{ $t('marketPulse.volatility') }}</dt>
           <dd>{{ formatPercent(pulse.volatility) }}</dd>
         </div>
         <div>
-          <dt>Trades (24h)</dt>
+          <dt>{{ $t('marketPulse.trades') }}</dt>
           <dd>{{ pulse.tradeCount }}</dd>
         </div>
       </dl>
 
       <p class="market-pulse__note">
-        A heuristic read of the last 24 hours and the current book, not advice.
-        Thin books make every signal noisier.
+        {{ $t('marketPulse.note') }}
       </p>
     </div>
   </q-card>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   formatAmount,
   formatPrice,
@@ -91,12 +91,16 @@ export default {
       return ((this.pulse.sellHive / total) * 100).toFixed(1) + '%'
     },
     biasLabel () {
-      return this.pulse.bias === 'bullish' ? 'Bid-side' : this.pulse.bias === 'bearish' ? 'Ask-side' : 'Balanced'
+      return this.pulse.bias === 'bullish'
+        ? t('marketPulse.bidSide')
+        : this.pulse.bias === 'bearish'
+          ? t('marketPulse.askSide')
+          : t('marketPulse.balanced')
     },
     imbalanceLabel () {
       if (this.pulse.imbalance === null) return '—'
       const value = this.pulse.imbalance * 100
-      return (value >= 0 ? '+' : '') + value.toFixed(1) + '% bids'
+      return t('marketPulse.imbalanceBids', { value: (value >= 0 ? '+' : '') + value.toFixed(1) })
     },
     imbalanceClass () {
       if (this.pulse.imbalance === null) return ''

@@ -9,6 +9,7 @@
 // It never reads key material, changes Vault metadata or builds a payment.
 
 import { parseVaultProduct } from '../vault/vaultProduct'
+import { t } from '../../i18n'
 
 /** The parsed membership plan for a shop Product, or null. */
 export function membershipFromProduct (product) {
@@ -36,5 +37,5 @@ export function membershipSubscribeUrl (product, { absolute = false } = {}) {
 
 /** Badge text for cards and order rows. */
 export function membershipBadgeLabel () {
-  return 'Membership'
+  return t('subscribePage.membership')
 }

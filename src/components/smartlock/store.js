@@ -1,4 +1,5 @@
 import { encryptKey, decryptKey, isLegacyRecord } from './utils'
+import { t } from '../../i18n'
 import { summariseSmartlockAccounts } from '../../services/smartlockAudit'
 import { authenticatePrfCredential } from '../../services/passkeyPrf'
 import {
@@ -32,10 +33,10 @@ function getLocker () {
       const parsed = JSON.parse(storedLocker)
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
     } catch (error) {
-      console.error("Couldn't parse stored keys", error)
+      console.error(t('smartlock.parseStoredFailed'), error)
     }
   } catch (error) {
-    console.warn('SmartLock storage is unavailable', error)
+    console.warn(t('smartlock.storageUnavailable'), error)
   }
 
   return {}
@@ -48,7 +49,7 @@ function writeLocker (locker) {
     localStorage.setItem(LOCKER_LOCALSTORAGE_KEY, JSON.stringify(locker))
     return true
   } catch (error) {
-    console.warn('Could not save SmartLock keys', error)
+    console.warn(t('smartlock.saveFailed'), error)
     return false
   }
 }
@@ -77,7 +78,7 @@ export function purgeLegacyUnlockedKeyCache () {
     legacyKeys.forEach(key => localStorage.removeItem(key))
     return legacyKeys.length
   } catch (error) {
-    console.warn('Could not purge legacy SmartLock cache', error)
+    console.warn(t('smartlock.purgeLegacyFailed'), error)
     return 0
   }
 }
@@ -103,11 +104,11 @@ async function getAccountKey (username, role = 'posting', password) {
       if (current && current[role] === record) {
         current[role] = upgraded
         if (!writeLocker(locker)) {
-          console.warn('Could not save the upgraded SmartLock key envelope')
+          console.warn(t('smartlock.upgradeSaveFailed'))
         }
       }
     } catch (error) {
-      console.warn('Could not upgrade the SmartLock key envelope', error)
+      console.warn(t('smartlock.upgradeFailed'), error)
     }
   }
 
@@ -182,7 +183,7 @@ export function readMemoKey (username, password) {
 export async function readAccountKeys (username, password) {
   const storedUser = getUser(username)
   if (!storedUser || typeof storedUser !== 'object') {
-    throw new Error('No SmartLock account is stored for this account.')
+    throw new Error(t('smartlock.accountNotStored'))
   }
   const keys = {}
   for (const role of ['posting', 'active', 'memo']) {
@@ -191,7 +192,7 @@ export async function readAccountKeys (username, password) {
     if (value) keys[role] = value
   }
   if (!keys.posting) {
-    throw new Error('No SmartLock posting key is stored for this account.')
+    throw new Error(t('smartlock.postingKeyNotStored'))
   }
   return keys
 }
@@ -221,7 +222,7 @@ export function writePasskeyRecord (username, record) {
 async function authenticateSlotKeys (username, { roles, credentialId } = {}) {
   const record = getPasskeyRecord(username)
   if (!record) {
-    throw new Error('No passkey is enrolled for this SmartLock account.')
+    throw new Error(t('smartlock.passkey.noneEnrolled'))
   }
   if (credentialId) {
     const slot = selectPasskeySlot(record, credentialId)
@@ -247,7 +248,7 @@ async function authenticateSlotKeys (username, { roles, credentialId } = {}) {
 export async function unlockWithPasskey (username, { credentialId } = {}) {
   const keys = await authenticateSlotKeys(username, { roles: ['posting'], credentialId })
   if (!keys.posting) {
-    throw new Error('No SmartLock posting key is stored for this account.')
+    throw new Error(t('smartlock.postingKeyNotStored'))
   }
   unlocked[username] = keys.posting
   lastActivity[username] = Date.now()
@@ -270,7 +271,7 @@ export async function unlock (username, password, _keepUnlocked = false) {
   // decrypt key
   const postingKey = await getAccountKey(username, 'posting', password)
   if (!postingKey) {
-    throw new Error('No SmartLock posting key is stored for this account.')
+    throw new Error(t('smartlock.postingKeyNotStored'))
   }
 
   // keep it in memory only; never persist unlocked keys
@@ -342,7 +343,7 @@ export function exportLockerRecords () {
  */
 export function importLockerRecords (records, { overwrite = false } = {}) {
   if (!records || typeof records !== 'object' || Array.isArray(records)) {
-    throw new Error('The SmartLock backup contains no account records.')
+    throw new Error(t('smartlock.backup.noRecords'))
   }
   const locker = getLocker()
   const restored = []
@@ -359,7 +360,7 @@ export function importLockerRecords (records, { overwrite = false } = {}) {
     restored.push(username)
   }
   if (restored.length && !writeLocker(locker)) {
-    throw new Error('The browser blocked local storage, so the SmartLock backup could not be restored.')
+    throw new Error(t('smartlock.backup.restoreBlocked'))
   }
   return { restored, skipped }
 }
@@ -371,26 +372,26 @@ export function importLockerRecords (records, { overwrite = false } = {}) {
  */
 export async function updateAccountKey (username, password, role, key) {
   if (typeof role !== 'string' || !['posting', 'active', 'memo'].includes(role)) {
-    throw new Error('Only posting, active and memo keys can be updated in SmartLock.')
+    throw new Error(t('smartlock.updateInvalidRole'))
   }
-  if (typeof key !== 'string' || !key) throw new Error('A new SmartLock key is required.')
-  if (typeof password !== 'string' || !password) throw new Error('A SmartLock password is required.')
+  if (typeof key !== 'string' || !key) throw new Error(t('smartlock.newKeyRequired'))
+  if (typeof password !== 'string' || !password) throw new Error(t('smartlock.passwordRequired'))
   const storedUser = getUser(username)
   if (!storedUser || typeof storedUser !== 'object') {
-    throw new Error('No SmartLock account is stored for this account.')
+    throw new Error(t('smartlock.accountNotStored'))
   }
   const verifyRole = ['posting', 'active', 'memo'].find(candidate => storedUser[candidate])
-  if (!verifyRole) throw new Error('No SmartLock keys are stored for this account.')
+  if (!verifyRole) throw new Error(t('smartlock.keysNotStored'))
   await getAccountKey(username, verifyRole, password)
   const encrypted = await encryptKey(key, password, { role })
   const locker = getLocker()
   const current = locker[username]
   if (!current || typeof current !== 'object') {
-    throw new Error('No SmartLock account is stored for this account.')
+    throw new Error(t('smartlock.accountNotStored'))
   }
   current[role] = encrypted
   if (!writeLocker(locker)) {
-    throw new Error('The browser blocked local storage, so the rotated key could not be saved in SmartLock.')
+    throw new Error(t('smartlock.rotateBlocked'))
   }
   // Force a fresh unlock with the new key once the authority is live.
   lock(username)
@@ -404,9 +405,9 @@ export async function updateAccountKey (username, password, role, key) {
  */
 export async function saveWithPasskey (username, password, keys = {}, passkeyRecord) {
   const normalized = normalizePasskeyRecord(passkeyRecord)
-  if (!normalized) throw new Error('A passkey record is required to save this SmartLock account.')
+  if (!normalized) throw new Error(t('smartlock.passkey.recordRequired'))
   if (!keys || typeof keys !== 'object' || typeof keys.posting !== 'string' || !keys.posting) {
-    throw new Error('SmartLock posting key is required')
+    throw new Error(t('smartlock.storePostingKeyRequired'))
   }
   const roles = [
     ['posting', keys.posting],

@@ -2,11 +2,10 @@
   <section v-if="hasNftOperations" class="nft-trx" aria-labelledby="nft-trx-title">
     <div class="nft-trx__head">
       <div class="nft-trx__head-text">
-        <div class="nft-trx__eyebrow">Hive NFT tracker</div>
-        <h2 id="nft-trx-title" class="nft-trx__title">NFT operations</h2>
+        <div class="nft-trx__eyebrow">{{ $t('nftTrxPanel.eyebrow') }}</div>
+        <h2 id="nft-trx-title" class="nft-trx__title">{{ $t('nftTrxPanel.title') }}</h2>
         <p class="nft-trx__hint">
-          Read-only results indexed by the HAF NFT tracker. Tracker indexing results describe what the
-          tracker recorded and are not proof of final chain state.
+          {{ $t('nftTrxPanel.hint') }}
         </p>
       </div>
       <q-btn
@@ -14,9 +13,9 @@
         dense
         no-caps
         icon="refresh"
-        label="Refresh"
+        :label="$t('nftTrxPanel.refresh')"
         :loading="loading"
-        aria-label="Refresh NFT tracker data"
+        :aria-label="$t('nftTrxPanel.refreshAria')"
         @click="load(true)"
       />
     </div>
@@ -24,16 +23,15 @@
     <div v-if="!loading && bothFailed" class="nft-trx__state" role="alert">
       <q-icon name="cloud_off" size="1.8em" aria-hidden="true" />
       <div class="nft-trx__state-text">
-        <div class="nft-trx__state-title">Could not load NFT tracker data</div>
+        <div class="nft-trx__state-title">{{ $t('nftTrxPanel.loadErrorTitle') }}</div>
         <p class="nft-trx__state-detail">
-          The tracker could not be reached for this transaction. Its indexing results and created
-          instances are unknown.
+          {{ $t('nftTrxPanel.loadErrorDetail') }}
         </p>
       </div>
-      <q-btn outline no-caps color="primary" icon="refresh" label="Retry" @click="load(true)" />
+      <q-btn outline no-caps color="primary" icon="refresh" :label="$t('nftTrxPanel.retry')" @click="load(true)" />
     </div>
 
-    <div v-else-if="loading" class="nft-trx__loading" role="status" aria-busy="true" aria-label="Loading NFT tracker data">
+    <div v-else-if="loading" class="nft-trx__loading" role="status" aria-busy="true" :aria-label="$t('nftTrxPanel.loadingAria')">
       <div class="nft-trx__loading-block">
         <q-skeleton type="text" width="170px" />
         <q-skeleton type="rect" height="46px" />
@@ -54,16 +52,16 @@
 
       <section class="nft-trx__section" aria-labelledby="nft-trx-results-title">
         <div class="nft-trx__section-head">
-          <h3 id="nft-trx-results-title" class="nft-trx__section-title">Indexing results</h3>
+          <h3 id="nft-trx-results-title" class="nft-trx__section-title">{{ $t('nftTrxPanel.indexingResults') }}</h3>
           <q-badge v-if="!resultsError" color="blue-grey-9">{{ results.length }}</q-badge>
         </div>
 
         <div v-if="resultsError" class="nft-trx__section-error">
           <q-icon name="warning_amber" size="16px" aria-hidden="true" />
-          <span>Could not load indexing results: {{ resultsError }}</span>
+          <span>{{ $t('nftTrxPanel.indexingResultsError', { error: resultsError }) }}</span>
         </div>
         <p v-else-if="!results.length" class="nft-trx__empty">
-          The tracker has not recorded indexing results for this transaction.
+          {{ $t('nftTrxPanel.noIndexingResults') }}
         </p>
         <div v-else class="nft-trx__rows">
           <div
@@ -72,7 +70,7 @@
             class="nft-trx__row"
           >
             <div class="nft-trx__row-line">
-              <q-badge color="deep-purple">{{ row.action || 'unknown action' }}</q-badge>
+              <q-badge color="deep-purple">{{ row.action || $t('nftTrxPanel.unknownAction') }}</q-badge>
               <router-link
                 v-if="resultSymbolLink(row)"
                 :to="resultSymbolLink(row)"
@@ -80,15 +78,15 @@
               >
                 {{ row.symbol }}
               </router-link>
-              <span v-else class="nft-trx__symbol">{{ row.symbol || 'unknown symbol' }}</span>
+              <span v-else class="nft-trx__symbol">{{ row.symbol || $t('nftTrxPanel.unknownSymbol') }}</span>
               <span v-if="row.account" class="nft-trx__muted">
-                by <router-link :to="'/@' + row.account">@{{ row.account }}</router-link>
+                {{ $t('nftTrxPanel.byAuthor') }} <router-link :to="'/@' + row.account">@{{ row.account }}</router-link>
               </span>
-              <q-badge v-if="row.success" color="positive">success</q-badge>
-              <q-badge v-else color="negative">failed</q-badge>
+              <q-badge v-if="row.success" color="positive">{{ $t('nftTrxPanel.success') }}</q-badge>
+              <q-badge v-else color="negative">{{ $t('nftTrxPanel.failed') }}</q-badge>
             </div>
             <div v-if="!row.success" class="nft-trx__row-error">
-              {{ row.error_message || 'No error message recorded by the tracker.' }}
+              {{ row.error_message || $t('nftTrxPanel.noErrorMessage') }}
             </div>
           </div>
         </div>
@@ -96,19 +94,19 @@
 
       <section class="nft-trx__section" aria-labelledby="nft-trx-instances-title">
         <div class="nft-trx__section-head">
-          <h3 id="nft-trx-instances-title" class="nft-trx__section-title">Instances created in this transaction</h3>
+          <h3 id="nft-trx-instances-title" class="nft-trx__section-title">{{ $t('nftTrxPanel.instancesTitle') }}</h3>
           <q-badge v-if="!instancesError" color="blue-grey-9">{{ instanceRows.length }}</q-badge>
         </div>
         <p class="nft-trx__section-hint">
-          Only tokens created by this transaction. Transfers, burns and metadata changes are not listed here.
+          {{ $t('nftTrxPanel.instancesHint') }}
         </p>
 
         <div v-if="instancesError" class="nft-trx__section-error">
           <q-icon name="warning_amber" size="16px" aria-hidden="true" />
-          <span>Could not load created instances: {{ instancesError }}</span>
+          <span>{{ $t('nftTrxPanel.instancesError', { error: instancesError }) }}</span>
         </div>
         <p v-else-if="!instanceRows.length" class="nft-trx__empty">
-          The tracker lists no instances created by this transaction.
+          {{ $t('nftTrxPanel.noInstances') }}
         </p>
         <div v-else class="nft-trx__rows">
           <div
@@ -129,16 +127,16 @@
             </figure>
             <div class="nft-trx__row-body">
             <div class="nft-trx__row-line">
-              <span class="nft-trx__label">Holder</span>
+              <span class="nft-trx__label">{{ $t('nftTrxPanel.holderLabel') }}</span>
               <template v-if="isBurned(row)">
-                <q-badge color="red-9">burned</q-badge>
-                <span class="nft-trx__muted">holder is <code>null</code></span>
+                <q-badge color="red-9">{{ $t('nftTrxPanel.burned') }}</q-badge>
+                <span class="nft-trx__muted">{{ $t('nftTrxPanel.holderIsNull') }} <code>null</code></span>
               </template>
               <router-link v-else-if="row.holder" :to="'/@' + row.holder">@{{ row.holder }}</router-link>
-              <span v-else class="nft-trx__muted">Unknown holder</span>
+              <span v-else class="nft-trx__muted">{{ $t('nftTrxPanel.unknownHolder') }}</span>
 
-              <q-badge v-if="row.soulbound" color="deep-purple" outline title="Soulbound is irreversible">
-                soulbound
+              <q-badge v-if="row.soulbound" color="deep-purple" outline :title="$t('nftTrxPanel.soulboundTitle')">
+                {{ $t('nftTrxPanel.soulbound') }}
               </q-badge>
 
               <router-link
@@ -152,29 +150,29 @@
             </div>
 
             <div v-if="row.tags.length" class="nft-trx__row-line">
-              <span class="nft-trx__label">Tags</span>
+              <span class="nft-trx__label">{{ $t('nftTrxPanel.tags') }}</span>
               <span class="nft-trx__tags">
                 <q-badge v-for="tag in row.tags" :key="tag" color="blue-grey-8" outline>{{ tag }}</q-badge>
               </span>
             </div>
 
             <div class="nft-trx__row-line">
-              <span class="nft-trx__label">ID</span>
-              <code class="nft-trx__id">{{ row.id || 'unknown' }}</code>
+              <span class="nft-trx__label">{{ $t('nftTrxPanel.idLabel') }}</span>
+              <code class="nft-trx__id">{{ row.id || $t('nftTrxPanel.unknownId') }}</code>
               <router-link
                 v-if="row.decodedId && row.decodedId.blockNum"
                 :to="'/b/' + row.decodedId.blockNum"
                 class="nft-trx__block-link"
               >
-                Block {{ row.decodedId.blockNum }}
+                {{ $t('nftTrxPanel.blockNumber', { block: row.decodedId.blockNum }) }}
               </router-link>
-              <span v-else class="nft-trx__muted">Block unknown</span>
+              <span v-else class="nft-trx__muted">{{ $t('nftTrxPanel.blockUnknown') }}</span>
             </div>
 
             <div class="nft-trx__data">
-              <span class="nft-trx__label">Data</span>
+              <span class="nft-trx__label">{{ $t('nftTrxPanel.dataLabel') }}</span>
               <div v-if="!row.parsed.ok" class="nft-trx__data-invalid">
-                Not valid JSON: <code>{{ previewText(row.parsed.value) }}</code>
+                {{ $t('nftTrxPanel.notValidJson') }} <code>{{ previewText(row.parsed.value) }}</code>
               </div>
               <template v-else-if="row.parsed.pretty">
                 <div class="nft-trx__data-head">
@@ -185,15 +183,15 @@
                     no-caps
                     size="sm"
                     :icon="isDataOpen(row) ? 'expand_less' : 'data_object'"
-                    :label="isDataOpen(row) ? 'Hide pretty' : 'Pretty'"
+                    :label="isDataOpen(row) ? $t('nftTrxPanel.hidePretty') : $t('nftTrxPanel.pretty')"
                     :aria-expanded="isDataOpen(row) ? 'true' : 'false'"
-                    :aria-label="'Toggle formatted data for instance ' + (row.id || row.key)"
+                    :aria-label="$t('nftTrxPanel.toggleDataAria', { id: row.id || row.key })"
                     @click="toggleData(row)"
                   />
                 </div>
                 <pre v-if="isDataOpen(row)" class="nft-trx__data-json">{{ row.parsed.pretty }}</pre>
               </template>
-              <span v-else class="nft-trx__muted">No data</span>
+              <span v-else class="nft-trx__muted">{{ $t('nftTrxPanel.noData') }}</span>
             </div>
             </div>
           </div>
@@ -204,6 +202,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   decodeNftInstanceId,
   nftTypePath,
@@ -242,10 +241,10 @@ export default {
     },
     partialWarning () {
       if (this.resultsError && !this.instancesError) {
-        return 'Indexing results could not be loaded; showing the tracker data that was available.'
+        return t('nftTrxPanel.partialResultsError')
       }
       if (this.instancesError && !this.resultsError) {
-        return 'Created instances could not be loaded; showing the tracker data that was available.'
+        return t('nftTrxPanel.partialInstancesError')
       }
       return ''
     },
@@ -322,7 +321,7 @@ export default {
           fetchNftInstancesByTrx(txId, { signal, force })
         ])
       } catch (error) {
-        const message = error?.message || 'Request failed'
+        const message = error?.message || t('nftTrxPanel.requestFailed')
         resultsRes = { ok: false, error: message }
         instancesRes = { ok: false, error: message }
       }
@@ -330,9 +329,9 @@ export default {
       if (this.controller !== controller || signal?.aborted) return
 
       this.results = resultsRes?.ok && Array.isArray(resultsRes.data) ? resultsRes.data : []
-      this.resultsError = resultsRes?.ok ? null : (resultsRes?.error || 'Could not load indexing results')
+      this.resultsError = resultsRes?.ok ? null : (resultsRes?.error || t('nftTrxPanel.indexingResultsFailed'))
       this.instances = instancesRes?.ok && Array.isArray(instancesRes.data) ? instancesRes.data : []
-      this.instancesError = instancesRes?.ok ? null : (instancesRes?.error || 'Could not load created instances')
+      this.instancesError = instancesRes?.ok ? null : (instancesRes?.error || t('nftTrxPanel.instancesFailed'))
       this.loading = false
     },
     resultSymbolLink (row) {

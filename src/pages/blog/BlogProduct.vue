@@ -9,19 +9,18 @@
     </div>
 
     <div v-else-if="error" class="product-state" role="alert">
-      <h1 class="product-state__title">Product unavailable</h1>
+      <h1 class="product-state__title">{{ $t('blogProduct.unavailableTitle') }}</h1>
       <p>{{ error }}</p>
-      <q-btn outline no-caps color="primary" label="Try again" @click="load" />
-      <router-link to="/shop" class="product-state__link">Back to the shop</router-link>
+      <q-btn outline no-caps color="primary" :label="$t('common.retry')" @click="load" />
+      <router-link to="/shop" class="product-state__link">{{ $t('blogProduct.backToShop') }}</router-link>
     </div>
 
     <div v-else-if="notFound" class="product-state" role="alert">
-      <h1 class="product-state__title">Product not found</h1>
+      <h1 class="product-state__title">{{ $t('blogProduct.notFoundTitle') }}</h1>
       <p>
-        This item is not a Hive Open Market product, or it is no longer available
-        on Hive. Product links look like <code>/shop/&lt;permlink&gt;</code>.
+        {{ $t('blogProduct.notFoundBody') }} <code>/shop/&lt;permlink&gt;</code>.
       </p>
-      <router-link to="/shop" class="product-state__link">Back to the shop</router-link>
+      <router-link to="/shop" class="product-state__link">{{ $t('blogProduct.backToShop') }}</router-link>
     </div>
 
     <article v-else-if="product" class="product">
@@ -30,7 +29,7 @@
           ref="galleryMain"
           class="product-gallery__main"
           tabindex="-1"
-          :aria-label="product.title + ' image'"
+          :aria-label="$t('blogProduct.imageAria', { title: product.title })"
         >
           <blog-image
             v-if="activeImageUrl"
@@ -48,7 +47,7 @@
           v-if="images.length > 1"
           ref="thumbnails"
           class="product-gallery__thumbs"
-          aria-label="Product images"
+          :aria-label="$t('blogProduct.imagesAria')"
           @keydown="onGalleryKey"
         >
           <li v-for="(image, index) in images" :key="image">
@@ -57,7 +56,7 @@
               class="product-gallery__thumb"
               :class="{ 'product-gallery__thumb--active': index === activeImage }"
               :aria-pressed="index === activeImage"
-              :aria-label="'Show image ' + (index + 1) + ' of ' + images.length"
+              :aria-label="$t('blogProduct.showImageAria', { index: index + 1, count: images.length })"
               @click="activeImage = index"
             >
               <blog-image :src="image" alt="" :resize-width="160" />
@@ -65,7 +64,7 @@
           </li>
         </ul>
         <p v-if="images.length > 1" class="product-gallery__hint">
-          Use the arrow keys to browse images; Escape returns to the main image.
+          {{ $t('blogProduct.galleryHint') }}
         </p>
       </div>
 
@@ -83,7 +82,7 @@
           <span :class="'product-status product-status--' + product.status">{{ product.statusLabel }}</span>
           <template v-if="product.subscription">
             <span aria-hidden="true">·</span>
-            <span>Recurring {{ recurrenceLabel(product) }}</span>
+            <span>{{ $t('blogProduct.recurring', { recurrence: recurrenceLabel(product) }) }}</span>
           </template>
           <template v-if="dateLabel">
             <span aria-hidden="true">·</span>
@@ -91,28 +90,28 @@
           </template>
           <template v-if="membership">
             <span aria-hidden="true">·</span>
-            <span class="product-membership-badge">Membership</span>
+            <span class="product-membership-badge">{{ $t('subscribePage.membership') }}</span>
           </template>
         </p>
 
         <p class="product-seller">
-          Sold by
+          {{ $t('blogProduct.soldBy') }}
           <router-link v-if="isOwner" to="/">@{{ product.author }}</router-link>
           <a v-else :href="sellerUrl" target="_blank" rel="noopener noreferrer">@{{ product.author }}</a>
         </p>
 
         <p v-if="seller && seller.edited" class="product-edited">
-          Seller edited this product on {{ seller.lastUpdateLabel }}.
+          {{ $t('blogProduct.sellerEdited', { date: seller.lastUpdateLabel }) }}
         </p>
 
-        <p v-if="purchased" class="product-badge" title="Found in your recent Hive transfer history">
-          You bought this
+        <p v-if="purchased" class="product-badge" :title="$t('blogProduct.boughtTitle')">
+          {{ $t('blogProduct.boughtBadge') }}
         </p>
         <p v-else-if="underpaid" class="product-badge-note">
-          Previous payment did not cover this product.
+          {{ $t('blogProduct.underpaidNote') }}
         </p>
 
-        <ul v-if="product.tags && product.tags.length" class="product-tags" aria-label="Product tags">
+        <ul v-if="product.tags && product.tags.length" class="product-tags" :aria-label="$t('blogProduct.tagsAria')">
           <li v-for="tag in product.tags" :key="tag">#{{ tag }}</li>
         </ul>
       </header>
@@ -130,7 +129,7 @@
 
         <div v-if="purchasable && !membership" class="product-cart">
           <template v-if="!product.subscription">
-            <label class="product-cart__label" for="product-quantity">Quantity</label>
+            <label class="product-cart__label" for="product-quantity">{{ $t('tokenPage.quantity') }}</label>
             <input
               id="product-quantity"
               v-model.number="quantity"
@@ -141,18 +140,18 @@
               inputmode="numeric"
             />
           </template>
-          <q-btn unelevated no-caps color="primary" label="Add to cart" @click="addToCart" />
+          <q-btn unelevated no-caps color="primary" :label="$t('blogProduct.addToCart')" @click="addToCart" />
           <span v-if="product.subscription" class="product-cart__note">
-            Subscriptions are added as a single recurring item.
+            {{ $t('blogProduct.subscriptionNote') }}
           </span>
           <p v-if="cartMessage" class="product-cart__message" role="status">
             {{ cartMessage }}
-            <a :href="cartUrl" class="product-cart__link">View cart</a>
+            <a :href="cartUrl" class="product-cart__link">{{ $t('blogProduct.viewCart') }}</a>
           </p>
         </div>
 
         <p v-else class="product-unavailable" role="note">
-          Payment is disabled for this product.
+          {{ $t('blogProduct.paymentDisabled') }}
           {{ unavailableReason }}
         </p>
       </div>
@@ -161,66 +160,60 @@
         <div class="product-seller-card__head">
           <img :src="sellerAvatar" alt="" class="product-seller-card__avatar" width="40" height="40" loading="lazy" />
           <div>
-            <h2 id="product-seller-title" class="product-seller-card__title">About @{{ product.author }}</h2>
-            <p class="product-seller-card__note">Public Hive account signals and purchase-linked reviews — no buyer-protection score.</p>
+            <h2 id="product-seller-title" class="product-seller-card__title">{{ $t('blogProduct.aboutSeller', { author: product.author }) }}</h2>
+            <p class="product-seller-card__note">{{ $t('blogProduct.sellerNote') }}</p>
           </div>
         </div>
         <dl class="product-seller-card__facts">
           <div v-if="seller.joinedLabel">
-            <dt>On Hive</dt>
+            <dt>{{ $t('blogProduct.onHive') }}</dt>
             <dd>{{ seller.joinedLabel }}<template v-if="seller.ageLabel"> · {{ seller.ageLabel }}</template></dd>
           </div>
           <div v-if="seller.reputationLabel">
-            <dt>Reputation</dt>
+            <dt>{{ $t('widgetAccountWatchlist.reputation') }}</dt>
             <dd>{{ seller.reputationLabel }}</dd>
           </div>
           <div v-if="seller.postCount !== null">
-            <dt>Posts</dt>
+            <dt>{{ $t('searchPage.posts') }}</dt>
             <dd>{{ seller.postCount }}</dd>
           </div>
         </dl>
         <a :href="sellerProfileUrl" class="product-seller-card__link" target="_blank" rel="noopener noreferrer">
-          View @{{ product.author }} on Banksia
+          {{ $t('blogProduct.viewOnBanksia', { author: product.author }) }}
         </a>
       </aside>
 
       <div v-if="signedInOwner" class="product-owner">
-        <a :href="ownerEditUrl" class="product-owner__link" target="_blank" rel="noopener noreferrer">Edit product</a>
-        <a href="https://banksia.io/seller" class="product-owner__link" target="_blank" rel="noopener noreferrer">Manage shop</a>
+        <a :href="ownerEditUrl" class="product-owner__link" target="_blank" rel="noopener noreferrer">{{ $t('blogProduct.editProduct') }}</a>
+        <a href="https://banksia.io/seller" class="product-owner__link" target="_blank" rel="noopener noreferrer">{{ $t('blogProduct.manageShop') }}</a>
       </div>
 
       <shop-reviews :product="product" :purchase-tx="reviewPurchaseTx" />
 
-      <section v-if="membership" class="product-membership" aria-label="Membership details">
-        <h2 class="product-description__title">Membership</h2>
+      <section v-if="membership" class="product-membership" :aria-label="$t('blogProduct.membershipDetailsAria')">
+        <h2 class="product-description__title">{{ $t('subscribePage.membership') }}</h2>
         <p class="product-membership__note">
-          Support @{{ product.author }} directly and unlock the members-only posts
-          on this blog. Membership is tied to your Hive account, so it works on
-          any device when you sign in. Cart checkout is not used for memberships.
+          {{ $t('blogProduct.membershipBody', { author: product.author }) }}
         </p>
         <ul v-if="membership.benefits.length" class="product-membership__list">
           <li v-for="benefit in membership.benefits" :key="benefit">{{ benefit }}</li>
         </ul>
         <p class="product-membership__note">
-          Billing: {{ product.priceLabel }} {{ recurrencePhrase }}.
-          Banksia takes no platform cut and holds no funds. Cancel any time from
-          <a href="https://banksia.io/subscriptions">your subscriptions</a>;
-          cancelling queues an active-key recurring transfer for your approval.
+          {{ $t('blogProduct.billing', { price: product.priceLabel, recurrence: recurrencePhrase }) }}
+          {{ $t('blogProduct.billingAfter') }}
+          <a href="https://banksia.io/subscriptions">{{ $t('subscribePage.localKeyNoteLink') }}</a>{{ $t('blogProduct.billingAfterLink') }}
         </p>
       </section>
 
-      <section class="product-description" aria-label="Product description">
-        <h2 class="product-description__title">Description</h2>
+      <section class="product-description" :aria-label="$t('blogProduct.descriptionAria')">
+        <h2 class="product-description__title">{{ $t('blogSettings.description') }}</h2>
         <render v-if="product.body" :input="product.body" class="postbody product-body" />
-        <p v-else class="product-body product-body--empty">No description was provided for this product.</p>
+        <p v-else class="product-body product-body--empty">{{ $t('blogProduct.descriptionEmpty') }}</p>
       </section>
 
       <p class="product-warning">
-        Payment opens on banksia.io and is a direct Hive transfer — Banksia
-        takes no platform fee, holds no funds, and there is no escrow, shipping
-        calculation or buyer protection. Subscriptions use Hive recurrent
-        transfers. Already paid? Check
-        <a href="https://banksia.io/orders">your orders on Banksia</a>.
+        {{ $t('blogProduct.warningLead') }}
+        <a href="https://banksia.io/orders">{{ $t('blogProduct.yourOrders') }}</a>.
       </p>
     </article>
   </div>
@@ -721,6 +714,7 @@ import { membershipFromProduct, membershipSubscribeUrl } from 'src/services/shop
 import { vaultRecurrencePhrase } from 'src/services/vault/vaultPayments'
 import { buildSellerTrust } from 'src/services/shop/shopSeller'
 import { useBlogStore } from 'src/stores/blog'
+import { t } from 'src/i18n'
 import { useCartStore } from 'src/stores/cart'
 import Render from 'components/Render.vue'
 import ShareMenu from 'components/ui/ShareMenu.vue'
@@ -757,7 +751,7 @@ export default {
       return this.$hiveStore?.user?.username || ''
     },
     shopTitle () {
-      return this.blog.shop.title || 'Shop'
+      return this.blog.shop.title || t('skinStudio.optShop')
     },
     images () {
       if (!this.product) return []
@@ -818,10 +812,13 @@ export default {
     unavailableReason () {
       if (!this.product) return ''
       if (this.product.status !== 1) {
-        return 'This product is ' + String(this.product.statusLabel || 'unavailable').toLowerCase() + '.'
+        const status = this.product.statusLabel
+          ? String(this.product.statusLabel).toLowerCase()
+          : t('nftCollection.updatedUnavailable')
+        return t('blogProduct.productStatus', { status })
       }
       if (!isSupportedProduct(this.product)) {
-        return 'Banksia only supports HBD and HIVE products.'
+        return t('blogProduct.unsupportedProduct')
       }
       return ''
     },
@@ -834,10 +831,10 @@ export default {
       return this.membership ? this.membershipUrl : this.payUrl
     },
     ctaLabel () {
-      if (this.membership) return 'Become a member'
+      if (this.membership) return t('subscribePage.becomeMember')
       return this.product && this.product.subscription
-        ? 'Subscribe (' + this.recurrenceLabel(this.product) + ')'
-        : 'Buy on Banksia'
+        ? t('blogProduct.subscribeRecurring', { recurrence: this.recurrenceLabel(this.product) })
+        : t('blogProduct.buyOnBanksia')
     },
     path () {
       if (!this.product) return '/shop'
@@ -921,7 +918,7 @@ export default {
         this.loadSeller(requestId)
       } catch (error) {
         if (requestId !== this.requestId) return
-        this.error = error && error.message ? error.message : 'This product could not be loaded.'
+        this.error = error && error.message ? error.message : t('blogProduct.loadError')
         this.updateErrorMeta()
       } finally {
         if (requestId === this.requestId) this.loading = false
@@ -975,7 +972,7 @@ export default {
         // A subscription is one recurring line. Re-adding it must not inflate a
         // quantity that checkout would silently clamp back to one.
         if (this.product.subscription && cart.has(key)) {
-          this.cartMessage = 'This subscription is already in your cart.'
+          this.cartMessage = t('blogProduct.alreadyInCart')
           return
         }
         const added = cart.add({
@@ -984,14 +981,14 @@ export default {
           quantity: this.cartQuantity
         })
         if (added === false) {
-          this.cartMessage = 'The cart is full or this product cannot be added.'
+          this.cartMessage = t('blogProduct.cartFull')
           return
         }
         this.cartMessage = this.product.subscription
-          ? 'Subscription added to the cart.'
-          : 'Added to the cart.'
+          ? t('blogProduct.subscriptionAdded')
+          : t('blogProduct.addedToCart')
       } catch {
-        this.cartMessage = 'The cart could not be updated. Try again.'
+        this.cartMessage = t('blogProduct.cartUpdateError')
       }
     },
     recurrenceLabel (product) {
@@ -1031,9 +1028,13 @@ export default {
       const origin = window.location.origin
       const url = origin + this.path
       const description = blogPostExcerpt({ body: this.product.body }, 200) ||
-        ('A Hive Open Market product from @' + this.product.author + '.')
+        t('blogProduct.metaDescriptionFallback', { author: this.product.author })
       setPageMeta({
-        title: this.product.title + ' — ' + this.shopTitle + ' — ' + this.blog.title,
+        title: t('blogProduct.metaTitle', {
+          title: this.product.title,
+          shop: this.shopTitle,
+          blog: this.blog.title
+        }),
         description,
         image: this.product.image || this.images[0] || this.blog.ogImage,
         url: this.path,
@@ -1045,15 +1046,19 @@ export default {
       })
     },
     updateNotFoundMeta () {
-      this.setProblemMeta('Product not found', 'This product is not available on Hive.')
+      this.setProblemMeta(t('blogProduct.notFoundTitle'), t('blogProduct.notFoundMetaDescription'))
     },
     updateErrorMeta () {
-      this.setProblemMeta('Product unavailable', 'This product could not be loaded right now.')
+      this.setProblemMeta(t('blogProduct.unavailableTitle'), t('blogProduct.unavailableMetaDescription'))
     },
     setProblemMeta (heading, description) {
       if (typeof window === 'undefined') return
       setPageMeta({
-        title: heading + ' — ' + this.shopTitle + ' — ' + this.blog.title,
+        title: t('blogProduct.metaTitle', {
+          title: heading,
+          shop: this.shopTitle,
+          blog: this.blog.title
+        }),
         description,
         url: '/shop',
         type: 'website',

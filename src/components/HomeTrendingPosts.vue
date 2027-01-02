@@ -11,7 +11,7 @@
         </h2>
       </div>
       <div class="home-panel__actions">
-        <div v-if="showSort" class="home-sort" role="group" aria-label="Post sort">
+        <div v-if="showSort" class="home-sort" role="group" :aria-label="$t('homeTrendingPosts.postSortAria')">
           <button
             v-for="option in sortOptions"
             :key="option.value"
@@ -19,7 +19,7 @@
             class="home-sort__btn"
             :class="{ 'is-active': feed.sort === option.value }"
             :aria-pressed="feed.sort === option.value"
-            :title="'Show ' + option.label.toLowerCase() + ' posts'"
+            :title="$t('homeTrendingPosts.showSortPosts', { sort: option.label.toLowerCase() })"
             @click="changeSort(option.value)"
           >
             <q-icon :name="option.icon" size="15px" aria-hidden="true" />
@@ -35,8 +35,8 @@
           dense
           outlined
           options-dense
-          label="Feed"
-          aria-label="Account feed type"
+          :label="$t('homeTrendingPosts.feedLabel')"
+          :aria-label="$t('homeTrendingPosts.accountFeedAria')"
           class="home-sort__select"
         />
         <q-btn
@@ -44,13 +44,13 @@
           dense
           round
           icon="refresh"
-          aria-label="Refresh posts"
-          title="Refresh posts"
+          :aria-label="$t('homeTrendingPosts.refreshAria')"
+          :title="$t('homeTrendingPosts.refreshAria')"
           :loading="refreshing"
           @click="refreshPosts"
         />
         <router-link :to="viewAllLink" class="home-panel__link home-panel__link--button">
-          View all
+          {{ $t('homeTrendingPosts.viewAll') }}
           <q-icon name="arrow_forward" size="14px" aria-hidden="true" />
         </router-link>
       </div>
@@ -59,9 +59,9 @@
     <div v-if="staleAt" class="home-panel__notice">
       <data-notice
         variant="stale"
-        :message="offline ? 'Offline — showing saved posts.' : 'Post refresh failed — showing saved posts.'"
+        :message="offline ? $t('homeTrendingPosts.offlineNotice') : $t('homeTrendingPosts.refreshFailedNotice')"
         :updated-at="updatedAt || staleAt"
-        action-label="Retry"
+        :action-label="$t('homeTrendingPosts.retry')"
         @action="loadPosts({ force: true })"
       />
     </div>
@@ -89,13 +89,13 @@
     <q-card-section v-else-if="error" class="home-panel__state">
       <q-icon name="error_outline" size="24px" color="orange" aria-hidden="true" />
       <span>{{ error }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadPosts({ force: true })" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('homeTrendingPosts.retry')" @click="loadPosts({ force: true })" />
     </q-card-section>
 
     <q-card-section v-else-if="visiblePosts.length === 0" class="home-panel__state">
       <q-icon :name="allPostsFiltered ? 'filter_alt_off' : 'article'" size="24px" aria-hidden="true" />
-      <span>{{ allPostsFiltered ? 'All posts in this feed match your ignored tags.' : emptyMessage }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" @click="loadPosts({ force: true })" />
+      <span>{{ allPostsFiltered ? $t('homeTrendingPosts.allFiltered') : emptyMessage }}</span>
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('homeTrendingPosts.refresh')" @click="loadPosts({ force: true })" />
     </q-card-section>
 
     <q-card-section v-else class="home-panel__body home-post-list">
@@ -123,7 +123,7 @@
 
     <q-card-section v-if="!needsLogin && !loading && !error && !referenceError" class="home-panel__footer">
       <span>{{ pollingLabel }}</span>
-      <span v-if="updatedLabel">Updated {{ updatedLabel }}</span>
+      <span v-if="updatedLabel">{{ $t('homeTrendingPosts.updated', { time: updatedLabel }) }}</span>
       <span v-else>&nbsp;</span>
     </q-card-section>
   </q-card>
@@ -196,6 +196,7 @@ import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { getHomeSnapshot, snapshotFeed, whenHomeSnapshot } from 'src/services/home/homeSnapshot'
 import moderation from 'src/mixins/moderation'
 import dayjs from 'src/utils/dayjs'
+import { t } from 'src/i18n'
 
 const SNAPSHOT_PREFIX = 'home:posts:feed:'
 const QUICK_SORTS = ['trending', 'created', 'hot']
@@ -267,12 +268,12 @@ export default {
       const raw = String(this.reference || '').trim()
       if (!raw) {
         return this.sourceMode === 'reference'
-          ? 'Enter a feed path, such as /@account/feed, /c/community, /shorts or a tag.'
+          ? t('homeTrendingPosts.referenceRequired')
           : ''
       }
       const source = QUICK_SORTS.includes(this.source) ? this.sort : this.source
       if (parseFeedReference(raw, { sort: source })) return ''
-      return 'Invalid feed reference path. Use /@account/feed, /c/community, /shorts or a tag.'
+      return t('homeTrendingPosts.invalidReference')
     },
     feed () {
       if (this.referenceError) {
@@ -282,10 +283,10 @@ export default {
           sort: 'trending',
           tag: '',
           key: 'invalid:' + String(this.reference || '').trim(),
-          eyebrow: 'Feed path',
-          heading: 'Invalid feed path',
+          eyebrow: t('homeTrendingPosts.feedPathEyebrow'),
+          heading: t('homeTrendingPosts.invalidFeedHeading'),
           link: '/browse',
-          linkLabel: 'Browse',
+          linkLabel: t('homeTrendingPosts.browseLinkLabel'),
           sortable: false
         }
       }
@@ -318,14 +319,14 @@ export default {
     },
     loginMessage () {
       if (this.feed?.kind === 'account' || this.sourceMode === 'account') {
-        return 'Log in or choose an account to see posts.'
+        return t('homeTrendingPosts.loginMessageAccount')
       }
-      return 'Log in to see posts across your communities.'
+      return t('homeTrendingPosts.loginMessageCommunities')
     },
     emptyMessage () {
       return this.feed?.kind === 'communities'
-        ? 'No posts from your communities yet. Join a community to fill this feed.'
-        : 'No posts found right now.'
+        ? t('homeTrendingPosts.emptyCommunities')
+        : t('homeTrendingPosts.emptyNoPosts')
     },
     visiblePosts () {
       if (!this.moderationIgnoredTags.length) return this.posts
@@ -356,7 +357,7 @@ export default {
     },
     pollingLabel () {
       const seconds = Number(this.pollSeconds)
-      return seconds > 0 ? 'Refreshes every ' + seconds + 's' : 'Manual refresh'
+      return seconds > 0 ? t('homeTrendingPosts.refreshesEvery', { seconds }) : t('homeTrendingPosts.manualRefresh')
     },
     updatedLabel () {
       if (!this.updatedAt) return ''
@@ -510,7 +511,7 @@ export default {
         if (this.posts.length) {
           this.staleAt = Date.now()
         } else if (!this.restoreSnapshot()) {
-          this.error = 'Could not load posts.'
+          this.error = t('homeTrendingPosts.loadError')
         }
       } finally {
         if (token === this.requestToken) {

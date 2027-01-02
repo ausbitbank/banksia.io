@@ -2,7 +2,7 @@
   <div class="price-ladder" :class="{ 'price-ladder--disabled': disabled }">
     <div class="price-ladder__scale" aria-hidden="true">
       <span>{{ formatPrice(min) }}</span>
-      <span class="price-ladder__scale-unit">{{ unitLabel }}</span>
+      <span class="price-ladder__scale-unit">{{ unitLabelText }}</span>
       <span>{{ formatPrice(max) }}</span>
     </div>
 
@@ -15,7 +15,7 @@
         :step="step"
         :value="modelValue"
         :disabled="disabled"
-        :aria-label="ariaLabel"
+        :aria-label="ariaLabelText"
         :aria-valuetext="valueLabel"
         @input="onInput"
       >
@@ -51,6 +51,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { formatPrice } from 'src/services/market/market'
 
 export default {
@@ -63,13 +64,19 @@ export default {
     markers: { type: Array, default: () => [] },
     band: { type: Object, default: null },
     disabled: { type: Boolean, default: false },
-    unitLabel: { type: String, default: 'HBD per HIVE' },
-    ariaLabel: { type: String, default: 'Price' }
+    unitLabel: { type: String, default: '' },
+    ariaLabel: { type: String, default: '' }
   },
   emits: ['update:model-value'],
   computed: {
+    unitLabelText () {
+      return this.unitLabel || t('marketPriceLadder.unitLabel')
+    },
+    ariaLabelText () {
+      return this.ariaLabel || t('marketPriceLadder.ariaLabel')
+    },
     valueLabel () {
-      return formatPrice(this.modelValue) + ' ' + this.unitLabel
+      return formatPrice(this.modelValue) + ' ' + this.unitLabelText
     },
     bandStyle () {
       if (!this.band || !(this.max > this.min)) return null

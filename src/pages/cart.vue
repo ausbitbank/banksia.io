@@ -1,21 +1,20 @@
 <template>
   <q-page class="cart-page">
     <div class="cart-shell">
-      <nav class="cart-crumb" aria-label="Breadcrumb">
+      <nav class="cart-crumb" :aria-label="$t('cart.breadcrumbAria')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Cart</span>
+        <span>{{ $t('nav.cartTitle') }}</span>
       </nav>
 
       <header class="cart-head">
-        <h1 class="cart-title">Cart</h1>
+        <h1 class="cart-title">{{ $t('nav.cartTitle') }}</h1>
         <p class="cart-note">
-          Cart items are stored on this device. Checkout re-reads every product
-          from Hive before it queues a payment.
+          {{ $t('cart.storageNote') }}
         </p>
       </header>
 
-      <div role="status" v-if="loading" class="cart-loading" aria-busy="true" aria-label="Loading cart">
+      <div role="status" v-if="loading" class="cart-loading" aria-busy="true" :aria-label="$t('cart.loadingAria')">
         <q-card v-for="n in 3" :key="n" flat bordered class="cart-card">
           <q-card-section>
             <q-skeleton type="rect" height="22px" width="45%" />
@@ -26,44 +25,42 @@
       </div>
 
       <div v-else-if="!items.length" class="cart-state">
-        <h2>Your cart is empty</h2>
+        <h2>{{ $t('cart.emptyTitle') }}</h2>
         <p>
-          Browse a blog shop and add a Hive Open Market product to get started.
-          Already paid for something? Check <router-link to="/orders">your orders</router-link>.
+          {{ $t('cart.emptyBefore') }} <router-link to="/orders">{{ $t('cart.emptyLink') }}</router-link>{{ $t('cart.emptyAfter') }}
         </p>
         <div class="cart-actions">
-          <q-btn outline no-caps color="primary" label="Browse blogs" to="/blogs" />
-          <q-btn flat no-caps label="Your orders" to="/orders" />
+          <q-btn outline no-caps color="primary" :label="$t('cart.browseBlogs')" to="/blogs" />
+          <q-btn flat no-caps :label="$t('cart.yourOrders')" to="/orders" />
         </div>
       </div>
 
       <template v-else>
         <q-banner v-if="error" rounded class="cart-banner cart-banner--warning" role="alert">
           <template #avatar><q-icon name="warning" /></template>
-          {{ error }} Remove the unavailable items or retry.
+          {{ error }} {{ $t('cart.errorSuffix') }}
           <template #action>
             <div class="cart-banner__actions">
-              <q-btn v-if="hasUnavailable" flat no-caps label="Remove unavailable items" @click="removeUnavailable" />
-              <q-btn flat no-caps label="Retry" @click="load" />
+              <q-btn v-if="hasUnavailable" flat no-caps :label="$t('cart.removeUnavailable')" @click="removeUnavailable" />
+              <q-btn flat no-caps :label="$t('cart.retry')" @click="load" />
             </div>
           </template>
         </q-banner>
 
         <q-banner v-if="productErrorsVisible && !error" rounded class="cart-banner cart-banner--warning">
           <template #avatar><q-icon name="warning" /></template>
-          Some products could not be loaded from Hive. Remove them or retry.
+          {{ $t('cart.productsError') }}
           <template #action>
             <div class="cart-banner__actions">
-              <q-btn v-if="hasUnavailable" flat no-caps label="Remove unavailable items" @click="removeUnavailable" />
-              <q-btn flat no-caps label="Retry" @click="load" />
+              <q-btn v-if="hasUnavailable" flat no-caps :label="$t('cart.removeUnavailable')" @click="removeUnavailable" />
+              <q-btn flat no-caps :label="$t('cart.retry')" @click="load" />
             </div>
           </template>
         </q-banner>
 
         <q-banner v-if="cart.isFull" rounded class="cart-banner">
           <template #avatar><q-icon name="info" /></template>
-          Your cart holds the maximum of {{ maxItems }} products. Remove one to
-          add another.
+          {{ $t('cart.maxItemsNote', { count: maxItems }) }}
         </q-banner>
 
         <section
@@ -73,7 +70,7 @@
           :aria-labelledby="'cart-seller-' + group.seller"
         >
           <h2 :id="'cart-seller-' + group.seller" class="cart-seller">
-            Sold by
+            {{ $t('cart.soldBy') }}
             <router-link :to="'/@' + group.seller">@{{ group.seller }}</router-link>
           </h2>
 
@@ -101,17 +98,16 @@
                     {{ line.product.statusLabel }}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span>{{ line.product.priceLabel }} each</span>
+                  <span>{{ $t('cart.eachPrice', { price: line.product.priceLabel }) }}</span>
                 </p>
                 <p v-if="line.product && line.product.subscription && renewalLabel(line)" class="cart-line__meta">
-                  Renews {{ renewalLabel(line) }}. Subscriptions are limited to one
-                  per line; the renewal count is chosen at checkout.
+                  {{ $t('cart.renewsNote', { renewal: renewalLabel(line) }) }}
                 </p>
                 <p v-if="line.error" class="cart-line__error" role="alert">{{ line.error }}</p>
                 <p v-if="line.product && isMembership(line.product)" class="cart-line__hint">
-                  This is a Banksia Vault membership.
-                  <a :href="membershipUrl(line.product)">Subscribe on the membership page</a>
-                  instead of using cart checkout.
+                  {{ $t('cart.membershipBefore') }}
+                  <a :href="membershipUrl(line.product)">{{ $t('cart.membershipLink') }}</a>
+                  {{ $t('cart.membershipAfter') }}
                 </p>
 
                 <div v-if="line.product" class="cart-line__controls">
@@ -121,37 +117,37 @@
                       round
                       dense
                       icon="remove"
-                      :aria-label="'Decrease quantity of ' + lineTitle(line)"
+                      :aria-label="$t('cart.decreaseQty', { title: lineTitle(line) })"
                       :disable="line.quantity <= 1"
                       @click="setQuantity(line, line.quantity - 1)"
                     />
                     <span
                       class="cart-qty"
                       role="status"
-                      :aria-label="'Quantity: ' + line.quantity"
+                      :aria-label="$t('cart.quantityAria', { count: line.quantity })"
                     >{{ line.quantity }}</span>
                     <q-btn
                       flat
                       round
                       dense
                       icon="add"
-                      :aria-label="'Increase quantity of ' + lineTitle(line)"
+                      :aria-label="$t('cart.increaseQty', { title: lineTitle(line) })"
                       :disable="line.quantity >= maxQuantity"
                       @click="setQuantity(line, line.quantity + 1)"
                     />
                   </template>
                   <span v-else class="cart-qty cart-qty--fixed">
-                    Quantity 1
+                    {{ $t('cart.quantityOne') }}
                   </span>
 
                   <span class="cart-line__subtotal">
-                    <span class="cart-line__subtotal-label">Line total</span>
+                    <span class="cart-line__subtotal-label">{{ $t('cart.lineTotal') }}</span>
                     <strong>{{ lineTotal(line) }}</strong>
                   </span>
                 </div>
 
                 <div v-else class="cart-line__controls">
-                  <span class="cart-qty cart-qty--fixed">Unavailable</span>
+                  <span class="cart-qty cart-qty--fixed">{{ $t('cart.unavailable') }}</span>
                 </div>
               </div>
 
@@ -161,7 +157,7 @@
                 dense
                 icon="delete_outline"
                 class="cart-remove"
-                :aria-label="'Remove ' + lineTitle(line) + ' from cart'"
+                :aria-label="$t('cart.removeLineAria', { title: lineTitle(line) })"
                 @click="remove(line)"
               />
             </q-card-section>
@@ -170,25 +166,22 @@
 
         <div class="cart-footer">
           <div class="cart-totals">
-            <p class="cart-totals__label">Subtotal</p>
+            <p class="cart-totals__label">{{ $t('cart.subtotal') }}</p>
             <p v-for="total in totals" :key="total.ticker" class="cart-totals__value">
               {{ total.label }}
             </p>
-            <p v-if="!totals.length" class="cart-muted">No prices available.</p>
+            <p v-if="!totals.length" class="cart-muted">{{ $t('cart.noPrices') }}</p>
             <p v-if="totals.length > 1" class="cart-muted">
-              Totals are shown per currency and are not converted.
+              {{ $t('cart.totalsPerCurrency') }}
             </p>
             <p v-if="excludedCount" class="cart-muted cart-excluded" role="status">
-              {{ excludedCount }} {{ excludedCount === 1 ? 'line is' : 'lines are' }}
-              not included in the totals: the product is unavailable, out of stock,
-              inactive or a Banksia Vault membership.
+              {{ $t('cart.excludedNote', { count: excludedCount }) }}
             </p>
           </div>
 
           <div v-if="hasMembership" class="cart-banner cart-banner--warning" role="status">
             <q-icon name="warning" size="18px" aria-hidden="true" />
-            Remove membership products from the cart and use their Subscribe
-            link so the reader key is attached to the payment.
+            {{ $t('cart.membershipWarning') }}
           </div>
 
           <div class="cart-actions">
@@ -196,20 +189,18 @@
               unelevated
               no-caps
               color="primary"
-              label="Checkout"
+              :label="$t('cart.checkout')"
               :to="checkoutLink"
               :disable="hasMembership || Boolean(error)"
             />
-            <q-btn flat no-caps label="Browse blogs" to="/blogs" />
-            <q-btn flat no-caps color="negative" label="Clear cart" @click="confirmClear" />
+            <q-btn flat no-caps :label="$t('cart.browseBlogs')" to="/blogs" />
+            <q-btn flat no-caps color="negative" :label="$t('cart.clearCart')" @click="confirmClear" />
           </div>
         </div>
 
         <q-banner rounded class="cart-banner cart-banner--warning">
           <template #avatar><q-icon name="warning" /></template>
-          Banksia takes no platform fee and holds no funds. Checkout queues one
-          direct Hive transfer per item for your active-key approval; there is no
-          escrow and no buyer protection.
+          {{ $t('cart.feeNote') }}
         </q-banner>
       </template>
     </div>
@@ -507,6 +498,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchPostContent } from 'src/services/chain/chainData'
 import { normalizeProduct } from 'src/services/hive/hiveMarket'
@@ -635,13 +627,13 @@ export default {
         const item = items[position]
         const key = item.author + '/' + item.permlink
         if (result.status !== 'fulfilled') {
-          productErrors[key] = 'This product could not be loaded from Hive.'
+          productErrors[key] = t('cart.productLoadError')
           return
         }
         const product = normalizeProduct(result.value) ||
           parseProductMetadata(result.value)
         if (!product) {
-          productErrors[key] = 'That post is not a Hive Open Market product.'
+          productErrors[key] = t('cart.notProductError')
           return
         }
         products[key] = product
@@ -652,7 +644,7 @@ export default {
       this.normalizeSubscriptionLines()
 
       if (items.length && Object.keys(products).length === 0) {
-        this.error = 'None of the products in your cart could be loaded from Hive.'
+        this.error = t('cart.noneLoadedError')
       }
       this.loading = false
     },
@@ -700,8 +692,8 @@ export default {
     },
     confirmClear () {
       this.$q.dialog({
-        title: 'Clear cart?',
-        message: 'This removes every product from this device. It cannot be undone.',
+        title: t('cart.clearDialogTitle'),
+        message: t('cart.clearDialogMessage'),
         cancel: true,
         persistent: true
       }).onOk(() => {
@@ -710,8 +702,8 @@ export default {
     },
     updateMeta () {
       setPageMeta({
-        title: 'Cart — banksia.io',
-        description: 'Review Hive Open Market products before checkout.',
+        title: t('cart.metaTitle'),
+        description: t('cart.metaDescription'),
         url: '/cart',
         type: 'website',
         noindex: true

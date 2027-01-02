@@ -7,6 +7,7 @@
 // every result is a recommendation for the user to review.
 
 import { ignoreError } from 'src/utils/bestEffort'
+import { t } from '../i18n'
 
 export const KEY_AGE_STORAGE_KEY = 'banksiaKeyAgeReminders'
 export const DAY_MS = 24 * 60 * 60 * 1000
@@ -15,11 +16,11 @@ export const KEY_AGE_STALE_DAYS = 730
 export const KEY_AGE_SNOOZE_DAYS = 30
 
 const PERMISSIONS = [
-  { id: 'owner', label: 'Owner' },
-  { id: 'active', label: 'Active' },
-  { id: 'posting', label: 'Posting' },
-  { id: 'memo_key', label: 'Memo' },
-  { id: 'witness', label: 'Witness signing' }
+  { id: 'owner', get label () { return t('accountAuthorities.permissionOwner') } },
+  { id: 'active', get label () { return t('queue.key.active.short') } },
+  { id: 'posting', get label () { return t('queue.key.posting.short') } },
+  { id: 'memo_key', get label () { return t('subscribePage.memoLabel') } },
+  { id: 'witness', get label () { return t('witnessSigningKeyDialog.eyebrow') } }
 ]
 
 function storageTarget (storage) {
@@ -81,23 +82,25 @@ function statusFor (ageDays, { reviewDays, staleDays }) {
 
 function adviceFor (permission, status, ageDays) {
   if (status === 'unknown') {
-    return 'The last change could not be established from this node. Check the authority timeline before assuming the age.'
+    return t('keyAge.advice.unknown')
   }
   const years = Math.floor(ageDays / 365)
-  const ageLabel = years >= 1 ? years + ' year' + (years === 1 ? '' : 's') : Math.floor(ageDays) + ' days'
+  const ageLabel = years >= 1
+    ? t('keyAge.age.years', { count: years })
+    : t('keyAge.age.days', { count: Math.floor(ageDays) })
   if (permission === 'witness') {
     return status === 'fresh'
-      ? 'The witness signing key is recent.'
-      : 'The witness signing key has not changed for ' + ageLabel + '. Rotate it if you cannot account for that time, then restart the witness with the new key.'
+      ? t('keyAge.advice.witnessFresh')
+      : t('keyAge.advice.witnessStale', { age: ageLabel })
   }
   if (permission === 'owner') {
     return status === 'fresh'
-      ? 'The owner authority is recent.'
-      : 'The owner authority has not changed for ' + ageLabel + '. A fresh, offline owner key reduces the blast radius of an old leak. Rotation is a manual owner operation; Banksia never does it automatically.'
+      ? t('keyAge.advice.ownerFresh')
+      : t('keyAge.advice.ownerStale', { age: ageLabel })
   }
   return status === 'fresh'
-    ? 'No rotation is suggested yet.'
-    : 'This ' + permission + ' authority has not changed for ' + ageLabel + '. Review whether the key is still unique to this account, then rotate through your normal wallet if needed.'
+    ? t('keyAge.advice.noRotation')
+    : t('keyAge.advice.permissionStale', { permission, age: ageLabel })
 }
 
 /**
@@ -146,7 +149,11 @@ export function keyAgeReport ({
       changedAtIso: changedAt ? new Date(changedAt).toISOString() : '',
       txId: event?.txId || '',
       ageDays,
-      ageLabel: ageDays === null ? 'Unknown' : ageDays < 1 ? 'Today' : Math.floor(ageDays) + ' days',
+      ageLabel: ageDays === null
+        ? t('queue.key.unknownShort')
+        : ageDays < 1
+          ? t('keyAge.age.today')
+          : t('keyAge.age.days', { count: Math.floor(ageDays) }),
       status,
       advice: adviceFor(permission.id, status, ageDays ?? 0)
     }
@@ -160,7 +167,7 @@ export function keyAgeReport ({
     hasUnknown: rows.some(row => row.status === 'unknown'),
     reviewDays: thresholds.reviewDays,
     staleDays: thresholds.staleDays,
-    note: 'Recommendations only. Banksia never rotates a key automatically and never asks for the key to do it.'
+    note: t('keyAge.note')
   }
 }
 

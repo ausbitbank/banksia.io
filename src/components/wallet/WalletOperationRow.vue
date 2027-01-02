@@ -9,15 +9,15 @@
         <div class="wallet-op__title">
           <span class="wallet-op__label">{{ view.label }}</span>
           <router-link v-if="view.counterparty" :to="'/@' + view.counterparty" class="wallet-op__account">@{{ view.counterparty }}</router-link>
-          <q-badge v-if="view.virtual" color="blue-grey-9" class="wallet-op__badge">virtual</q-badge>
+          <q-badge v-if="view.virtual" color="blue-grey-9" class="wallet-op__badge">{{ $t('walletOperationRow.virtual') }}</q-badge>
         </div>
         <div class="wallet-op__meta">
           <time :datetime="tx.timestamp" :title="absoluteTime">{{ timeLabel }}</time>
           <span aria-hidden="true">·</span>
-          <router-link :to="'/b/' + tx.block" class="wallet-op__link">block {{ tx.block }}</router-link>
+          <router-link :to="'/b/' + tx.block" class="wallet-op__link">{{ $t('walletOperationRow.block', { block: tx.block }) }}</router-link>
           <template v-if="transactionId">
             <span aria-hidden="true">·</span>
-            <router-link :to="'/tx/' + transactionId" class="wallet-op__link">tx {{ transactionId.slice(0, 8) }}</router-link>
+            <router-link :to="'/tx/' + transactionId" class="wallet-op__link">{{ $t('walletOperationRow.tx', { id: transactionId.slice(0, 8) }) }}</router-link>
           </template>
         </div>
 
@@ -32,8 +32,8 @@
             size="sm"
             color="primary"
             icon="lock"
-            label="Decrypt"
-            :aria-label="'Decrypt memo for transaction ' + entryKey"
+            :label="$t('walletOperationRow.decrypt')"
+            :aria-label="$t('walletOperationRow.decryptAria', { id: entryKey })"
             @click="$emit('decrypt', { memo: view.memo, entry })"
           />
         </div>
@@ -52,8 +52,8 @@
         round
         size="sm"
         :icon="showJson ? 'code_off' : 'data_object'"
-        :aria-label="'Toggle raw JSON for ' + view.type"
-        title="Toggle raw JSON"
+        :aria-label="$t('walletOperationRow.toggleJsonFor', { type: view.type })"
+        :title="$t('walletOperationRow.toggleJson')"
         class="wallet-op__json-toggle"
         @click="showJson = !showJson"
       />

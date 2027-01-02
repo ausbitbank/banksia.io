@@ -6,6 +6,7 @@
 // posting-key `account_update2` operations for the existing signing stack.
 
 import { bestEffort, ignoreError } from 'src/utils/bestEffort'
+import { t } from 'src/i18n'
 import { defineStore } from 'pinia'
 import { LocalStorage } from 'quasar'
 import { BLOG_APEX_URL } from 'src/config/blog'
@@ -171,7 +172,7 @@ export const useBlogStore = defineStore('blog', {
     title (state) {
       const settings = state.settings
       const profile = accountProfile(state.account)
-      return (settings && settings.title) || profile.name || state.accountName || 'Hive blog'
+      return (settings && settings.title) || profile.name || state.accountName || t('blogStore.defaultTitle')
     },
     description (state) {
       const settings = state.settings
@@ -300,13 +301,13 @@ export const useBlogStore = defineStore('blog', {
       const value = this.settings && this.settings.portfolio
       return value && typeof value === 'object'
         ? value
-        : { enabled: false, title: 'Portfolio', description: '', layout: 'grid', items: [] }
+        : { enabled: false, title: t('blogStore.defaultPortfolioTitle'), description: '', layout: 'grid', items: [] }
     },
     shop () {
       const value = this.settings && this.settings.shop
       return value && typeof value === 'object'
         ? value
-        : { enabled: false, title: 'Shop', description: '' }
+        : { enabled: false, title: t('blogStore.defaultShopTitle'), description: '' }
     },
     portfolioEnabled () {
       return Boolean(this.portfolio.enabled)
@@ -376,7 +377,7 @@ export const useBlogStore = defineStore('blog', {
     init (hostname) {
       const resolved = resolveAppBlogHost(hostname)
       if (resolved.mode !== 'blog' || !resolved.account) {
-        this.error = 'This host is not a Banksia blog.'
+        this.error = t('blogStore.notABlogHost')
         return Promise.resolve(false)
       }
       if (this.initialized && this.host === resolved.host && this.accountName === resolved.account) {
@@ -438,7 +439,7 @@ export const useBlogStore = defineStore('blog', {
       try {
         const account = await fetchAccount(this.accountName, { force })
         if (!account) {
-          this.error = 'This Hive account could not be loaded.'
+          this.error = t('blogStore.accountLoadFailed')
           return false
         }
         this.account = account
@@ -449,7 +450,7 @@ export const useBlogStore = defineStore('blog', {
         await this.loadPosts({ force })
         return true
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The blog could not be loaded.'
+        this.error = error && error.message ? error.message : t('blogStore.blogLoadFailed')
         return false
       } finally {
         this.loading = false
@@ -511,7 +512,7 @@ export const useBlogStore = defineStore('blog', {
         this.posts = ordered
         return this.posts
       } catch (error) {
-        this.postsError = error && error.message ? error.message : 'Posts could not be loaded.'
+        this.postsError = error && error.message ? error.message : t('blogStore.postsLoadFailed')
         this.posts = []
         return []
       } finally {
@@ -551,7 +552,7 @@ export const useBlogStore = defineStore('blog', {
         }
         return added
       } catch (error) {
-        this.postsError = error && error.message ? error.message : 'More posts could not be loaded.'
+        this.postsError = error && error.message ? error.message : t('blogStore.morePostsLoadFailed')
         return []
       } finally {
         this.postsLoading = false
@@ -593,10 +594,10 @@ export const useBlogStore = defineStore('blog', {
     },
 
     claim (patch = {}) {
-      if (!this.account) return { ok: false, error: 'The account is not loaded.' }
+      if (!this.account) return { ok: false, error: t('blogStore.accountNotLoaded') }
       const hive = useHiveStore()
       if (hive.user.username !== this.accountName) {
-        return { ok: false, error: 'Sign in as @' + this.accountName + ' to claim this blog.' }
+        return { ok: false, error: t('blogStore.signInToClaim', { account: this.accountName }) }
       }
       const result = claimBlog(this.account, {
         title: this.settings?.title,
@@ -612,10 +613,10 @@ export const useBlogStore = defineStore('blog', {
     },
 
     save (patch = {}) {
-      if (!this.account) return { ok: false, error: 'The account is not loaded.' }
+      if (!this.account) return { ok: false, error: t('blogStore.accountNotLoaded') }
       const hive = useHiveStore()
       if (hive.user.username !== this.accountName) {
-        return { ok: false, error: 'Sign in as @' + this.accountName + ' to edit this blog.' }
+        return { ok: false, error: t('blogStore.signInToEdit', { account: this.accountName }) }
       }
       const result = updateBlog(this.account, { ...this.settings, ...patch })
       if (!result.ok || !result.operation) return result

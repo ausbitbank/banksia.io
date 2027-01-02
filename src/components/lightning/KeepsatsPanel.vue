@@ -111,6 +111,7 @@
 
 <script>
 import { formatSats } from 'src/services/lightning'
+import { formatDate } from 'src/i18n'
 import {
   authenticate,
   clearAuthSession,
@@ -157,7 +158,7 @@ export default {
     },
     expiresLabel () {
       if (!this.auth?.expiresAt) return '—'
-      return new Date(this.auth.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      return formatDate(this.auth.expiresAt, { hour: '2-digit', minute: '2-digit' })
     },
     lastActivityLabel () {
       return this.data?.lastAt ? this.formatDate(this.data.lastAt) : ''
@@ -193,7 +194,7 @@ export default {
     formatSats,
     formatDate (value) {
       const date = new Date(value)
-      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString([], {
+      return Number.isNaN(date.getTime()) ? String(value) : formatDate(date, {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',

@@ -20,8 +20,8 @@
       round
       size="sm"
       icon="tune"
-      aria-label="Dictation settings"
-      title="Dictation settings"
+      :aria-label="$t('dictationButton.settingsLabel')"
+      :title="$t('dictationButton.settingsLabel')"
       :disable="disabled"
       @click="dictationState.downloadPrompt = true"
     />
@@ -39,6 +39,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { dictationController, dictationState } from 'src/services/dictation/controller'
 import DictationDownloadDialog from 'components/dictation/DictationDownloadDialog.vue'
 
@@ -60,17 +61,17 @@ export default {
     },
     statusText () {
       switch (dictationState.status) {
-        case 'requesting': return 'Waiting for mic…'
-        case 'listening': return 'Listening…'
-        case 'transcribing': return 'Transcribing…'
-        case 'paused': return 'Dictation paused'
-        case 'downloading': return 'Downloading…'
+        case 'requesting': return t('dictationButton.waitingForMic')
+        case 'listening': return t('dictationButton.listening')
+        case 'transcribing': return t('dictationButton.transcribing')
+        case 'paused': return t('dictationButton.paused')
+        case 'downloading': return t('dictationButton.downloading')
         default: return ''
       }
     },
     buttonLabel () {
-      if (this.active) return 'Stop dictation'
-      return 'Start dictation (Ctrl+Shift+D)'
+      if (this.active) return t('dictationButton.stopDictation')
+      return t('dictationButton.startDictation')
     }
   },
   created () {
@@ -92,8 +93,9 @@ export default {
         const result = await dictationController.startSession()
         if (result?.needsDownload) dictationController.requestDownload()
       } catch (error) {
-        this.notify(error?.message || 'Dictation could not start.', 'negative')
-        this.$emit('error', error?.message || 'Dictation could not start.')
+        const message = error?.message || t('dictationButton.couldNotStart')
+        this.notify(message, 'negative')
+        this.$emit('error', message)
       }
     },
     onDownloaded () {

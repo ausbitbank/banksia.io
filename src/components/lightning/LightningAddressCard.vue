@@ -23,8 +23,8 @@
           size="sm"
           icon="content_copy"
           color="blue-grey"
-          :aria-label="'Copy Lightning address ' + address"
-          title="Copy Lightning address"
+          :aria-label="$t('lightningAddressCard.copyAria', { address })"
+          :title="$t('lightningAddressCard.copyTitle')"
           @click="copyAddress"
         />
       </div>
@@ -33,16 +33,16 @@
         <img
           v-if="!qrFailed"
           :src="qrUrl"
-          :alt="'QR code for Lightning address ' + address"
+          :alt="$t('lightningAddressCard.qrAlt', { address })"
           width="150"
           height="150"
           loading="lazy"
           referrerpolicy="no-referrer"
           @error="qrFailed = true"
         />
-        <div v-else class="lightning-address-card__qr-fallback" role="img" :aria-label="'QR code unavailable. Lightning address ' + address">
+        <div v-else class="lightning-address-card__qr-fallback" role="img" :aria-label="$t('lightningAddressCard.qrUnavailableAria', { address })">
           <q-icon name="qr_code_2" size="42px" aria-hidden="true" />
-          <span>QR unavailable</span>
+          <span>{{ $t('lightningAddressCard.qrUnavailable') }}</span>
         </div>
       </div>
 
@@ -56,14 +56,12 @@
         text-color="blue-grey-4"
         :options="currencyOptions"
         class="lightning-address-card__currencies"
-        :aria-label="'Choose the currency received over Lightning'"
+        :aria-label="$t('lightningAddressCard.currencyAria')"
         @update:model-value="qrFailed = false"
       />
 
       <p v-if="!compact" class="lightning-address-card__hint">
-        Any Lightning wallet can pay this address. The sender pays sats; this account receives
-        {{ currency === 'hbd' ? 'HBD' : currency === 'sats' ? 'Keepsats held by v4v.app' : 'HIVE' }}
-        as a Hive transfer from @v4vapp.
+        {{ $t('lightningAddressCard.hint', { asset: receivedAssetLabel }) }}
       </p>
 
       <div class="lightning-address-card__actions">
@@ -73,7 +71,7 @@
           no-caps
           color="amber-9"
           icon="open_in_new"
-          label="Open v4v.app"
+          :label="$t('lightningAddressCard.openApp')"
           type="a"
           :href="openUrl"
           target="_blank"
@@ -86,7 +84,7 @@
           no-caps
           color="amber-9"
           icon="bolt"
-          label="Create invoice"
+          :label="$t('lightningAddressCard.createInvoice')"
           @click="$emit('receive')"
         />
       </div>
@@ -130,6 +128,11 @@ export default {
         { label: 'HBD', value: 'hbd' },
         { label: 'Sats', value: 'sats' }
       ]
+    },
+    receivedAssetLabel () {
+      if (this.currency === 'hbd') return 'HBD'
+      if (this.currency === 'sats') return this.$t('lightningAddressCard.assetKeepsats')
+      return 'HIVE'
     }
   },
   watch: {
@@ -140,9 +143,9 @@ export default {
   methods: {
     copyAddress () {
       Promise.resolve(copyToClipboard(this.address)).then(() => {
-        this.$q.notify({ message: 'Copied ' + this.address, color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
+        this.$q.notify({ message: this.$t('lightningAddressCard.copied', { address: this.address }), color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
       }).catch(() => {
-        this.$q.notify({ message: 'Could not copy the address.', color: 'negative', timeout: 3000, position: 'top' })
+        this.$q.notify({ message: this.$t('lightningAddressCard.copyFailed'), color: 'negative', timeout: 3000, position: 'top' })
       })
     }
   }

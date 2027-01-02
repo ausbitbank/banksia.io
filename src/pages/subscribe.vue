@@ -1,13 +1,13 @@
 <template>
   <q-page class="subscribe-page">
     <div class="subscribe-shell">
-      <nav class="subscribe-crumb" aria-label="Breadcrumb">
+      <nav class="subscribe-crumb" :aria-label="$t('subscribePage.breadcrumbAria')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Membership</span>
+        <span>{{ $t('subscribePage.membership') }}</span>
       </nav>
 
-      <q-card v-if="loading" flat bordered class="subscribe-card" aria-busy="true" aria-label="Loading membership">
+      <q-card v-if="loading" flat bordered class="subscribe-card" aria-busy="true" :aria-label="$t('subscribePage.loadingMembershipAria')">
         <q-card-section>
           <q-skeleton type="rect" height="28px" width="50%" />
           <q-skeleton type="rect" height="14px" class="q-mt-md" />
@@ -17,41 +17,40 @@
 
       <q-card v-else-if="needsBlog" flat bordered class="subscribe-card">
         <q-card-section>
-          <h1 class="subscribe-title">Choose a blog to support</h1>
+          <h1 class="subscribe-title">{{ $t('subscribePage.chooseBlogTitle') }}</h1>
           <p class="subscribe-muted">
-            A membership link includes the blog you want to join. Open the link the
-            writer shared, or find a blog on Banksia and choose <strong>Become a member</strong>.
+            {{ $t('subscribePage.chooseBlogLead') }}
+            <strong>{{ $t('subscribePage.becomeMember') }}</strong>.
           </p>
           <div class="subscribe-actions">
-            <q-btn unelevated no-caps color="primary" label="Find a blog" to="/blogs" />
-            <q-btn flat no-caps label="Manage my memberships" to="/subscriptions" />
+            <q-btn unelevated no-caps color="primary" :label="$t('subscribePage.findBlog')" to="/blogs" />
+            <q-btn flat no-caps :label="$t('subscribePage.manageMyMemberships')" to="/subscriptions" />
           </div>
         </q-card-section>
       </q-card>
 
       <q-card v-else-if="error" flat bordered class="subscribe-card">
         <q-card-section>
-          <h1 class="subscribe-title">Membership unavailable</h1>
+          <h1 class="subscribe-title">{{ $t('subscribePage.unavailableTitle') }}</h1>
           <p class="subscribe-muted">{{ error }}</p>
           <p class="subscribe-muted">
-            If a writer sent you this link, ask them to share it again. They can copy
-            the current membership link from their Vault dashboard.
+            {{ $t('subscribePage.unavailableBody') }}
           </p>
           <div class="subscribe-actions">
-            <q-btn v-if="blog" outline no-caps color="primary" :label="'Back to @' + blog" :to="'/@' + blog" />
-            <q-btn flat no-caps label="Browse blogs" to="/blogs" />
+            <q-btn v-if="blog" outline no-caps color="primary" :label="$t('subscribePage.backToBlogAccount', { blog })" :to="'/@' + blog" />
+            <q-btn flat no-caps :label="$t('subscribePage.browseBlogs')" to="/blogs" />
           </div>
         </q-card-section>
       </q-card>
 
       <template v-else-if="plan">
         <header class="subscribe-head">
-          <p class="subscribe-kicker">Membership</p>
+          <p class="subscribe-kicker">{{ $t('subscribePage.membership') }}</p>
           <div class="subscribe-author">
             <img :src="authorAvatar" alt="" class="subscribe-author__avatar" width="36" height="36" />
-            <span>Supporting <strong>@{{ plan.author }}</strong></span>
+            <span>{{ $t('subscribePage.supporting') }} <strong>@{{ plan.author }}</strong></span>
           </div>
-          <h1 class="subscribe-title">{{ plan.title || 'Membership' }}</h1>
+          <h1 class="subscribe-title">{{ plan.title || $t('subscribePage.membership') }}</h1>
           <p class="subscribe-muted subscribe-lede">{{ displayDescription }}</p>
         </header>
 
@@ -61,13 +60,13 @@
               <div>
                 <p class="subscribe-price">{{ plan.priceLabel }}</p>
                 <p class="subscribe-muted">
-                  Billed {{ recurrencePhrase }} · {{ plan.executions }} payments in total.
+                  {{ $t('subscribePage.billedLine', { recurrence: recurrencePhrase, count: plan.executions }) }}
                 </p>
               </div>
-              <span class="subscribe-badge">Membership</span>
+              <span class="subscribe-badge">{{ $t('subscribePage.membership') }}</span>
             </div>
 
-            <p class="subscribe-includes">What you get</p>
+            <p class="subscribe-includes">{{ $t('subscribePage.whatYouGet') }}</p>
             <ul class="subscribe-benefits">
               <li v-for="benefit in displayBenefits" :key="benefit">
                 <q-icon name="check_circle" size="16px" aria-hidden="true" />
@@ -76,11 +75,11 @@
             </ul>
 
             <div class="subscribe-next">
-              <p class="subscribe-label">How it works</p>
+              <p class="subscribe-label">{{ $t('subscribePage.howItWorks') }}</p>
               <ol class="subscribe-steps">
-                <li>Approve the payment in your Hive wallet or signing queue. You’ll need HBD in that wallet.</li>
-                <li>@{{ plan.author }} confirms it and issues your access.</li>
-                <li>Your post unlocks here automatically when it arrives.</li>
+                <li>{{ $t('subscribePage.howStep1') }}</li>
+                <li>{{ $t('subscribePage.howStep2', { author: plan.author }) }}</li>
+                <li>{{ $t('subscribePage.howStep3') }}</li>
               </ol>
             </div>
           </q-card-section>
@@ -88,71 +87,67 @@
 
         <q-card v-if="!queued && membershipChecking" flat bordered class="subscribe-card subscribe-status" aria-live="polite">
           <q-card-section>
-            <h2 class="subscribe-subtitle">Checking your membership…</h2>
+            <h2 class="subscribe-subtitle">{{ $t('subscribePage.checkingMembershipTitle') }}</h2>
             <p class="subscribe-muted">
-              If you already pay for this blog, we will show your access here. No
-              payment is needed while we check.
+              {{ $t('subscribePage.checkingMembershipBody') }}
             </p>
           </q-card-section>
         </q-card>
 
         <q-card v-else-if="!queued && alreadyMember" flat bordered class="subscribe-card subscribe-status">
           <q-card-section>
-            <h2 class="subscribe-subtitle">You’re already a member</h2>
+            <h2 class="subscribe-subtitle">{{ $t('subscribePage.alreadyMemberTitle') }}</h2>
             <p class="subscribe-muted">
-              This device already holds access to @{{ plan.author }}’s members-only
-              posts<template v-if="alreadyMemberUntil"> until {{ alreadyMemberUntil }}</template>.
-              Paying again would start another subscription.
+              <template v-if="alreadyMemberUntil">
+                {{ $t('subscribePage.alreadyMemberBodyUntil', { author: plan.author, until: alreadyMemberUntil }) }}
+              </template>
+              <template v-else>
+                {{ $t('subscribePage.alreadyMemberBody', { author: plan.author }) }}
+              </template>
             </p>
             <div class="subscribe-actions">
-              <q-btn unelevated no-caps color="primary" label="Manage membership" to="/subscriptions" />
-              <q-btn flat no-caps label="Back to the blog" :to="'/@' + plan.author" />
+              <q-btn unelevated no-caps color="primary" :label="$t('subscribePage.manageMembership')" to="/subscriptions" />
+              <q-btn flat no-caps :label="$t('subscribePage.backToBlog')" :to="'/@' + plan.author" />
             </div>
           </q-card-section>
         </q-card>
 
         <q-card v-else-if="!queued && openTransfer" flat bordered class="subscribe-card subscribe-status" role="status">
           <q-card-section>
-            <h2 class="subscribe-subtitle">You already have a recurring payment</h2>
+            <h2 class="subscribe-subtitle">{{ $t('subscribePage.openTransferTitle') }}</h2>
             <p class="subscribe-muted">
-              This account already pays @{{ plan.author }} for this membership.
-              Access may still be waiting for the writer to issue it. Do not pay
-              again; check your subscriptions for the current status.
+              {{ $t('subscribePage.openTransferBody', { author: plan.author }) }}
             </p>
             <div class="subscribe-actions">
-              <q-btn unelevated no-caps color="primary" label="Manage membership" to="/subscriptions" />
-              <q-btn flat no-caps label="Back to the blog" :to="'/@' + plan.author" />
+              <q-btn unelevated no-caps color="primary" :label="$t('subscribePage.manageMembership')" to="/subscriptions" />
+              <q-btn flat no-caps :label="$t('subscribePage.backToBlog')" :to="'/@' + plan.author" />
             </div>
           </q-card-section>
         </q-card>
 
         <q-card v-if="!queued && !membershipChecking && !alreadyMember && !openTransfer" flat bordered class="subscribe-card">
           <q-card-section>
-            <h2 class="subscribe-subtitle">Choose how to pay</h2>
+            <h2 class="subscribe-subtitle">{{ $t('subscribePage.chooseHowToPay') }}</h2>
 
             <q-banner v-if="hasLocalKey" rounded class="subscribe-note subscribe-note--warning">
               <template #avatar><q-icon name="key" /></template>
-              This device already has a membership key for @{{ plan.author }}. If
-              you have paid before, check
-              <router-link to="/subscriptions">your subscriptions</router-link>
-              instead of starting a second payment.
+              {{ $t('subscribePage.localKeyNoteLead', { author: plan.author }) }}
+              <router-link to="/subscriptions">{{ $t('subscribePage.localKeyNoteLink') }}</router-link>
+              {{ $t('subscribePage.localKeyNoteTail') }}
             </q-banner>
 
             <q-banner v-if="balance && !balance.enough" rounded class="subscribe-note subscribe-note--warning">
               <template #avatar><q-icon name="account_balance_wallet" /></template>
-              Your wallet shows {{ balance.have.toFixed(3) }} {{ balance.currency }};
-              this membership costs {{ balance.need.toFixed(3) }} {{ balance.currency }}.
-              Add {{ balance.currency }} before paying, or pay from another wallet.
+              {{ $t('subscribePage.insufficientBalance', { have: balance.have.toFixed(3), need: balance.need.toFixed(3), currency: balance.currency }) }}
             </q-banner>
 
             <q-banner v-if="rc && rc.low" rounded class="subscribe-note subscribe-note--warning">
               <template #avatar><q-icon name="bolt" /></template>
-              This account has about {{ rc.percent.toFixed(0) }}% resource credits.
-              The payment may fail to broadcast; power up or wait for credits to regenerate.
+              {{ $t('subscribePage.lowRcWarning', { percent: rc.percent.toFixed(0) }) }}
             </q-banner>
 
             <div class="subscribe-modes" role="radiogroup" aria-labelledby="subscribe-mode-label">
-              <p id="subscribe-mode-label" class="subscribe-label">Payment</p>
+              <p id="subscribe-mode-label" class="subscribe-label">{{ $t('subscribePage.paymentLabel') }}</p>
               <label
                 v-for="mode in paymentModes"
                 :key="mode.value"
@@ -175,28 +170,24 @@
 
             <q-banner rounded class="subscribe-note">
               <template #avatar><q-icon name="info" /></template>
-              You pay @{{ plan.author }} directly. Banksia takes no fee and never
-              holds your money. Hive payments cannot be reversed.
+              {{ $t('subscribePage.directPayNote', { author: plan.author }) }}
             </q-banner>
 
             <details class="subscribe-help">
-              <summary>Need HBD first?</summary>
+              <summary>{{ $t('subscribePage.needHbdSummary') }}</summary>
               <p>
-                HBD is Hive’s dollar-pegged token. If you already hold HIVE in a
-                Hive wallet, convert it to HBD there, then come back and pay. This
-                page never sees your keys or your balance.
+                {{ $t('subscribePage.needHbdBody') }}
               </p>
             </details>
 
             <q-banner v-if="!loggedInUser" rounded class="subscribe-note subscribe-note--warning">
               <template #avatar><q-icon name="login" /></template>
               <p class="subscribe-signin__copy">
-                You need a Hive account to subscribe. Sign in with the account that
-                will hold the membership.
+                {{ $t('subscribePage.signInNote') }}
               </p>
               <div class="subscribe-signin__actions">
-                <q-btn unelevated no-caps color="primary" label="Sign in" @click="signIn" />
-                <q-btn flat no-caps label="Create a free Hive account" to="/join" />
+                <q-btn unelevated no-caps color="primary" :label="$t('userLogin.signIn')" @click="signIn" />
+                <q-btn flat no-caps :label="$t('subscribePage.createFreeAccount')" to="/join" />
               </div>
             </q-banner>
 
@@ -209,7 +200,7 @@
               <q-checkbox
                 v-model="accepted"
                 color="primary"
-                aria-label="I understand the payment terms"
+                :aria-label="$t('subscribePage.termsAria')"
               />
               <span>{{ termsText }}</span>
             </label>
@@ -223,18 +214,18 @@
                 :disable="!canSubscribe || queued"
                 @click="pay"
               />
-              <q-btn flat no-caps :label="'About @' + plan.author + '’s membership'" :to="productPath" />
+              <q-btn flat no-caps :label="$t('subscribePage.aboutMembership', { author: plan.author })" :to="productPath" />
             </div>
 
             <p v-if="operationError" class="subscribe-error" role="alert">{{ operationError }}</p>
 
             <details class="subscribe-details">
-              <summary>Payment details</summary>
+              <summary>{{ $t('subscribePage.paymentDetails') }}</summary>
               <dl>
-                <div><dt>Paid to</dt><dd>@{{ plan.author }}</dd></div>
-                <div><dt>Amount</dt><dd>{{ plan.priceLabel }}</dd></div>
-                <div><dt>Schedule</dt><dd>{{ paymentMode === 'once' ? 'One payment' : plan.executions + ' payments, ' + recurrencePhrase }}</dd></div>
-                <div v-if="memoPreview"><dt>Memo</dt><dd><code>{{ memoPreview }}</code></dd></div>
+                <div><dt>{{ $t('subscribePage.paidToLabel') }}</dt><dd>@{{ plan.author }}</dd></div>
+                <div><dt>{{ $t('subscribePage.amountLabel') }}</dt><dd>{{ plan.priceLabel }}</dd></div>
+                <div><dt>{{ $t('subscribePage.scheduleLabel') }}</dt><dd>{{ paymentMode === 'once' ? $t('subscribePage.onePayment') : $t('subscribePage.paymentsSchedule', { count: plan.executions, recurrence: recurrencePhrase }) }}</dd></div>
+                <div v-if="memoPreview"><dt>{{ $t('subscribePage.memoLabel') }}</dt><dd><code>{{ memoPreview }}</code></dd></div>
               </dl>
             </details>
           </q-card-section>
@@ -243,48 +234,45 @@
         <q-card v-if="queued" flat bordered class="subscribe-card subscribe-status" aria-live="polite">
           <q-card-section>
             <h2 class="subscribe-subtitle">
-              <template v-if="granted">You’re in — access granted</template>
-              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.FAILED">Payment was not sent</template>
-              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.SENT">Payment sent — waiting for access</template>
-              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.BROADCASTING">Sending payment…</template>
-              <template v-else>Payment added to your signing queue</template>
+              <template v-if="granted">{{ $t('subscribePage.accessGrantedTitle') }}</template>
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.FAILED">{{ $t('subscribePage.paymentNotSentTitle') }}</template>
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.SENT">{{ $t('subscribePage.paymentSentTitle') }}</template>
+              <template v-else-if="paymentQueueStatus === QUEUE_STATUS.BROADCASTING">{{ $t('subscribePage.sendingPaymentTitle') }}</template>
+              <template v-else>{{ $t('subscribePage.paymentQueuedTitle') }}</template>
             </h2>
             <p class="subscribe-muted">
               <template v-if="granted">
                 <template v-if="returnTo">
-                  Your membership is active. Taking you back to the post…
+                  {{ $t('subscribePage.grantedReturning') }}
                 </template>
                 <template v-else>
-                  Your membership is active. Return to the post; it will unlock automatically.
+                  {{ $t('subscribePage.grantedActive') }}
                 </template>
               </template>
               <template v-else-if="paymentQueueStatus === QUEUE_STATUS.FAILED">
-                {{ paymentQueueError || 'The wallet did not sign the payment.' }}
-                Check your balance and approvals, then retry.
+                {{ paymentQueueError || $t('subscribePage.paymentNotSigned') }}
+                {{ $t('subscribePage.retryAfterFailure') }}
               </template>
               <template v-else-if="paymentQueueStatus === QUEUE_STATUS.SENT">
-                Your payment is on chain. The writer still needs to issue access;
-                this page checks automatically and will unlock the post when it arrives.
+                {{ $t('subscribePage.paymentOnChain') }}
               </template>
               <template v-else>
-                Approve the payment in your wallet or the signing queue. Keep this
-                page open: it starts checking as soon as the payment is sent.
+                {{ $t('subscribePage.approveInWallet') }}
               </template>
             </p>
             <p v-if="queued && !granted && paymentQueueStatus !== 'failed'" class="subscribe-muted">
-              Most access arrives within a minute. If the writer is offline, it can take
-              longer — you can close this page and check
-              <router-link to="/subscriptions">your subscriptions</router-link> later.
+              {{ $t('subscribePage.slowAccessLead') }}
+              <router-link to="/subscriptions">{{ $t('subscribePage.localKeyNoteLink') }}</router-link>
+              {{ $t('subscribePage.slowAccessTail') }}
             </p>
             <p v-if="queued" class="subscribe-muted subscribe-queued-summary">
-              {{ paymentMode === 'once' ? 'One-time payment' : 'Recurring payment' }} of
-              {{ plan.priceLabel }} to @{{ plan.author }}.
+              {{ paymentMode === 'once' ? $t('subscribePage.queuedOneTimeSummary', { price: plan.priceLabel, author: plan.author }) : $t('subscribePage.queuedRecurringSummary', { price: plan.priceLabel, author: plan.author }) }}
             </p>
             <p v-if="pollError" class="subscribe-error" role="alert">{{ pollError }}</p>
             <p v-if="notificationsSupported && !granted" class="subscribe-muted">
-              <template v-if="notificationPermission === 'granted'">Desktop alert is on for this browser.</template>
+              <template v-if="notificationPermission === 'granted'">{{ $t('subscribePage.desktopAlertOn') }}</template>
               <template v-else>
-                <q-btn flat dense no-caps color="primary" label="Alert me when access arrives" @click="enableAccessAlert" />
+                <q-btn flat dense no-caps color="primary" :label="$t('subscribePage.alertMeButton')" @click="enableAccessAlert" />
               </template>
             </p>
             <div class="subscribe-actions">
@@ -293,7 +281,7 @@
                 unelevated
                 no-caps
                 color="primary"
-                label="Back to the blog post"
+                :label="$t('subscribePage.backToBlogPost')"
                 :to="returnPath"
               />
               <template v-else-if="paymentQueueStatus === QUEUE_STATUS.FAILED">
@@ -301,7 +289,7 @@
                   unelevated
                   no-caps
                   color="primary"
-                  label="Retry payment"
+                  :label="$t('subscribePage.retryPaymentButton')"
                   @click="retryPayment"
                 />
                 <q-btn
@@ -309,7 +297,7 @@
                   no-caps
                   color="primary"
                   icon="schedule"
-                  label="Review in signing queue"
+                  :label="$t('subscribePage.reviewSigningQueue')"
                   @click="reviewQueue"
                 />
               </template>
@@ -318,7 +306,7 @@
                   v-if="paymentQueueStatus === QUEUE_STATUS.SENT"
                   flat
                   no-caps
-                  label="Check again"
+                  :label="$t('subscribePage.checkAgainButton')"
                   :loading="checking"
                   @click="checkBulletin"
                 />
@@ -327,17 +315,17 @@
                   no-caps
                   color="primary"
                   icon="schedule"
-                  label="Review in signing queue"
+                  :label="$t('subscribePage.reviewSigningQueue')"
                   @click="reviewQueue"
                 />
               </template>
-              <q-btn flat no-caps label="Manage subscriptions" to="/subscriptions" />
+              <q-btn flat no-caps :label="$t('subscribePage.manageSubscriptionsButton')" to="/subscriptions" />
             </div>
           </q-card-section>
         </q-card>
 
         <p class="subscribe-restore">
-          Already paid? <router-link to="/subscriptions">Restore access and manage this membership</router-link>.
+          {{ $t('subscribePage.restoreLead') }} <router-link to="/subscriptions">{{ $t('subscribePage.restoreLink') }}</router-link>.
         </p>
       </template>
     </div>
@@ -704,6 +692,7 @@
 </style>
 
 <script>
+import { formatDate, t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { openSigningQueue } from 'src/utils/openSigningQueue'
@@ -715,8 +704,7 @@ import {
   buildOneTimeTransferOperation,
   buildRecurrentTransferOperation,
   buildVaultMemo,
-  vaultRecurrenceLabel,
-  vaultRecurrencePhrase
+  vaultRecurrenceLabel
 } from 'src/services/vault/vaultPayments'
 import { base64UrlEncode, randomBytes, readerKeyThumbprint } from 'src/services/vault/vaultCrypto'
 import { bulletinFromReplies } from 'src/services/vault/vaultBulletin'
@@ -787,7 +775,7 @@ export function parseSubscribeQuery (query = {}) {
       product: null,
       label: '',
       returnTo,
-      error: 'The blog account in the link is missing or invalid.'
+      error: t('subscribePage.invalidBlogAccount')
     }
   }
   const raw = query && query.product !== undefined && query.product !== null && String(query.product).trim()
@@ -801,7 +789,7 @@ export function parseSubscribeQuery (query = {}) {
       product: null,
       label: '',
       returnTo,
-      error: 'The product reference in the link is invalid.'
+      error: t('subscribePage.invalidProductRef')
     }
   }
   if (ref.author !== blog) {
@@ -811,7 +799,7 @@ export function parseSubscribeQuery (query = {}) {
       product: null,
       label: '',
       returnTo,
-      error: 'The product does not belong to @' + blog + '.'
+      error: t('subscribePage.productWrongBlog', { blog })
     }
   }
   return {
@@ -831,21 +819,21 @@ export function parseSubscribeQuery (query = {}) {
 export function subscribePlanFromPost (post, { blog } = {}) {
   const owner = normalizeAccount(blog)
   if (!isValidHiveAccountName(owner)) {
-    return { ok: false, plan: null, error: 'The blog account is invalid.' }
+    return { ok: false, plan: null, error: t('subscribePage.invalidBlog') }
   }
   const product = parseVaultProduct(post)
   if (!product) {
-    return { ok: false, plan: null, error: 'That post is not a Vault membership product.' }
+    return { ok: false, plan: null, error: t('subscribePage.notVaultProduct') }
   }
   if (product.author !== owner) {
-    return { ok: false, plan: null, error: 'The product does not belong to @' + owner + '.' }
+    return { ok: false, plan: null, error: t('subscribePage.productWrongBlog', { blog: owner }) }
   }
   if (product.status !== 1) {
-    return { ok: false, plan: null, error: 'This membership is not currently available.' }
+    return { ok: false, plan: null, error: t('subscribePage.membershipUnavailable') }
   }
   const derived = deriveVaultPlan(post, { fallback: { plan: product.plan } })
   if (!derived || derived.author !== owner) {
-    return { ok: false, plan: null, error: 'The membership plan could not be read from the product post.' }
+    return { ok: false, plan: null, error: t('subscribePage.planUnreadable') }
   }
   return {
     ok: true,
@@ -938,59 +926,86 @@ export default {
       const executions = this.plan.executions
       return [
         {
-          label: 'Recurring membership',
-          caption: this.plan.priceLabel + ' ' + this.recurrencePhrase + ' · ' + executions + ' payments, cancel anytime',
+          label: t('subscribePage.recurringMembershipLabel'),
+          caption: t('subscribePage.recurringModeCaption', {
+            price: this.plan.priceLabel,
+            recurrence: this.recurrencePhrase,
+            count: executions
+          }),
           value: 'recurring'
         },
         {
           label: this.oneOffLabel,
-          caption: this.plan.priceLabel + ' once · access for ' + this.oneOffAccess,
+          caption: t('subscribePage.onceModeCaption', {
+            price: this.plan.priceLabel,
+            access: this.oneOffAccess
+          }),
           value: 'once'
         }
       ]
     },
-    recurrenceLabel () {
+    recurrenceRawLabel () {
       return this.plan ? vaultRecurrenceLabel(this.plan.recurrence) : 'period'
     },
+    recurrenceLabel () {
+      return this.localizedRecurrenceLabel(this.recurrenceRawLabel)
+    },
     onePeriodUnit () {
-      const label = this.recurrenceLabel
+      const label = this.recurrenceRawLabel
       return ['day', 'week', 'month', 'year'].includes(label) ? label : ''
     },
     oneOffLabel () {
-      return this.onePeriodUnit ? 'One ' + this.onePeriodUnit : 'One payment'
+      return this.onePeriodUnit
+        ? t('subscribePage.oneOffDuration', { unit: this.recurrenceLabel })
+        : t('subscribePage.onePayment')
     },
     oneOffAccess () {
-      return this.onePeriodUnit ? 'one ' + this.onePeriodUnit : this.recurrenceLabel
+      return this.onePeriodUnit
+        ? t('subscribePage.accessOnePeriod', { unit: this.recurrenceLabel })
+        : this.recurrenceLabel
     },
     recurrencePhrase () {
-      return this.plan ? vaultRecurrencePhrase(this.plan.recurrence) : 'each period'
+      if (this.recurrenceRawLabel === 'period') return t('subscribePage.recurrenceEachPeriod')
+      return t('subscribePage.recurrenceEvery', { label: this.recurrenceLabel })
     },
     payButtonLabel () {
-      if (!this.plan) return 'Continue'
-      if (this.paymentMode === 'once') return 'Pay ' + this.plan.priceLabel + ' once'
-      return 'Pay ' + this.plan.priceLabel + ' ' + this.recurrencePhrase
+      if (!this.plan) return t('subscribePage.continueButton')
+      if (this.paymentMode === 'once') {
+        return t('subscribePage.payOnce', { price: this.plan.priceLabel })
+      }
+      return t('subscribePage.payRecurring', {
+        price: this.plan.priceLabel,
+        recurrence: this.recurrencePhrase
+      })
     },
     termsText () {
       if (!this.plan) return ''
       if (this.paymentMode === 'once') {
-        return 'I understand this is a one-time payment of ' + this.plan.priceLabel +
-          ' to @' + this.plan.author + '. Hive payments cannot be reversed.'
+        return t('subscribePage.termsOneTime', {
+          price: this.plan.priceLabel,
+          author: this.plan.author
+        })
       }
-      return 'I understand this is a recurring payment of ' + this.plan.priceLabel + ' ' +
-        this.recurrencePhrase + ' to @' + this.plan.author + ' for ' + this.plan.executions +
-        ' payments, and that I can cancel it from my wallet or my subscriptions page.'
+      return t('subscribePage.termsRecurring', {
+        price: this.plan.priceLabel,
+        recurrence: this.recurrencePhrase,
+        author: this.plan.author,
+        count: this.plan.executions
+      })
     },
     displayDescription () {
       if (this.plan && this.plan.description) return this.plan.description
-      return 'Support @' + (this.plan ? this.plan.author : '') + ' and read every members-only post on this blog.'
+      return t('subscribePage.defaultDescription', {
+        author: this.plan ? this.plan.author : ''
+      })
     },
     displayBenefits () {
       if (this.plan && Array.isArray(this.plan.benefits) && this.plan.benefits.length) return this.plan.benefits
       return [
-        'Members-only posts published while your membership is active',
-        'The members-only archive, including posts from before you joined',
-        'Cancel any time; access lasts until the paid period ends',
-        'Read on any device when you sign in with your Hive account'
+        t('subscribePage.benefitActivePosts'),
+        t('subscribePage.benefitArchive'),
+        t('subscribePage.benefitCancel'),
+        t('subscribePage.benefitAnyDevice')
       ]
     },
     productPath () {
@@ -1019,7 +1034,7 @@ export default {
       const date = new Date(this.alreadyMember.expires)
       if (!Number.isFinite(date.getTime())) return ''
       try {
-        return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+        return formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' })
       } catch {
         return ''
       }
@@ -1053,7 +1068,7 @@ export default {
       }
       if (value === QUEUE_STATUS.FAILED) {
         this.stopPolling()
-        this.pollError = this.paymentQueueError || 'The payment was not signed.'
+        this.pollError = this.paymentQueueError || t('subscribePage.paymentNotSigned')
       }
     }
   },
@@ -1072,6 +1087,18 @@ export default {
     window.removeEventListener('focus', this.onWindowFocus)
   },
   methods: {
+    localizedRecurrenceLabel (raw) {
+      if (raw === 'period') return t('subscribePage.recurrencePeriod')
+      if (raw === 'day') return t('subscribePage.recurrenceDay')
+      if (raw === 'week') return t('subscribePage.recurrenceWeek')
+      if (raw === 'month') return t('subscribePage.recurrenceMonth')
+      if (raw === 'year') return t('subscribePage.recurrenceYear')
+      const days = /^(\d+) days?$/.exec(raw)
+      if (days) return t('subscribePage.recurrenceDays', { count: Number(days[1]) })
+      const hours = /^(\d+) hours?$/.exec(raw)
+      if (hours) return t('subscribePage.recurrenceHours', { count: Number(hours[1]) })
+      return raw
+    },
     signIn () {
       openLogin()
     },
@@ -1112,7 +1139,7 @@ export default {
         this.syncQuery(parsed)
         await this.checkMembership()
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The product could not be loaded.'
+        this.error = error && error.message ? error.message : t('subscribePage.productLoadError')
       } finally {
         this.loading = false
       }
@@ -1200,13 +1227,13 @@ export default {
       try {
         const module = await loadOptionalModule(READER_KEY_MODULES, '../services/vault/vaultReaderKey.js')
         if (!module || typeof module.ensureReaderKey !== 'function') {
-          throw new Error('The reader key module is not available in this build.')
+          throw new Error(t('subscribePage.readerKeyModuleUnavailable'))
         }
         const key = await module.ensureReaderKey(this.blog, { account })
         // A login change while the key was loading started a newer request. The
         // old result must not replace the key for the new account.
         if (token !== this.keyRequest || account !== this.loggedInUser) return
-        if (!key || !key.publicKeyB64) throw new Error('A reader key could not be created.')
+        if (!key || !key.publicKeyB64) throw new Error(t('subscribePage.readerKeyCreateFailed'))
         const rkt = key.rkt || await readerKeyThumbprint(key.publicKeyB64)
         this.readerKey = {
           publicKeyB64: key.publicKeyB64,
@@ -1217,8 +1244,7 @@ export default {
       } catch (error) {
         if (token !== this.keyRequest || account !== this.loggedInUser) return
         this.readerKey = null
-        this.keyError = 'This browser could not create the private key that unlocks members-only posts. ' +
-          'Try a current Chrome, Firefox, Edge or Safari with site storage enabled, then reload this page.' +
+        this.keyError = t('subscribePage.readerKeyCreateError') +
           (error && error.message ? ' (' + error.message + ')' : '')
       } finally {
         if (token === this.keyRequest) this.keyLoading = false
@@ -1238,7 +1264,7 @@ export default {
       if (!this.canSubscribe) return
       if (!this.readerKey) await this.ensureKey()
       if (!this.readerKey) {
-        this.operationError = this.keyError || 'A reader key could not be created on this device.'
+        this.operationError = this.keyError || t('subscribePage.readerKeyNotCreatedOnDevice')
         return
       }
       const readerKey = this.readerKey.publicKeyB64
@@ -1251,7 +1277,7 @@ export default {
         oneTime: this.paymentMode === 'once'
       })
       if (!result) {
-        this.operationError = 'The payment could not be prepared. Check your login and try again.'
+        this.operationError = t('subscribePage.paymentPrepError')
         return
       }
       // Poll for the exact key that was put in the memo. The reader key can be
@@ -1286,7 +1312,7 @@ export default {
       if (this.pollTimer || this.granted) return
       const elapsed = Date.now() - this.pollStartedAt
       if (elapsed >= POLL_MAX_MS) {
-        this.pollError = 'Your access has not arrived yet. The payment may still be confirming; check again or open your subscriptions.'
+        this.pollError = t('subscribePage.accessNotArrived')
         return
       }
       // Check quickly at first, then back off. Keep checking for much longer
@@ -1348,12 +1374,12 @@ export default {
         // that signature is exactly what makes delegated issuance work.
         const verified = await this.verifyViaUnlockModule(bulletin)
         if (!verified) {
-          this.pollError = 'Your access could not be verified yet. This page will retry automatically.'
+          this.pollError = t('subscribePage.accessVerifyPending')
           return
         }
         const merged = await this.entriesViaUnlockModule(bulletin, rkt)
         if (!merged) {
-          this.pollError = 'Your access could not be checked yet. This page will retry automatically.'
+          this.pollError = t('subscribePage.accessCheckPending')
           return
         }
         const entry = Array.isArray(merged.entries)
@@ -1367,14 +1393,18 @@ export default {
           this.stopPolling()
           this.scheduleReturn()
           if (!wasGranted) {
-            showVaultNotification('Membership access granted', 'Your @' + this.plan.author + ' membership is active.', {
-              tag: 'vault-access:' + this.plan.author,
-              href: this.returnPath
-            })
+            showVaultNotification(
+              t('subscribePage.notificationTitle'),
+              t('subscribePage.notificationBody', { author: this.plan.author }),
+              {
+                tag: 'vault-access:' + this.plan.author,
+                href: this.returnPath
+              }
+            )
           }
         }
       } catch {
-        this.pollError = 'Your access could not be checked yet. This page will retry automatically.'
+        this.pollError = t('subscribePage.accessCheckPending')
       } finally {
         this.checking = false
       }
@@ -1415,8 +1445,8 @@ export default {
     },
     updateMeta () {
       setPageMeta({
-        title: 'Membership — Banksia',
-        description: 'Join a Banksia blog membership with a direct HBD payment on Hive.',
+        title: t('subscribePage.metaTitle'),
+        description: t('subscribePage.metaDescription'),
         url: '/subscribe',
         type: 'website',
         noindex: true

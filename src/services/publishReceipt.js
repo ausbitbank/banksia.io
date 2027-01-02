@@ -9,6 +9,7 @@
 import { readStoredJson, storageSetJson } from 'src/utils/storage'
 
 import { draftContentSnapshot, normalizeDraft, sameDraftContent } from './drafts'
+import { t } from '../i18n'
 
 export const PUBLISH_RECEIPTS_KEY = 'composePublishReceipts'
 export const PUBLISH_RECEIPT_VERSION = 1
@@ -24,11 +25,11 @@ export const RECEIPT_STATUS = {
 }
 
 export const RECEIPT_STATUS_LABELS = {
-  queued: 'Queued for signing',
-  sending: 'Sending',
-  sent: 'Sent',
-  failed: 'Failed',
-  cancelled: 'Cancelled before signing'
+  get queued () { return t('publishReceipt.status.queued') },
+  get sending () { return t('queue.status.sending') },
+  get sent () { return t('queue.status.sent') },
+  get failed () { return t('queue.status.failed') },
+  get cancelled () { return t('publishReceipt.status.cancelled') }
 }
 
 function normalizeOwner (value) {

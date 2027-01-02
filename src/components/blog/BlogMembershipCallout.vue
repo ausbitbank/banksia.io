@@ -8,7 +8,7 @@
     <div class="blog-membership__copy">
       <p class="blog-membership__kicker">
         <q-icon name="lock" size="14px" aria-hidden="true" />
-        Membership
+        {{ $t('subscribePage.membership') }}
       </p>
       <h2 id="blog-membership-title" class="blog-membership__title">{{ heading }}</h2>
       <p class="blog-membership__lede">{{ lede }}</p>
@@ -21,9 +21,9 @@
       </ul>
 
       <div class="blog-membership__actions">
-        <a :href="subscribeUrl" class="blog-membership__button">{{ plans.length > 1 ? 'Choose a level' : 'Become a member' }}</a>
+        <a :href="subscribeUrl" class="blog-membership__button">{{ plans.length > 1 ? $t('blogMembershipCallout.chooseLevel') : $t('blogMembershipCallout.becomeMember') }}</a>
         <router-link v-if="productPath" :to="productPath" class="blog-membership__link">
-          See what’s included
+          {{ $t('blogMembershipCallout.seeIncluded') }}
         </router-link>
       </div>
     </div>
@@ -42,31 +42,32 @@
     <div v-else class="blog-membership__price-card">
       <span class="blog-membership__price">{{ price }}</span>
       <span class="blog-membership__cadence">{{ cadence }}</span>
-      <span class="blog-membership__note">Cancel anytime</span>
+      <span class="blog-membership__note">{{ $t('blogMembershipCallout.cancelAnytime') }}</span>
     </div>
   </section>
 </template>
 
 <script>
 import { BLOG_APEX_URL } from 'src/config/blog'
+import { t } from 'src/i18n'
 import { vaultPlanList } from 'src/services/vault/vaultSettings'
 
-const DEFAULT_BENEFITS = [
-  'Every members-only post',
-  'The full members-only archive',
-  'Direct support for this blog'
+const DEFAULT_BENEFIT_KEYS = [
+  'blogMembershipCallout.defaultBenefitPosts',
+  'blogMembershipCallout.defaultBenefitArchive',
+  'blogMembershipCallout.defaultBenefitSupport'
 ]
 
 function cadenceFor (hours) {
   const value = Number(hours)
-  if (!Number.isFinite(value) || value <= 0) return 'each period'
-  if (value === 24) return 'per day'
-  if (value === 48) return 'every 2 days'
-  if (value === 168) return 'per week'
-  if (value === 720 || value === 730 || value === 744) return 'per month'
-  if (value === 8760) return 'per year'
-  if (value % 24 === 0) return 'every ' + (value / 24) + ' days'
-  return 'every ' + value + ' hours'
+  if (!Number.isFinite(value) || value <= 0) return t('blogMembershipCallout.cadencePeriod')
+  if (value === 24) return t('blogMembershipCallout.cadenceDay')
+  if (value === 48) return t('blogMembershipCallout.cadenceTwoDays')
+  if (value === 168) return t('blogMembershipCallout.cadenceWeek')
+  if (value === 720 || value === 730 || value === 744) return t('blogMembershipCallout.cadenceMonth')
+  if (value === 8760) return t('blogMembershipCallout.cadenceYear')
+  if (value % 24 === 0) return t('blogMembershipCallout.cadenceDays', { count: value / 24 })
+  return t('blogMembershipCallout.cadenceHours', { count: value })
 }
 
 export default {
@@ -86,18 +87,19 @@ export default {
     },
     heading () {
       const title = this.settings && this.settings.productTitle
-      return title || 'Support this blog'
+      return title || t('blogMembershipCallout.supportThisBlog')
     },
     lede () {
       const description = this.settings && this.settings.productDescription
       if (description) return description
-      return 'Members get every members-only post and the full archive. Your payment goes directly to @' +
-        String(this.blog || '').replace(/^@/, '') + '.'
+      return t('blogMembershipCallout.ledeFallback', {
+        blog: String(this.blog || '').replace(/^@/, '')
+      })
     },
     benefits () {
       const listed = this.settings && Array.isArray(this.settings.benefits) ? this.settings.benefits : []
       const cleaned = listed.map(item => String(item || '').trim()).filter(Boolean).slice(0, 3)
-      return cleaned.length ? cleaned : DEFAULT_BENEFITS
+      return cleaned.length ? cleaned : DEFAULT_BENEFIT_KEYS.map(key => t(key))
     },
     plans () {
       return vaultPlanList(this.settings)

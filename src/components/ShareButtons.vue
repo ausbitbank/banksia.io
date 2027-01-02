@@ -6,7 +6,7 @@
       no-caps
       color="primary"
       icon="ios_share"
-      label="Share…"
+      :label="$t('shareButtons.share')"
       class="share-buttons__native"
       @click="nativeShare"
     />
@@ -26,10 +26,10 @@
       push
       no-caps
       icon="format_quote"
-      label="Quote"
+      :label="$t('shareButtons.quote')"
       class="share-buttons__quote"
     >
-      <q-list dense class="share-buttons__quote-menu" role="menu" aria-label="Quote this post">
+      <q-list dense class="share-buttons__quote-menu" role="menu" :aria-label="$t('shareButtons.quoteAria')">
         <q-item
           v-for="service in quoteServices"
           :key="'quote-' + service.id"
@@ -40,7 +40,7 @@
           <q-item-section avatar>
             <q-icon :name="service.icon" size="18px" aria-hidden="true" />
           </q-item-section>
-          <q-item-section>Quote on {{ service.label }}</q-item-section>
+          <q-item-section>{{ $t('shareButtons.quoteOn', { service: service.label }) }}</q-item-section>
         </q-item>
       </q-list>
     </q-btn-dropdown>
@@ -49,7 +49,7 @@
       push
       no-caps
       icon="content_copy"
-      label="Copy URL"
+      :label="$t('shareButtons.copyUrl')"
       class="share-buttons__copy"
       @click="copy"
     />
@@ -58,6 +58,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { t } from 'src/i18n'
 import {
   QUOTE_SERVICES,
   SHARE_SERVICES,
@@ -108,9 +109,9 @@ export default {
       try {
         const copied = await copyToClipboard(url)
         if (copied === false) throw new Error('Clipboard unavailable')
-        this.$q.notify({ type: 'positive', message: 'Link copied', caption: url, timeout: 2600 })
+        this.$q.notify({ type: 'positive', message: t('shareButtons.copied'), caption: url, timeout: 2600 })
       } catch {
-        this.$q.notify({ type: 'negative', message: 'Could not copy the link. Select it manually.', caption: url, timeout: 5000 })
+        this.$q.notify({ type: 'negative', message: t('shareButtons.copyFailed'), caption: url, timeout: 5000 })
       }
     },
     async nativeShare () {

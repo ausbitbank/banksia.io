@@ -1,6 +1,7 @@
 // Recovery exposure and key-reference summaries.
 
 import { normalizeAccountName, parseChainTime } from './accountRecoveryHistory'
+import { t } from '../../i18n'
 
 function amountNumber (value) {
   if (value && typeof value === 'object') return Number(value.amount) || 0
@@ -44,8 +45,8 @@ export function exposureSummary ({
     items.push({
       id: 'powerdown',
       severity: 'warning',
-      label: 'Power-down is active',
-      detail: 'Hive Power is being converted to liquid HIVE weekly. Cancel it if this was not you.',
+      label: t('panicActionsCard.powerDownActive'),
+      detail: t('accountRecoveryExposure.powerDown.detail'),
       action: 'cancel-powerdown',
       authority: 'active'
     })
@@ -54,8 +55,8 @@ export function exposureSummary ({
     items.push({
       id: 'recurring',
       severity: 'warning',
-      label: recurring.length + ' recurring transfer' + (recurring.length === 1 ? '' : 's'),
-      detail: 'Open recurring transfers keep sending funds until cancelled.',
+      label: t('accountRecoveryExposure.recurring.label', { count: recurring.length }),
+      detail: t('accountRecoveryExposure.recurring.detail'),
       action: 'review-recurring',
       authority: 'active'
     })
@@ -64,8 +65,8 @@ export function exposureSummary ({
     items.push({
       id: 'orders',
       severity: 'info',
-      label: orders + ' open market order' + (orders === 1 ? '' : 's'),
-      detail: 'Unfilled orders can be cancelled and the balance returned.',
+      label: t('accountRecoveryExposure.orders.label', { count: orders }),
+      detail: t('accountRecoveryExposure.orders.detail'),
       action: 'review-orders',
       authority: 'active'
     })
@@ -74,8 +75,8 @@ export function exposureSummary ({
     items.push({
       id: 'savings',
       severity: 'info',
-      label: savings + ' savings withdrawal' + (savings === 1 ? '' : 's'),
-      detail: 'A savings withdrawal can be cancelled before it completes.',
+      label: t('accountRecoveryExposure.savings.label', { count: savings }),
+      detail: t('accountRecoveryExposure.savings.detail'),
       action: 'review-savings',
       authority: 'active'
     })
@@ -84,8 +85,8 @@ export function exposureSummary ({
     items.push({
       id: 'proxy',
       severity: 'info',
-      label: 'Voting proxy is set',
-      detail: '@' + proxy + ' controls witness and proposal votes. Clear it if this was not you.',
+      label: t('panicActionsCard.votingProxySet'),
+      detail: t('accountRecoveryExposure.proxy.detail', { proxy }),
       action: 'clear-proxy',
       authority: 'active'
     })
@@ -94,12 +95,16 @@ export function exposureSummary ({
     items.push({
       id: 'withdraw-routes',
       severity: 'warning',
-      label: 'Withdrawal routes divert Hive Power',
-      detail: externalRoutes.map(route => {
-        const destination = normalizeAccountName(route.to_account || route.to)
-        const percent = Number(route.percent) / 100
-        return percent + '% to @' + destination + (route.auto_vest ? ' as VESTS' : '')
-      }).join(', ') + '. Cancel the route if this was not you.',
+      label: t('accountRecoveryExposure.withdrawRoutes.label'),
+      detail: t('accountRecoveryExposure.withdrawRoutes.detail', {
+        routes: externalRoutes.map(route => {
+          const destination = normalizeAccountName(route.to_account || route.to)
+          const percent = Number(route.percent) / 100
+          return route.auto_vest
+            ? t('accountRecoveryExposure.withdrawRoutes.segmentVest', { percent, account: destination })
+            : t('accountRecoveryExposure.withdrawRoutes.segment', { percent, account: destination })
+        }).join(', ')
+      }),
       action: 'review-withdraw-routes',
       authority: 'active'
     })

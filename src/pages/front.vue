@@ -3,27 +3,26 @@
     <div class="front-shell">
       <header class="front-head">
         <div class="front-head__text">
-          <p class="front-eyebrow">Front page</p>
-          <h1 class="front-title">What's moving on Hive</h1>
+          <p class="front-eyebrow">{{ $t('nav.links.front.title') }}</p>
+          <h1 class="front-title">{{ $t('frontPage.title') }}</h1>
           <p class="front-sub">
-            Every public post, plus the tags and communities you follow in this browser.
-            No account needed to read.
+            {{ $t('frontPage.intro') }}
           </p>
         </div>
         <div class="front-head__actions">
-          <q-btn outline no-caps icon="tune" label="Manage follows" @click="managerOpen = true" />
+          <q-btn outline no-caps icon="tune" :label="$t('frontPage.manageFollows')" @click="managerOpen = true" />
           <feed-views
             v-if="mergedTab"
             :state="frontViewState"
             :active-view-id="appliedViewId"
             @apply="applyFeedView"
           />
-          <q-btn flat no-caps icon="rss_feed" label="RSS" aria-label="Open the front page RSS feed" @click="openFeed('xml')" />
-          <q-btn flat no-caps icon="data_object" label="JSON" aria-label="Open the front page JSON feed" @click="openFeed('json')" />
+          <q-btn flat no-caps icon="rss_feed" :label="$t('frontPage.rss')" :aria-label="$t('frontPage.rssAria')" @click="openFeed('xml')" />
+          <q-btn flat no-caps icon="data_object" :label="$t('frontPage.json')" :aria-label="$t('frontPage.jsonAria')" @click="openFeed('json')" />
         </div>
       </header>
 
-      <nav class="front-tabs" aria-label="Front page view">
+      <nav class="front-tabs" :aria-label="$t('frontPage.tabsAria')">
         <button
           v-for="tab in tabs"
           :key="tab.value"
@@ -35,34 +34,34 @@
           @click="selectTab(tab.value)"
         >
           <q-icon :name="tab.icon" size="16px" aria-hidden="true" />
-          {{ tab.label }}
+          {{ $t(tab.labelKey) }}
           <span v-if="tabBadge(tab)" class="front-tab__badge" aria-hidden="true">{{ tabBadge(tab) }}</span>
         </button>
       </nav>
 
       <section v-if="mergedTab" class="front-mine" :aria-labelledby="mergedTab === 'people' ? 'front-people-title' : 'front-mine-title'">
-        <h2 :id="mergedTab === 'people' ? 'front-people-title' : 'front-mine-title'" class="sr-only">{{ mergedTab === 'people' ? 'People' : 'My topics' }}</h2>
+        <h2 :id="mergedTab === 'people' ? 'front-people-title' : 'front-mine-title'" class="sr-only">{{ mergedTab === 'people' ? $t('frontPage.people') : $t('frontPage.myTopics') }}</h2>
         <template v-if="effectiveSources.length || savedViewSources.length">
           <div class="front-following">
             <span v-if="savedViewSources.length" class="front-following__saved">
-              Using a saved view with <strong>{{ effectiveSources.length }}</strong>
-              {{ effectiveSources.length === 1 ? 'source' : 'sources' }}
-              <q-btn flat dense no-caps icon="close" label="Use follows" aria-label="Stop using saved view sources" @click="clearSavedViewSources" />
+              {{ $t('frontPage.savedViewUsing') }} <strong>{{ effectiveSources.length }}</strong>
+              {{ $t('frontPage.sourceUnit', { count: effectiveSources.length }) }}
+              <q-btn flat dense no-caps icon="close" :label="$t('frontPage.useFollows')" :aria-label="$t('frontPage.stopSavedViewAria')" @click="clearSavedViewSources" />
             </span>
             <span v-else>
               <template v-if="mergedLane === 'people'">
-                Following <strong>{{ authorCount }}</strong>
-                {{ authorCount === 1 ? 'person' : 'people' }}
+                {{ $t('frontPage.following') }} <strong>{{ authorCount }}</strong>
+                {{ $t('frontPage.personUnit', { count: authorCount }) }}
               </template>
               <template v-else>
-                Following <strong>{{ topicCount }}</strong>
-                {{ topicCount === 1 ? 'topic' : 'topics' }}
+                {{ $t('frontPage.following') }} <strong>{{ topicCount }}</strong>
+                {{ $t('frontPage.topicUnit', { count: topicCount }) }}
                 <template v-if="authorCount">
-                  and <strong>{{ authorCount }}</strong> {{ authorCount === 1 ? 'person' : 'people' }}
+                  {{ $t('frontPage.and') }} <strong>{{ authorCount }}</strong> {{ $t('frontPage.personUnit', { count: authorCount }) }}
                 </template>
               </template>
               <span class="front-following__note">
-                ({{ store.count }} topic {{ store.count === 1 ? 'follow' : 'follows' }} in this browser<span v-if="chainSources.length">, {{ chainSources.length }} on Hive</span><span v-if="authorCount">, {{ authorCount }} {{ authorCount === 1 ? 'person' : 'people' }} followed</span>)
+                ({{ $t('frontPage.followNoteTopic', { count: store.count }) }}<span v-if="chainSources.length">, {{ $t('frontPage.followNoteChain', { count: chainSources.length }) }}</span><span v-if="authorCount">, {{ $t('frontPage.followNotePeople', { count: authorCount }) }}</span>)
               </span>
             </span>
             <div class="front-following__actions">
@@ -74,7 +73,7 @@
                 no-caps
                 outline
                 toggle-color="primary"
-                aria-label="Filter following by lane"
+                :aria-label="$t('frontPage.filterLaneAria')"
                 @update:model-value="setMineLane"
               />
               <q-btn-toggle
@@ -84,10 +83,10 @@
                 no-caps
                 outline
                 toggle-color="primary"
-                aria-label="Sort my feed"
+                :aria-label="$t('frontPage.sortMineAria')"
                 @update:model-value="setMineSort"
               />
-              <q-btn flat dense no-caps icon="tune" label="Edit" @click="managerOpen = true" />
+              <q-btn flat dense no-caps icon="tune" :label="$t('frontPage.edit')" @click="managerOpen = true" />
             </div>
           </div>
           <merged-feed
@@ -97,7 +96,7 @@
           />
         </template>
 
-        <div v-else-if="chainLoading" class="front-merged-loading" role="status" aria-label="Loading follows from Hive">
+        <div v-else-if="chainLoading" class="front-merged-loading" role="status" :aria-label="$t('frontPage.loadingFollowsAria')">
           <div v-for="i in 4" :key="i" class="front-merged-loading__card">
             <q-skeleton height="140px" square />
             <q-skeleton type="text" width="45%" />
@@ -108,16 +107,14 @@
 
         <div v-else class="front-empty home-card">
           <q-icon :name="emptyIsPeople ? 'group' : 'dynamic_feed'" size="30px" aria-hidden="true" />
-          <h2 class="front-empty__title">{{ emptyIsPeople ? 'Follow people' : 'Build your front page' }}</h2>
+          <h2 class="front-empty__title">{{ emptyIsPeople ? $t('frontPage.followPeople') : $t('frontPage.buildFront') }}</h2>
           <p v-if="emptyIsPeople" class="front-empty__text">
-            Follow Hive accounts to see their posts in this People lane. Author follows stay in
-            this browser: no account, no keys and nothing published to Hive.
+            {{ $t('frontPage.emptyPeopleText') }}
           </p>
           <p v-else class="front-empty__text">
-            Follow a few tags, communities or people to merge them into one feed. Follows stay in this
-            browser: no account, no keys and nothing published to Hive.
+            {{ $t('frontPage.emptyTopicsText') }}
           </p>
-          <div v-if="!emptyIsPeople" class="front-suggest" role="group" aria-label="Suggested topics">
+          <div v-if="!emptyIsPeople" class="front-suggest" role="group" :aria-label="$t('frontPage.suggestedTopicsAria')">
             <q-btn
               v-for="tag in suggestedTags"
               :key="tag"
@@ -126,19 +123,19 @@
               size="sm"
               icon="add"
               :label="'#' + tag"
-              :aria-label="'Follow #' + tag + ' in this browser'"
+              :aria-label="$t('frontPage.followTagAria', { tag })"
               @click="followTag(tag)"
             />
           </div>
           <p class="front-empty__hint">
-            Looking for a community or person? Open the follow manager{{ emptyIsPeople ? ' and add a Hive account' : ' and paste a community id or Hive account name' }}.
+            {{ emptyIsPeople ? $t('frontPage.lookingHintPeople') : $t('frontPage.lookingHintTopics') }}
           </p>
-          <q-btn outline no-caps color="primary" icon="tune" :label="emptyIsPeople ? 'Follow people' : 'Open follow manager'" @click="managerOpen = true" />
+          <q-btn outline no-caps color="primary" icon="tune" :label="emptyIsPeople ? $t('frontPage.followPeople') : $t('frontPage.openFollowManager')" @click="managerOpen = true" />
         </div>
       </section>
 
       <section v-else class="front-feed" :aria-labelledby="'front-feed-heading'">
-        <h2 id="front-feed-heading" class="sr-only">{{ activeTabLabel }} Hive posts</h2>
+        <h2 id="front-feed-heading" class="sr-only">{{ $t('frontPage.hivePostsHeading', { tab: activeTabLabel }) }}</h2>
         <browse-container
           :callMethod="'bridge.get_ranked_posts'"
           :sortMethod="activeSort"
@@ -164,6 +161,7 @@ import { mergeFollowSources } from 'src/services/mergedFeed'
 import { frontFeedPath } from 'src/services/feed/feedUrls'
 import { defaultFeedFilters } from 'src/services/feed/feedFilters'
 import { readLocalAuthors } from 'src/services/localAuthors'
+import { t } from 'src/i18n'
 import {
   feedViewFromQuery,
   normalizeFeedView,
@@ -176,11 +174,11 @@ import FollowManager from 'components/front/FollowManager.vue'
 
 const FRONT_TAB_STORAGE_KEY = 'banksia:front-tab'
 const TABS = [
-  { value: 'front', label: 'Front', icon: 'dynamic_feed', sort: 'trending' },
-  { value: 'mine', label: 'My topics', icon: 'bookmark_border', sort: 'created' },
-  { value: 'people', label: 'People', icon: 'group', sort: 'created' },
-  { value: 'new', label: 'New', icon: 'schedule', sort: 'created' },
-  { value: 'top', label: 'Top', icon: 'payments', sort: 'payout' }
+  { value: 'front', labelKey: 'frontPage.front', icon: 'dynamic_feed', sort: 'trending' },
+  { value: 'mine', labelKey: 'frontPage.myTopics', icon: 'bookmark_border', sort: 'created' },
+  { value: 'people', labelKey: 'frontPage.people', icon: 'group', sort: 'created' },
+  { value: 'new', labelKey: 'frontPage.new', icon: 'schedule', sort: 'created' },
+  { value: 'top', labelKey: 'frontPage.top', icon: 'payments', sort: 'payout' }
 ]
 const FRONT_LANES = ['all', 'people']
 
@@ -193,7 +191,7 @@ const MergedFeedLoading = defineComponent({
     return h('div', {
       class: 'front-merged-loading',
       role: 'status',
-      'aria-label': 'Loading feed'
+      'aria-label': t('frontPage.loadingFeedAria')
     }, [1, 2, 3, 4].map(index => h('div', {
       key: index,
       class: 'front-merged-loading__card'
@@ -229,18 +227,22 @@ export default {
       authors: [],
       savedViewSources: [],
       appliedViewId: '',
-      browsePreset: null,
-      laneOptions: [
-        { label: 'All', value: 'all' },
-        { label: 'People', value: 'people' }
-      ],
-      mineSortOptions: [
-        { label: 'New', value: 'created' },
-        { label: 'Top', value: 'top' }
-      ]
+      browsePreset: null
     }
   },
   computed: {
+    laneOptions () {
+      return [
+        { label: t('notifications.filter.all'), value: 'all' },
+        { label: t('frontPage.people'), value: 'people' }
+      ]
+    },
+    mineSortOptions () {
+      return [
+        { label: t('frontPage.new'), value: 'created' },
+        { label: t('frontPage.top'), value: 'top' }
+      ]
+    },
     store () {
       return useLocalSubscriptionsStore()
     },
@@ -294,8 +296,8 @@ export default {
       return this.activeTab === 'people' || this.activeLane === 'people'
     },
     mergedEmptyMessage () {
-      if (this.emptyIsPeople) return 'No posts from people you follow yet.'
-      return 'No posts in your topics right now.'
+      if (this.emptyIsPeople) return t('frontPage.emptyPeopleFeed')
+      return t('frontPage.emptyTopicsFeed')
     },
     activeTab () {
       const value = String(this.$route.query.tab || this.readStoredTab() || 'front')
@@ -303,7 +305,7 @@ export default {
     },
     activeTabLabel () {
       const tab = TABS.find(item => item.value === this.activeTab)
-      return tab ? tab.label : 'Front'
+      return tab ? t(tab.labelKey) : t('frontPage.front')
     },
     activeSort () {
       const tab = TABS.find(item => item.value === this.activeTab)
@@ -362,8 +364,12 @@ export default {
       return 0
     },
     tabAriaLabel (tab) {
-      if (tab.value === 'mine' && this.topicCount) return 'My topics, ' + this.topicCount + ' follows'
-      if (tab.value === 'people' && this.authorCount) return 'People, ' + this.authorCount + ' followed'
+      if (tab.value === 'mine' && this.topicCount) {
+        return t('frontPage.myTopicsAria', { count: this.topicCount })
+      }
+      if (tab.value === 'people' && this.authorCount) {
+        return t('frontPage.peopleAria', { count: this.authorCount })
+      }
       return undefined
     },
     loadAuthors () {
@@ -405,7 +411,7 @@ export default {
       this.$router.replace({ path: '/front', query })
     },
     applyFeedView (view) {
-      const clean = normalizeFeedView(view, { defaultName: 'Shared view' })
+      const clean = normalizeFeedView(view, { defaultName: t('frontPage.sharedViewName') })
       if (!clean) return
       this.appliedViewId = clean.id || ''
       this.savedViewSources = clean.sources.length ? clean.sources : []
@@ -443,9 +449,12 @@ export default {
     },
     followTag (tag) {
       this.store.toggleTag(tag)
+      const following = this.store.hasTag(tag)
       this.$q.notify({
-        message: (this.store.hasTag(tag) ? 'Following #' : 'Unfollowed #') + tag + ' in this browser',
-        color: this.store.hasTag(tag) ? 'positive' : 'grey-8',
+        message: following
+          ? t('frontPage.followingTag', { tag })
+          : t('frontPage.unfollowedTag', { tag }),
+        color: following ? 'positive' : 'grey-8',
         timeout: 2200
       })
     },
@@ -491,20 +500,20 @@ export default {
     updatePageMeta () {
       const tab = this.activeTab
       const titles = {
-        front: 'Front page — Hive posts, tags and communities — banksia.io',
-        mine: 'My topics — Hive front page — banksia.io',
-        people: 'People — Hive front page — banksia.io',
-        new: 'New Hive posts — banksia.io',
-        top: 'Top Hive posts — banksia.io'
+        front: t('frontPage.metaTitleFront'),
+        mine: t('frontPage.metaTitleMine'),
+        people: t('frontPage.metaTitlePeople'),
+        new: t('frontPage.metaTitleNew'),
+        top: t('frontPage.metaTitleTop')
       }
       setPageMeta({
         title: titles[tab] || titles.front,
-        description: 'A single front page for Hive: every public post, plus the tags, communities and people you follow in this browser. Read without an account.',
+        description: t('frontPage.metaDescription'),
         url: '/front',
         rss: frontFeedPath('xml'),
-        rssTitle: 'Banksia front page',
+        rssTitle: t('frontPage.feedTitle'),
         jsonFeed: frontFeedPath('json'),
-        jsonFeedTitle: 'Banksia front page'
+        jsonFeedTitle: t('frontPage.feedTitle')
       })
     }
   }

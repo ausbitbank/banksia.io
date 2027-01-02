@@ -18,6 +18,7 @@ import {
   parseAmount,
   vestsToHp
 } from './witness/witnesses'
+import { t } from '../i18n'
 
 function normName (value) {
   return String(value || '').trim().replace(/^@/, '').toLowerCase()
@@ -58,7 +59,7 @@ export function delegationStressPreview ({
   if (!account) {
     return {
       available: false,
-      reason: 'Account data is unavailable.'
+      reason: t('delegationStress.accountUnavailable')
     }
   }
   const delegatee = normName(to)
@@ -154,15 +155,16 @@ export function delegationResilience ({
 
   const warnings = []
   if (level === 'high' && top1) {
-    warnings.push('High dependency: top inbound delegator @' + top1.delegator + ' supplies ' +
-      Math.round(top1Share * 100) + '% of effective HP. Losing them leaves ' +
-      Math.round((effectiveHp > 0 ? withoutTop1Hp / effectiveHp : 0) * 100) + '% of effective HP.')
+    warnings.push(t('delegationStress.highDependency', {
+      delegator: top1.delegator,
+      top1Share: Math.round(top1Share * 100),
+      remainingShare: Math.round((effectiveHp > 0 ? withoutTop1Hp / effectiveHp : 0) * 100)
+    }))
   } else if (level === 'medium') {
-    warnings.push('Moderate dependency: the top inbound delegators supply ' +
-      Math.round(top3Share * 100) + '% of effective HP.')
+    warnings.push(t('delegationStress.moderateDependency', { top3Share: Math.round(top3Share * 100) }))
   }
   if (rows.length > 3 && top1 && top1Share >= 0.25) {
-    warnings.push('Top 3 delegators account for ' + Math.round(top3Share * 100) + '% of effective HP.')
+    warnings.push(t('delegationStress.top3Share', { top3Share: Math.round(top3Share * 100) }))
   }
 
   return {

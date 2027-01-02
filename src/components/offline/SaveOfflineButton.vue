@@ -10,7 +10,7 @@
     :loading="saving"
     :disable="!key"
     :icon="saved ? 'offline_pin' : 'download'"
-    :label="label ? (saved ? 'Saved offline' : 'Save offline') : undefined"
+    :label="label ? (saved ? $t('saveOfflineButton.savedLabel') : $t('saveOfflineButton.saveLabel')) : undefined"
     :aria-label="ariaLabel"
     :title="ariaLabel"
     @click.stop.prevent="save"
@@ -18,6 +18,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   bookmarkKey,
   bookmarkScope
@@ -48,10 +49,10 @@ export default {
       return bookmarkKey(this.post)
     },
     ariaLabel () {
-      const title = String(this.post?.title || this.post?.permlink || 'this post').slice(0, 90)
+      const title = String(this.post?.title || this.post?.permlink || t('saveOfflineButton.thisPost')).slice(0, 90)
       return this.saved
-        ? 'Refresh offline copy: ' + title
-        : 'Save post for offline reading: ' + title
+        ? t('saveOfflineButton.refreshAria', { title })
+        : t('saveOfflineButton.saveAria', { title })
     }
   },
   watch: {
@@ -90,15 +91,15 @@ export default {
         const result = await saveOfflinePost(viewer, this.post)
         this.saved = true
         const evicted = result.evicted.length
-        let message = refreshing ? 'Offline copy refreshed' : 'Saved for offline reading'
+        let message = refreshing ? t('saveOfflineButton.refreshed') : t('saveOfflineButton.savedToast')
         if (evicted) {
-          message += `. Removed ${evicted} older offline ${evicted === 1 ? 'copy' : 'copies'} to make room.`
+          message += t('saveOfflineButton.evictedNote', { count: evicted })
         }
         this.$q.notify({
           type: 'positive',
           icon: 'download_done',
           message,
-          actions: [{ label: 'Offline library', color: 'white', handler: () => this.$router.push('/saved') }],
+          actions: [{ label: t('saveOfflineButton.offlineLibrary'), color: 'white', handler: () => this.$router.push('/saved') }],
           timeout: 4500
         })
       } catch (error) {

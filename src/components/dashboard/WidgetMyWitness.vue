@@ -3,8 +3,8 @@
     <dashboard-widget-state
       :state="widgetState"
       :error="witnessesError || loadError"
-      guest-title="Log in to see your witness"
-      guest-text="Your witness rank, approval and the gap to the top 20."
+      :guest-title="$t('widgetMyWitness.guestTitle')"
+      :guest-text="$t('widgetMyWitness.guestText')"
       @retry="retryAll"
     />
 
@@ -12,54 +12,54 @@
       <q-card-section v-if="witnessesError" class="dw-mywitness__notice" role="status">
         <q-icon name="warning" size="15px" aria-hidden="true" />
         <span>{{ witnessesError }}</span>
-        <button type="button" class="dw-mywitness__retry" @click="loadWitnesses">Retry</button>
+        <button type="button" class="dw-mywitness__retry" @click="loadWitnesses">{{ $t('widgetMyWitness.retry') }}</button>
       </q-card-section>
 
       <q-card-section v-if="position.found" class="dw-mywitness__body">
         <div class="dw-mywitness__head">
           <div class="dw-mywitness__rank">
             <span class="dw-mywitness__rank-number">#{{ position.rank }}</span>
-            <span class="dw-mywitness__rank-total">of {{ position.total }}</span>
+            <span class="dw-mywitness__rank-total">{{ $t('widgetMyWitness.ofTotal', { total: position.total }) }}</span>
           </div>
           <span class="dw-mywitness__badge" :class="position.inTopTwenty ? 'is-good' : 'is-warn'">
             <q-icon :name="position.inTopTwenty ? 'verified' : 'trending_up'" size="14px" aria-hidden="true" />
-            {{ position.inTopTwenty ? 'Electing blocks' : 'Outside top 20' }}
+            {{ position.inTopTwenty ? $t('widgetMyWitness.electingBlocks') : $t('widgetMyWitness.outsideTop20') }}
           </span>
         </div>
 
         <dl class="dw-mywitness__stats">
           <div>
-            <dt>Approval</dt>
+            <dt>{{ $t('widgetMyWitness.approval') }}</dt>
             <dd>{{ position.hpLabel }}</dd>
           </div>
           <div>
-            <dt>Missed blocks</dt>
-            <dd>{{ position.missed.toLocaleString('en-US') }}</dd>
+            <dt>{{ $t('widgetMyWitness.missedBlocks') }}</dt>
+            <dd>{{ $formatNumber(position.missed) }}</dd>
           </div>
           <div class="dw-mywitness__wide">
-            <dt>{{ position.inTopTwenty ? 'Standing' : 'To enter the top 20' }}</dt>
+            <dt>{{ position.inTopTwenty ? $t('widgetMyWitness.standing') : $t('widgetMyWitness.toEnterTop20') }}</dt>
             <dd>{{ position.gapLabel }}</dd>
           </div>
         </dl>
 
-        <div class="dw-mywitness__bar" role="img" :aria-label="'Approval stake is ' + Math.round(position.progress) + '% of the top-20 cut-off'">
+        <div class="dw-mywitness__bar" role="img" :aria-label="$t('widgetMyWitness.barAria', { percent: Math.round(position.progress) })">
           <span class="dw-mywitness__bar-fill" :style="{ width: position.progress + '%' }"></span>
         </div>
 
         <p class="dw-mywitness__note">
-          Price feed updated {{ feedLabel }}.
+          {{ $t('widgetMyWitness.feedUpdated', { time: feedLabel }) }}
         </p>
       </q-card-section>
 
       <q-card-section v-else-if="witnessesLoaded" class="home-panel__state">
         <q-icon name="info" size="22px" aria-hidden="true" />
-        <span>@{{ accountName }} does not run a witness.</span>
-        <router-link to="/witness" class="home-panel__link">Run one</router-link>
+        <span>{{ $t('widgetMyWitness.notWitness', { account: '@' + accountName }) }}</span>
+        <router-link to="/witness" class="home-panel__link">{{ $t('widgetMyWitness.runOne') }}</router-link>
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
-        <router-link to="/witness">Witness settings</router-link>
-        <span>Top-20 cut-off {{ cutoffLabel }}</span>
+        <router-link to="/witness">{{ $t('palette.cmd.witnessSettings.label') }}</router-link>
+        <span>{{ $t('widgetMyWitness.top20Cutoff', { value: cutoffLabel }) }}</span>
       </q-card-section>
     </template>
   </div>
@@ -192,6 +192,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { fetchWitnessSnapshot } from 'src/services/chain/chainData'
@@ -259,7 +260,7 @@ export default {
       } catch (error) {
         if (token !== this.witnessRequest) return
         console.error('Failed to load witnesses for the my-witness widget', error)
-        this.witnessesError = 'Could not load the witness list.'
+        this.witnessesError = t('widgetMyWitness.loadError')
       } finally {
         if (token === this.witnessRequest) this.witnessesLoading = false
       }

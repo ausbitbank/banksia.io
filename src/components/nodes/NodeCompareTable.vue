@@ -3,23 +3,23 @@
     <div class="node-compare__scroll">
       <table class="node-compare__table">
         <caption class="node-compare__caption">
-          Browser probe results from this device, beacon reliability and advertised API features.
+          {{ $t('nodeCompareTable.caption') }}
         </caption>
         <thead>
           <tr>
-            <th scope="col">Node</th>
-            <th scope="col">Status</th>
-            <th scope="col">Typical</th>
-            <th scope="col">Now</th>
-            <th scope="col">Type</th>
-            <th scope="col">Head</th>
-            <th scope="col">Head age</th>
-            <th scope="col">Version</th>
-            <th scope="col">Beacon</th>
-            <th scope="col">Uptime</th>
-            <th scope="col">Apps</th>
-            <th scope="col">Features</th>
-            <th scope="col"><span class="node-compare__sr">Actions</span></th>
+            <th scope="col">{{ $t('nodeCompareTable.column.node') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.status') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.typical') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.now') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.type') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.head') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.headAge') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.version') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.beacon') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.uptime') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.apps') }}</th>
+            <th scope="col">{{ $t('nodeCompareTable.column.features') }}</th>
+            <th scope="col"><span class="node-compare__sr">{{ $t('nodeCompareTable.column.actions') }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -35,9 +35,9 @@
             <th scope="row" class="node-compare__name">
               <span class="node-compare__host">{{ prettyUrl(node.url) }}</span>
               <span class="node-compare__tags">
-                <q-badge v-if="node.fallback" color="blue-grey-8" text-color="white">fallback</q-badge>
-                <q-badge v-else color="grey-9" text-color="white">watch</q-badge>
-                <q-badge v-if="isPartialFeature(node)" color="orange-9" text-color="black" title="Limited API surface">partial</q-badge>
+                <q-badge v-if="node.fallback" color="blue-grey-8" text-color="white">{{ $t('nodeCompareTable.tagFallback') }}</q-badge>
+                <q-badge v-else color="grey-9" text-color="white">{{ $t('nodeCompareTable.tagWatch') }}</q-badge>
+                <q-badge v-if="isPartialFeature(node)" color="orange-9" text-color="black" :title="$t('nodeCompareTable.limitedApi')">{{ $t('nodeCompareTable.tagPartial') }}</q-badge>
               </span>
             </th>
             <td>
@@ -55,11 +55,11 @@
                 v-if="node.version"
                 :color="versionState(node) === 'mismatch' ? 'orange-9' : 'green-9'"
                 :text-color="versionState(node) === 'mismatch' ? 'black' : 'white'"
-                :title="versionState(node) === 'mismatch' ? 'Differs from the expected network version' : 'Matches the expected network version'"
+                :title="versionState(node) === 'mismatch' ? $t('nodeCompareTable.versionMismatch') : $t('nodeCompareTable.versionMatch')"
               >
                 v{{ node.version }}
               </q-badge>
-              <span v-else class="node-compare__muted">{{ node.versionMissing ? 'n/a' : '—' }}</span>
+              <span v-else class="node-compare__muted">{{ node.versionMissing ? $t('nodeCompareTable.na') : '—' }}</span>
             </td>
             <td>
               <span v-if="node.beacon" class="node-compare__score" :class="'is-' + beaconStatusFor(node).key">
@@ -77,7 +77,7 @@
                   class="node-compare__feature"
                   :title="featureLabel(feature)"
                 >{{ featureLabel(feature) }}</span>
-                <span v-if="!node.beacon.features.length" class="node-compare__muted">none</span>
+                <span v-if="!node.beacon.features.length" class="node-compare__muted">{{ $t('nodeCompareTable.none') }}</span>
               </template>
               <span v-else class="node-compare__muted">—</span>
             </td>
@@ -88,12 +88,12 @@
                 dense
                 no-caps
                 color="primary"
-                label="Use"
+                :label="$t('nodeCompareTable.use')"
                 :disable="!node.ok"
-                :aria-label="'Use ' + prettyUrl(node.url) + ' as the API node'"
+                :aria-label="$t('nodeCompareTable.useNodeAria', { node: prettyUrl(node.url) })"
                 @click="$emit('use', node)"
               />
-              <q-icon v-else name="star" color="primary" size="16px" aria-label="Active node" />
+              <q-icon v-else name="star" color="primary" size="16px" :aria-label="$t('nodeCompareTable.activeNode')" />
             </td>
           </tr>
         </tbody>

@@ -2,56 +2,56 @@
   <q-page class="settings-index-page">
     <div class="settings-index-shell">
       <page-header
-        eyebrow="Settings"
-        title="Your settings"
-        intro="Preferences are saved in this browser. Account actions are approved by the signing method you chose, and Banksia never stores your keys on a server."
+        :eyebrow="$t('settings.title')"
+        :title="$t('settingsIndex.title')"
+        :intro="$t('settingsIndex.intro')"
       />
 
       <div class="settings-quick" role="note">
         <q-icon name="tips_and_updates" size="20px" aria-hidden="true" />
         <div>
-          <strong>Just need a theme or language?</strong>
-          <p>Open the gear icon in the top bar for quick preferences without leaving the page.</p>
+          <strong>{{ $t('settingsIndex.quickPrompt') }}</strong>
+          <p>{{ $t('settingsIndex.quickHint') }}</p>
         </div>
       </div>
 
-      <h2 class="settings-index-h2 settings-index-h2--first">Preferences</h2>
-      <section class="settings-index-panel" aria-label="Quick preferences">
+      <h2 class="settings-index-h2 settings-index-h2--first">{{ $t('settings.eyebrow') }}</h2>
+      <section class="settings-index-panel" :aria-label="$t('settingsIndex.quickPreferences')">
         <settings inline />
       </section>
 
       <section aria-labelledby="settings-index-look">
-        <h2 id="settings-index-look" class="settings-index-h2">Design and customisation</h2>
+        <h2 id="settings-index-look" class="settings-index-h2">{{ $t('settingsIndex.designSection') }}</h2>
         <div class="settings-index-grid">
           <router-link class="settings-tile" to="/customise">
             <q-icon name="tune" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Customise</h3>
-              <p class="settings-tile__copy">One place for your site theme, profile skin and blog look.</p>
+              <h3 class="settings-tile__title">{{ $t('home.links.customise') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.customiseCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/customise/appearance">
             <q-icon name="palette" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Site appearance</h3>
-              <p class="settings-tile__copy">Theme, interface language and reading comfort for this device.</p>
+              <h3 class="settings-tile__title">{{ $t('settingsIndex.siteAppearanceTitle') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.siteAppearanceCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/customise/library">
             <q-icon name="collections" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Design library</h3>
-              <p class="settings-tile__copy">Site themes, profile skins and blog looks with previews.</p>
+              <h3 class="settings-tile__title">{{ $t('settingsIndex.designLibraryTitle') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.designLibraryCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/customise/profile">
             <q-icon name="brush" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Profile skin</h3>
-              <p class="settings-tile__copy">Create the public design for your profile and posts.</p>
+              <h3 class="settings-tile__title">{{ $t('skinStudio.eyebrow') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.profileSkinCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
@@ -59,37 +59,37 @@
       </section>
 
       <section aria-labelledby="settings-index-account">
-        <h2 id="settings-index-account" class="settings-index-h2">Your account</h2>
+        <h2 id="settings-index-account" class="settings-index-h2">{{ $t('settingsIndex.accountSection') }}</h2>
         <div class="settings-index-grid">
           <router-link class="settings-tile" to="/customise/blog">
             <q-icon name="web" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Blog look and settings</h3>
-              <p class="settings-tile__copy">Design the blog look, then manage its content, shop, memberships and domain.</p>
+              <h3 class="settings-tile__title">{{ $t('settingsIndex.blogLookTitle') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.blogLookCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/accounts">
             <q-icon name="switch_account" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Accounts on this device</h3>
-              <p class="settings-tile__copy">Switch accounts and manage saved sign-ins.</p>
+              <h3 class="settings-tile__title">{{ $t('userLogin.accountsOnDevice') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.accountsCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/recovery">
             <q-icon name="health_and_safety" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Account recovery</h3>
-              <p class="settings-tile__copy">Check your recovery setup and trusted contacts.</p>
+              <h3 class="settings-tile__title">{{ $t('shortcuts.go.recovery') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.recoveryCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/guard">
             <q-icon name="shield" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Banksia Guard</h3>
-              <p class="settings-tile__copy">Set signing limits, allowlists, quiet hours and panic lock for this browser.</p>
+              <h3 class="settings-tile__title">{{ $t('nav.links.guard.title') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.guardCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
@@ -97,37 +97,37 @@
       </section>
 
       <section aria-labelledby="settings-index-feed">
-        <h2 id="settings-index-feed" class="settings-index-h2">Reading and feeds</h2>
+        <h2 id="settings-index-feed" class="settings-index-h2">{{ $t('settingsIndex.readingSection') }}</h2>
         <div class="settings-index-grid">
           <router-link class="settings-tile" to="/settings/moderation">
             <q-icon name="shield" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Moderation</h3>
-              <p class="settings-tile__copy">Choose what you see, tag filters and local overrides.</p>
+              <h3 class="settings-tile__title">{{ $t('moderationPage.title') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.moderationCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/settings/relay-provider">
             <q-icon name="hub" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Relay provider</h3>
-              <p class="settings-tile__copy">Publish or update a managed relay listing.</p>
+              <h3 class="settings-tile__title">{{ $t('settingsIndex.relayProviderTitle') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.relayProviderCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/relays/operator">
             <q-icon name="monitor_heart" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">Relay operator console</h3>
-              <p class="settings-tile__copy">Health, capacity, served blogs and payments for a relay you run.</p>
+              <h3 class="settings-tile__title">{{ $t('settingsIndex.relayOperatorTitle') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.relayOperatorCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
           <router-link class="settings-tile" to="/start">
             <q-icon name="school" size="22px" class="settings-tile__icon" aria-hidden="true" />
             <div>
-              <h3 class="settings-tile__title">New to Hive?</h3>
-              <p class="settings-tile__copy">The plain-English guide to accounts, keys and safety.</p>
+              <h3 class="settings-tile__title">{{ $t('guest.title') }}</h3>
+              <p class="settings-tile__copy">{{ $t('settingsIndex.newToHiveCopy') }}</p>
             </div>
             <q-icon name="arrow_forward" size="18px" class="settings-tile__arrow" aria-hidden="true" />
           </router-link>
@@ -135,18 +135,18 @@
       </section>
 
       <section aria-labelledby="settings-index-privacy">
-        <h2 id="settings-index-privacy" class="settings-index-h2">Privacy</h2>
+        <h2 id="settings-index-privacy" class="settings-index-h2">{{ $t('nav.footer.privacy') }}</h2>
         <div class="settings-index-panel settings-privacy">
           <div>
-            <strong>Usage analytics</strong>
+            <strong>{{ $t('settingsIndex.usageAnalytics') }}</strong>
             <p>
-              First-party only: no cookies, no third-party trackers and no
-              account identity. <router-link to="/privacy">Privacy</router-link>.
+              {{ $t('settingsIndex.analyticsPolicyBefore') }}
+              <router-link to="/privacy">{{ $t('nav.footer.privacy') }}</router-link>.
             </p>
           </div>
           <q-toggle
             :model-value="analyticsOn"
-            label="Allow analytics"
+            :label="$t('settingsIndex.allowAnalytics')"
             @update:model-value="setAnalytics"
           />
         </div>
@@ -156,6 +156,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import PageHeader from 'components/ui/PageHeader.vue'
 import Settings from 'components/SettingsPanel.vue'
@@ -170,8 +171,8 @@ export default {
   mounted () {
     this.analyticsOn = analyticsAllowed()
     setPageMeta({
-      title: 'Settings — banksia.io',
-      description: 'Appearance, language, blog settings, moderation, account recovery and saved accounts for Banksia, a Hive explorer, wallet and publishing tool.',
+      title: t('settingsIndex.metaTitle'),
+      description: t('settingsIndex.metaDescription'),
       url: '/settings'
     })
   },

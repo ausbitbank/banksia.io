@@ -11,7 +11,7 @@
       target="_blank"
       @submit="onSubmit"
     >
-      <label class="blog-newsletter__label" for="blog-newsletter-email">Email address</label>
+      <label class="blog-newsletter__label" for="blog-newsletter-email">{{ $t('blogNewsletter.emailLabel') }}</label>
       <div class="blog-newsletter__row">
         <input
           id="blog-newsletter-email"
@@ -19,7 +19,7 @@
           type="email"
           name="email"
           autocomplete="email"
-          placeholder="you@example.com"
+          :placeholder="$t('blogNewsletter.emailPlaceholder')"
           required
         />
         <button type="submit" class="blog-newsletter__button">{{ settings.buttonLabel }}</button>

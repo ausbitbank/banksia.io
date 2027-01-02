@@ -2,25 +2,25 @@
   <q-card flat bordered class="wallet-card wallet-curation">
     <q-card-section class="wallet-card__head">
       <div>
-        <div class="wallet-eyebrow">Curation</div>
-        <h2 :id="headingId" class="wallet-card__title">Curation rewards</h2>
-        <p class="wallet-curation__sub">What your upvotes earned in the last {{ windowDays }} days.</p>
+        <div class="wallet-eyebrow">{{ $t('walletCuration.eyebrow') }}</div>
+        <h2 :id="headingId" class="wallet-card__title">{{ $t('walletCuration.title') }}</h2>
+        <p class="wallet-curation__sub">{{ $t('walletCuration.subtitle', { days: windowDays }) }}</p>
       </div>
       <div class="wallet-curation__actions">
-        <router-link class="wallet-curation__link" :to="'/@' + username + '/upvotes?dir=given'">Upvotes given</router-link>
-        <q-btn flat round dense icon="refresh" aria-label="Refresh curation rewards" title="Refresh curation rewards" :loading="loading" @click="$emit('refresh')" />
+        <router-link class="wallet-curation__link" :to="'/@' + username + '/upvotes?dir=given'">{{ $t('walletCuration.upvotesGiven') }}</router-link>
+        <q-btn flat round dense icon="refresh" :aria-label="$t('walletCuration.refreshAria')" :title="$t('walletCuration.refreshAria')" :loading="loading" @click="$emit('refresh')" />
       </div>
     </q-card-section>
 
     <div v-if="tracker && tracker.hasData" class="wallet-curation__body">
       <div class="wallet-curation__stats">
         <div class="wallet-curation__stat">
-          <span>Finalized</span>
+          <span>{{ $t('walletCuration.finalized') }}</span>
           <strong>{{ hpLabel(tracker.finalized.rewardHp) }}</strong>
-          <small>{{ usdLabel(tracker.finalized.rewardUsd) }} · {{ tracker.finalized.posts }} post{{ tracker.finalized.posts === 1 ? '' : 's' }}</small>
+          <small>{{ usdLabel(tracker.finalized.rewardUsd) }} · {{ $t('walletCuration.postCount', { count: tracker.finalized.posts }) }}</small>
         </div>
         <div class="wallet-curation__stat wallet-curation__stat--pending">
-          <span>Pending estimate</span>
+          <span>{{ $t('walletCuration.pendingEstimate') }}</span>
           <strong>≈ {{ hpLabel(tracker.pending.estimateHp) }}</strong>
           <small>
             {{ pendingLabel }}
@@ -28,14 +28,14 @@
           </small>
         </div>
         <div class="wallet-curation__stat">
-          <span>Curation APR</span>
+          <span>{{ $t('walletCuration.curationApr') }}</span>
           <strong>{{ tracker.apr === null ? '—' : '~' + tracker.apr.toFixed(1) + '%' }}</strong>
-          <small>Annualised estimate on effective HP</small>
+          <small>{{ $t('walletCuration.aprNote') }}</small>
         </div>
       </div>
 
       <div v-if="topPosts.length" class="wallet-curation__posts">
-        <h3 class="wallet-curation__mini">Top rewarded posts</h3>
+        <h3 class="wallet-curation__mini">{{ $t('walletCuration.topPosts') }}</h3>
         <ul class="wallet-curation__list">
           <li v-for="post in topPosts" :key="post.target" class="wallet-curation__item">
             <router-link :to="'/@' + post.author + '/' + post.permlink" class="wallet-curation__post">
@@ -43,7 +43,7 @@
             </router-link>
             <span class="wallet-curation__post-meta">
               @{{ post.author }}
-              <q-badge v-if="post.pending" color="orange-9" text-color="black">estimate</q-badge>
+              <q-badge v-if="post.pending" color="orange-9" text-color="black">{{ $t('walletCuration.estimateBadge') }}</q-badge>
             </span>
             <span class="wallet-curation__post-value">
               {{ post.rewardHp > 0 ? hpLabel(post.rewardHp) : usdLabel(post.rewardUsd) }}
@@ -53,15 +53,15 @@
       </div>
 
       <p class="wallet-curation__note">
-        Pending values are estimates from the sampled maturing votes: they use the post's current payout and your share of its votes, and change until payout. The total can be higher when not every maturing vote was sampled.
+        {{ $t('walletCuration.pendingNote') }}
       </p>
       <p v-if="tracker.truncated || tracker.failed" class="wallet-curation__note">
-        {{ tracker.truncated ? 'Curation history is a sample for this window.' : 'Some curation history could not be read.' }}
+        {{ tracker.truncated ? $t('walletCuration.truncatedNote') : $t('walletCuration.failedNote') }}
         <template v-if="tracker.failed"> {{ tracker.failed }}</template>
       </p>
     </div>
 
-    <div v-else-if="loading" class="wallet-curation__state" role="status" aria-label="Loading curation rewards">
+    <div v-else-if="loading" class="wallet-curation__state" role="status" :aria-label="$t('walletCuration.loadingAria')">
       <q-skeleton type="rect" height="58px" />
       <q-skeleton type="rect" height="58px" />
     </div>
@@ -74,7 +74,7 @@
     <div v-else class="wallet-curation__state">
       <q-icon name="volunteer_activism" size="1.3em" aria-hidden="true" />
       <span>
-        No curation rewards in the last {{ windowDays }} days. Rewards appear here after the posts you upvoted pay out.
+        {{ $t('walletCuration.empty', { days: windowDays }) }}
       </span>
     </div>
   </q-card>
@@ -278,6 +278,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { formatUsd, tidyNumber } from 'src/services/wallet/wallet'
 
 export default {
@@ -300,9 +301,8 @@ export default {
       if (!pending) return ''
       const count = Number(pending.count) || 0
       const candidates = Math.max(count, Number(pending.candidates) || 0)
-      const votes = count === 1 ? 'vote' : 'votes'
-      if (candidates > count) return count + ' of ' + candidates + ' maturing ' + votes
-      return count + ' maturing ' + votes
+      if (candidates > count) return t('walletCuration.maturingOf', { count, total: candidates })
+      return t('walletCuration.maturing', { count })
     }
   },
   methods: {

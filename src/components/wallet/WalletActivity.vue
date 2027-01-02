@@ -2,8 +2,8 @@
   <q-card flat bordered class="wallet-card wallet-activity">
     <q-card-section class="wallet-card__head">
       <div>
-        <div class="wallet-eyebrow">{{ eyebrow }}</div>
-        <h2 :id="headingId" class="wallet-card__title">{{ title }}</h2>
+        <div class="wallet-eyebrow">{{ eyebrow || $t('walletActivity.defaultEyebrow') }}</div>
+        <h2 :id="headingId" class="wallet-card__title">{{ title || $t('walletActivity.defaultTitle') }}</h2>
       </div>
       <div class="wallet-activity__head-actions">
         <q-btn
@@ -14,11 +14,11 @@
           color="primary"
           icon="download"
           label="CSV"
-          aria-label="Export loaded activity as CSV"
-          title="Export loaded activity as CSV"
+          :aria-label="$t('walletActivity.exportAria')"
+          :title="$t('walletActivity.exportAria')"
           @click="exportCsv"
         />
-        <q-btn v-if="limit" flat dense no-caps color="primary" icon-right="arrow_forward" label="View all" @click="$emit('navigate', 'activity')" />
+        <q-btn v-if="limit" flat dense no-caps color="primary" icon-right="arrow_forward" :label="$t('walletActivity.viewAll')" @click="$emit('navigate', 'activity')" />
       </div>
     </q-card-section>
 
@@ -32,8 +32,8 @@
         map-options
         dense
         outlined
-        label="Type"
-        aria-label="Filter transactions by type"
+        :label="$t('walletActivity.typeLabel')"
+        :aria-label="$t('walletActivity.filterTypeAria')"
         class="wallet-activity__filter"
       />
       <q-select
@@ -45,8 +45,8 @@
         map-options
         dense
         outlined
-        label="Direction"
-        aria-label="Filter transactions by direction"
+        :label="$t('walletActivity.directionLabel')"
+        :aria-label="$t('walletActivity.filterDirectionAria')"
         class="wallet-activity__filter wallet-activity__filter--narrow"
       />
       <q-input
@@ -55,16 +55,16 @@
         outlined
         clearable
         debounce="250"
-        label="Search memo, account or tx"
-        aria-label="Search memo, account or tx"
+        :label="$t('walletActivity.searchPlaceholder')"
+        :aria-label="$t('walletActivity.searchPlaceholder')"
         class="wallet-activity__filter wallet-activity__filter--search"
       />
-      <q-btn v-if="isFiltering" flat dense no-caps color="grey" label="Clear" icon="close" @click="clearFilters" />
-      <span class="wallet-activity__count">{{ filtered.length }} of {{ entries.length }} loaded</span>
+      <q-btn v-if="isFiltering" flat dense no-caps color="grey" :label="$t('walletActivity.clear')" icon="close" @click="clearFilters" />
+      <span class="wallet-activity__count">{{ $t('walletActivity.loadedOf', { filtered: filtered.length, total: entries.length }) }}</span>
     </div>
 
     <div class="wallet-activity__body">
-      <div role="status" v-if="loading && !entries.length" class="wallet-activity__state" aria-label="Loading transactions">
+      <div role="status" v-if="loading && !entries.length" class="wallet-activity__state" :aria-label="$t('walletActivity.loadingAria')">
         <q-skeleton type="rect" height="38px" />
         <q-skeleton type="rect" height="38px" />
         <q-skeleton type="rect" height="38px" />
@@ -72,7 +72,7 @@
 
       <div v-else-if="!visible.length" class="wallet-activity__empty">
         <q-icon name="receipt_long" size="1.5em" aria-hidden="true" />
-        <span>{{ isFiltering ? 'No transactions match these filters.' : 'No wallet transactions are available yet.' }}</span>
+        <span>{{ isFiltering ? $t('walletActivity.emptyFiltered') : $t('walletActivity.empty') }}</span>
       </div>
 
       <template v-else>
@@ -100,17 +100,17 @@
           color="primary"
           icon="expand_more"
           :loading="loading"
-          label="Load older activity"
-          aria-label="Load older wallet activity"
+          :label="$t('walletActivity.loadOlder')"
+          :aria-label="$t('walletActivity.loadOlderAria')"
           @click="$emit('load')"
         />
       </div>
     </div>
 
     <div class="wallet-activity__footer">
-      <span v-if="limit">Showing the latest {{ visible.length }} of {{ filtered.length }} loaded</span>
-      <span v-else>{{ filtered.length }} transaction{{ filtered.length === 1 ? '' : 's' }} shown</span>
-      <span v-if="filterable && hasMore" class="wallet-activity__more">Older activity can be loaded on demand</span>
+      <span v-if="limit">{{ $t('walletActivity.showingLatest', { visible: visible.length, total: filtered.length }) }}</span>
+      <span v-else>{{ $t('walletActivity.shown', { count: filtered.length }) }}</span>
+      <span v-if="filterable && hasMore" class="wallet-activity__more">{{ $t('walletActivity.olderOnDemand') }}</span>
     </div>
   </q-card>
 </template>
@@ -275,6 +275,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import WalletOperationRow from 'components/wallet/WalletOperationRow.vue'
 import { WALLET_ACTIVITY_CATEGORIES, filterWalletTransactions, groupWalletTransactions } from 'src/services/wallet/wallet'
@@ -285,8 +286,8 @@ export default {
   components: { WalletOperationRow },
   props: {
     headingId: { type: String, default: 'wallet-activity-title' },
-    title: { type: String, default: 'Activity' },
-    eyebrow: { type: String, default: 'History' },
+    title: { type: String, default: '' },
+    eyebrow: { type: String, default: '' },
     entries: { type: Array, default: () => [] },
     username: { type: String, required: true },
     loggedIn: { type: Boolean, default: false },
@@ -305,16 +306,18 @@ export default {
       category: 'all',
       direction: 'all',
       search: '',
-      categories: WALLET_ACTIVITY_CATEGORIES,
-      directions: [
-        { label: 'All directions', value: 'all' },
-        { label: 'Incoming', value: 'in' },
-        { label: 'Outgoing', value: 'out' },
-        { label: 'Neutral', value: 'neutral' }
-      ]
+      categories: WALLET_ACTIVITY_CATEGORIES
     }
   },
   computed: {
+    directions () {
+      return [
+        { label: t('walletActivity.directionAll'), value: 'all' },
+        { label: t('walletActivity.directionIn'), value: 'in' },
+        { label: t('walletActivity.directionOut'), value: 'out' },
+        { label: t('walletActivity.directionNeutral'), value: 'neutral' }
+      ]
+    },
     filtered () {
       if (!this.filterable) return this.entries
       return filterWalletTransactions(this.entries, {
@@ -336,11 +339,11 @@ export default {
   },
   methods: {
     dateLabel (date) {
-      if (!date || date === 'unknown') return 'Unknown date'
+      if (!date || date === 'unknown') return t('walletActivity.unknownDate')
       const day = dayjs.utc(date)
       const today = dayjs.utc()
-      if (day.isSame(today, 'day')) return 'Today'
-      if (day.isSame(today.subtract(1, 'day'), 'day')) return 'Yesterday'
+      if (day.isSame(today, 'day')) return t('walletActivity.today')
+      if (day.isSame(today.subtract(1, 'day'), 'day')) return t('walletActivity.yesterday')
       return day.format('D MMMM YYYY')
     },
     clearFilters () {
@@ -359,8 +362,8 @@ export default {
       link.click()
       URL.revokeObjectURL(url)
       this.$q.notify({
-        message: 'Wallet CSV exported',
-        caption: 'Transfers and Lightning keepsats rows from the current filter.',
+        message: t('walletActivity.csvExported'),
+        caption: t('walletActivity.csvExportedCaption'),
         color: 'primary',
         icon: 'download',
         timeout: 3000,

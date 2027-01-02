@@ -6,6 +6,7 @@
 // on. Text is linted in this worker and never leaves the device.
 
 import { bestEffort } from 'src/utils/bestEffort'
+import { t } from '../../i18n'
 
 import { LocalLinter, createBinaryModuleFromUrl } from 'harper.js'
 import { HIVE_WORDS } from './hiveWords'
@@ -24,7 +25,7 @@ async function ensureLinter () {
   if (linter) return linter
   if (setupPromise) return setupPromise
   setupPromise = (async () => {
-    post({ type: 'status', message: 'Loading the local grammar model…' })
+    post({ type: 'status', message: t('grammar.loadingModel') })
     const binary = createBinaryModuleFromUrl(HARPER_WASM_URL)
     const instance = new LocalLinter({ binary })
     await instance.setup()
@@ -61,7 +62,7 @@ self.onmessage = async event => {
     post({
       type: 'error',
       id,
-      message: String(error?.message || error || 'Grammar check failed.')
+      message: String(error?.message || error || t('grammar.checkFailed'))
     })
   }
 }

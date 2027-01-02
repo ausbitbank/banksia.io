@@ -2,9 +2,9 @@
   <q-page class="device-trust-page">
     <div class="device-trust-shell">
       <page-header
-        eyebrow="Local security"
-        title="Device trust"
-        intro="Maintain a local, revocable registry of devices trusted for this account. Keys are generated and verified in this browser only — nothing here signs or broadcasts a chain operation."
+        :eyebrow="$t('devicesPage.eyebrow')"
+        :title="$t('devicesPage.title')"
+        :intro="$t('devicesPage.intro')"
       />
 
       <q-banner v-if="loadError" dense rounded class="bg-red-1 text-negative" role="alert">
@@ -15,16 +15,16 @@
         <q-card-section>
           <div class="dt-card__head">
             <div>
-              <div class="dt-eyebrow">Registry scope</div>
-              <h2 class="dt-card__title">Account</h2>
+              <div class="dt-eyebrow">{{ $t('devicesPage.registryScope') }}</div>
+              <h2 class="dt-card__title">{{ $t('devicesPage.account') }}</h2>
             </div>
-            <q-badge color="primary" label="Local only" />
+            <q-badge color="primary" :label="$t('devicesPage.localOnly')" />
           </div>
           <p class="dt-hint">
-            Device records are partitioned per account in this browser's local storage. Use
-            <code>local</code> when no Hive account is signed in.
+            {{ $t('devicesPage.registryHintBefore') }}
+            <code>local</code> {{ $t('devicesPage.registryHintAfter') }}
             <template v-if="signedInAccount">
-              Your signed-in account <strong>@{{ signedInAccount }}</strong> is used by default.
+              {{ $t('devicesPage.registryHintSignedInBefore') }} <strong>@{{ signedInAccount }}</strong> {{ $t('devicesPage.registryHintSignedInAfter') }}
             </template>
           </p>
 
@@ -33,8 +33,8 @@
               v-model="accountInput"
               dense
               outlined
-              label="Account"
-              placeholder="local or username"
+              :label="$t('devicesPage.account')"
+              :placeholder="$t('devicesPage.accountPlaceholder')"
               :disable="mutationBusy"
               :error="Boolean(accountError || loadError)"
               :error-message="accountError"
@@ -46,16 +46,16 @@
               no-caps
               color="primary"
               icon="manage_search"
-              label="Load account"
+              :label="$t('devicesPage.loadAccount')"
               :disable="mutationBusy"
               @click="applyAccount"
             />
           </div>
 
           <div class="dt-summary" role="status">
-            <q-badge color="positive" text-color="black" :label="summary.trusted + ' trusted'" />
-            <q-badge color="negative" text-color="black" :label="summary.revoked + ' revoked'" />
-            <span class="dt-hint">Showing local registry for @{{ account }}</span>
+            <q-badge color="positive" text-color="black" :label="$t('devicesPage.trustedCount', { count: summary.trusted })" />
+            <q-badge color="negative" text-color="black" :label="$t('devicesPage.revokedCount', { count: summary.revoked })" />
+            <span class="dt-hint">{{ $t('devicesPage.showingRegistry', { account }) }}</span>
           </div>
         </q-card-section>
       </q-card>
@@ -65,21 +65,21 @@
           <q-card-section>
             <div class="dt-card__head">
               <div>
-                <div class="dt-eyebrow">This browser</div>
-                <h2 class="dt-card__title">Generate your device key</h2>
+                <div class="dt-eyebrow">{{ $t('devicesPage.thisBrowser') }}</div>
+                <h2 class="dt-card__title">{{ $t('devicesPage.generateKeyTitle') }}</h2>
               </div>
               <q-icon name="key" size="1.5rem" color="primary" aria-hidden="true" />
             </div>
             <p class="dt-hint">
-              Creates a P-256 ECDSA keypair in Web Crypto. The private key is non-extractable and stays in this browser (IndexedDB when available, memory otherwise). Share the enrollment code with another device you control.
+              {{ $t('devicesPage.generateKeyHint') }}
             </p>
 
             <div v-if="trustedSelf" class="dt-self-note" role="status">
               <q-icon name="verified_user" color="positive" aria-hidden="true" />
               <span>
-                This browser is already trusted as <strong>{{ trustedSelf.label }}</strong>
+                {{ $t('devicesPage.trustedSelfBefore') }} <strong>{{ trustedSelf.label }}</strong>
                 (<code class="dt-fingerprint">{{ trustedSelf.fingerprint.slice(0, 12) }}…</code>).
-                Revoke it below before generating a new key.
+                {{ $t('devicesPage.trustedSelfAfter') }}
               </span>
             </div>
 
@@ -88,12 +88,12 @@
                 v-model="ownLabel"
                 dense
                 outlined
-                label="Device label"
-                placeholder="e.g. Work laptop"
+                :label="$t('devicesPage.deviceLabel')"
+                :placeholder="$t('devicesPage.deviceLabelPlaceholder')"
                 maxlength="64"
                 :disable="ownBusy || Boolean(trustedSelf)"
               />
-              <div class="dt-scopes" role="group" aria-label="Requested device scopes">
+              <div class="dt-scopes" role="group" :aria-label="$t('devicesPage.requestedScopesAria')">
                 <q-checkbox
                   v-for="scope in scopeOptions"
                   :key="scope"
@@ -105,7 +105,7 @@
                 />
               </div>
               <p class="dt-hint">
-                Scopes describe what this device may be trusted to review locally. They do not grant on-chain authority.
+                {{ $t('devicesPage.scopesHint') }}
               </p>
             </div>
 
@@ -115,7 +115,7 @@
                 no-caps
                 color="primary"
                 icon="add_moderator"
-                label="Generate device key"
+                :label="$t('devicesPage.generateKeyAction')"
                 :loading="ownBusy"
                 :disable="!canCreateOwn"
                 @click="confirmOwnCreate"
@@ -128,18 +128,17 @@
 
             <div v-if="ownCode" class="dt-enrollment-result">
               <div class="dt-card__subhead">
-                <h3 class="dt-subtitle">Enrollment code</h3>
-                <q-badge color="positive" text-color="black" label="Self device trusted" />
+                <h3 class="dt-subtitle">{{ $t('devicesPage.enrollmentCode') }}</h3>
+                <q-badge color="positive" text-color="black" :label="$t('devicesPage.selfDeviceTrusted')" />
               </div>
               <p class="dt-hint">
-                Private key storage: {{ storageLabel(ownKeyStorage) }}.
-                Code expires {{ formatTime(ownCodeExpiresAt) }}.
+                {{ $t('devicesPage.enrollmentMeta', { storage: storageLabel(ownKeyStorage), expires: formatTime(ownCodeExpiresAt) }) }}
               </p>
               <div class="dt-result-grid">
                 <div class="dt-qr">
                   <device-pairing-qr
                     :text="ownCode"
-                    :label="'Enrollment QR for ' + (ownDevice ? ownDevice.label : 'this device')"
+                    :label="$t('devicesPage.enrollmentQrLabel', { label: ownDevice ? ownDevice.label : $t('devicesPage.thisDevice') })"
                     :size="220"
                   />
                 </div>
@@ -150,7 +149,7 @@
                     readonly
                     autogrow
                     outlined
-                    label="Enrollment code"
+                    :label="$t('devicesPage.enrollmentCode')"
                     class="dt-code-input"
                   />
                   <div class="dt-actions">
@@ -159,12 +158,12 @@
                       no-caps
                       color="primary"
                       icon="content_copy"
-                      label="Copy code"
+                      :label="$t('devicesPage.copyCode')"
                       @click="copyText(ownCode)"
                     />
                   </div>
                   <p v-if="ownDevice" class="dt-hint">
-                    Fingerprint:
+                    {{ $t('devicesPage.fingerprint') }}:
                     <code class="dt-fingerprint">{{ ownDevice.fingerprint }}</code>
                   </p>
                 </div>
@@ -177,13 +176,13 @@
           <q-card-section>
             <div class="dt-card__head">
               <div>
-                <div class="dt-eyebrow">From another device</div>
-                <h2 class="dt-card__title">Enroll from an enrollment code</h2>
+                <div class="dt-eyebrow">{{ $t('devicesPage.fromAnotherDevice') }}</div>
+                <h2 class="dt-card__title">{{ $t('devicesPage.enrollTitle') }}</h2>
               </div>
               <q-icon name="qr_code_2" size="1.5rem" color="primary" aria-hidden="true" />
             </div>
             <p class="dt-hint">
-              Paste a <code>banksia-device-1</code> enrollment code. The code is parsed locally, checked for expiry, and shown for review before the device is trusted.
+              {{ $t('devicesPage.enrollHintBefore') }} <code>banksia-device-1</code> {{ $t('devicesPage.enrollHintAfter') }}
             </p>
 
             <div class="dt-form">
@@ -192,7 +191,7 @@
                 type="textarea"
                 outlined
                 autogrow
-                label="Enrollment code from another device"
+                :label="$t('devicesPage.enrollInputLabel')"
                 placeholder="banksia-device-1..."
                 :disable="enrollBusy"
                 :error="Boolean(enrollError)"
@@ -205,17 +204,17 @@
             </q-banner>
 
             <div v-if="enrollPreview" class="dt-preview" aria-live="polite">
-              <h3 class="dt-subtitle">Review before trusting</h3>
+              <h3 class="dt-subtitle">{{ $t('devicesPage.reviewBeforeTrusting') }}</h3>
               <div class="dt-preview__row">
-                <span class="dt-preview__label">Label</span>
+                <span class="dt-preview__label">{{ $t('devicesPage.label') }}</span>
                 <strong>{{ enrollPreview.label }}</strong>
               </div>
               <div class="dt-preview__row">
-                <span class="dt-preview__label">Fingerprint</span>
+                <span class="dt-preview__label">{{ $t('devicesPage.fingerprint') }}</span>
                 <code class="dt-fingerprint">{{ enrollPreview.fingerprint }}</code>
               </div>
               <div class="dt-preview__row">
-                <span class="dt-preview__label">Scopes</span>
+                <span class="dt-preview__label">{{ $t('devicesPage.scopes') }}</span>
                 <span class="dt-chip-row">
                   <q-chip
                     v-for="scope in enrollPreview.scopes"
@@ -228,9 +227,7 @@
                 </span>
               </div>
               <p class="dt-hint">
-                Requested {{ formatTime(enrollPreview.requestedAt) }}.
-                Expires {{ formatTime(enrollPreview.requestedAt + enrollmentTtlMs) }}.
-                Compare the fingerprint with the other device before continuing.
+                {{ $t('devicesPage.previewMeta', { requested: formatTime(enrollPreview.requestedAt), expires: formatTime(enrollPreview.requestedAt + enrollmentTtlMs) }) }}
               </p>
               <div class="dt-actions">
                 <q-btn
@@ -238,7 +235,7 @@
                   no-caps
                   color="primary"
                   icon="verified_user"
-                  label="Review and trust device"
+                  :label="$t('devicesPage.reviewAndTrust')"
                   :loading="enrollBusy"
                   :disable="enrollDisabled"
                   @click="confirmEnroll"
@@ -257,13 +254,13 @@
         <q-card-section>
           <div class="dt-card__head">
             <div>
-              <div class="dt-eyebrow">Browser registry</div>
-              <h2 class="dt-card__title">Trusted devices</h2>
+              <div class="dt-eyebrow">{{ $t('devicesPage.browserRegistry') }}</div>
+              <h2 class="dt-card__title">{{ $t('devicesPage.trustedDevices') }}</h2>
             </div>
             <q-badge color="positive" text-color="black" :label="String(trustedDevices.length)" />
           </div>
           <p class="dt-hint">
-            Revocation takes effect immediately in this local registry and cannot be undone. Purge a revoked record only when you explicitly want it removed; its audit entries remain.
+            {{ $t('devicesPage.trustedDevicesHint') }}
           </p>
 
           <q-list v-if="trustedDevices.length" separator class="dt-list">
@@ -271,14 +268,14 @@
               <q-item-section>
                 <div class="dt-device-head">
                   <q-item-label class="dt-device-label">{{ device.label }}</q-item-label>
-                  <q-badge v-if="isSelf(device)" color="primary" label="This browser" />
-                  <q-badge color="positive" text-color="black" label="trusted" />
+                  <q-badge v-if="isSelf(device)" color="primary" :label="$t('devicesPage.thisBrowser')" />
+                  <q-badge color="positive" text-color="black" :label="$t('devicesPage.trustedBadge')" />
                 </div>
                 <div class="dt-meta">
-                  <span>Fingerprint <code class="dt-fingerprint">{{ device.fingerprint }}</code></span>
-                  <span>Scopes: {{ device.scopes.join(', ') }}</span>
-                  <span>Added {{ formatTime(device.createdAt) }} · Last seen {{ formatTime(device.lastSeenAt) }}</span>
-                  <span class="dt-jwk">Public JWK: {{ formatJwk(device.publicKeyJwk) }}</span>
+                  <span>{{ $t('devicesPage.fingerprint') }} <code class="dt-fingerprint">{{ device.fingerprint }}</code></span>
+                  <span>{{ $t('devicesPage.scopesValue', { scopes: device.scopes.join(', ') }) }}</span>
+                  <span>{{ $t('devicesPage.addedLastSeen', { added: formatTime(device.createdAt), lastSeen: formatTime(device.lastSeenAt) }) }}</span>
+                  <span class="dt-jwk">{{ $t('devicesPage.publicJwk', { jwk: formatJwk(device.publicKeyJwk) }) }}</span>
                 </div>
               </q-item-section>
               <q-item-section side top>
@@ -287,14 +284,14 @@
                   no-caps
                   color="negative"
                   icon="block"
-                  label="Revoke"
+                  :label="$t('devicesPage.revoke')"
                   :disable="actionBusy || Boolean(loadError)"
                   @click="confirmRevoke(device)"
                 />
               </q-item-section>
             </q-item>
           </q-list>
-          <p v-else class="dt-empty">No trusted devices for this account.</p>
+          <p v-else class="dt-empty">{{ $t('devicesPage.noTrustedDevices') }}</p>
         </q-card-section>
 
         <q-separator />
@@ -302,28 +299,28 @@
         <q-card-section>
           <div class="dt-card__head">
             <div>
-              <h2 class="dt-card__title">Revoked devices</h2>
+              <h2 class="dt-card__title">{{ $t('devicesPage.revokedDevices') }}</h2>
             </div>
             <q-badge color="negative" text-color="black" :label="String(revokedDevices.length)" />
           </div>
-          <p class="dt-hint">Revoked devices cannot be un-revoked or re-enrolled with the same public key. Purging only removes the revoked record from the active registry list.</p>
+          <p class="dt-hint">{{ $t('devicesPage.revokedDevicesHint') }}</p>
 
           <q-list v-if="revokedDevices.length" separator class="dt-list">
             <q-item v-for="device in revokedDevices" :key="device.id" class="dt-item">
               <q-item-section>
                 <div class="dt-device-head">
                   <q-item-label class="dt-device-label">{{ device.label }}</q-item-label>
-                  <q-badge v-if="isSelf(device)" color="primary" label="This browser" />
-                  <q-badge color="negative" text-color="black" label="revoked" />
+                  <q-badge v-if="isSelf(device)" color="primary" :label="$t('devicesPage.thisBrowser')" />
+                  <q-badge color="negative" text-color="black" :label="$t('devicesPage.revokedBadge')" />
                 </div>
                 <div class="dt-meta">
-                  <span>Fingerprint <code class="dt-fingerprint">{{ device.fingerprint }}</code></span>
-                  <span>Scopes: {{ device.scopes.join(', ') }}</span>
+                  <span>{{ $t('devicesPage.fingerprint') }} <code class="dt-fingerprint">{{ device.fingerprint }}</code></span>
+                  <span>{{ $t('devicesPage.scopesValue', { scopes: device.scopes.join(', ') }) }}</span>
                   <span>
-                    Added {{ formatTime(device.createdAt) }} · Last seen {{ formatTime(device.lastSeenAt) }} ·
-                    Revoked {{ formatTime(device.revokedAt) }}
+                    {{ $t('devicesPage.addedLastSeen', { added: formatTime(device.createdAt), lastSeen: formatTime(device.lastSeenAt) }) }} ·
+                    {{ $t('devicesPage.revokedAt', { time: formatTime(device.revokedAt) }) }}
                   </span>
-                  <span v-if="device.revokedReason">Reason: {{ device.revokedReason }}</span>
+                  <span v-if="device.revokedReason">{{ $t('devicesPage.reasonValue', { reason: device.revokedReason }) }}</span>
                 </div>
               </q-item-section>
               <q-item-section side top>
@@ -332,14 +329,14 @@
                   no-caps
                   color="negative"
                   icon="delete_forever"
-                  label="Purge record"
+                  :label="$t('devicesPage.purgeRecord')"
                   :disable="actionBusy || Boolean(loadError)"
                   @click="confirmPurge(device)"
                 />
               </q-item-section>
             </q-item>
           </q-list>
-          <p v-else class="dt-empty">No revoked devices for this account.</p>
+          <p v-else class="dt-empty">{{ $t('devicesPage.noRevokedDevices') }}</p>
         </q-card-section>
       </q-card>
 
@@ -347,13 +344,13 @@
         <q-card-section>
           <div class="dt-card__head">
             <div>
-              <div class="dt-eyebrow">Append-only local log</div>
-              <h2 class="dt-card__title">Audit log</h2>
+              <div class="dt-eyebrow">{{ $t('devicesPage.auditEyebrow') }}</div>
+              <h2 class="dt-card__title">{{ $t('devicesPage.auditTitle') }}</h2>
             </div>
             <q-badge color="grey-7" :label="String(auditRows.length)" />
           </div>
           <p class="dt-hint">
-            Enrollments, revocations and purges are appended locally with the device fingerprint. Entries are shown newest first and cannot be edited from this page.
+            {{ $t('devicesPage.auditHint') }}
           </p>
 
           <ol v-if="auditRows.length" class="dt-audit-list">
@@ -363,13 +360,13 @@
                 <span>{{ formatTime(entry.at) }}</span>
               </div>
               <div class="dt-meta">
-                <span>Device <code>{{ entry.deviceId.slice(0, 12) }}…</code></span>
-                <span>Fingerprint <code class="dt-fingerprint">{{ entry.fingerprint }}</code></span>
-                <span v-if="entry.reason">Reason: {{ entry.reason }}</span>
+                <span>{{ $t('devicesPage.device') }} <code>{{ entry.deviceId.slice(0, 12) }}…</code></span>
+                <span>{{ $t('devicesPage.fingerprint') }} <code class="dt-fingerprint">{{ entry.fingerprint }}</code></span>
+                <span v-if="entry.reason">{{ $t('devicesPage.reasonValue', { reason: entry.reason }) }}</span>
               </div>
             </li>
           </ol>
-          <p v-else class="dt-empty">No device activity recorded for this account.</p>
+          <p v-else class="dt-empty">{{ $t('devicesPage.noActivity') }}</p>
         </q-card-section>
       </q-card>
     </div>
@@ -379,6 +376,7 @@
 <script>
 import PageHeader from 'src/components/ui/PageHeader.vue'
 import DevicePairingQr from 'src/components/DevicePairingQr.vue'
+import { formatDate, t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
   DEVICE_SCOPES,
@@ -417,7 +415,7 @@ export default {
       state: emptyRegistry('local'),
       summary: emptySummary(),
       loadError: '',
-      ownLabel: 'This browser',
+      ownLabel: t('devicesPage.thisBrowser'),
       ownScopes: [DEVICE_SCOPES[0]],
       ownBusy: false,
       ownError: '',
@@ -491,8 +489,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Device trust — banksia.io',
-      description: 'Manage a local, revocable registry of devices trusted in this browser. Generate device keys, exchange enrollment codes and review revocations without any chain calls.',
+      title: t('devicesPage.metaTitle'),
+      description: t('devicesPage.metaDescription'),
       url: '/devices'
     })
   },
@@ -508,7 +506,7 @@ export default {
       } catch (error) {
         this.state = emptyRegistry(this.account)
         this.summary = emptySummary()
-        this.loadError = error?.message || 'The local device trust registry could not be loaded.'
+        this.loadError = error?.message || t('devicesPage.loadError')
       }
     },
     resetTransientState () {
@@ -529,7 +527,7 @@ export default {
       try {
         normalized = normalizeAccount(this.accountInput)
       } catch (error) {
-        this.accountError = error?.message || 'Enter a valid account name or "local".'
+        this.accountError = error?.message || t('devicesPage.invalidAccount')
         return
       }
       this.accountError = ''
@@ -545,16 +543,16 @@ export default {
     },
     storageLabel (storage) {
       return storage === 'indexeddb'
-        ? 'IndexedDB in this browser'
-        : 'in-memory for this session'
+        ? t('devicesPage.storageIndexedDb')
+        : t('devicesPage.storageMemory')
     },
     formatTime (value) {
       if (!Number.isFinite(value) || value <= 0) return '—'
       try {
-        return new Intl.DateTimeFormat(undefined, {
+        return formatDate(value, {
           dateStyle: 'medium',
           timeStyle: 'short'
-        }).format(new Date(value))
+        })
       } catch {
         return '—'
       }
@@ -568,9 +566,9 @@ export default {
     },
     actionLabel (action) {
       const labels = {
-        enroll: 'Enrolled',
-        revoke: 'Revoked',
-        purge: 'Purged'
+        enroll: t('devicesPage.actionEnroll'),
+        revoke: t('devicesPage.actionRevoke'),
+        purge: t('devicesPage.actionPurge')
       }
       return labels[action] || action
     },
@@ -584,11 +582,11 @@ export default {
       try {
         if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
         await navigator.clipboard.writeText(text)
-        this.$q.notify({ type: 'positive', message: 'Enrollment code copied.' })
+        this.$q.notify({ type: 'positive', message: t('devicesPage.notifyCopied') })
       } catch {
         this.$q.notify({
           type: 'warning',
-          message: 'Copy failed. Select the code and copy it manually.'
+          message: t('devicesPage.notifyCopyFailed')
         })
       }
     },
@@ -596,10 +594,10 @@ export default {
       if (!this.canCreateOwn || this.ownBusy) return
       const label = this.ownLabel.trim()
       this.$q.dialog({
-        title: 'Generate a device key?',
-        message: `Banksia will generate a non-extractable P-256 key in this browser and add "${label}" to @${this.account}. The private key stays in this browser and is never exported. Nothing is signed or broadcast.`,
-        ok: { label: 'Generate key', color: 'primary', unelevated: true },
-        cancel: { label: 'Cancel', flat: true },
+        title: t('devicesPage.confirmGenerateTitle'),
+        message: t('devicesPage.confirmGenerateMessage', { label, account: this.account }),
+        ok: { label: t('devicesPage.confirmGenerateOk'), color: 'primary', unelevated: true },
+        cancel: { label: t('common.cancel'), flat: true },
         persistent: true
       }).onOk(() => this.createOwnKey())
     },
@@ -619,9 +617,9 @@ export default {
         this.ownCode = result.code
         this.ownKeyStorage = result.keyStorage
         this.refresh()
-        this.$q.notify({ type: 'positive', message: 'Device key generated and trusted locally.' })
+        this.$q.notify({ type: 'positive', message: t('devicesPage.notifyGenerated') })
       } catch (error) {
-        this.ownError = error?.message || 'Could not generate a device key.'
+        this.ownError = error?.message || t('devicesPage.generateKeyFailed')
       } finally {
         this.ownBusy = false
       }
@@ -637,7 +635,7 @@ export default {
       try {
         parsed = parseEnrollmentCode(text)
       } catch (error) {
-        this.enrollError = error?.message || 'Invalid enrollment code.'
+        this.enrollError = error?.message || t('devicesPage.invalidEnrollmentCode')
         return
       }
       this.previewEnrollment(parsed, token)
@@ -649,17 +647,22 @@ export default {
         this.enrollPreview = { ...parsed, fingerprint }
       } catch (error) {
         if (token !== this.previewToken) return
-        this.enrollError = error?.message || 'Could not verify the enrollment code.'
+        this.enrollError = error?.message || t('devicesPage.verifyEnrollmentFailed')
       }
     },
     confirmEnroll () {
       if (!this.enrollPreview || this.enrollBusy) return
       const preview = this.enrollPreview
       this.$q.dialog({
-        title: 'Trust this device?',
-        message: `Add "${preview.label}" to @${this.account} with scopes ${preview.scopes.join(', ')}? Compare fingerprint ${preview.fingerprint} with the other device before continuing.`,
-        ok: { label: 'Trust device', color: 'primary', unelevated: true },
-        cancel: { label: 'Cancel', flat: true },
+        title: t('devicesPage.confirmTrustTitle'),
+        message: t('devicesPage.confirmTrustMessage', {
+          label: preview.label,
+          account: this.account,
+          scopes: preview.scopes.join(', '),
+          fingerprint: preview.fingerprint
+        }),
+        ok: { label: t('devicesPage.confirmTrustOk'), color: 'primary', unelevated: true },
+        cancel: { label: t('common.cancel'), flat: true },
         persistent: true
       }).onOk(() => this.submitEnroll())
     },
@@ -678,9 +681,9 @@ export default {
         this.enrollPreview = null
         this.previewToken += 1
         this.refresh()
-        this.$q.notify({ type: 'positive', message: 'Device enrolled locally.' })
+        this.$q.notify({ type: 'positive', message: t('devicesPage.notifyEnrolled') })
       } catch (error) {
-        this.enrollError = error?.message || 'Could not enroll the device.'
+        this.enrollError = error?.message || t('devicesPage.enrollFailed')
       } finally {
         this.enrollBusy = false
       }
@@ -688,17 +691,17 @@ export default {
     confirmRevoke (device) {
       if (!device || this.actionBusy) return
       this.$q.dialog({
-        title: 'Revoke device?',
-        message: `Revoking "${device.label}" takes effect immediately in this browser's registry and cannot be undone. Its enrollment code and challenge signatures will no longer be trusted. Continue?`,
+        title: t('devicesPage.confirmRevokeTitle'),
+        message: t('devicesPage.confirmRevokeMessage', { label: device.label }),
         prompt: {
           model: '',
           type: 'text',
-          label: 'Reason (optional)',
+          label: t('devicesPage.reasonOptional'),
           outlined: true,
           maxlength: 200
         },
-        ok: { label: 'Revoke device', color: 'negative', unelevated: true },
-        cancel: { label: 'Cancel', flat: true },
+        ok: { label: t('devicesPage.confirmRevokeOk'), color: 'negative', unelevated: true },
+        cancel: { label: t('common.cancel'), flat: true },
         persistent: true
       }).onOk(reason => this.revoke(device, reason))
     },
@@ -713,9 +716,9 @@ export default {
           reason: typeof reason === 'string' ? reason : ''
         })
         this.refresh()
-        this.$q.notify({ type: 'positive', message: `Revoked "${device.label}".` })
+        this.$q.notify({ type: 'positive', message: t('devicesPage.notifyRevoked', { label: device.label }) })
       } catch (error) {
-        this.actionError = error?.message || 'Could not revoke the device.'
+        this.actionError = error?.message || t('devicesPage.revokeFailed')
       } finally {
         this.actionBusy = false
       }
@@ -723,10 +726,10 @@ export default {
     confirmPurge (device) {
       if (!device || this.actionBusy) return
       this.$q.dialog({
-        title: 'Purge revoked device record?',
-        message: `Remove "${device.label}" from the local registry? Its audit history stays. Any local private key for this device is deleted. This cannot be undone.`,
-        ok: { label: 'Purge record', color: 'negative', unelevated: true },
-        cancel: { label: 'Cancel', flat: true },
+        title: t('devicesPage.confirmPurgeTitle'),
+        message: t('devicesPage.confirmPurgeMessage', { label: device.label }),
+        ok: { label: t('devicesPage.purgeRecord'), color: 'negative', unelevated: true },
+        cancel: { label: t('common.cancel'), flat: true },
         persistent: true
       }).onOk(() => this.purge(device))
     },
@@ -740,9 +743,9 @@ export default {
           deviceId: device.id
         })
         this.refresh()
-        this.$q.notify({ type: 'positive', message: 'Revoked device record purged.' })
+        this.$q.notify({ type: 'positive', message: t('devicesPage.notifyPurged') })
       } catch (error) {
-        this.actionError = error?.message || 'Could not purge the revoked device record.'
+        this.actionError = error?.message || t('devicesPage.purgeFailed')
       } finally {
         this.actionBusy = false
       }

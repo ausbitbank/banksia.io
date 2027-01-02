@@ -3,11 +3,10 @@
     <q-card-section class="renewal-center__body">
       <div class="renewal-center__head">
         <div>
-          <div class="renewal-center__eyebrow">Governance renewal</div>
-          <h2 class="renewal-center__title">Renew witness and proposal ballots</h2>
+          <div class="renewal-center__eyebrow">{{ $t('governanceRenewalCenter.eyebrow') }}</div>
+          <h2 class="renewal-center__title">{{ $t('governanceRenewalCenter.title') }}</h2>
           <p class="renewal-center__intro">
-            Hive clears governance votes after a year without a governance action. Review both
-            ballots and queue an explicit renewal before expiry; nothing is broadcast automatically.
+            {{ $t('governanceRenewalCenter.intro') }}
           </p>
         </div>
         <q-badge :color="stateColor" :text-color="stateColor === 'blue-grey-9' ? 'white' : 'black'" :label="stateLabel" />
@@ -15,7 +14,7 @@
 
       <div v-if="!account" class="renewal-center__state">
         <q-icon name="login" size="18px" aria-hidden="true" />
-        <span>Log in via the account menu to review governance expiry and renew ballots.</span>
+        <span>{{ $t('governanceRenewalCenter.loginPrompt') }}</span>
       </div>
 
       <template v-else>
@@ -35,8 +34,8 @@
           <div class="renewal-center__ballot">
             <div class="renewal-center__ballot-head">
               <div>
-                <span class="renewal-center__eyebrow">Witness ballot</span>
-                <strong>{{ status.witness.count }} / 30 votes</strong>
+                <span class="renewal-center__eyebrow">{{ $t('governanceRenewalCenter.witnessBallot') }}</span>
+                <strong>{{ $t('governanceRenewalCenter.witnessVotes', { count: status.witness.count }) }}</strong>
               </div>
               <q-badge color="blue-grey-9" text-color="white">{{ status.witness.count }}</q-badge>
             </div>
@@ -54,23 +53,22 @@
               {{ status.witness.operation.reason }}
             </span>
             <span v-else class="renewal-center__reason">
-              Queues one active-key account_witness_vote per witness you still support.
+              {{ $t('governanceRenewalCenter.witnessRenewNote') }}
             </span>
           </div>
 
           <div class="renewal-center__ballot">
             <div class="renewal-center__ballot-head">
               <div>
-                <span class="renewal-center__eyebrow">Proposal ballot</span>
-                <strong v-if="status.proposals.available">{{ status.proposals.activeIds.length }} active votes</strong>
-                <strong v-else>Unavailable</strong>
+                <span class="renewal-center__eyebrow">{{ $t('governanceRenewalCenter.proposalBallot') }}</span>
+                <strong v-if="status.proposals.available">{{ $t('governanceRenewalCenter.activeVotes', { count: status.proposals.activeIds.length }) }}</strong>
+                <strong v-else>{{ $t('governanceRenewalCenter.unavailable') }}</strong>
               </div>
               <q-badge color="blue-grey-9" text-color="white">{{ status.proposals.activeIds.length }}</q-badge>
             </div>
             <p class="renewal-center__copy">{{ status.copy.proposalSummary }}</p>
             <p v-if="status.proposals.dormantIds.length" class="renewal-center__reason">
-              {{ status.proposals.dormantIds.length }} expired or missing proposal vote{{ status.proposals.dormantIds.length === 1 ? '' : 's' }}
-              cannot be renewed.
+              {{ $t('governanceRenewalCenter.dormantVotes', { count: status.proposals.dormantIds.length }) }}
             </p>
             <q-btn
               unelevated
@@ -85,7 +83,7 @@
               {{ status.proposals.operation.reason }}
             </span>
             <span v-else class="renewal-center__reason">
-              Queues one active-key update_proposal_votes refresh for the active proposals shown above.
+              {{ $t('governanceRenewalCenter.proposalRenewNote') }}
             </span>
           </div>
         </div>
@@ -94,9 +92,9 @@
           <div class="renewal-center__expiry">
             <q-icon name="schedule" size="16px" aria-hidden="true" />
             <span v-if="status.expiryKnown">
-              Current expiry {{ expiryLabel }}<template v-if="status.daysLeft !== null"> · {{ status.daysLeft }} day{{ status.daysLeft === 1 ? '' : 's' }} left</template>
+              {{ $t('governanceRenewalCenter.currentExpiry', { date: expiryLabel }) }}<template v-if="status.daysLeft !== null"> · {{ $t('governanceRenewalCenter.daysLeft', { count: status.daysLeft }) }}</template>
             </span>
-            <span v-else>No real governance expiry is recorded for this account yet.</span>
+            <span v-else>{{ $t('governanceRenewalCenter.noExpiry') }}</span>
           </div>
           <q-btn
             flat
@@ -104,14 +102,13 @@
             dense
             color="primary"
             icon="event"
-            label="Download .ics reminder"
+            :label="$t('governanceRenewalCenter.downloadIcs')"
             :disable="!status.expiryKnown"
             @click="downloadReminder"
           />
         </div>
         <p class="renewal-center__note">
-          Renewal operations are only added to the local signing queue when you click a button.
-          They need your active key and change nothing on chain until you sign and broadcast from the queue.
+          {{ $t('governanceRenewalCenter.note') }}
         </p>
       </template>
     </q-card-section>
@@ -295,11 +292,11 @@ export default {
       })
     },
     stateLabel () {
-      if (!this.account) return 'Signed out'
-      if (this.status.state === 'expired') return 'Expired'
-      if (this.status.state === 'expiring') return 'Expires in ' + this.status.daysLeft + 'd'
-      if (this.status.expiryKnown) return 'Tracked'
-      return 'No expiry'
+      if (!this.account) return this.$t('governanceRenewalCenter.state.signedOut')
+      if (this.status.state === 'expired') return this.$t('governanceRenewalCenter.state.expired')
+      if (this.status.state === 'expiring') return this.$t('governanceRenewalCenter.state.expiresIn', { count: this.status.daysLeft })
+      if (this.status.expiryKnown) return this.$t('governanceRenewalCenter.state.tracked')
+      return this.$t('governanceRenewalCenter.state.noExpiry')
     },
     stateColor () {
       if (this.status.state === 'expired') return 'red'
@@ -313,13 +310,13 @@ export default {
     },
     witnessButtonLabel () {
       const count = this.status.witness.operation.count
-      if (!count) return 'Queue witness renewal'
-      return 'Queue witness renewal (' + count + ' op' + (count === 1 ? '' : 's') + ')'
+      if (!count) return this.$t('governanceRenewalCenter.queueWitness')
+      return this.$t('governanceRenewalCenter.queueWitnessCount', { count })
     },
     proposalButtonLabel () {
       const count = this.status.proposals.operation.count
-      if (!count) return 'Queue proposal renewal'
-      return 'Queue proposal renewal (' + count + ' proposal' + (count === 1 ? '' : 's') + ')'
+      if (!count) return this.$t('governanceRenewalCenter.queueProposal')
+      return this.$t('governanceRenewalCenter.queueProposalCount', { count })
     }
   },
   watch: {
@@ -352,46 +349,46 @@ export default {
     queueWitnessRenewal () {
       const operation = this.status.witness.operation
       if (!operation.available) {
-        this.$q.notify({ type: 'warning', message: operation.reason || 'No witness votes to renew.' })
+        this.$q.notify({ type: 'warning', message: operation.reason || this.$t('governanceRenewalCenter.noWitnessVotes') })
         return
       }
       for (const item of operation.items) this.$hiveStore.addToQueue(item)
-      this.logRenewal('Witness ballot renewal queued for ' + operation.count + ' witness vote' + (operation.count === 1 ? '' : 's'), {
+      this.logRenewal(this.$t('governanceRenewalCenter.witnessQueuedLog', { count: operation.count }), {
         ballot: 'witness',
         count: operation.count
       })
       this.$q.notify({
         type: 'positive',
-        message: 'Witness ballot renewal queued (' + operation.count + ' operation' + (operation.count === 1 ? '' : 's') + '). Requires your active key.'
+        message: this.$t('governanceRenewalCenter.witnessQueuedNotify', { count: operation.count })
       })
       this.$emit('renewed', { ballot: 'witness', count: operation.count })
     },
     queueProposalRenewal () {
       const operation = this.status.proposals.operation
       if (!operation.available || !operation.item) {
-        this.$q.notify({ type: 'warning', message: operation.reason || 'No proposal votes to renew.' })
+        this.$q.notify({ type: 'warning', message: operation.reason || this.$t('governanceRenewalCenter.noProposalVotes') })
         return
       }
       this.$hiveStore.addToQueue(operation.item)
-      this.logRenewal('Proposal ballot renewal queued for ' + operation.count + ' active proposal' + (operation.count === 1 ? '' : 's'), {
+      this.logRenewal(this.$t('governanceRenewalCenter.proposalQueuedLog', { count: operation.count }), {
         ballot: 'proposals',
         proposals: operation.ids,
         count: operation.count
       })
       this.$q.notify({
         type: 'positive',
-        message: 'Proposal ballot renewal queued for ' + operation.count + ' proposal' + (operation.count === 1 ? '' : 's') + '. Requires your active key.'
+        message: this.$t('governanceRenewalCenter.proposalQueuedNotify', { count: operation.count })
       })
       this.$emit('renewed', { ballot: 'proposals', count: operation.count })
     },
     downloadReminder () {
       const text = buildRenewalIcs(this.status, { now: Date.now() })
       if (!text) {
-        this.$q.notify({ type: 'warning', message: 'No governance expiry date is known for this account.' })
+        this.$q.notify({ type: 'warning', message: this.$t('governanceRenewalCenter.noExpiryDate') })
         return
       }
       if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof Blob === 'undefined') {
-        this.$q.notify({ type: 'warning', message: 'Calendar downloads are unavailable in this environment.' })
+        this.$q.notify({ type: 'warning', message: this.$t('governanceRenewalCenter.calendarUnavailable') })
         return
       }
       const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' })
@@ -403,7 +400,7 @@ export default {
       link.click()
       document.body.removeChild(link)
       setTimeout(() => URL.revokeObjectURL(url), 0)
-      this.$q.notify({ type: 'positive', message: 'Calendar reminder downloaded.' })
+      this.$q.notify({ type: 'positive', message: this.$t('governanceRenewalCenter.calendarDownloaded') })
     }
   }
 }

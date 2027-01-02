@@ -2,8 +2,8 @@
   <q-card flat bordered class="home-card home-panel home-market">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Markets</div>
-        <h2 class="home-panel__title">Coin prices</h2>
+        <div class="home-eyebrow">{{ $t('homeMarketCard.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('homeMarketCard.coinPrices') }}</h2>
       </div>
       <div class="home-panel__actions">
         <q-btn
@@ -12,12 +12,12 @@
           dense
           round
           icon="tune"
-          aria-label="Customise coins and currency"
-          title="Customise coins and currency"
+          :aria-label="$t('homeMarketCard.customizeCoinsTitle')"
+          :title="$t('homeMarketCard.customizeCoinsTitle')"
           @click="openSettings"
         />
-        <q-btn flat dense round icon="refresh" aria-label="Refresh prices" title="Refresh prices" :loading="refreshing" @click="loadPrices({ force: true })" />
-        <router-link to="/markets" class="home-panel__link">Markets</router-link>
+        <q-btn flat dense round icon="refresh" :aria-label="$t('homeMarketCard.refreshPrices')" :title="$t('homeMarketCard.refreshPrices')" :loading="refreshing" @click="loadPrices({ force: true })" />
+        <router-link to="/markets" class="home-panel__link">{{ $t('homeMarketCard.markets') }}</router-link>
       </div>
     </q-card-section>
 
@@ -25,14 +25,14 @@
       <q-card class="home-market-settings">
         <q-card-section class="home-market-settings__head">
           <div>
-            <div class="home-eyebrow">Customise</div>
-            <div class="home-panel__title">Coins &amp; currency</div>
+            <div class="home-eyebrow">{{ $t('homeMarketCard.customize') }}</div>
+            <div class="home-panel__title">{{ $t('homeMarketCard.coinsAndCurrency') }}</div>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('homeMarketCard.close')" v-close-popup />
         </q-card-section>
 
         <q-card-section class="home-market-settings__body">
-          <div class="home-market-settings__label">Quote currency</div>
+          <div class="home-market-settings__label">{{ $t('homeMarketCard.quoteCurrency') }}</div>
           <q-select
             v-model="draftCurrency"
             :options="currencyOptions"
@@ -41,18 +41,18 @@
             dense
             outlined
             options-dense
-            aria-label="Quote currency"
+            :aria-label="$t('homeMarketCard.quoteCurrency')"
           />
           <div v-if="draftIsForex" class="home-market-settings__note">
-            Priced in USD and converted to {{ draftCurrency.toUpperCase() }} using the current forex rate.
+            {{ $t('homeMarketCard.forexNote', { currency: draftCurrency.toUpperCase() }) }}
           </div>
 
           <div class="home-market-settings__label">
-            Coins
+            {{ $t('homeMarketCard.coins') }}
             <span class="home-market-settings__hint">{{ draftCoinIds.length }}/{{ maxCoins }}</span>
           </div>
           <div v-if="compact && draftCoinIds.length > 4" class="home-market-settings__note">
-            Compact layout shows only the first 4 selected coins.
+            {{ $t('homeMarketCard.compactFirst4') }}
           </div>
 
           <div v-if="draftCoinIds.length" class="home-market-settings__selected">
@@ -62,7 +62,7 @@
               dense
               removable
               :disable="draftCoinIds.length <= minCoins"
-              :aria-label="'Remove ' + coinLabel(id)"
+              :aria-label="$t('homeMarketCard.removeCoinAria', { coin: coinLabel(id) })"
               class="home-market-settings__chip"
               @remove="toggleDraftCoin(id)"
             >
@@ -76,8 +76,8 @@
             outlined
             clearable
             debounce="300"
-            placeholder="Search any CoinGecko coin or paste its id"
-            aria-label="Search coins"
+            :placeholder="$t('homeMarketCard.searchPlaceholder')"
+            :aria-label="$t('homeMarketCard.searchAria')"
             class="home-market-settings__search"
             @update:model-value="onSearchInput"
           >
@@ -134,13 +134,13 @@
             {{ searchError }}
           </div>
           <div v-else-if="searchQuery.trim().length >= 2 && !searching && searchResults.length === 0 && !searchError" class="home-market-settings__note">
-            No CoinGecko coin found for “{{ searchQuery.trim() }}”.
+            {{ $t('homeMarketCard.noCoinFound', { query: searchQuery.trim() }) }}
           </div>
         </q-card-section>
 
         <q-card-actions align="right" class="home-market-settings__actions">
-          <q-btn flat no-caps label="Reset" @click="resetDraft" />
-          <q-btn color="primary" no-caps label="Save" @click="saveSettings" />
+          <q-btn flat no-caps :label="$t('homeMarketCard.reset')" @click="resetDraft" />
+          <q-btn color="primary" no-caps :label="$t('homeMarketCard.save')" @click="saveSettings" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -148,9 +148,9 @@
     <div v-if="staleAt" class="home-panel__notice">
       <data-notice
         variant="stale"
-        :message="offline ? 'Offline — showing saved prices.' : 'Price refresh failed — showing saved prices.'"
+        :message="offline ? $t('homeMarketCard.offlinePrices') : $t('homeMarketCard.refreshFailed')"
         :updated-at="updatedAt || staleAt"
-        action-label="Retry"
+        :action-label="$t('homeMarketCard.retry')"
         @action="loadPrices({ force: true })"
       />
     </div>
@@ -168,8 +168,8 @@
 
     <q-card-section v-else-if="error && coins.length === 0" class="home-panel__state">
       <q-icon name="cloud_off" size="24px" color="orange" aria-hidden="true" />
-      <span>Price data unavailable.</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadPrices({ force: true })" />
+      <span>{{ $t('homeMarketCard.priceUnavailable') }}</span>
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('homeMarketCard.retry')" @click="loadPrices({ force: true })" />
     </q-card-section>
 
     <template v-else>
@@ -185,7 +185,7 @@
           :aria-label="coin.ariaLabel"
         >
           <q-avatar size="28px">
-            <q-img :src="coin.image" :alt="coin.name + ' logo'" />
+            <q-img :src="coin.image" :alt="$t('homeMarketCard.coinLogoAlt', { coin: coin.name })" />
           </q-avatar>
           <div class="home-market-row__name">
             <span class="home-market-row__symbol">{{ coin.symbol }}</span>
@@ -223,27 +223,27 @@
       </div>
 
       <p v-if="hiddenRowCount" class="home-market__compact-note" role="status">
-        Compact layout shows the first {{ visibleRows.length }} of {{ rows.length }} selected coins. Turn off Compact layout in this widget's settings to show all.
+        {{ $t('homeMarketCard.compactNote', { visible: visibleRows.length, total: rows.length }) }}
       </p>
 
       <div v-if="error" class="home-market__error">
         <q-icon name="warning" size="14px" color="orange" aria-hidden="true" />
-        Last refresh failed.
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadPrices({ force: true })" />
+        {{ $t('homeMarketCard.lastRefreshFailed') }}
+        <q-btn flat dense no-caps color="primary" :label="$t('homeMarketCard.retry')" @click="loadPrices({ force: true })" />
       </div>
 
       <q-card-section class="home-panel__footer home-market__footer">
         <span class="home-market__footer-links">
-          <router-link to="/market">Internal market</router-link>
-          <router-link to="/swap">Cross-chain swap</router-link>
-          <router-link to="/markets#hbd-tools">HBD peg</router-link>
-          <span v-if="satsLabel" class="home-market__sats" :title="'HIVE priced in Bitcoin sats from the same price feed'">
+          <router-link to="/market">{{ $t('homeMarketCard.internalMarket') }}</router-link>
+          <router-link to="/swap">{{ $t('homeMarketCard.crossChainSwap') }}</router-link>
+          <router-link to="/markets#hbd-tools">{{ $t('homeMarketCard.hbdPeg') }}</router-link>
+          <span v-if="satsLabel" class="home-market__sats" :title="$t('homeMarketCard.satsTitle')">
             <q-icon name="bolt" size="12px" aria-hidden="true" />
             {{ satsLabel }}
           </span>
-          <span>24h change · {{ activeCurrency.toUpperCase() }}<template v-if="isForex"> (via USD)</template></span>
+          <span>{{ $t('homeMarketCard.changeLabel', { currency: activeCurrency.toUpperCase() }) }}<template v-if="isForex"> {{ $t('homeMarketCard.viaUsd') }}</template></span>
         </span>
-        <span>via CoinGecko<span v-if="updatedLabel"> · {{ updatedLabel }}</span></span>
+        <span>{{ $t('homeMarketCard.viaCoinGecko') }}<span v-if="updatedLabel"> · {{ updatedLabel }}</span></span>
       </q-card-section>
     </template>
   </q-card>
@@ -575,6 +575,7 @@ import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import { getHomeSnapshot, whenHomeSnapshot } from 'src/services/home/homeSnapshot'
 import { formatSats, satsRatesFromPrices } from 'src/services/lightning'
 import { getHivePrices } from 'src/services/prices'
+import { t } from 'src/i18n'
 import {
   HOME_MARKET_COIN_SUGGESTIONS,
   HOME_MARKET_CURRENCIES,
@@ -598,11 +599,11 @@ import {
 const MARKET_LINKS = {
   hive: {
     to: '/markets?pair=BINANCE:HIVEUSDT',
-    title: 'Open the HIVE price chart, HBD peg and HIVE/HBD converter'
+    titleKey: 'homeMarketCard.hiveMarketTitle'
   },
   hive_dollar: {
     to: '/markets#hbd-tools',
-    title: 'Open HBD peg, savings APR and the HIVE/HBD converter'
+    titleKey: 'homeMarketCard.hbdMarketTitle'
   }
 }
 
@@ -712,7 +713,8 @@ export default {
         const marketLink = MARKET_LINKS[coin.id]
         const priceLabel = formatMoney(coin.current_price, this.symbol)
         const changeLabel = formatPercent(change, { signed: true, digits: 2 })
-        const baseAria = coin.name + ' price ' + priceLabel + ', 24 hour change ' + changeLabel
+        const baseAria = this.$t('homeMarketCard.priceAria', { coin: coin.name, price: priceLabel, change: changeLabel })
+        const linkTitle = marketLink?.to ? this.$t(marketLink.titleKey) : ''
 
         return {
           id: coin.id,
@@ -734,8 +736,12 @@ export default {
                 target: '_blank',
                 rel: 'noopener noreferrer'
               },
-          title: marketLink?.title || coin.name + ' · market cap ' + formatMoney(coin.market_cap, this.symbol) + ' · 24h volume ' + formatMoney(coin.total_volume, this.symbol),
-          ariaLabel: marketLink?.to ? baseAria + '. ' + marketLink.title : baseAria
+          title: linkTitle || this.$t('homeMarketCard.marketCapTitle', {
+            coin: coin.name,
+            marketCap: formatMoney(coin.market_cap, this.symbol),
+            volume: formatMoney(coin.total_volume, this.symbol)
+          }),
+          ariaLabel: marketLink?.to ? baseAria + '. ' + linkTitle : baseAria
         }
       })
     },
@@ -744,7 +750,7 @@ export default {
     },
     satsLabel () {
       const rate = Number(this.satsPerHive)
-      return Number.isFinite(rate) && rate > 0 ? '1 HIVE ≈ ' + formatSats(Math.round(rate)) : ''
+      return Number.isFinite(rate) && rate > 0 ? this.$t('homeMarketCard.satsRate', { sats: formatSats(Math.round(rate)) }) : ''
     }
   },
   watch: {
@@ -830,7 +836,7 @@ export default {
         if (token !== this.searchToken) return
         console.error('Coin search failed', error)
         this.searchResults = []
-        this.searchError = 'Coin search is unavailable right now — try again shortly.'
+        this.searchError = t('homeMarketCard.searchUnavailable')
       } finally {
         if (token === this.searchToken) this.searching = false
       }
@@ -894,7 +900,7 @@ export default {
         if (this.coins.length) {
           this.staleAt = Date.now()
         } else if (!this.restoreSnapshot()) {
-          this.error = 'Price data unavailable.'
+          this.error = t('homeMarketCard.priceUnavailable')
         }
       } finally {
         if (token === this.requestToken) {

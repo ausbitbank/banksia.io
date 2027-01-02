@@ -1,26 +1,25 @@
 <template>
   <q-page class="showcase-page">
     <div class="showcase-shell">
-      <nav class="showcase-crumb" aria-label="Breadcrumb">
+      <nav class="showcase-crumb" :aria-label="$t('showcase.breadcrumbAria')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Showcase</span>
+        <span>{{ $t('showcase.breadcrumbCurrent') }}</span>
       </nav>
 
       <header class="showcase-head">
-        <p class="showcase-eyebrow">Blogs built on Banksia</p>
-        <h1 class="showcase-title">Real blogs. Real domains. No platform fee.</h1>
+        <p class="showcase-eyebrow">{{ $t('showcase.eyebrow') }}</p>
+        <h1 class="showcase-title">{{ $t('showcase.title') }}</h1>
         <p class="showcase-lede">
-          A few places to start. Every one is a normal Hive account with a reading
-          surface, an RSS feed and a link you can share.
+          {{ $t('showcase.lede') }}
         </p>
         <div class="showcase-actions">
-          <q-btn unelevated no-caps color="primary" label="Claim your blog" to="/claim" />
-          <q-btn flat no-caps label="Browse the builder guide" to="/blogs" />
+          <q-btn unelevated no-caps color="primary" :label="$t('showcase.claimBlog')" to="/claim" />
+          <q-btn flat no-caps :label="$t('showcase.browseGuide')" to="/blogs" />
         </div>
       </header>
 
-      <section class="showcase-grid" aria-label="Example blogs">
+      <section class="showcase-grid" :aria-label="$t('showcase.examplesAria')">
         <article v-for="blog in blogs" :key="blog.account" class="showcase-card">
           <a :href="url(blog.account)" class="showcase-card__cover" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">
             <span class="showcase-card__wash"></span>
@@ -36,12 +35,12 @@
               </div>
             </div>
             <p class="showcase-card__description">{{ blog.description }}</p>
-            <ul class="showcase-card__tags" aria-label="Topics">
+            <ul class="showcase-card__tags" :aria-label="$t('showcase.topicsAria')">
               <li v-for="tag in blog.tags" :key="tag">#{{ tag }}</li>
             </ul>
             <div class="showcase-card__actions">
               <a :href="url(blog.account)" class="showcase-card__visit" target="_blank" rel="noopener noreferrer">
-                Visit blog <span aria-hidden="true">→</span>
+                {{ $t('showcase.visitBlog') }} <span aria-hidden="true">→</span>
               </a>
               <a :href="url(blog.account) + '/rss.xml'" class="showcase-card__rss" target="_blank" rel="noopener noreferrer">RSS</a>
             </div>
@@ -51,29 +50,28 @@
 
       <section class="showcase-cta">
         <div>
-          <h2>Want to be here?</h2>
+          <h2>{{ $t('showcase.ctaTitle') }}</h2>
           <p>
-            Claim your blog, publish something you are proud of, and send the link.
-            The showcase is curated by hand, not ranked by an algorithm.
+            {{ $t('showcase.ctaBody') }}
           </p>
         </div>
         <div class="showcase-cta__actions">
-          <q-btn unelevated no-caps color="primary" label="Claim your blog" to="/claim" />
+          <q-btn unelevated no-caps color="primary" :label="$t('showcase.claimBlog')" to="/claim" />
           <a class="showcase-cta__link" href="https://github.com/ausbitbank/banksia.io/issues/new" target="_blank" rel="noopener noreferrer">
-            Suggest a blog
+            {{ $t('showcase.suggestBlog') }}
           </a>
         </div>
       </section>
 
       <p class="showcase-footnote">
-        Blogs are public Hive content. Banksia does not own the posts, hold the
-        keys or take a cut of memberships or shop sales.
+        {{ $t('showcase.footnote') }}
       </p>
     </div>
   </q-page>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { SHOWCASE_BLOGS } from 'src/data/showcase'
 import { blogBaseUrl } from 'src/services/blog/blogHost'
 import { BRAND } from 'src/config/brand'
@@ -89,8 +87,8 @@ export default {
   mounted () {
     if (typeof window === 'undefined') return
     setPageMeta({
-      title: 'Blog showcase — Banksia',
-      description: 'Example Hive blogs built on Banksia: themes, custom domains, RSS and paid memberships with no platform fee.',
+      title: t('showcase.metaTitle'),
+      description: t('showcase.metaDescription'),
       url: '/showcase',
       baseUrl: BRAND.url
     })

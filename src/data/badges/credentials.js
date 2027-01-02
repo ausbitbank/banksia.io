@@ -4,29 +4,31 @@
 // when its issuer and id match this data-driven allowlist. Everything else is
 // an achievement, role or activity badge with a plain issuer label.
 
+import { t } from '../../i18n/index.js'
+
 export const CREDENTIAL_BADGES = [
   {
     source: 'peakd',
     id: 'badge-069069',
-    title: 'NFT Showroom Verified Artist',
+    get title () { return t('credential.nftShowroomArtist.title') },
     issuer: 'NFT Showroom'
   },
   {
     source: 'peakd',
     id: 'badge-112233',
-    title: 'HL Verified',
+    get title () { return t('credential.hlVerified.title') },
     issuer: 'Hive Learners'
   },
   {
     source: 'peakd',
     id: 'badge-120334',
-    title: "Lensy's Verified Photographer",
+    get title () { return t('credential.lensyPhotographer.title') },
     issuer: 'Lensy'
   },
   {
     source: 'peakd',
     id: 'badge-020202',
-    title: 'Hive "Verifieds"',
+    get title () { return t('credential.hiveVerifieds.title') },
     issuer: 'Hive Verifieds'
   }
 ]

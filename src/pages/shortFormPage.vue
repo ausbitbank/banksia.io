@@ -3,8 +3,8 @@
     <short-form-timeline v-if="format" :format-id="formatId" />
     <div v-else class="short-form-page__missing">
       <q-icon name="error_outline" size="26px" aria-hidden="true" />
-      <p>Unknown microblog format.</p>
-      <q-btn flat no-caps color="primary" label="All short posts" :to="{ name: 'shorts-index' }" />
+      <p>{{ $t('shortFormPage.unknownFormat') }}</p>
+      <q-btn flat no-caps color="primary" :label="$t('shortFormPage.allShortPosts')" :to="{ name: 'shorts-index' }" />
     </div>
   </q-page>
 </template>

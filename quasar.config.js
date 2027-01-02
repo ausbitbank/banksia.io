@@ -109,7 +109,10 @@ export default defineConfig(() => ({
     lang: 'en-US',
     plugins: ['LocalStorage', 'SessionStorage', 'Meta', 'Notify', 'Dialog'],
     config: {
-      dark: true
+      dark: true,
+      // i18n boot owns <html lang> and <html dir>; keep Quasar's Lang plugin
+      // from overwriting them with its own pack tags.
+      lang: { noHtmlAttrs: true }
     }
   }
 }))

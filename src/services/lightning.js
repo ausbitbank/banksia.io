@@ -4,6 +4,8 @@
 // BOLT11 parsing and memo rules can be unit tested without a browser, a
 // network call or a signing stack.
 
+import { t } from '../i18n'
+
 export const LIGHTNING_ENABLED = true
 // Keepsats is custodial; keep a kill switch even though it ships opt-in.
 export const KEEPSATS_ENABLED = true
@@ -135,19 +137,19 @@ export function parseLightningTarget (value) {
  */
 export function normalizeLnurlPayInfo (payload) {
   if (!payload || typeof payload !== 'object') {
-    throw new Error('The Lightning address did not return an LNURL-pay response.')
+    throw new Error(t('lightning.error.lnurlNoPayResponse'))
   }
   if (String(payload.tag || '') !== 'payRequest') {
-    throw new Error('That address is not a Lightning address (no pay request).')
+    throw new Error(t('lightning.error.lnurlNotPayRequest'))
   }
   const callback = String(payload.callback || '').trim()
   if (!/^https?:\/\//i.test(callback)) {
-    throw new Error('The Lightning address returned an invalid callback.')
+    throw new Error(t('lightning.error.lnurlInvalidCallback'))
   }
   const minMsats = Number(payload.minSendable)
   const maxMsats = Number(payload.maxSendable)
   if (!Number.isFinite(minMsats) || !Number.isFinite(maxMsats) || minMsats <= 0 || maxMsats < minMsats) {
-    throw new Error('The Lightning address returned an invalid amount range.')
+    throw new Error(t('lightning.error.lnurlInvalidRange'))
   }
   return {
     callback,
@@ -164,13 +166,13 @@ export function normalizeLnurlPayInfo (payload) {
 export function lnurlCallbackUrl (callback, amountSats) {
   const amount = Math.round(Number(amountSats))
   if (!Number.isFinite(amount) || amount <= 0) {
-    throw new Error('Enter an amount to send to the Lightning address.')
+    throw new Error(t('lightning.error.lnurlAmountRequired'))
   }
   let url
   try {
     url = new URL(String(callback))
   } catch {
-    throw new Error('The Lightning address returned an invalid callback.')
+    throw new Error(t('lightning.error.lnurlInvalidCallback'))
   }
   url.searchParams.set('amount', String(amount * 1000))
   return url.toString()
@@ -183,7 +185,7 @@ export function parseLnurlInvoice (payload) {
     : ''
   const paymentRequest = String(value || '').trim().replace(/^lightning:/i, '')
   if (!/^lnbc[0-9a-z]+$/i.test(paymentRequest)) {
-    throw new Error('The Lightning address provider did not return a mainnet BOLT11 invoice.')
+    throw new Error(t('lightning.error.lnurlProviderNoInvoice'))
   }
   return paymentRequest.toLowerCase()
 }
@@ -263,13 +265,25 @@ export function quoteSatsPayment ({
   const amount = Number(amountSats)
   const normalized = normalizeFeePolicy(policy)
   if (!Number.isFinite(amount) || amount <= 0) {
-    return { valid: false, error: 'Enter an amount in sats.', amountSats: 0, feeSats: 0, totalSats: 0 }
+    return { valid: false, error: t('lightning.error.amountSatsRequired'), amountSats: 0, feeSats: 0, totalSats: 0 }
   }
   if (amount < normalized.minSats) {
-    return { valid: false, error: 'The bridge minimum is ' + normalized.minSats + ' sats.', amountSats: amount, feeSats: 0, totalSats: amount }
+    return {
+      valid: false,
+      error: t('lightning.error.bridgeMin', { min: normalized.minSats }),
+      amountSats: amount,
+      feeSats: 0,
+      totalSats: amount
+    }
   }
   if (amount > normalized.maxSats) {
-    return { valid: false, error: 'The bridge maximum is ' + formatSats(normalized.maxSats) + ' sats per invoice.', amountSats: amount, feeSats: 0, totalSats: amount }
+    return {
+      valid: false,
+      error: t('lightning.error.bridgeMaxInvoice', { max: formatSats(normalized.maxSats) }),
+      amountSats: amount,
+      feeSats: 0,
+      totalSats: amount
+    }
   }
   const buffer = lightningFeeBufferSats(amount)
   const percent = normalized.percent >= 1 ? 0 : normalized.percent
@@ -334,10 +348,14 @@ export function quoteSpendPayment ({
     source
   }
   if (!Number.isFinite(spend) || spend <= 0) {
-    return { ...empty, error: 'Enter an amount greater than zero.' }
+    return { ...empty, error: t('lightning.error.spendGreaterThanZero') }
   }
   if (!Number.isFinite(rate) || rate <= 0) {
-    return { ...empty, spend, error: 'Could not read a ' + String(asset).toUpperCase() + ' price to convert the amount.' }
+    return {
+      ...empty,
+      spend,
+      error: t('lightning.error.priceUnavailable', { asset: String(asset).toUpperCase() })
+    }
   }
 
   const totalSats = Math.round(spend * rate)
@@ -372,13 +390,13 @@ export function quoteSpendPayment ({
     return {
       ...result,
       amountSats: Math.max(0, amountSats),
-      error: 'The bridge minimum is ' + normalized.minSats + ' sats after the fee.'
+      error: t('lightning.error.bridgeMinAfterFee', { min: normalized.minSats })
     }
   }
   if (totalSats > normalized.maxSats) {
     return {
       ...result,
-      error: 'The bridge maximum is ' + formatSats(normalized.maxSats) + ' sats per payment.'
+      error: t('lightning.error.bridgeMaxPayment', { max: formatSats(normalized.maxSats) })
     }
   }
   return { ...result, valid: true }
@@ -436,7 +454,7 @@ export function lightningMemo (invoice, { appTag = '#v4vapp' } = {}) {
   const target = parseLightningTarget(clean)
   if (target.type === 'address' || target.type === 'lnurl') return target.value
   if (target.type !== 'invoice') {
-    throw new Error('Paste a mainnet BOLT11 invoice or a Lightning address.')
+    throw new Error(t('lightning.error.targetRequired'))
   }
   return [target.value, appTag].filter(Boolean).join(' ')
 }
@@ -517,14 +535,15 @@ export function parseV4vappMemo (value) {
 export function cleanV4vappMemo (value) {
   const parsed = parseV4vappMemo(value)
   if (!parsed) return typeof value === 'string' ? value : ''
-  if (parsed.invoice) return 'Lightning invoice payment'
+  if (parsed.invoice) return t('lightning.memo.invoicePayment')
+  const fee = parsed.feeSats ? ' ' + t('lightning.memo.fee', { fee: formatSats(parsed.feeSats) }) : ''
   if (parsed.kind === 'received' && parsed.sats !== null) {
-    return 'Converted ' + formatSats(parsed.sats) + (parsed.feeSats ? ' (fee ' + formatSats(parsed.feeSats) + ')' : '')
+    return t('lightning.memo.converted', { sats: formatSats(parsed.sats), fee })
   }
   if (parsed.kind === 'deposit' && parsed.sats !== null) {
-    return 'Deposit of ' + formatSats(parsed.sats) + (parsed.feeSats ? ' (fee ' + formatSats(parsed.feeSats) + ')' : '')
+    return t('lightning.memo.deposit', { sats: formatSats(parsed.sats), fee })
   }
-  if (parsed.zap) return parsed.message || 'Lightning zap'
+  if (parsed.zap) return parsed.message || t('lightning.memo.zapFallback')
   return parsed.message || String(value || '')
 }
 

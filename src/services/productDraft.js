@@ -11,6 +11,7 @@ import {
   SHOP_MIN_RECURRENCE_HOURS
 } from 'src/config/blog'
 import { sanitizeTag } from '../utils/hiveTag'
+import { t } from '../i18n'
 
 export const PRODUCT_CONTENT_TYPE = 'product'
 export const PRODUCT_VERSION = 0.1
@@ -26,9 +27,9 @@ export const PRODUCT_PRICE_MAX_DECIMALS = 3
 export const PRODUCT_DEFAULT_CURRENCY = 'HIVE:HBD'
 
 export const PRODUCT_STATUS_LABELS = {
-  1: 'Available',
-  2: 'Inactive',
-  3: 'Out of stock'
+  get 1 () { return t('transferDialog.available') },
+  get 2 () { return t('queryStudio.statusInactive') },
+  get 3 () { return t('productDraft.outOfStock') }
 }
 
 /** Core keys this panel owns in json_metadata. Tags/image are managed too. */
@@ -229,33 +230,33 @@ export function validateProductFields (fields, { title = null, description = nul
 
   const productTitle = String(title ?? source.title ?? '').trim()
   if (!productTitle) {
-    errors.push('Add a product title in the post title field.')
+    errors.push(t('productDraft.errorTitleRequired'))
   } else if (productTitle.length > 255) {
-    errors.push('Product titles are limited to 255 characters.')
+    errors.push(t('productDraft.errorTitleTooLong', { max: 255 }))
   } else if (hasControlChars(productTitle)) {
-    errors.push('The product title contains control characters.')
+    errors.push(t('productDraft.errorTitleControl'))
   } else if (productTitle.length > 120) {
-    warnings.push('Long product titles are truncated on shop cards.')
+    warnings.push(t('productDraft.warningTitleTruncated'))
   }
 
   const productDescription = String(description ?? source.description ?? '').trim()
   if (!productDescription) {
-    errors.push('Write a product description in the post body before publishing.')
+    errors.push(t('productDraft.errorDescriptionRequired'))
   } else if (productDescription.length > PRODUCT_DESCRIPTION_MAX) {
-    warnings.push('Keep the product description under about ' + PRODUCT_DESCRIPTION_MAX + ' characters; the rest becomes body text.')
+    warnings.push(t('productDraft.warningDescriptionLong', { max: PRODUCT_DESCRIPTION_MAX }))
   }
 
   const priceText = rawPrice(source.price)
   if (!priceText) {
-    errors.push('Enter a product price.')
+    errors.push(t('productDraft.errorPriceRequired'))
   } else {
     const amount = Number(priceText)
     if (!Number.isFinite(amount) || amount <= 0) {
-      errors.push('The product price must be greater than zero.')
+      errors.push(t('productDraft.errorPricePositive'))
     } else if (!PRICE_RE.test(priceText)) {
-      errors.push('Use a plain price with at most 3 decimal places, such as 0.001.')
+      errors.push(t('productDraft.errorPriceFormat'))
     } else if (amount > PRODUCT_MAX_PRICE) {
-      errors.push('The product price is too large for a Hive transfer.')
+      errors.push(t('productDraft.errorPriceTooLarge'))
     } else {
       value.price = amount.toFixed(PRODUCT_PRICE_MAX_DECIMALS)
     }
@@ -263,7 +264,7 @@ export function validateProductFields (fields, { title = null, description = nul
 
   const currency = cleanString(source.currency, 20).trim().toUpperCase()
   if (!PRODUCT_CURRENCIES.includes(currency)) {
-    errors.push('Choose HBD or HIVE as the product currency.')
+    errors.push(t('productDraft.errorCurrency'))
   }
 
   if (value.subscription) {
@@ -271,11 +272,10 @@ export function validateProductFields (fields, { title = null, description = nul
     if (!Number.isInteger(hours) ||
       hours < PRODUCT_MIN_RECURRENCE_HOURS ||
       hours > PRODUCT_MAX_RECURRENCE_HOURS) {
-      errors.push(
-        'Recurring products need a whole number of hours, at least ' +
-        PRODUCT_MIN_RECURRENCE_HOURS + ' and at most ' + PRODUCT_MAX_RECURRENCE_HOURS +
-        ' (about one year).'
-      )
+      errors.push(t('productDraft.errorRecurrence', {
+        min: PRODUCT_MIN_RECURRENCE_HOURS,
+        max: PRODUCT_MAX_RECURRENCE_HOURS
+      }))
     } else {
       value.recurrenceHours = hours
     }
@@ -283,14 +283,14 @@ export function validateProductFields (fields, { title = null, description = nul
 
   const status = Number(source.status)
   if (!PRODUCT_STATUS_LABELS[status]) {
-    errors.push('Choose a product status: Available, Inactive or Out of stock.')
+    errors.push(t('productDraft.errorStatus'))
   }
 
   if (countRawTags(source.tags) > PRODUCT_MAX_TAGS) {
-    errors.push('Use at most ' + PRODUCT_MAX_TAGS + ' product tags.')
+    errors.push(t('productDraft.errorTagsMax', { max: PRODUCT_MAX_TAGS }))
   }
   if (hasUnsafeImage(source.image)) {
-    errors.push('Product images must use https:// URLs.')
+    errors.push(t('productDraft.errorImagesHttps'))
   }
 
   return { ok: errors.length === 0, errors, warnings, value }

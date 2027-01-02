@@ -1,49 +1,44 @@
 <template>
   <wallet-action-dialog
     v-if="account !== undefined"
-    eyebrow="Conversion"
+    :eyebrow="$t('convertDialog.eyebrow')"
     :title="dialogTitle"
     icon="swap_horiz"
     tone="primary"
-    :close-label="'Close ' + dialogTitle + ' dialog'"
+    :close-label="$t('convertDialog.closeLabel', { title: dialogTitle })"
   >
     <div class="wa-stack">
       <div class="wa-note">
         <q-icon name="info_outline" size="16px" aria-hidden="true" />
         <span v-if="isHive">
-          HIVE conversions settle over 3.5 days. Half of the amount converts immediately,
-          a 5% blockchain fee applies, and the remaining HIVE returns to your wallet when
-          the conversion completes.
+          {{ $t('convertDialog.hiveNote') }}
         </span>
         <span v-else-if="haircutActive">
-          The HBD haircut is active. The chain uses a corrected median, so this conversion
-          returns less than $1 of HIVE for each HBD.
+          {{ $t('convertDialog.haircutNote') }}
         </span>
         <span v-else-if="condition.state.key === 'unknown'">
-          HBD conversions settle over 3 days at the chain median. The haircut status could
-          not be checked, so the final HIVE amount may be below $1 per HBD.
+          {{ $t('convertDialog.unknownNote') }}
         </span>
         <span v-else>
-          HBD conversions settle over 3 days. You receive $1 worth of HIVE for each
-          converted HBD at the market price when the conversion completes.
+          {{ $t('convertDialog.hbdNote') }}
         </span>
       </div>
 
       <div class="wa-card">
         <div class="wa-summary-row">
-          <span>Convert</span>
+          <span>{{ $t('convertDialog.convert') }}</span>
           <strong>{{ tokenName }} → {{ targetToken }}</strong>
         </div>
         <div class="wa-summary-row">
-          <span>Settlement</span>
-          <strong>{{ isHive ? '3.5 days' : '3 days' }}</strong>
+          <span>{{ $t('convertDialog.settlement') }}</span>
+          <strong>{{ isHive ? $t('convertDialog.settlementHive') : $t('convertDialog.settlementHbd') }}</strong>
         </div>
         <div class="wa-summary-row">
-          <span>{{ isHive ? 'Blockchain fee' : 'Conversion rate' }}</span>
-          <strong v-if="isHive">5% of converted HIVE</strong>
+          <span>{{ isHive ? $t('convertDialog.blockchainFee') : $t('convertDialog.conversionRate') }}</span>
+          <strong v-if="isHive">{{ $t('convertDialog.hiveFeeValue') }}</strong>
           <strong v-else-if="haircutActive">{{ conversionRateLabel }}</strong>
-          <strong v-else-if="condition.state.key === 'unknown'">Set at settlement</strong>
-          <strong v-else>$1 of HIVE per HBD</strong>
+          <strong v-else-if="condition.state.key === 'unknown'">{{ $t('convertDialog.setAtSettlement') }}</strong>
+          <strong v-else>{{ $t('convertDialog.oneDollarPerHbd') }}</strong>
         </div>
       </div>
 
@@ -55,10 +50,10 @@
         inputmode="decimal"
         outlined
         dense
-        label="Amount to convert"
+        :label="$t('convertDialog.amount')"
         class="wa-field wa-amount-input"
         :error="amountInvalid"
-        :error-message="amountInvalid ? 'Enter a positive amount without commas.' : ''"
+        :error-message="amountInvalid ? $t('convertDialog.amountInvalid') : ''"
       >
         <template #append>
           <q-btn
@@ -66,9 +61,9 @@
             dense
             no-caps
             color="primary"
-            label="Max"
+            :label="$t('convertDialog.max')"
             :disable="!availableBalance"
-            aria-label="Use available balance"
+            :aria-label="$t('convertDialog.useMaxAria')"
             @click="useMax"
           />
           <span class="wa-suffix">{{ tokenName }}</span>
@@ -77,7 +72,7 @@
 
       <div class="wa-hint convert__balance">
         <q-icon name="account_balance_wallet" size="15px" aria-hidden="true" />
-        <span>Available <strong>{{ availableLabel }}</strong> {{ tokenName }}</span>
+        <span>{{ $t('convertDialog.available') }} <strong>{{ availableLabel }}</strong> {{ tokenName }}</span>
       </div>
 
       <q-slider
@@ -90,15 +85,14 @@
         :label-value="tokenName + ': ' + sliderLabel"
         color="primary"
         class="convert__slider"
-        aria-label="Amount to convert"
+        :aria-label="$t('convertDialog.amount')"
         @update:model-value="setSliderAmount"
       />
 
       <div class="wa-hint">
         <q-icon name="hourglass_bottom" size="15px" aria-hidden="true" />
         <span>
-          You can see the pending conversion in the wallet until it completes. Conversions
-          cannot be cancelled once submitted.
+          {{ $t('convertDialog.pendingNote') }}
         </span>
       </div>
 
@@ -109,7 +103,7 @@
     </div>
 
     <template #actions>
-      <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+      <q-btn flat no-caps color="grey" :label="$t('common.cancel')" v-close-popup />
       <q-btn
         unelevated
         no-caps
@@ -170,10 +164,10 @@ export default {
       return this.isHive ? 'HBD' : 'HIVE'
     },
     dialogTitle () {
-      return 'Convert ' + this.tokenName + ' to ' + this.targetToken
+      return this.$t('convertDialog.title', { from: this.tokenName, to: this.targetToken })
     },
     submitLabel () {
-      return 'Convert to ' + this.targetToken
+      return this.$t('convertDialog.submit', { to: this.targetToken })
     },
     availableBalance () {
       if (this.network === 'hive' && this.tokenName === 'HIVE') {
@@ -214,7 +208,9 @@ export default {
     },
     conversionRateLabel () {
       const rate = this.condition.redemption.hivePerHbd
-      return rate === null ? '—' : formatAmount(rate, 2) + ' HIVE per HBD'
+      return rate === null
+        ? '—'
+        : this.$t('convertDialog.hivePerHbd', { rate: formatAmount(rate, 2) })
     }
   },
   methods: {

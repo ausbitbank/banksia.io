@@ -22,6 +22,7 @@
 
 <script>
 import { hiveAvatarUrl } from 'src/utils/avatar'
+import { formatNumber } from 'src/i18n'
 
 export default {
   name: 'CommunityMiniCard',
@@ -49,7 +50,7 @@ export default {
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     }
   }
 }

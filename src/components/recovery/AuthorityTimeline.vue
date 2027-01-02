@@ -3,14 +3,14 @@
     <q-card-section>
       <div class="recovery-timeline__head">
         <div>
-          <div class="recovery-card__eyebrow">Authority timeline</div>
-          <h2 class="recovery-card__title">Recent key and recovery changes</h2>
+          <div class="recovery-card__eyebrow">{{ $t('authorityTimeline.eyebrow') }}</div>
+          <h2 class="recovery-card__title">{{ $t('authorityTimeline.title') }}</h2>
         </div>
-        <span class="recovery-timeline__count">{{ events.length }} event{{ events.length === 1 ? '' : 's' }}</span>
+        <span class="recovery-timeline__count">{{ $t('authorityTimeline.events', { count: events.length }) }}</span>
       </div>
 
       <p v-if="!events.length" class="recovery-timeline__empty">
-        No authority, recovery or witness-signing change was found in the recent history window.
+        {{ $t('authorityTimeline.empty') }}
       </p>
 
       <ol v-else class="recovery-timeline__list">
@@ -27,15 +27,15 @@
               <li v-for="(line, index) in event.details" :key="index">{{ line }}</li>
             </ul>
             <router-link v-if="event.txId" :to="'/tx/' + event.txId" class="recovery-timeline__link">
-              View transaction
+              {{ $t('authorityTimeline.viewTransaction') }}
             </router-link>
-            <span v-else class="recovery-timeline__virtual">Virtual operation</span>
+            <span v-else class="recovery-timeline__virtual">{{ $t('authorityTimeline.virtualOperation') }}</span>
           </div>
         </li>
       </ol>
 
       <p class="recovery-timeline__note">
-        The timeline is rebuilt from public account history. A missing event can mean it is older than the loaded window, not that it never happened.
+        {{ $t('authorityTimeline.note') }}
       </p>
     </q-card-section>
   </q-card>
@@ -43,6 +43,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { t } from 'src/i18n'
 
 export default {
   name: 'AuthorityTimeline',
@@ -51,7 +52,7 @@ export default {
   },
   methods: {
     timeLabel (value) {
-      if (!value) return 'unknown time'
+      if (!value) return t('authorityTimeline.unknownTime')
       return dayjs.utc(value).fromNow()
     },
     iconFor (event) {

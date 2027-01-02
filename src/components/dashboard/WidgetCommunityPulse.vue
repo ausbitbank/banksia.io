@@ -374,6 +374,7 @@ import {
 } from 'src/services/chain/chainData'
 import { communityPulseSummary } from 'src/services/community/communityPulse'
 import { tidyNumber } from 'src/services/wallet/wallet'
+import { formatNumber } from 'src/i18n'
 
 /** The default layout's community; the footer calls out when this is used. */
 const DEFAULT_COMMUNITY = 'hive-139531'
@@ -500,7 +501,7 @@ export default {
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     },
     formatHbd (value) {
       const number = Number(value)

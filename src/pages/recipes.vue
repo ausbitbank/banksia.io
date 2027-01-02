@@ -2,24 +2,24 @@
   <q-page class="recipes-page">
     <div class="recipes-shell">
       <header class="recipes-head">
-        <div class="recipes-eyebrow">Local automation</div>
-        <h1 class="recipes-title">Banksia Recipes</h1>
+        <div class="recipes-eyebrow">{{ $t('recipesPage.eyebrow') }}</div>
+        <h1 class="recipes-title">{{ $t('nav.links.recipes.title') }}</h1>
         <p class="recipes-sub">
-          Declarative local rules that watch events and prepare reviewed drafts. Rules live in this browser.
+          {{ $t('recipesPage.intro') }}
         </p>
         <p class="recipes-warning" role="note">
-          Recipes never sign, queue or broadcast. Actions only notify or prepare local drafts.
+          {{ $t('recipesPage.warning') }}
         </p>
         <div class="recipes-head__actions">
           <span class="recipes-permission">
-            Browser notifications: {{ notificationLabel }}
+            {{ $t('recipesPage.browserNotifications', { status: notificationLabel }) }}
           </span>
           <q-btn
             outline
             no-caps
             color="primary"
             icon="notifications_active"
-            label="Enable browser notifications"
+            :label="$t('recipesPage.enableNotifications')"
             :disable="notificationsEnabled && notificationPermission === 'granted'"
             @click="requestNotifications"
           />
@@ -28,7 +28,7 @@
             flat
             no-caps
             icon="notifications_off"
-            label="Disable browser notifications"
+            :label="$t('recipesPage.disableNotifications')"
             @click="turnOffNotifications"
           />
         </div>
@@ -42,9 +42,9 @@
         align="left"
         no-caps
       >
-        <q-tab name="rules" :label="'Rules (' + rules.length + ')'" />
-        <q-tab name="history" :label="'History (' + history.length + ')'" />
-        <q-tab name="inbox" :label="'Inbox (' + inbox.length + ')'" />
+        <q-tab name="rules" :label="$t('recipesPage.tabRules', { count: rules.length })" />
+        <q-tab name="history" :label="$t('recipesPage.tabHistory', { count: history.length })" />
+        <q-tab name="inbox" :label="$t('recipesPage.tabInbox', { count: inbox.length })" />
       </q-tabs>
 
       <q-tab-panels v-model="tab" animated class="recipes-panels">
@@ -52,9 +52,9 @@
           <section class="recipes-builder home-card" aria-labelledby="recipe-builder-title">
             <div class="recipes-section-head">
               <div>
-                <div class="recipes-eyebrow">{{ editingId ? 'Editing' : 'Builder' }}</div>
+                <div class="recipes-eyebrow">{{ editingId ? $t('recipesPage.editing') : $t('recipesPage.builder') }}</div>
                 <h2 id="recipe-builder-title" class="recipes-section-title">
-                  {{ editingId ? 'Edit recipe' : 'New recipe' }}
+                  {{ editingId ? $t('recipesPage.editRecipe') : $t('recipesPage.newRecipe') }}
                 </h2>
               </div>
               <q-btn
@@ -63,7 +63,7 @@
                 dense
                 no-caps
                 icon="close"
-                label="Cancel edit"
+                :label="$t('recipesPage.cancelEdit')"
                 @click="resetForm"
               />
             </div>
@@ -73,7 +73,7 @@
                 v-model="name"
                 dense
                 outlined
-                label="Recipe name"
+                :label="$t('recipesPage.recipeName')"
                 maxlength="80"
                 counter
               />
@@ -86,11 +86,11 @@
                   emit-value
                   map-options
                   :options="triggerOptions"
-                  label="Trigger"
+                  :label="$t('recipesPage.trigger')"
                 />
                 <q-toggle
                   v-model="enabled"
-                  label="Enabled"
+                  :label="$t('moderationPage.enabled')"
                 />
               </div>
 
@@ -100,7 +100,7 @@
                     v-model="triggerAsset"
                     dense
                     outlined
-                    label="Asset (HIVE, HBD or HE:SYMBOL)"
+                    :label="$t('recipesPage.assetLabel')"
                   />
                   <q-select
                     v-model="triggerDirection"
@@ -109,37 +109,37 @@
                     emit-value
                     map-options
                     :options="directionOptions"
-                    label="Direction"
+                    :label="$t('recipesPage.direction')"
                   />
                   <q-input
                     v-model="triggerThreshold"
                     dense
                     outlined
                     type="number"
-                    label="Threshold"
+                    :label="$t('recipesPage.threshold')"
                   />
                 </template>
 
                 <p v-else class="recipes-hint">
-                  Manual recipes run only when you test or trigger them explicitly.
+                  {{ $t('recipesPage.manualHint') }}
                 </p>
               </div>
 
               <div class="recipes-subsection">
                 <div class="recipes-subsection-head">
-                  <h3 class="recipes-subsection-title">Conditions</h3>
+                  <h3 class="recipes-subsection-title">{{ $t('recipesPage.conditions') }}</h3>
                   <q-btn
                     flat
                     dense
                     no-caps
                     icon="add"
-                    label="Add condition"
+                    :label="$t('recipesPage.addCondition')"
                     :disable="conditions.length >= MAX_CONDITIONS"
                     @click="addCondition"
                   />
                 </div>
                 <p v-if="!conditions.length" class="recipes-hint">
-                  All matching triggers fire when there are no extra conditions.
+                  {{ $t('recipesPage.noConditionsHint') }}
                 </p>
                 <div v-for="(condition, index) in conditions" :key="'condition-' + index" class="condition-row">
                   <q-select
@@ -149,7 +149,7 @@
                     emit-value
                     map-options
                     :options="conditionFieldOptions"
-                    label="Field"
+                    :label="$t('recipesPage.field')"
                   />
                   <q-select
                     v-model="condition.op"
@@ -158,20 +158,20 @@
                     emit-value
                     map-options
                     :options="conditionOpOptions"
-                    label="Operator"
+                    :label="$t('recipesPage.operator')"
                   />
                   <q-input
                     v-model="condition.value"
                     dense
                     outlined
-                    :label="condition.op === 'in' ? 'Values (comma separated)' : 'Value'"
+                    :label="condition.op === 'in' ? $t('recipesPage.valuesLabel') : $t('recipesPage.valueLabel')"
                   />
                   <q-btn
                     flat
                     dense
                     round
                     icon="remove"
-                    aria-label="Remove condition"
+                    :aria-label="$t('recipesPage.removeConditionAria')"
                     @click="removeCondition(index)"
                   />
                 </div>
@@ -179,19 +179,19 @@
 
               <div class="recipes-subsection">
                 <div class="recipes-subsection-head">
-                  <h3 class="recipes-subsection-title">Actions</h3>
+                  <h3 class="recipes-subsection-title">{{ $t('recipesPage.actions') }}</h3>
                   <q-btn
                     flat
                     dense
                     no-caps
                     icon="add"
-                    label="Add action"
+                    :label="$t('recipesPage.addAction')"
                     :disable="actions.length >= MAX_ACTIONS"
                     @click="addAction"
                   />
                 </div>
                 <p v-if="!actions.length" class="recipes-hint">
-                  Add at least one action. Actions only record history or prepare local drafts for review.
+                  {{ $t('recipesPage.noActionsHint') }}
                 </p>
                 <div v-for="(action, index) in actions" :key="'action-' + index" class="action-row">
                   <div class="action-row__head">
@@ -202,26 +202,26 @@
                       emit-value
                       map-options
                       :options="actionOptions"
-                      label="Action"
+                      :label="$t('recipesPage.action')"
                     />
                     <q-btn
                       flat
                       dense
                       round
                       icon="remove"
-                      aria-label="Remove action"
+                      :aria-label="$t('recipesPage.removeActionAria')"
                       @click="removeAction(index)"
                     />
                   </div>
                   <div class="action-row__fields">
-                    <q-input v-model="action.title" dense outlined label="Title / label (optional)" />
-                    <q-input v-model="action.body" dense outlined label="Message / body (optional)" />
+                    <q-input v-model="action.title" dense outlined :label="$t('recipesPage.actionTitleLabel')" />
+                    <q-input v-model="action.body" dense outlined :label="$t('recipesPage.actionBodyLabel')" />
                     <q-input
                       v-if="actionSupportsTags(action.type)"
                       v-model="action.tags"
                       dense
                       outlined
-                      label="Tags (optional, comma separated)"
+                      :label="$t('recipesPage.actionTagsLabel')"
                     />
                   </div>
                 </div>
@@ -233,11 +233,11 @@
                 outlined
                 type="number"
                 min="0"
-                label="Cooldown (seconds)"
+                :label="$t('recipesPage.cooldownLabel')"
               />
 
               <div v-if="formErrors.length" class="recipes-errors" role="alert">
-                <div class="recipes-errors__title">Please fix these issues</div>
+                <div class="recipes-errors__title">{{ $t('recipesPage.fixIssuesTitle') }}</div>
                 <ul>
                   <li v-for="(error, index) in formErrors" :key="'form-error-' + index">{{ error }}</li>
                 </ul>
@@ -248,7 +248,7 @@
                   color="primary"
                   no-caps
                   icon="save"
-                  :label="editingId ? 'Update recipe' : 'Save recipe'"
+                  :label="editingId ? $t('recipesPage.updateRecipe') : $t('recipesPage.saveRecipe')"
                   @click="saveRecipe"
                 />
                 <q-btn
@@ -256,13 +256,13 @@
                   no-caps
                   color="primary"
                   icon="play_arrow"
-                  label="Test with sample event"
+                  :label="$t('recipesPage.testWithSample')"
                   @click="testDraft"
                 />
                 <q-btn
                   flat
                   no-caps
-                  label="Reset"
+                  :label="$t('moderationPage.resetTitle')"
                   @click="resetForm"
                 />
               </div>
@@ -272,13 +272,13 @@
           <section v-if="lastResult" class="recipes-result home-card" aria-live="polite">
             <div class="recipes-section-head">
               <h2 class="recipes-section-title">{{ lastResult.label }}</h2>
-              <q-badge :color="lastResult.matched ? 'positive' : 'grey-7'" :label="lastResult.matched ? 'Matched' : 'Not matched'" />
+              <q-badge :color="lastResult.matched ? 'positive' : 'grey-7'" :label="lastResult.matched ? $t('recipesPage.matched') : $t('recipesPage.notMatched')" />
             </div>
             <p class="recipes-result__line">
-              Reason: <code>{{ lastResult.reason }}</code>
+              {{ $t('recipesPage.reason') }} <code>{{ lastResult.reason }}</code>
             </p>
             <p class="recipes-result__line">
-              Actions: {{ lastResult.actions.length ? lastResult.actions.join(', ') : 'none' }}
+              {{ $t('recipesPage.actionsLabel', { value: lastResult.actions.length ? lastResult.actions.join(', ') : $t('recipesPage.none') }) }}
             </p>
             <pre class="recipes-result__json">{{ resultJson }}</pre>
           </section>
@@ -286,16 +286,16 @@
           <section class="recipes-list-section" aria-labelledby="recipes-list-title">
             <div class="recipes-section-head">
               <div>
-                <div class="recipes-eyebrow">Saved locally</div>
-                <h2 id="recipes-list-title" class="recipes-section-title">Your recipes</h2>
+                <div class="recipes-eyebrow">{{ $t('recipesPage.savedLocally') }}</div>
+                <h2 id="recipes-list-title" class="recipes-section-title">{{ $t('recipesPage.yourRecipes') }}</h2>
               </div>
             </div>
 
             <div v-if="!rules.length" class="recipes-empty home-card">
               <q-icon name="auto_awesome" size="30px" aria-hidden="true" />
-              <h3 class="recipes-empty__title">No recipes yet</h3>
+              <h3 class="recipes-empty__title">{{ $t('recipesPage.noRecipes') }}</h3>
               <p class="recipes-empty__text">
-                Build a recipe above to watch a price or to keep a manual rule for explicit runs.
+                {{ $t('recipesPage.noRecipesText') }}
               </p>
             </div>
 
@@ -304,27 +304,27 @@
                 <div class="recipes-item__main">
                   <div class="recipes-item__title-row">
                     <h3 class="recipes-item__name">{{ rule.name }}</h3>
-                    <q-badge :color="rule.enabled ? 'primary' : 'grey-7'" :label="rule.enabled ? 'Enabled' : 'Paused'" />
+                    <q-badge :color="rule.enabled ? 'primary' : 'grey-7'" :label="rule.enabled ? $t('moderationPage.enabled') : $t('recipesPage.paused')" />
                   </div>
                   <p class="recipes-item__summary">{{ ruleSummary(rule) }}</p>
                   <div class="recipes-item__meta">
-                    <span>{{ rule.actions.length }} {{ rule.actions.length === 1 ? 'action' : 'actions' }}</span>
+                    <span>{{ $t('recipesPage.actionCount', { count: rule.actions.length }) }}</span>
                     <span aria-hidden="true">·</span>
-                    <span>cooldown {{ cooldownLabel(rule.cooldownMs) }}</span>
+                    <span>{{ $t('recipesPage.cooldownValue', { value: cooldownLabel(rule.cooldownMs) }) }}</span>
                     <span aria-hidden="true">·</span>
-                    <span>last fired {{ formatWhen(rule.lastFiredAt) }}</span>
+                    <span>{{ $t('recipesPage.lastFired', { when: formatWhen(rule.lastFiredAt) }) }}</span>
                   </div>
                 </div>
                 <div class="recipes-item__actions">
                   <q-toggle
                     :model-value="rule.enabled"
-                    :aria-label="'Enable ' + rule.name"
+                    :aria-label="$t('recipesPage.enableRuleAria', { name: rule.name })"
                     @update:model-value="toggleRule(rule, $event)"
                   />
-                  <q-btn flat dense round icon="edit" :aria-label="'Edit ' + rule.name" title="Edit" @click="startEdit(rule)" />
-                  <q-btn flat dense round icon="play_arrow" :aria-label="'Test ' + rule.name" title="Test with sample event" @click="testRecipe(rule)" />
-                  <q-btn flat dense round icon="science" :aria-label="'Simulate ' + rule.name" title="Simulate with sample event" @click="simulateRecipe(rule)" />
-                  <q-btn flat dense round icon="delete_outline" :aria-label="'Delete ' + rule.name" title="Delete" @click="removeRecipe(rule)" />
+                  <q-btn flat dense round icon="edit" :aria-label="$t('recipesPage.editRuleAria', { name: rule.name })" :title="$t('recipesPage.edit')" @click="startEdit(rule)" />
+                  <q-btn flat dense round icon="play_arrow" :aria-label="$t('recipesPage.testRuleAria', { name: rule.name })" :title="$t('recipesPage.testWithSample')" @click="testRecipe(rule)" />
+                  <q-btn flat dense round icon="science" :aria-label="$t('recipesPage.simulateRuleAria', { name: rule.name })" :title="$t('recipesPage.simulateWithSample')" @click="simulateRecipe(rule)" />
+                  <q-btn flat dense round icon="delete_outline" :aria-label="$t('recipesPage.deleteRuleAria', { name: rule.name })" :title="$t('recipesPage.delete')" @click="removeRecipe(rule)" />
                 </div>
               </li>
             </ul>
@@ -334,14 +334,14 @@
         <q-tab-panel name="history" class="recipes-panel">
           <section class="home-card recipes-tab-card">
             <div class="recipes-section-head">
-              <h2 class="recipes-section-title">Run history</h2>
-              <span class="recipes-hint">Local, bounded to {{ MAX_HISTORY }} entries</span>
+              <h2 class="recipes-section-title">{{ $t('recipesPage.runHistory') }}</h2>
+              <span class="recipes-hint">{{ $t('recipesPage.historyBound', { count: MAX_HISTORY }) }}</span>
             </div>
-            <p v-if="!history.length" class="recipes-hint">No recipe actions have fired yet.</p>
+            <p v-if="!history.length" class="recipes-hint">{{ $t('recipesPage.historyEmpty') }}</p>
             <ul v-else class="recipes-log-list">
               <li v-for="entry in history" :key="entry.id" class="recipes-log-item">
                 <div class="recipes-log-item__head">
-                  <strong>{{ entry.title || entry.recipeName || 'Recipe' }}</strong>
+                  <strong>{{ entry.title || entry.recipeName || $t('recipesPage.recipeFallback') }}</strong>
                   <span class="recipes-log-item__meta">{{ entry.action }} · {{ formatWhen(entry.at) }}</span>
                 </div>
                 <p class="recipes-log-item__body">{{ entry.message || entry.body || entry.title || '' }}</p>
@@ -353,21 +353,21 @@
         <q-tab-panel name="inbox" class="recipes-panel">
           <section class="home-card recipes-tab-card">
             <div class="recipes-section-head">
-              <h2 class="recipes-section-title">Recipe inbox</h2>
+              <h2 class="recipes-section-title">{{ $t('recipesPage.inboxTitle') }}</h2>
               <q-btn
                 v-if="inbox.length"
                 flat
                 dense
                 no-caps
                 icon="delete_sweep"
-                label="Clear inbox"
+                :label="$t('recipesPage.clearInbox')"
                 @click="clearInbox"
               />
             </div>
             <p class="recipes-warning recipes-warning--small" role="note">
-              Recipes never sign, queue or broadcast. Actions only notify or prepare local drafts.
+              {{ $t('recipesPage.warning') }}
             </p>
-            <p v-if="!inbox.length" class="recipes-hint">No drafts or prefilled items waiting for review.</p>
+            <p v-if="!inbox.length" class="recipes-hint">{{ $t('recipesPage.inboxEmpty') }}</p>
             <ul v-else class="recipes-log-list">
               <li v-for="item in inbox" :key="item.id" class="recipes-log-item">
                 <div class="recipes-log-item__head">
@@ -380,8 +380,8 @@
                 </div>
                 <pre v-if="item.payload" class="recipes-result__json">{{ item.payload }}</pre>
                 <div class="recipes-inbox-actions">
-                  <span class="recipes-hint">Review locally before composing</span>
-                  <q-btn flat dense no-caps icon="delete_outline" label="Remove" @click="removeInboxItem(item)" />
+                  <span class="recipes-hint">{{ $t('recipesPage.reviewHint') }}</span>
+                  <q-btn flat dense no-caps icon="delete_outline" :label="$t('common.remove')" @click="removeInboxItem(item)" />
                 </div>
               </li>
             </ul>
@@ -394,6 +394,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate, t } from 'src/i18n'
 import {
   ACTION_TYPES,
   CONDITION_FIELDS,
@@ -421,19 +422,6 @@ import {
   validateRecipe,
   writeRecipesState
 } from 'src/services/automation/recipes'
-
-const TRIGGER_LABELS = {
-  price: 'Price',
-  manual: 'Manual'
-}
-
-const ACTION_LABELS = {
-  notify: 'Notify',
-  history: 'Record history',
-  draft: 'Create local draft',
-  prefill: 'Prefill reviewed item',
-  save: 'Save local record'
-}
 
 function defaultForm () {
   return {
@@ -471,12 +459,16 @@ export default {
   },
   computed: {
     triggerOptions () {
-      return TRIGGER_TYPES.map(value => ({ label: TRIGGER_LABELS[value] || value, value }))
+      const labels = {
+        price: t('recipesPage.triggerPrice'),
+        manual: t('recipesPage.triggerManual')
+      }
+      return TRIGGER_TYPES.map(value => ({ label: labels[value] || value, value }))
     },
     directionOptions () {
       return [
-        { label: 'Above', value: 'above' },
-        { label: 'Below', value: 'below' }
+        { label: t('recipesPage.above'), value: 'above' },
+        { label: t('recipesPage.below'), value: 'below' }
       ]
     },
     conditionFieldOptions () {
@@ -486,13 +478,22 @@ export default {
       return CONDITION_OPS.map(value => ({ label: value, value }))
     },
     actionOptions () {
-      return ACTION_TYPES.map(value => ({ label: ACTION_LABELS[value] || value, value }))
+      const labels = {
+        notify: t('recipesPage.actionNotify'),
+        history: t('recipesPage.actionRecordHistory'),
+        draft: t('recipesPage.actionCreateDraft'),
+        prefill: t('recipesPage.actionPrefill'),
+        save: t('recipesPage.actionSaveRecord')
+      }
+      return ACTION_TYPES.map(value => ({ label: labels[value] || value, value }))
     },
     notificationLabel () {
       if (this.notificationsEnabled && this.notificationPermission === 'granted') {
-        return 'enabled'
+        return t('recipesPage.notifyEnabled')
       }
-      return this.notificationPermission === 'denied' ? 'blocked by browser' : 'off'
+      return this.notificationPermission === 'denied'
+        ? t('recipesPage.notifyBlocked')
+        : t('recipesPage.notifyOff')
     },
     resultJson () {
       if (!this.lastResult) return ''
@@ -511,8 +512,8 @@ export default {
       window.addEventListener('banksia:recipes-changed', this._recipesChangeHandler)
     }
     setPageMeta({
-      title: 'Banksia Recipes — banksia.io',
-      description: 'Declarative local automation recipes for prices and manual rules. Recipes never sign, queue or broadcast.',
+      title: t('recipesPage.metaTitle'),
+      description: t('recipesPage.metaDescription'),
       url: '/recipes',
       noindex: true
     })
@@ -546,7 +547,7 @@ export default {
     },
     cooldownLabel (ms) {
       const seconds = Math.max(0, Math.round(Number(ms || 0) / 1000))
-      if (!seconds) return 'none'
+      if (!seconds) return t('recipesPage.none')
       if (seconds < 60) return seconds + 's'
       if (seconds < 3600) return Math.round(seconds / 60) + 'm'
       if (seconds < 86400) return Math.round(seconds / 3600) + 'h'
@@ -554,9 +555,9 @@ export default {
     },
     formatWhen (timestamp) {
       const value = Number(timestamp)
-      if (!Number.isFinite(value) || value <= 0) return 'never'
+      if (!Number.isFinite(value) || value <= 0) return t('recipesPage.never')
       try {
-        return new Date(value).toLocaleString()
+        return formatDate(value)
       } catch {
         return new Date(value).toISOString()
       }
@@ -652,16 +653,16 @@ export default {
         this.formErrors = []
         this.resetForm()
         this.refresh()
-        this.$q.notify({ type: 'positive', message: 'Recipe updated', timeout: 2500 })
+        this.$q.notify({ type: 'positive', message: t('recipesPage.updatedToast'), timeout: 2500 })
         return
       }
       if (state.rules.length >= MAX_RECIPES) {
-        this.formErrors = ['Recipe limit reached (max ' + MAX_RECIPES + ')']
+        this.formErrors = [t('recipesPage.limitReached', { max: MAX_RECIPES })]
         return
       }
       const created = createRecipe(draft, { now })
       if (!created) {
-        this.formErrors = ['Recipe could not be created']
+        this.formErrors = [t('recipesPage.couldNotCreate')]
         return
       }
       const rules = [...state.rules, created].slice(-MAX_RECIPES)
@@ -669,7 +670,7 @@ export default {
       this.formErrors = []
       this.resetForm()
       this.refresh()
-      this.$q.notify({ type: 'positive', message: 'Recipe saved locally', timeout: 2500 })
+      this.$q.notify({ type: 'positive', message: t('recipesPage.savedToast'), timeout: 2500 })
     },
     resetForm () {
       Object.assign(this, defaultForm())
@@ -746,13 +747,13 @@ export default {
       }
       const recipe = normalizeRecipe(candidate, now)
       if (!recipe) {
-        this.formErrors = ['Recipe could not be prepared']
+        this.formErrors = [t('recipesPage.couldNotPrepare')]
         return
       }
       const event = sampleEventForRecipe(recipe, now)
       const evaluation = evaluateRecipe({ recipe, event, now })
       this.setResult(
-        'Test · ' + recipe.name,
+        t('recipesPage.resultTest', { name: recipe.name }),
         'test',
         evaluation.matched,
         evaluation.reason,
@@ -764,13 +765,13 @@ export default {
       const now = Date.now()
       const recipe = normalizeRecipe(rule, now)
       if (!recipe) {
-        this.setResult('Test · ' + (rule?.name || 'Recipe'), 'test', false, 'invalid-recipe', [], null)
+        this.setResult(t('recipesPage.resultTest', { name: rule?.name || t('recipesPage.recipeFallback') }), 'test', false, 'invalid-recipe', [], null)
         return
       }
       const event = sampleEventForRecipe(recipe, now)
       const evaluation = evaluateRecipe({ recipe, event, now })
       this.setResult(
-        'Test · ' + recipe.name,
+        t('recipesPage.resultTest', { name: recipe.name }),
         'test',
         evaluation.matched,
         evaluation.reason,
@@ -783,13 +784,13 @@ export default {
       const now = Date.now()
       const recipe = normalizeRecipe(rule, now)
       if (!recipe) {
-        this.setResult('Simulate · ' + (rule?.name || 'Recipe'), 'simulate', false, 'invalid-recipe', [], null)
+        this.setResult(t('recipesPage.resultSimulate', { name: rule?.name || t('recipesPage.recipeFallback') }), 'simulate', false, 'invalid-recipe', [], null)
         return
       }
       const event = sampleEventForRecipe(recipe, now)
       const evaluation = evaluateRecipe({ recipe, event, now })
       this.setResult(
-        'Simulate · ' + recipe.name,
+        t('recipesPage.resultSimulate', { name: recipe.name }),
         'simulate',
         evaluation.matched,
         evaluation.reason,
@@ -823,13 +824,13 @@ export default {
         })
         this.refresh()
         if (result.ok) {
-          this.$q.notify({ type: 'positive', message: 'Browser notifications enabled for recipes', timeout: 2500 })
+          this.$q.notify({ type: 'positive', message: t('recipesPage.notificationsEnabledToast'), timeout: 2500 })
         } else {
-          this.$q.notify({ type: 'warning', message: 'Notifications were not enabled (' + result.permission + ')', timeout: 3500 })
+          this.$q.notify({ type: 'warning', message: t('recipesPage.notificationsNotEnabledToast', { permission: result.permission }), timeout: 3500 })
         }
       } catch {
         this.refreshPermission()
-        this.$q.notify({ type: 'warning', message: 'Notifications could not be enabled', timeout: 3000 })
+        this.$q.notify({ type: 'warning', message: t('recipesPage.notificationsFailedToast'), timeout: 3000 })
       }
     },
     turnOffNotifications () {

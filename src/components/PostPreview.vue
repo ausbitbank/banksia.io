@@ -7,12 +7,12 @@
     <div v-if="rebloggers.length" class="post-card__reblog">
       <q-icon name="repeat" size="16px" aria-hidden="true" />
       <q-avatar size="18px">
-        <profile-avatar :account="rebloggerAccount" :username="rebloggers[0]" :alt="'Avatar of @' + rebloggers[0]" />
+        <profile-avatar :account="rebloggerAccount" :username="rebloggers[0]" :alt="$t('postPreview.avatarAlt', { user: rebloggers[0] })" />
       </q-avatar>
       <span>
-        Reblogged by
+        {{ $t('postPreview.rebloggedBy') }}
         <router-link :to="linkAccount(rebloggers[0])">@{{ rebloggers[0] }}</router-link>
-        <template v-if="rebloggers.length > 1"> and {{ rebloggers.length - 1 }} more</template>
+        <template v-if="rebloggers.length > 1"> {{ $t('postPreview.andMore', { count: rebloggers.length - 1 }) }}</template>
       </span>
     </div>
 
@@ -67,33 +67,33 @@
       <div class="post-card__meta">
         <router-link :to="linkAccount(post.author)" class="post-card__author">
           <q-avatar size="22px">
-            <profile-avatar :account="authorAccount" :username="post.author" :alt="'Avatar of @' + post.author" />
+            <profile-avatar :account="authorAccount" :username="post.author" :alt="$t('postPreview.avatarAlt', { user: post.author })" />
           </q-avatar>
           <span class="post-card__author-name">@{{ post.author }}</span>
         </router-link>
-        <span v-if="reputation" class="post-card__rep" :title="'Reputation ' + reputation">{{ reputation }}</span>
+        <span v-if="reputation" class="post-card__rep" :title="$t('postPreview.reputation', { reputation })">{{ reputation }}</span>
         <span class="post-card__dot">·</span>
         <time :datetime="post.created" :title="absoluteTime">{{ timeLabel }}</time>
-        <span v-if="isPinned" class="post-card__badge">Pinned</span>
-        <span v-if="membersOnly" class="post-card__badge post-card__badge--members" title="Members-only post">
-          <q-icon name="lock" size="12px" aria-hidden="true" />Members
+        <span v-if="isPinned" class="post-card__badge">{{ $t('postPreview.pinned') }}</span>
+        <span v-if="membersOnly" class="post-card__badge post-card__badge--members" :title="$t('postPreview.membersOnlyTitle')">
+          <q-icon name="lock" size="12px" aria-hidden="true" />{{ $t('postPreview.members') }}
         </span>
-        <span v-if="isComment" class="post-card__badge post-card__badge--comment">Comment</span>
+        <span v-if="isComment" class="post-card__badge post-card__badge--comment">{{ $t('postPreview.comment') }}</span>
         <span v-if="hasAiDisclosure" class="post-card__badge post-card__badge--ai" :title="aiToolLabels.join(' · ')">
-          <q-icon name="smart_toy" size="12px" aria-hidden="true" />AI-assisted
+          <q-icon name="smart_toy" size="12px" aria-hidden="true" />{{ $t('postPreview.aiAssisted') }}
         </span>
-        <span v-if="hasHumanDisclosure" class="post-card__badge post-card__badge--human" title="Author declares no AI was used">
-          <q-icon name="eco" size="12px" aria-hidden="true" />100% human
+        <span v-if="hasHumanDisclosure" class="post-card__badge post-card__badge--human" :title="$t('postPreview.humanTitle')">
+          <q-icon name="eco" size="12px" aria-hidden="true" />{{ $t('postPreview.human') }}
         </span>
-        <span v-if="isPortfolio" class="post-card__badge" title="Shown in the author's portfolio">Portfolio</span>
-        <span v-if="isCollection" class="post-card__badge" title="Collection of posts">Collection</span>
-        <span v-if="isPoll" class="post-card__badge post-card__badge--poll" title="Includes a Hive poll">
-          <q-icon name="how_to_vote" size="12px" aria-hidden="true" />Poll
+        <span v-if="isPortfolio" class="post-card__badge" :title="$t('postPreview.portfolioTitle')">{{ $t('postPreview.portfolio') }}</span>
+        <span v-if="isCollection" class="post-card__badge" :title="$t('postPreview.collectionTitle')">{{ $t('postPreview.collection') }}</span>
+        <span v-if="isPoll" class="post-card__badge post-card__badge--poll" :title="$t('postPreview.pollTitle')">
+          <q-icon name="how_to_vote" size="12px" aria-hidden="true" />{{ $t('postPreview.poll') }}
         </span>
         <span v-if="countdownLabel" class="post-card__badge post-card__badge--countdown">
           <q-icon name="timer" size="12px" aria-hidden="true" />{{ countdownLabel }}
         </span>
-        <span v-if="isComment && post.parent_author" class="post-card__reply-to">to @{{ post.parent_author }}</span>
+        <span v-if="isComment && post.parent_author" class="post-card__reply-to">{{ $t('postPreview.replyTo', { user: post.parent_author }) }}</span>
         <q-space />
         <router-link
           v-if="communityTitle && styleType === 'list' && post.community"
@@ -126,13 +126,13 @@
       <div v-if="tags.length && !moderationCollapsed" class="post-card__tags">
         <span v-for="tag in tags" :key="tag" class="post-card__tag-item">
           <router-link v-if="linkTag(tag)" :to="linkTag(tag)" class="post-card__tag">#{{ tag }}</router-link>
-          <span v-else class="post-card__tag" :title="'#' + tag + ' is not a valid Hive tag'">#{{ tag }}</span>
+          <span v-else class="post-card__tag" :title="$t('postPreview.invalidTag', { tag })">#{{ tag }}</span>
           <button
             type="button"
             class="post-card__tag-ignore"
             :class="{ 'is-active': isTagIgnored(tag) }"
-            :aria-label="(isTagIgnored(tag) ? 'Stop ignoring' : 'Ignore') + ' #' + tag + ' in feeds'"
-            :title="(isTagIgnored(tag) ? 'Stop ignoring' : 'Ignore') + ' #' + tag + ' in feeds'"
+            :aria-label="isTagIgnored(tag) ? $t('postPreview.stopIgnoringTag', { tag }) : $t('postPreview.ignoreTag', { tag })"
+            :title="isTagIgnored(tag) ? $t('postPreview.stopIgnoringTag', { tag }) : $t('postPreview.ignoreTag', { tag })"
             @click.prevent.stop="toggleTag(tag)"
           >
             <q-icon :name="isTagIgnored(tag) ? 'visibility' : 'visibility_off'" size="11px" aria-hidden="true" />
@@ -149,25 +149,25 @@
           size="sm"
           icon="visibility"
           :aria-label="quickLookLabel"
-          title="Quick look"
+          :title="$t('postPreview.quickLook')"
           @click.stop="openQuickLook"
         />
         <bookmark-button class="post-card__bookmark" :post="post" />
         <span
           class="post-card__stat post-card__stat--votes"
           :class="userVote ? 'post-card__stat--voted-' + userVote : null"
-          :title="userVoteTitle || 'Votes'"
+          :title="userVoteTitle || $t('postPreview.votes')"
         >
-          <q-icon :name="userVote === 'down' ? 'thumb_down' : 'thumb_up'" aria-hidden="true" />{{ votes }}<span class="sr-only"> votes</span>
-          <span v-if="userVote" class="post-card__voted-label">{{ userVote === 'down' ? 'Downvoted' : 'Upvoted' }}</span>
+          <q-icon :name="userVote === 'down' ? 'thumb_down' : 'thumb_up'" aria-hidden="true" />{{ votes }}<span class="sr-only"> {{ $t('postPreview.votesLabel') }}</span>
+          <span v-if="userVote" class="post-card__voted-label">{{ userVote === 'down' ? $t('postPreview.downvoted') : $t('postPreview.upvoted') }}</span>
         </span>
-        <span class="post-card__stat" title="Comments">
+        <span class="post-card__stat" :title="$t('postPreview.commentsTitle')">
           <q-icon name="comment" aria-hidden="true" />{{ commentCount }}
         </span>
-        <span class="post-card__stat" title="Payout">
+        <span class="post-card__stat" :title="$t('postPreview.payoutTitle')">
           <q-icon name="monetization_on" aria-hidden="true" />{{ payoutLabel }}
         </span>
-        <span v-if="rebloggers.length" class="post-card__stat" title="Reblogs">
+        <span v-if="rebloggers.length" class="post-card__stat" :title="$t('postPreview.reblogsTitle')">
           <q-icon name="repeat" aria-hidden="true" />{{ rebloggers.length }}
         </span>
         <q-space />
@@ -678,6 +678,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { t } from 'src/i18n'
 import { postImage, postIsThreeSpeakVideo, postSummary } from 'src/utils/postPreview'
 import { isValidTag } from 'src/utils/hiveTag'
 import { isTagIgnored as tagIsIgnored } from 'src/services/tagFilters'
@@ -781,17 +782,21 @@ export default {
       const iso = this.postMeta && this.postMeta.countdown
       const time = Date.parse(iso)
       if (!Number.isFinite(time)) return ''
-      return time > Date.now() ? 'Ends ' + dayjs.utc(iso).fromNow() : 'Ended'
+      return time > Date.now()
+        ? t('postPreview.endsIn', { time: dayjs.utc(iso).fromNow() })
+        : t('postPreview.ended')
     },
     openLabel () {
-      return (this.isVideo ? 'Open video: ' : 'Open post: ') + this.displayTitle
+      return this.isVideo
+        ? t('postPreview.openVideo', { title: this.displayTitle })
+        : t('postPreview.openPost', { title: this.displayTitle })
     },
     quickLookLabel () {
-      return 'Quick look: ' + this.displayTitle
+      return t('postPreview.quickLookAria', { title: this.displayTitle })
     },
     readLabel () {
-      if (this.isVideo) return 'Watch'
-      return this.isComment ? 'View' : 'Read'
+      if (this.isVideo) return t('postPreview.watch')
+      return this.isComment ? t('postPreview.view') : t('postPreview.read')
     },
     postImage () {
       return postImage(this.post) || ''
@@ -895,8 +900,8 @@ export default {
       return postUserVoteDirection(this.post, this.$hiveStore.user.username)
     },
     userVoteTitle () {
-      if (this.userVote === 'up') return 'You upvoted this post'
-      if (this.userVote === 'down') return 'You downvoted this post'
+      if (this.userVote === 'up') return t('postPreview.upvotedTitle')
+      if (this.userVote === 'down') return t('postPreview.downvotedTitle')
       return ''
     }
   },

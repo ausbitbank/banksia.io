@@ -8,8 +8,9 @@
 // without a node or a wallet. The builders mirror the wallet page exactly:
 // claiming HBD interest is still the same transfer/cancel pair the wallet uses.
 
-import { KEY_REQUIREMENTS } from './queue/queue'
+import { keyRequirement } from './queue/queue'
 import { parseAmount } from './witness/witnesses'
+import { t } from '../i18n'
 
 const ACCOUNT_NAME = /^[a-z0-9][a-z0-9.-]{1,15}$/
 
@@ -19,7 +20,7 @@ function accountName (value) {
 }
 
 function authority (key) {
-  const requirement = KEY_REQUIREMENTS[key] || KEY_REQUIREMENTS.posting
+  const requirement = keyRequirement(key === 'active' ? 'active' : 'posting')
   return {
     key,
     label: requirement.label,
@@ -65,7 +66,7 @@ export function claimRewardsAction (account, record) {
 
   return action({
     id: 'claimRewards',
-    label: 'Claim rewards',
+    get label () { return t('widgetActions.claimRewards.label') },
     icon: 'redeem',
     key: 'posting',
     operations: [['claim_reward_balance', {
@@ -74,7 +75,7 @@ export function claimRewardsAction (account, record) {
       reward_hbd: record.reward_hbd_balance || '0.000 HBD',
       reward_vests: vests
     }]],
-    summary: 'Claim pending author and curation rewards to @' + name + '.',
+    summary: t('widgetActions.claimRewards.summary', { name }),
     details: [
       hive > 0 ? hive.toFixed(3) + ' HIVE' : null,
       hbd > 0 ? hbd.toFixed(3) + ' HBD' : null,
@@ -96,7 +97,7 @@ export function claimInterestAction (account) {
   const requestId = 42069420
   return action({
     id: 'claimInterest',
-    label: 'Claim interest',
+    get label () { return t('widgetActions.claimInterest.label') },
     icon: 'trending_up',
     key: 'active',
     operations: [
@@ -109,8 +110,8 @@ export function claimInterestAction (account) {
       }],
       ['cancel_transfer_from_savings', { from: name, request_id: requestId }]
     ],
-    summary: 'Claim accrued HBD savings interest into HBD savings.',
-    details: ['Queues two operations: a 0.001 HBD savings request and its cancellation.']
+    summary: t('widgetActions.claimInterest.summary'),
+    details: [t('widgetActions.claimInterest.detail')]
   })
 }
 
@@ -120,12 +121,12 @@ export function cancelPowerdownAction (account) {
   if (!name) return null
   return action({
     id: 'cancelPowerdown',
-    label: 'Cancel power-down',
+    get label () { return t('widgetActions.cancelPowerdown.label') },
     icon: 'cancel',
     key: 'active',
     operations: [['withdraw_vesting', { account: name, vesting_shares: '0.000000 VESTS' }]],
-    summary: 'Stop the weekly power-down from @' + name + '.',
-    details: ['Remaining Hive Power stays staked; nothing is moved to liquid HIVE.']
+    summary: t('widgetActions.cancelPowerdown.summary', { name }),
+    details: [t('widgetActions.cancelPowerdown.detail')]
   })
 }
 
@@ -142,12 +143,12 @@ export function cancelSavingsWithdrawalAction (account, requestId) {
   if (!name || id === null) return null
   return action({
     id: 'cancelSavings-' + id,
-    label: 'Cancel',
+    get label () { return t('common.cancel') },
     icon: 'cancel',
     key: 'active',
     operations: [['cancel_transfer_from_savings', { from: name, request_id: id }]],
-    summary: 'Cancel savings withdrawal request #' + id + '.',
-    details: ['The amount stays in HBD/HIVE savings and stops its countdown.']
+    summary: t('widgetActions.cancelSavings.summary', { id }),
+    details: [t('widgetActions.cancelSavings.detail')]
   })
 }
 
@@ -158,17 +159,17 @@ export function cancelOrderAction (account, orderId) {
   if (!name || id === null) return null
   return action({
     id: 'cancelOrder-' + id,
-    label: 'Cancel',
+    get label () { return t('common.cancel') },
     icon: 'cancel',
     key: 'active',
     operations: [['limit_order_cancel', { owner: name, orderid: id }]],
-    summary: 'Cancel open market order #' + id + '.',
-    details: ['Any unfilled balance returns to your liquid HIVE/HBD.']
+    summary: t('widgetActions.cancelOrder.summary', { id }),
+    details: [t('widgetActions.cancelOrder.detail')]
   })
 }
 
 /** Human-readable operation name for the confirmation dialog. */
 export function operationLabel (operation) {
   const name = Array.isArray(operation) ? String(operation[0] || '') : ''
-  return name ? name.replace(/_/g, ' ') : 'operation'
+  return name ? name.replace(/_/g, ' ') : t('widgetActions.operation')
 }

@@ -10,6 +10,7 @@
 // Everything here is pure. The UI passes in the cached follow list and the
 // locally stored preferences; nothing reads the network or storage itself.
 
+import { t } from '../../i18n'
 import { postMetadata, postPayoutValue } from '../post/posts'
 import { detectShortForm, getShortFormat } from './shortForm'
 
@@ -368,9 +369,9 @@ export function hideReason (post, { mode = 'discover', prefs = {}, follows = [] 
 /** A short, user-facing explanation for a Discover card. */
 export function feedReason (post, { follows = [], circle = false } = {}) {
   const followSet = toNameSet(follows)
-  if (followSet.has(lower(post && post.author))) return 'Following'
-  if (circle) return 'Popular with your circle'
-  return 'Discover'
+  if (followSet.has(lower(post && post.author))) return t('frontPage.following')
+  if (circle) return t('shortFormRank.reasonCircle')
+  return t('shortFormRank.reasonDiscover')
 }
 
 function representative (items, mode, now, follows) {
@@ -522,7 +523,7 @@ export function buildShortFormCircle (posts, {
   const items = (limit > 0 ? ranked.slice(0, limit) : ranked).map(item => ({
     ...item,
     _circle: true,
-    _reason: 'Popular with your circle'
+    _reason: t('shortFormRank.reasonCircle')
   }))
   return { items, hidden }
 }

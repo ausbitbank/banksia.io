@@ -16,6 +16,7 @@ import { normalizeVotes } from '../voteBreakdown'
 import { voteDirection } from '../../utils/vote'
 import { COMMUNITY_MUTE_REASON_LABELS } from '../community/communityModeration'
 import { BLOCKED_LINK_SOURCE, findBlockedLinks } from '../blockedLinks'
+import { t } from '../../i18n'
 
 // ---------------------------------------------------------------------------
 // Content decisions (W73 Phase 1)
@@ -236,8 +237,8 @@ export function decideContent ({
     reasons.push(contentReason(
       CONTENT_LAYER.VIEWER_HIDE,
       'viewer',
-      'Hidden by you',
-      'You chose to hide this author or item locally.'
+      t('moderationContent.hiddenByYou'),
+      t('moderationContent.hiddenByYouDetail')
     ))
     display = 'hide'
   } else {
@@ -245,8 +246,8 @@ export function decideContent ({
       reasons.push(contentReason(
         CONTENT_LAYER.VIEWER_SHOW,
         'viewer',
-        'Shown by your override',
-        'You chose to show this author or item locally.'
+        t('moderationContent.shownByOverride'),
+        t('moderationContent.shownByOverrideDetail')
       ))
     }
 
@@ -264,8 +265,8 @@ export function decideContent ({
       add('safetyFloor', contentReason(
         CONTENT_LAYER.BLOCKED_LINK,
         'site',
-        'Blocked phishing link',
-        'This item references ' + hosts.join(', ') + ', an active phishing domain. The body is hidden until you choose to show it.',
+        t('moderationContent.blockedLink'),
+        t('moderationContent.blockedLinkDetail', { hosts: hosts.join(', ') }),
         {
           blockedLink: true,
           domains,
@@ -300,13 +301,14 @@ export function decideContent ({
       const asOf = sources.map(source => String(source.asOf || '')).filter(Boolean).sort().pop() || ''
       const total = sources.reduce((sum, source) => sum +
         (Number(source.total) || (Array.isArray(source.names) ? source.names.length : 0)), 0)
-      const who = owners.length ? owners.map(owner => '@' + owner).join(' and ') : 'the site'
+      const who = owners.length
+        ? owners.map(owner => '@' + owner).join(' and ')
+        : t('moderationContent.theSite')
       add('safetyFloor', contentReason(
         CONTENT_LAYER.SAFETY_FLOOR,
         'site',
-        'Known phishing or compromised account',
-        'This account is on ' + who + ' phishing/hacked-account list' + (owners.length === 1 ? '' : 's') +
-          '. The item is collapsed by default and its links and media are disabled; you can show it anyway.',
+        t('moderationContent.safetyFloor'),
+        t('moderationContent.safetyFloorDetail', { who, count: owners.length }),
         {
           safetyFloor: true,
           owners,
@@ -326,8 +328,8 @@ export function decideContent ({
       add('mute', contentReason(
         CONTENT_LAYER.PERSONAL_MUTE,
         'viewer',
-        'Muted by you',
-        'You added @' + name + ' to your Hive mute list.'
+        t('moderationContent.mutedByYou'),
+        t('moderationContent.mutedByYouDetail', { name })
       ))
     }
 
@@ -337,8 +339,8 @@ export function decideContent ({
         reasons.push(contentReason(
           CONTENT_LAYER.FOLLOWED_MUTE_LIST,
           'list-owner',
-          'On @' + muteHits[0] + "'s mute list",
-          'You follow @' + name + ', so the skin/content is still shown. The list conflict is visible here.',
+          t('moderationContent.onMuteList', { owner: muteHits[0] }),
+          t('moderationContent.followConflictDetail', { name }),
           { owners: muteHits },
           'always-show-author'
         ))
@@ -346,8 +348,8 @@ export function decideContent ({
         add('listMute', contentReason(
           CONTENT_LAYER.FOLLOWED_MUTE_LIST,
           'list-owner',
-          'On @' + muteHits[0] + "'s mute list",
-          'An account or list you subscribe to includes @' + name + '.',
+          t('moderationContent.onMuteList', { owner: muteHits[0] }),
+          t('moderationContent.subscribedMuteListDetail', { name }),
           { owners: muteHits }
         ))
       }
@@ -357,15 +359,15 @@ export function decideContent ({
       add('blacklist', contentReason(
         CONTENT_LAYER.PERSONAL_BLACKLIST,
         'viewer',
-        'On your blacklist',
-        'You marked @' + name + ' with a warning, not a mute.'
+        t('moderationContent.onYourBlacklist'),
+        t('moderationContent.onYourBlacklistDetail', { name })
       ))
     } else if (blacklistHits.length) {
       add('blacklist', contentReason(
         CONTENT_LAYER.FOLLOWED_BLACKLIST,
         'list-owner',
-        'On @' + blacklistHits[0] + "'s blacklist",
-        'A warning list you subscribe to includes @' + name + '.',
+        t('moderationContent.onBlacklist', { owner: blacklistHits[0] }),
+        t('moderationContent.subscribedBlacklistDetail', { name }),
         { owners: blacklistHits }
       ))
     }
@@ -377,8 +379,8 @@ export function decideContent ({
         add(layer === CONTENT_LAYER.REPUTATION ? 'reputation' : 'community', contentReason(
           layer,
           layer === CONTENT_LAYER.REPUTATION ? 'bridge' : 'community',
-          COMMUNITY_MUTE_REASON_LABELS[code] || 'Muted by the community',
-          'Hive bridge reports mute reason ' + code + ' for this post.',
+          COMMUNITY_MUTE_REASON_LABELS[code] || t('moderationContent.mutedByCommunity'),
+          t('moderationContent.muteReasonDetail', { code }),
           { reason: code }
         ))
       }
@@ -386,17 +388,19 @@ export function decideContent ({
       add('community', contentReason(
         CONTENT_LAYER.COMMUNITY_POST_MUTE,
         safeSurface === 'community' ? 'community' : 'bridge',
-        safeSurface === 'community' ? 'Muted in this community' : 'Hidden by Hive bridge',
         safeSurface === 'community'
-          ? 'A community moderator or bridge rule hid this post. The exact reason is not exposed.'
-          : 'Hive bridge hid this post. The exact reason is not exposed.'
+          ? t('moderationContent.communityMuted')
+          : t('communityModeration.hidden.label'),
+        safeSurface === 'community'
+          ? t('moderationContent.communityMutedDetail')
+          : t('moderationContent.hiddenByBridgeDetail')
       ))
     } else if (stats.gray) {
       add('community', contentReason(
         CONTENT_LAYER.COMMUNITY_POST_MUTE,
         'bridge',
-        'Greyed by Hive bridge',
-        'Hive bridge marked this post grey; the exact reason is not exposed.',
+        t('communityModeration.gray.label'),
+        t('moderationContent.grayDetail'),
         { gray: true }
       ))
     }
@@ -405,8 +409,8 @@ export function decideContent ({
       add('community', contentReason(
         CONTENT_LAYER.COMMUNITY_ROLE,
         'community',
-        'Muted community role',
-        '@' + name + ' has a muted role in this community.',
+        t('communityModeration.reason4.label'),
+        t('moderationContent.mutedRoleDetail', { name }),
         { role: 'muted' }
       ))
     }
@@ -416,8 +420,8 @@ export function decideContent ({
       add('reputation', contentReason(
         CONTENT_LAYER.REPUTATION,
         'chain',
-        'Negative reputation',
-        '@' + name + ' has a negative displayed reputation (' + score + ').',
+        t('moderationPage.signal.reputation'),
+        t('moderationContent.negativeReputationDetail', { name, score }),
         { reputation: score }
       ))
     }
@@ -453,10 +457,10 @@ export function decideContent ({
       add('downvotes', contentReason(
         CONTENT_LAYER.DOWNVOTES,
         'chain',
-        'Downvoted',
+        t('vote.downvoted'),
         ignoredDownVotes.length
-          ? 'This item still has net-negative votes after excluding ' + ignoredDownVotes.length + ' downvote(s) from voters you ignore locally. Raw chain weight is unchanged.'
-          : 'This item has net-negative votes. Open the votes view for the voter evidence.',
+          ? t('moderationContent.downvotedIgnoredDetail', { count: ignoredDownVotes.length })
+          : t('moderationContent.downvotedDetail'),
         {
           netRshares: Number.isFinite(netRshares) ? netRshares : null,
           rawNetRshares: Number.isFinite(rawNetRshares) ? rawNetRshares : null,
@@ -472,8 +476,8 @@ export function decideContent ({
       add('nsfw', contentReason(
         CONTENT_LAYER.NSFW,
         'chain',
-        'NSFW',
-        'The author or community marked this content NSFW.'
+        t('moderationPage.signal.nsfw'),
+        t('moderationContent.nsfwDetail')
       ))
     }
 
@@ -481,8 +485,8 @@ export function decideContent ({
       add('followOnly', contentReason(
         CONTENT_LAYER.FOLLOW_ONLY,
         'viewer',
-        'Not followed',
-        'Follow-only mode shows content from accounts you follow.'
+        t('moderationPage.signal.followOnly'),
+        t('moderationContent.followOnlyDetail')
       ))
     }
   }
@@ -503,10 +507,10 @@ export function decideContent ({
     reasons.push(contentReason(
       CONTENT_LAYER.CONTEXT_UNAVAILABLE,
       'site',
-      'Moderation data unavailable',
+      t('moderationContent.contextUnavailable'),
       status === 'error'
-        ? 'Your mute list could not be loaded; content is shown and labeled only with signals in the payload.'
-        : 'Your mute list is still loading; content is shown and labeled only with signals in the payload.',
+        ? t('moderationContent.contextUnavailableError')
+        : t('moderationContent.contextUnavailableLoading'),
       { status },
       null
     ))
@@ -516,8 +520,8 @@ export function decideContent ({
     reasons.push(contentReason(
       CONTENT_LAYER.CONTEXT_UNAVAILABLE,
       'site',
-      'Some mute lists could not be read',
-      listErrors + ' subscribed list' + (listErrors === 1 ? '' : 's') + ' could not be loaded.',
+      t('moderationContent.listErrors'),
+      t('moderationContent.listErrorsDetail', { count: listErrors }),
       { listErrors },
       null
     ))
@@ -528,10 +532,10 @@ export function decideContent ({
     reasons.push(contentReason(
       CONTENT_LAYER.CONTEXT_UNAVAILABLE,
       'site',
-      'Some list entries are not indexed',
-      listTruncated.length + ' list index' + (listTruncated.length === 1 ? ' is' : 'es are') +
-        ' partial. Members beyond the indexed cap are treated as unknown, not as safe' +
-        (partialMute ? ' (including mute-list membership)' : '') + '.',
+      t('moderationContent.listTruncated'),
+      partialMute
+        ? t('moderationContent.listTruncatedMute', { count: listTruncated.length })
+        : t('moderationContent.listTruncatedDetail', { count: listTruncated.length }),
       {
         listTruncated: listTruncated.length,
         owners: [...new Set(listTruncated.map(item => normalizeName(item && item.owner)).filter(Boolean))].slice(0, 8)

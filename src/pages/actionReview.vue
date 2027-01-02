@@ -202,6 +202,7 @@
 <script>
 import PageHeader from 'components/ui/PageHeader.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate } from 'src/i18n'
 import { openLogin } from 'src/utils/openLogin'
 import { isOnline } from 'src/services/connectivity'
 import {
@@ -366,7 +367,7 @@ export default {
     formatDate (value) {
       if (!Number.isFinite(value)) return ''
       try {
-        return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+        return formatDate(value, { dateStyle: 'medium', timeStyle: 'short' })
       } catch {
         return new Date(value).toISOString()
       }

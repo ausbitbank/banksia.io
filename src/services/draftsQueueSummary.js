@@ -4,6 +4,7 @@
 // but both are plain arrays. This helper turns them into the counts and the
 // single "what next" line the widget shows. No Vue imports.
 
+import { t } from '../i18n'
 import { draftDisplayTitle } from './drafts'
 import {
   nextActionableIndex,
@@ -19,18 +20,18 @@ function timestamp (value) {
 }
 
 function ageLabel (time, now) {
-  if (time === null) return 'Unknown age'
+  if (time === null) return t('draftsQueue.unknownAge')
   const diff = Math.max(0, Number(now) - time)
   const minutes = Math.floor(diff / 60000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return minutes + ' min ago'
+  if (minutes < 1) return t('draftsQueue.age.justNow')
+  if (minutes < 60) return t('draftsQueue.age.minutes', { count: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return hours + 'h ago'
+  if (hours < 24) return t('draftsQueue.age.hours', { count: hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return days + 'd ago'
+  if (days < 30) return t('draftsQueue.age.days', { count: days })
   const months = Math.floor(days / 30)
-  if (months < 12) return months + 'mo ago'
-  return Math.floor(months / 12) + 'y ago'
+  if (months < 12) return t('draftsQueue.age.months', { count: months })
+  return t('draftsQueue.age.years', { count: Math.floor(months / 12) })
 }
 
 function draftRow (draft, time, now) {

@@ -2,31 +2,31 @@
   <q-page class="tx-page">
     <div class="tx-wrap">
       <div class="tx-nav">
-        <q-btn flat dense no-caps icon="arrow_back" label="All blocks" to="/blocks" />
+        <q-btn flat dense no-caps icon="arrow_back" :label="$t('tx.allBlocks')" to="/blocks" />
         <q-space />
         <q-btn
           flat
           dense
           round
           icon="navigate_before"
-          aria-label="Previous transaction"
-          title="Previous transaction"
+          :aria-label="$t('tx.previousTransaction')"
+          :title="$t('tx.previousTransaction')"
           :disable="!prevTxId"
           @click="goTx(prevTxId)"
         />
-        <q-btn flat dense round icon="refresh" aria-label="Refresh transaction" title="Refresh transaction" :loading="loading" @click="loadTx(txId)" />
+        <q-btn flat dense round icon="refresh" :aria-label="$t('tx.refreshTransaction')" :title="$t('tx.refreshTransaction')" :loading="loading" @click="loadTx(txId)" />
         <q-btn
           flat
           dense
           round
           icon="navigate_next"
-          aria-label="Next transaction"
-          title="Next transaction"
+          :aria-label="$t('tx.nextTransaction')"
+          :title="$t('tx.nextTransaction')"
           :disable="!nextTxId"
           @click="goTx(nextTxId)"
         />
-        <share-menu :title="'Hive transaction ' + txId" :path="'/tx/' + txId" />
-        <q-btn flat dense no-caps icon="view_agenda" label="Block" :to="blockLink" :disable="!blockNum" />
+        <share-menu :title="$t('tx.hiveTransaction', { id: txId })" :path="'/tx/' + txId" />
+        <q-btn flat dense no-caps icon="view_agenda" :label="$t('tx.block')" :to="blockLink" :disable="!blockNum" />
       </div>
 
       <q-card v-if="loading" flat bordered class="tx-hero tx-hero--loading">
@@ -41,14 +41,14 @@
 
       <q-card v-else-if="loadError || !tx" flat bordered class="tx-state">
         <q-icon name="error_outline" size="2.4em" color="orange" aria-hidden="true" />
-        <h1 class="tx-state__title">Transaction not found</h1>
+        <h1 class="tx-state__title">{{ $t('tx.notFoundTitle') }}</h1>
         <p class="tx-state__text">
-          {{ loadError || 'The transaction may be too old, or the API node could not return it.' }}
+          {{ loadError || $t('tx.notFoundBody') }}
         </p>
         <code class="tx-state__id">{{ txId }}</code>
         <div class="row q-gutter-sm justify-center q-mt-md">
-          <q-btn outline no-caps color="primary" icon="refresh" label="Retry" @click="loadTx(txId)" />
-          <q-btn flat no-caps color="primary" icon="arrow_back" label="Back to blocks" to="/blocks" />
+          <q-btn outline no-caps color="primary" icon="refresh" :label="$t('tx.retry')" @click="loadTx(txId)" />
+          <q-btn flat no-caps color="primary" icon="arrow_back" :label="$t('tx.backToBlocks')" to="/blocks" />
         </div>
       </q-card>
 
@@ -59,17 +59,17 @@
               <div class="tx-hero__title-wrap">
                 <div class="tx-hero__eyebrow">
                   <q-badge :color="statusColor" :label="statusLabel" />
-                  <span>Hive transaction</span>
+                  <span>{{ $t('tx.eyebrow') }}</span>
                 </div>
-                <h1 class="tx-hero__title">Transaction {{ shortId }}</h1>
+                <h1 class="tx-hero__title">{{ $t('tx.title', { id: shortId }) }}</h1>
                 <div class="tx-hero__subtitle">
                   <template v-if="blockNum">
-                    Included in <router-link :to="blockLink">block {{ tidyNumber(blockNum) }}</router-link>
+                    {{ $t('tx.includedIn') }} <router-link :to="blockLink">{{ $t('tx.blockNumber', { number: tidyNumber(blockNum) }) }}</router-link>
                   </template>
-                  <template v-else>Block unknown</template>
+                  <template v-else>{{ $t('tx.blockUnknown') }}</template>
                   <template v-if="blockWitness">
                     <span class="tx-hero__dot">·</span>
-                    produced by <router-link :to="'/@' + blockWitness">@{{ blockWitness }}</router-link>
+                    {{ $t('tx.producedBy') }} <router-link :to="'/@' + blockWitness">@{{ blockWitness }}</router-link>
                   </template>
                   <template v-if="formattedTimestamp">
                     <span class="tx-hero__dot">·</span>
@@ -79,7 +79,7 @@
                   </template>
                 </div>
                 <div class="tx-hero__id">
-                  <span class="tx-hero__id-label">Transaction ID</span>
+                  <span class="tx-hero__id-label">{{ $t('tx.transactionId') }}</span>
                   <code>{{ tx.transaction_id }}</code>
                   <q-btn
                     flat
@@ -87,50 +87,50 @@
                     round
                     size="sm"
                     icon="content_copy"
-                    aria-label="Copy transaction ID"
-                    title="Copy transaction ID"
-                    @click="copy(tx.transaction_id, 'Transaction ID copied')"
+                    :aria-label="$t('tx.copyTransactionId')"
+                    :title="$t('tx.copyTransactionId')"
+                    @click="copy(tx.transaction_id, $t('tx.transactionIdCopied'))"
                   />
                 </div>
               </div>
               <div class="tx-hero__actions">
-                <q-btn outline no-caps color="primary" icon="content_copy" label="Copy ID" @click="copy(tx.transaction_id, 'Transaction ID copied')" />
-                <q-btn flat no-caps icon="view_agenda" label="View block" :to="blockLink" :disable="!blockNum" />
+                <q-btn outline no-caps color="primary" icon="content_copy" :label="$t('tx.copyId')" @click="copy(tx.transaction_id, $t('tx.transactionIdCopied'))" />
+                <q-btn flat no-caps icon="view_agenda" :label="$t('tx.viewBlock')" :to="blockLink" :disable="!blockNum" />
               </div>
             </div>
 
             <div class="tx-metrics">
               <div class="tx-metric">
-                <span class="tx-metric__label">Block</span>
+                <span class="tx-metric__label">{{ $t('tx.block') }}</span>
                 <router-link v-if="blockNum" :to="blockLink" class="tx-metric__value">{{ tidyNumber(blockNum) }}</router-link>
                 <span v-else class="tx-metric__value">—</span>
               </div>
               <div class="tx-metric">
-                <span class="tx-metric__label">Transaction</span>
+                <span class="tx-metric__label">{{ $t('tx.transaction') }}</span>
                 <span class="tx-metric__value">#{{ transactionNumber }}</span>
               </div>
               <div class="tx-metric">
-                <span class="tx-metric__label">Operations</span>
+                <span class="tx-metric__label">{{ $t('tx.operations') }}</span>
                 <span class="tx-metric__value">{{ operations.length }}</span>
               </div>
               <div class="tx-metric">
-                <span class="tx-metric__label">Signatures</span>
+                <span class="tx-metric__label">{{ $t('tx.signatures') }}</span>
                 <span class="tx-metric__value">{{ signatures.length }}</span>
               </div>
               <div class="tx-metric tx-metric--wide">
-                <span class="tx-metric__label">Expiration</span>
+                <span class="tx-metric__label">{{ $t('tx.expiration') }}</span>
                 <span class="tx-metric__value tx-metric__mono">{{ formattedExpiration }}</span>
               </div>
               <div class="tx-metric tx-metric--wide">
-                <span class="tx-metric__label">RC cost</span>
+                <span class="tx-metric__label">{{ $t('tx.rcCost') }}</span>
                 <span class="tx-metric__value tx-metric__mono">{{ rcCost }}</span>
               </div>
               <div class="tx-metric tx-metric--wide">
-                <span class="tx-metric__label">Reference block</span>
+                <span class="tx-metric__label">{{ $t('tx.referenceBlock') }}</span>
                 <span class="tx-metric__value tx-metric__mono">{{ referenceBlock }}</span>
               </div>
               <div class="tx-metric tx-metric--wide">
-                <span class="tx-metric__label">Status</span>
+                <span class="tx-metric__label">{{ $t('tx.status') }}</span>
                 <span class="tx-metric__value">{{ statusDetail }}</span>
               </div>
             </div>
@@ -146,20 +146,20 @@
             indicator-color="primary"
             class="tx-tabs"
             mobile-arrows
-            aria-label="Transaction content"
+            :aria-label="$t('tx.contentAria')"
           >
-            <q-tab name="operations" :label="'Operations (' + operations.length + ')'" />
-            <q-tab name="raw" label="Raw JSON" />
+            <q-tab name="operations" :label="$t('tx.operationsTab', { count: operations.length })" />
+            <q-tab name="raw" :label="$t('tx.rawJson')" />
           </q-tabs>
 
           <q-tab-panels v-model="tab" animated class="tx-panels">
             <q-tab-panel name="operations">
               <div v-if="operations.length === 0" class="tx-empty">
-                This transaction contains no operations.
+                {{ $t('tx.noOperations') }}
               </div>
               <div v-else class="tx-ops">
                 <div v-for="(operation, index) in operations" :key="index" class="tx-op">
-                  <div v-if="operations.length > 1" class="tx-op__label">Operation {{ index + 1 }}</div>
+                  <div v-if="operations.length > 1" class="tx-op__label">{{ $t('tx.operationNumber', { number: index + 1 }) }}</div>
                   <block-operation :operation="{ op: operation }" />
                 </div>
               </div>
@@ -173,8 +173,8 @@
               <div v-if="signatures.length" class="tx-signatures">
                 <div class="tx-signatures__head">
                   <div>
-                    <div class="tx-signatures__title">Signatures</div>
-                    <div class="tx-signatures__hint">The signatures below sign the raw transaction JSON.</div>
+                    <div class="tx-signatures__title">{{ $t('tx.signatures') }}</div>
+                    <div class="tx-signatures__hint">{{ $t('tx.signaturesHint') }}</div>
                   </div>
                   <q-badge color="blue-grey-9">{{ signatures.length }}</q-badge>
                 </div>
@@ -186,9 +186,9 @@
                     round
                     size="sm"
                     icon="content_copy"
-                    :aria-label="'Copy signature ' + (index + 1)"
-                    title="Copy signature"
-                    @click="copy(signature, 'Signature copied')"
+                    :aria-label="$t('tx.copySignatureN', { number: index + 1 })"
+                    :title="$t('tx.copySignature')"
+                    @click="copy(signature, $t('tx.signatureCopied'))"
                   />
                 </div>
               </div>
@@ -198,10 +198,10 @@
               <div class="tx-raw">
                 <div class="tx-raw__head">
                   <div>
-                    <div class="tx-raw__title">Raw transaction JSON</div>
-                    <div class="tx-raw__hint">Expand objects and arrays with the tree controls.</div>
+                    <div class="tx-raw__title">{{ $t('tx.rawTitle') }}</div>
+                    <div class="tx-raw__hint">{{ $t('tx.rawHint') }}</div>
                   </div>
-                  <q-btn flat dense no-caps icon="content_copy" label="Copy JSON" @click="copyJson" />
+                  <q-btn flat dense no-caps icon="content_copy" :label="$t('tx.copyJson')" @click="copyJson" />
                 </div>
                 <json-viewer :data="tx" :deep="1" :showLength="true" />
               </div>
@@ -216,20 +216,20 @@
             no-caps
             color="primary"
             icon="navigate_before"
-            label="Previous transaction"
+            :label="$t('tx.previousTransaction')"
             @click="goTx(prevTxId)"
           />
-          <q-btn v-else outline no-caps color="primary" icon="arrow_back" label="Back to block" :to="blockLink" :disable="!blockNum" />
+          <q-btn v-else outline no-caps color="primary" icon="arrow_back" :label="$t('tx.backToBlock')" :to="blockLink" :disable="!blockNum" />
           <q-btn
             v-if="nextTxId"
             outline
             no-caps
             color="primary"
             icon-right="navigate_next"
-            label="Next transaction"
+            :label="$t('tx.nextTransaction')"
             @click="goTx(nextTxId)"
           />
-          <q-btn v-else outline no-caps color="primary" icon-right="view_agenda" label="View block" :to="blockLink" :disable="!blockNum" />
+          <q-btn v-else outline no-caps color="primary" icon-right="view_agenda" :label="$t('tx.viewBlock')" :to="blockLink" :disable="!blockNum" />
         </div>
       </template>
     </div>
@@ -579,6 +579,7 @@ const jsonViewer = defineAsyncComponent(() => import('components/JsonViewer.vue'
 import BlockOperation from 'components/BlockOperation.vue'
 import NftTrxPanel from 'components/nft/NftTrxPanel.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatNumber, t } from 'src/i18n'
 import {
   describeTransactionStatus,
   findTransactionNeighbours,
@@ -752,7 +753,7 @@ export default {
           console.error('Failed to load transaction', error)
         }
         this.tx = null
-        this.loadError = 'The transaction may be too old, or the API node could not return it.'
+        this.loadError = t('tx.notFoundBody')
         this.setErrorMeta()
       } finally {
         this.loading = false
@@ -790,7 +791,7 @@ export default {
     tidyNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '—'
-      return number.toLocaleString('en-US')
+      return formatNumber(number)
     },
     copy (value, message) {
       if (!value) return
@@ -800,29 +801,29 @@ export default {
     copyJson () {
       if (!this.tx) return
       copyToClipboard(JSON.stringify(this.tx, null, 2))
-      this.$q.notify({ type: 'positive', message: 'Raw transaction JSON copied' })
+      this.$q.notify({ type: 'positive', message: t('tx.rawJsonCopied') })
     },
     setLoadingMeta () {
       setPageMeta({
-        title: 'Hive transaction ' + this.shortId,
-        description: 'Hive transaction ' + this.txId + ' — operations, signatures, block inclusion and raw JSON.',
+        title: t('tx.hiveTransaction', { id: this.shortId }),
+        description: t('tx.metaLoadingDescription', { id: this.txId }),
         url: '/tx/' + this.txId
       })
     },
     setLoadedMeta () {
-      const block = this.blockNum ? ' in block ' + this.blockNum : ''
+      const block = this.blockNum ? t('tx.inBlock', { number: this.blockNum }) : ''
       const opTypes = [...new Set(this.operations.map(operation => operation[0]))]
-      const ops = opTypes.length ? opTypes.join(', ') : 'no operations'
+      const ops = opTypes.length ? opTypes.join(', ') : t('tx.noOperationsMeta')
       setPageMeta({
-        title: 'Hive transaction ' + this.shortId,
-        description: 'Hive transaction ' + this.txId + block + ' — ' + ops + ' operation(s), signatures and raw JSON.',
+        title: t('tx.hiveTransaction', { id: this.shortId }),
+        description: t('tx.metaDescription', { id: this.txId, block, ops }),
         url: '/tx/' + this.txId
       })
     },
     setErrorMeta () {
       setPageMeta({
-        title: 'Transaction ' + this.shortId + ' not found',
-        description: 'Hive transaction ' + this.txId + ' could not be loaded.',
+        title: t('tx.metaErrorTitle', { id: this.shortId }),
+        description: t('tx.metaErrorDescription', { id: this.txId }),
         noindex: true
       })
     }

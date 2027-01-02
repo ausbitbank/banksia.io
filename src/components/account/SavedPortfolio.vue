@@ -1,10 +1,10 @@
 <template>
-  <section class="saved-portfolio" aria-label="Combined saved-account portfolio">
+  <section class="saved-portfolio" :aria-label="$t('savedPortfolio.ariaLabel')">
     <header class="saved-portfolio__head">
       <div>
-        <h2 class="saved-portfolio__title">Combined portfolio</h2>
+        <h2 class="saved-portfolio__title">{{ $t('savedPortfolio.title') }}</h2>
         <p class="saved-portfolio__hint">
-          Read-only public chain data for all saved accounts. Nothing is signed, uploaded or stored.
+          {{ $t('savedPortfolio.hint') }}
         </p>
       </div>
       <q-btn
@@ -13,7 +13,7 @@
         no-caps
         color="primary"
         icon="refresh"
-        label="Refresh"
+        :label="$t('moderationPage.refresh')"
         :loading="loading"
         :disable="!hasAccounts || loading"
         @click="loadPortfolio({ force: true })"
@@ -22,30 +22,30 @@
 
     <div v-if="loading && !loaded" class="saved-portfolio__state" role="status">
       <q-spinner color="primary" size="22px" />
-      <span>Loading public balances…</span>
+      <span>{{ $t('savedPortfolio.loading') }}</span>
     </div>
 
     <template v-else-if="loaded">
       <p v-if="error" class="saved-portfolio__notice saved-portfolio__notice--error" role="alert">{{ error }}</p>
       <p v-if="globalPropsMissing && hasAccounts" class="saved-portfolio__notice">
-        Global properties are unavailable right now, so HP conversion and totals may be incomplete.
+        {{ $t('savedPortfolio.globalPropsMissing') }}
       </p>
       <p v-if="priceWarning && hasAccounts" class="saved-portfolio__notice">{{ priceWarning }}</p>
 
       <template v-if="hasAccounts">
         <div class="saved-portfolio__totals">
           <div class="saved-portfolio__total">
-            <span class="saved-portfolio__label">Combined value</span>
+            <span class="saved-portfolio__label">{{ $t('savedPortfolio.combinedValue') }}</span>
             <span class="saved-portfolio__value">{{ totalsUsdLabel }}</span>
             <span v-if="hasPrices" class="saved-portfolio__sub">{{ priceSourceLabel }}</span>
           </div>
           <dl class="saved-portfolio__assets">
             <div>
-              <dt>Liquid HIVE</dt>
+              <dt>{{ $t('walletPage.liquidHiveLabel') }}</dt>
               <dd>{{ formatAsset(portfolio.totals.liquidHive) }}</dd>
             </div>
             <div>
-              <dt>Liquid HBD</dt>
+              <dt>{{ $t('walletPage.liquidHbdLabel') }}</dt>
               <dd>{{ formatAsset(portfolio.totals.liquidHbd) }}</dd>
             </div>
             <div>
@@ -53,11 +53,11 @@
               <dd>{{ formatAsset(portfolio.totals.hp) }}</dd>
             </div>
             <div>
-              <dt>Savings HIVE</dt>
+              <dt>{{ $t('walletPage.savingsHiveLabel') }}</dt>
               <dd>{{ formatAsset(portfolio.totals.savingsHive) }}</dd>
             </div>
             <div>
-              <dt>Savings HBD</dt>
+              <dt>{{ $t('walletPage.savingsHbdLabel') }}</dt>
               <dd>{{ formatAsset(portfolio.totals.savingsHbd) }}</dd>
             </div>
           </dl>
@@ -77,15 +77,17 @@
                 <span>HBD {{ formatAsset(row.portfolio.liquidHbd) }}</span>
                 <span>HP {{ formatAsset(row.portfolio.stakedHive) }}</span>
                 <span>
-                  Savings {{ formatAsset(row.portfolio.savingsHive) }} HIVE /
-                  {{ formatAsset(row.portfolio.savingsHbd) }} HBD
+                  {{ $t('savedPortfolio.savingsRow', {
+                    hive: formatAsset(row.portfolio.savingsHive),
+                    hbd: formatAsset(row.portfolio.savingsHbd)
+                  }) }}
                 </span>
               </div>
             </template>
             <template v-else>
               <div class="saved-portfolio__row-head">
                 <span class="saved-portfolio__username">@{{ row.username }}</span>
-                <span class="saved-portfolio__failed">Unavailable</span>
+                <span class="saved-portfolio__failed">{{ $t('healthPage.unavailable') }}</span>
               </div>
               <p class="saved-portfolio__row-error">{{ row.error }}</p>
             </template>
@@ -94,7 +96,7 @@
       </template>
 
       <p v-else class="saved-portfolio__empty">
-        Save an account to see its combined portfolio here.
+        {{ $t('savedPortfolio.empty') }}
       </p>
     </template>
   </section>
@@ -106,6 +108,7 @@ import { getHivePricesSnapshot } from 'src/services/prices'
 import { aggregateSavedPortfolios } from 'src/services/wallet/savedPortfolio'
 import { tidyNumber } from 'src/services/wallet/wallet'
 import { formatUsd } from 'src/utils/format'
+import { t } from 'src/i18n'
 
 export default {
   name: 'SavedPortfolio',
@@ -171,13 +174,13 @@ export default {
     },
     priceSourceLabel () {
       const source = this.priceSnapshot?.source
-      if (source === 'coingecko') return 'Current prices from CoinGecko; not historical values'
-      if (source === 'hive-median') return 'Current prices from Hive median fallback; not historical values'
-      return 'Current public prices; not historical values'
+      if (source === 'coingecko') return t('savedPortfolio.priceSourceCoinGecko')
+      if (source === 'hive-median') return t('savedPortfolio.priceSourceHiveMedian')
+      return t('savedPortfolio.priceSourceDefault')
     },
     priceWarning () {
       if (!this.hasAccounts || this.hasPrices) return ''
-      return 'Public HIVE/HBD prices are unavailable; showing asset amounts without USD values.'
+      return t('savedPortfolio.priceWarning')
     },
     globalPropsMissing () {
       return !this.globalProps || Boolean(this.globalProps.empty)
@@ -186,9 +189,9 @@ export default {
       const { failedCount, readyCount, rows } = this.portfolio
       if (failedCount === 0) return ''
       if (readyCount > 0) {
-        return failedCount + ' of ' + rows.length + ' saved accounts could not be loaded; combined totals exclude them.'
+        return t('savedPortfolio.partialFailed', { failed: failedCount, total: rows.length })
       }
-      return this.error ? '' : 'No saved accounts could be loaded from public chain data.'
+      return this.error ? '' : t('savedPortfolio.noAccountsLoaded')
     }
   },
   watch: {
@@ -236,7 +239,7 @@ export default {
           this.accountData = byName
         } else {
           this.accountData = {}
-          this.error = 'Public account data could not be loaded. Refresh to try again.'
+          this.error = t('savedPortfolio.loadError')
         }
 
         this.globalProps = globalPropsResult.status === 'fulfilled'

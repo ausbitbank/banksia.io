@@ -7,19 +7,19 @@
 // into a different site.
 
 import { isHexColor } from './color'
+import { t } from '../i18n/index.js'
 
 const SCHEMA = 'banksia.io/theme@1'
 
 function manifest (data) {
-  return {
+  return Object.defineProperties({
     schema: SCHEMA,
     scope: 'site',
     author: 'banksia.io',
     remixedFrom: null,
     shape: { radius: 'soft', border: 'hairline', shadow: 'soft' },
-    effects: { texture: 'none', motion: 'none', ambient: 'none' },
-    ...data
-  }
+    effects: { texture: 'none', motion: 'none', ambient: 'none' }
+  }, Object.getOwnPropertyDescriptors(data))
 }
 
 const PAPER_DARK = {
@@ -105,11 +105,11 @@ const GALLERY_LIGHT = {
 export const BLOG_THEMES = [
   manifest({
     id: 'paper',
-    name: 'Paper',
-    mood: 'Warm, quiet long-form reading',
+    get name () { return t('blogTheme.paper.name') },
+    get mood () { return t('blogTheme.paper.mood') },
     tags: ['light', 'serif', 'editorial'],
     mode: 'light',
-    description: 'Cream page, serif body and a rust accent. The default blog look.',
+    get description () { return t('blogTheme.paper.description') },
     type: { body: 'serif', display: 'serif', mono: 'mono' },
     tokens: {
       bg: '#fbf8f1',
@@ -130,11 +130,11 @@ export const BLOG_THEMES = [
   }),
   manifest({
     id: 'studio',
-    name: 'Studio',
-    mood: 'Neutral dark, product and project updates',
+    get name () { return t('blogTheme.studio.name') },
+    get mood () { return t('blogTheme.studio.mood') },
     tags: ['dark', 'sans', 'modern'],
     mode: 'dark',
-    description: 'Slate surfaces, amber accent and a clean sans body.',
+    get description () { return t('blogTheme.studio.description') },
     type: { body: 'sans', display: 'sans', mono: 'mono' },
     shape: { radius: 'soft', border: 'hairline', shadow: 'crisp' },
     tokens: {
@@ -156,11 +156,11 @@ export const BLOG_THEMES = [
   }),
   manifest({
     id: 'terminal',
-    name: 'Terminal',
-    mood: 'Green phosphor, developer notes',
+    get name () { return t('blogTheme.terminal.name') },
+    get mood () { return t('blogTheme.terminal.mood') },
     tags: ['dark', 'mono', 'technical'],
     mode: 'dark',
-    description: 'Monospace type on near-black with a phosphor-green accent.',
+    get description () { return t('blogTheme.terminal.description') },
     type: { body: 'mono', display: 'mono', mono: 'mono' },
     shape: { radius: 'sharp', border: 'hairline', shadow: 'none' },
     tokens: {
@@ -182,11 +182,11 @@ export const BLOG_THEMES = [
   }),
   manifest({
     id: 'journal',
-    name: 'Journal',
-    mood: 'Quiet, narrow, long-form notes',
+    get name () { return t('blogTheme.journal.name') },
+    get mood () { return t('blogTheme.journal.mood') },
     tags: ['light', 'serif', 'calm'],
     mode: 'light',
-    description: 'A warm off-white column with a muted brown accent.',
+    get description () { return t('blogTheme.journal.description') },
     type: { body: 'serif', display: 'serif', mono: 'mono' },
     shape: { radius: 'soft', border: 'hairline', shadow: 'soft' },
     tokens: {
@@ -208,11 +208,11 @@ export const BLOG_THEMES = [
   }),
   manifest({
     id: 'gallery',
-    name: 'Gallery',
-    mood: 'Image-first, dark and visual',
+    get name () { return t('blogTheme.gallery.name') },
+    get mood () { return t('blogTheme.gallery.mood') },
     tags: ['dark', 'sans', 'visual'],
     mode: 'dark',
-    description: 'Deep charcoal, crisp type and a vivid rose accent.',
+    get description () { return t('blogTheme.gallery.description') },
     type: { body: 'sans', display: 'sans', mono: 'mono' },
     shape: { radius: 'round', border: 'none', shadow: 'crisp' },
     tokens: {

@@ -5,6 +5,7 @@
 // action either records local history or prepares a reviewed local inbox item.
 
 import { browserStorage, readStoredJson, storageGet, storageRemove, storageSetJson, storageSetRaw } from '../../utils/storage'
+import { t } from '../../i18n'
 
 export const RECIPES_STORAGE_KEY = 'banksia.recipes.v1'
 export const RECIPE_INBOX_KEY = 'banksia.recipeInbox.v1'
@@ -1510,9 +1511,13 @@ export function recipeSummary (recipe) {
   if (!normalized) return ''
   const params = normalized.trigger.params
   if (normalized.trigger.type === 'price') {
-    return 'Price ' + params.asset + ' ' + params.direction + ' ' + params.threshold
+    return t('recipes.summary.price', {
+      asset: params.asset,
+      direction: t('recipes.direction.' + params.direction),
+      threshold: params.threshold
+    })
   }
-  return 'Manual'
+  return t('recipesPage.triggerManual')
 }
 export function sampleEventForRecipe (recipe, now = Date.now()) {
   const normalized = normalizeRecipe(recipe, now)
@@ -1523,5 +1528,5 @@ export function sampleEventForRecipe (recipe, now = Date.now()) {
   if (normalized.trigger.type === 'price') {
     return { ...base, type: 'price', asset: params.asset, value: params.threshold }
   }
-  return { ...base, type: 'manual', recipeId: normalized.id, message: 'Manual sample' }
+  return { ...base, type: 'manual', recipeId: normalized.id, message: t('recipes.sample.manual') }
 }

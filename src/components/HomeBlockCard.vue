@@ -4,12 +4,12 @@
       <div>
         <div class="home-eyebrow">
           <span class="home-live-dot" :class="{ 'is-live': followingHead }" aria-hidden="true"></span>
-          {{ followingHead ? 'Live block' : 'Block explorer' }}
+          {{ followingHead ? $t('homeBlockCard.liveBlock') : $t('homeBlockCard.blockExplorer') }}
         </div>
         <div class="home-block__title-row">
           <h2 class="home-panel__title">
-            <router-link v-if="blockNumber" :to="blockLink">Block {{ blockNumberLabel }}</router-link>
-            <span v-else>Latest block</span>
+            <router-link v-if="blockNumber" :to="blockLink">{{ $t('homeBlockCard.blockTitle', { number: blockNumberLabel }) }}</router-link>
+            <span v-else>{{ $t('homeBlockCard.latestBlock') }}</span>
           </h2>
           <q-btn
             flat
@@ -17,8 +17,8 @@
             round
             size="sm"
             icon="navigate_before"
-            aria-label="Previous block"
-            title="Previous block"
+            :aria-label="$t('homeBlockCard.previousBlock')"
+            :title="$t('homeBlockCard.previousBlock')"
             :disable="!blockNumber || blockNumber <= 1"
             @click="goToBlock(blockNumber - 1)"
           />
@@ -28,32 +28,32 @@
             round
             size="sm"
             icon="navigate_next"
-            aria-label="Next block"
-            title="Next block"
+            :aria-label="$t('homeBlockCard.nextBlock')"
+            :title="$t('homeBlockCard.nextBlock')"
             :disable="!blockNumber || isHead"
             @click="goToBlock(blockNumber + 1)"
           />
         </div>
       </div>
       <div class="home-panel__actions">
-        <q-btn flat dense round icon="refresh" aria-label="Refresh latest block" title="Refresh latest block" :loading="refreshing" @click="loadLatest({ force: true })" />
-        <router-link to="/blocks" class="home-panel__link">All blocks</router-link>
+        <q-btn flat dense round icon="refresh" :aria-label="$t('homeBlockCard.refreshLatest')" :title="$t('homeBlockCard.refreshLatest')" :loading="refreshing" @click="loadLatest({ force: true })" />
+        <router-link to="/blocks" class="home-panel__link">{{ $t('homeBlockCard.allBlocks') }}</router-link>
       </div>
     </q-card-section>
 
     <div v-if="staleAt" class="home-panel__notice">
       <data-notice
         variant="stale"
-        :message="offline ? 'Offline — showing the saved block.' : 'Live refresh failed — showing the saved block.'"
+        :message="offline ? $t('homeBlockCard.staleOffline') : $t('homeBlockCard.staleRefreshFailed')"
         :updated-at="staleAt"
-        action-label="Retry"
+        :action-label="$t('common.retry')"
         @action="loadLatest({ force: true })"
       />
     </div>
     <div v-else-if="cachedAt && snapshotAged" class="home-panel__notice">
       <data-notice
         variant="info"
-        message="Showing the last published snapshot while the live block loads."
+        :message="$t('homeBlockCard.snapshotNotice')"
         :updated-at="cachedAt"
       />
     </div>
@@ -74,53 +74,53 @@
     <q-card-section v-else-if="error && !block" class="home-panel__state">
       <q-icon name="error_outline" size="24px" color="orange" aria-hidden="true" />
       <span>{{ error }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadLatest({ force: true })" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="loadLatest({ force: true })" />
     </q-card-section>
 
     <template v-else-if="block">
       <q-card-section class="home-block__witness">
         <q-avatar size="28px">
-          <q-img :src="avatarUrl(block.witness)" :alt="'Avatar of witness @' + block.witness" />
+          <q-img :src="avatarUrl(block.witness)" :alt="$t('homeBlockCard.witnessAvatarAlt', { witness: block.witness })" />
         </q-avatar>
         <div class="home-block__witness-text">
           <div>
-            Produced by <router-link :to="'/@' + block.witness">@{{ block.witness }}</router-link>
+            {{ $t('homeBlockCard.producedBy') }} <router-link :to="'/@' + block.witness">@{{ block.witness }}</router-link>
           </div>
           <div class="home-block__witness-sub">
             <span :title="formattedTimestamp">{{ relativeTimestamp }}</span>
             <span aria-hidden="true">·</span>
-            <span>{{ transactions }} transaction{{ transactions === 1 ? '' : 's' }}</span>
+            <span>{{ $t('homeBlockCard.transactionsCount', { count: transactions }) }}</span>
           </div>
         </div>
       </q-card-section>
 
       <div class="home-block__metrics">
         <div class="home-block__metric">
-          <span class="home-block__metric-label">Transactions</span>
+          <span class="home-block__metric-label">{{ $t('homeBlockCard.transactions') }}</span>
           <span class="home-block__metric-value">{{ transactions }}</span>
         </div>
         <div class="home-block__metric">
-          <span class="home-block__metric-label">Operations</span>
+          <span class="home-block__metric-label">{{ $t('homeBlockCard.operations') }}</span>
           <span class="home-block__metric-value">{{ operations }}</span>
         </div>
         <div class="home-block__metric">
-          <span class="home-block__metric-label">Background events</span>
+          <span class="home-block__metric-label">{{ $t('homeBlockCard.backgroundEvents') }}</span>
           <span class="home-block__metric-value">{{ virtualCount }}</span>
         </div>
         <div class="home-block__metric">
-          <span class="home-block__metric-label">Size</span>
+          <span class="home-block__metric-label">{{ $t('homeBlockCard.size') }}</span>
           <span class="home-block__metric-value">{{ sizeKb }} KB</span>
         </div>
       </div>
 
       <div v-if="!compact && mix.length" class="home-block__mix">
-        <span class="home-block__mix-label">Activity</span>
+        <span class="home-block__mix-label">{{ $t('homeBlockCard.activity') }}</span>
         <span v-for="item in mix" :key="item.type" class="home-block__mix-chip">{{ item.count }}× {{ item.label }}</span>
       </div>
 
       <q-card-section class="home-panel__footer">
         <span>{{ formattedTimestamp }}</span>
-        <router-link :to="blockLink">View block details</router-link>
+        <router-link :to="blockLink">{{ $t('homeBlockCard.viewBlockDetails') }}</router-link>
       </q-card-section>
     </template>
   </q-card>
@@ -242,6 +242,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { formatNumber } from 'src/i18n'
 import { pollWhileVisible } from 'src/services/polling'
 import { fetchGlobalProps } from 'src/services/chain/chainData'
 import {
@@ -296,7 +297,7 @@ export default {
       return this.blockNum || 0
     },
     blockNumberLabel () {
-      return this.blockNumber ? this.blockNumber.toLocaleString('en-US') : ''
+      return this.blockNumber ? formatNumber(this.blockNumber) : ''
     },
     blockLink () {
       return this.blockNumber ? '/b/' + this.blockNumber : '/blocks'
@@ -403,7 +404,7 @@ export default {
         if (this.block) {
           this.staleAt = Date.now()
         } else if (!this.restoreSnapshot()) {
-          this.error = 'Could not load the latest block.'
+          this.error = this.$t('homeBlockCard.loadLatestError')
         }
         this.loading = false
         this.refreshing = false
@@ -480,7 +481,7 @@ export default {
         if (this.block) {
           this.staleAt = Date.now()
         } else if (!this.restoreSnapshot(number)) {
-          this.error = 'Could not load block ' + number + '.'
+          this.error = this.$t('homeBlockCard.loadBlockError', { number })
         }
       } finally {
         if (token === this.loadToken) {

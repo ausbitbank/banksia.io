@@ -3,8 +3,8 @@
     v-if="visible"
     class="route-progress"
     role="progressbar"
-    aria-label="Loading page"
-    aria-valuetext="Loading page"
+    :aria-label="$t('routeProgress.aria')"
+    :aria-valuetext="$t('routeProgress.aria')"
   >
     <div class="route-progress__bar" aria-hidden="true"></div>
   </div>

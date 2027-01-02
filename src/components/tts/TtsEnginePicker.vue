@@ -1,7 +1,7 @@
 <template>
-  <section class="tts-picker" aria-label="Speech engine">
-    <div class="tts-picker__heading">Voice engine</div>
-    <div class="tts-picker__engines" role="group" aria-label="Voice engine">
+  <section class="tts-picker" :aria-label="$t('ttsEnginePicker.speechEngineAria')">
+    <div class="tts-picker__heading">{{ $t('ttsEnginePicker.voiceEngine') }}</div>
+    <div class="tts-picker__engines" role="group" :aria-label="$t('ttsEnginePicker.voiceEngine')">
       <div
         v-for="provider in providers"
         :key="provider.id"
@@ -23,16 +23,16 @@
             v-if="!isInstalled(provider)"
             type="button"
             class="tts-engine__action"
-            :aria-label="'Download ' + provider.label"
+            :aria-label="$t('ttsEnginePicker.downloadProvider', { provider: provider.label })"
             @click="openDownload(provider.id)"
-          >Download</button>
+          >{{ $t('ttsEnginePicker.download') }}</button>
           <button
             v-else
             type="button"
             class="tts-engine__action tts-engine__action--danger"
-            :aria-label="'Remove ' + provider.label"
+            :aria-label="$t('ttsEnginePicker.removeProvider', { provider: provider.label })"
             @click="remove(provider)"
-          >Remove</button>
+          >{{ $t('common.remove') }}</button>
         </div>
       </div>
     </div>
@@ -54,8 +54,8 @@
     </div>
 
     <div class="tts-picker__row">
-      <div class="tts-picker__row-label">Speed</div>
-      <div class="tts-picker__chips" role="group" aria-label="Speech speed">
+      <div class="tts-picker__row-label">{{ $t('ttsEnginePicker.speed') }}</div>
+      <div class="tts-picker__chips" role="group" :aria-label="$t('ttsEnginePicker.speedAria')">
         <button
           v-for="option in rateOptions"
           :key="option.value"
@@ -69,7 +69,7 @@
     </div>
 
     <div class="tts-picker__row">
-      <label class="tts-picker__row-label" for="tts-voice-select">Voice</label>
+      <label class="tts-picker__row-label" for="tts-voice-select">{{ $t('ttsEnginePicker.voice') }}</label>
       <select
         id="tts-voice-select"
         class="tts-picker__select"
@@ -77,13 +77,13 @@
         :disabled="!ttsState.voices.length"
         @change="ttsController.setVoice($event.target.value)"
       >
-        <option v-if="ttsState.providerId === 'system'" value="">System default</option>
+        <option v-if="ttsState.providerId === 'system'" value="">{{ $t('ttsEnginePicker.systemDefault') }}</option>
         <option v-for="voice in ttsState.voices" :key="voice.id" :value="voice.id">
           {{ voice.label }}{{ voice.language ? ' · ' + voice.language : '' }}
         </option>
       </select>
       <p v-if="!ttsState.voices.length" class="tts-picker__hint">
-        No voices are available for this engine yet.
+        {{ $t('ttsEnginePicker.noVoices') }}
       </p>
     </div>
 
@@ -131,10 +131,14 @@ export default {
       return ttsQuality(ttsState.providerId, ttsState.quality)
     },
     qualityRowLabel () {
-      return ttsState.providerId === 'pocket-100m' ? 'Language' : 'Quality'
+      return ttsState.providerId === 'pocket-100m'
+        ? this.$t('ttsEnginePicker.language')
+        : this.$t('ttsEnginePicker.quality')
     },
     qualityGroupLabel () {
-      return ttsState.providerId === 'pocket-100m' ? 'Speech language' : 'Speech quality'
+      return ttsState.providerId === 'pocket-100m'
+        ? this.$t('ttsEnginePicker.speechLanguage')
+        : this.$t('ttsEnginePicker.speechQuality')
     }
   },
   watch: {
@@ -164,7 +168,11 @@ export default {
       return Boolean(this.installedStatus(provider)?.installed)
     },
     engineMeta (provider) {
-      if (provider.kind === 'system') return '0 MB · ' + (provider.languageLabel || 'System voices')
+      if (provider.kind === 'system') {
+        return this.$t('ttsEnginePicker.systemMeta', {
+          language: provider.languageLabel || this.$t('ttsEnginePicker.systemVoices')
+        })
+      }
       const status = this.installedStatus(provider)
       const qualityId = provider.id === ttsState.providerId ? ttsState.quality : provider.qualities[0].id
       const quality = ttsQuality(provider.id, qualityId)
@@ -173,14 +181,18 @@ export default {
     },
     engineState (provider) {
       if (provider.kind === 'system') {
-        return ttsState.systemVoices.length ? '✓ installed' : 'Speech unavailable'
+        return ttsState.systemVoices.length
+          ? this.$t('ttsEnginePicker.installedState')
+          : this.$t('ttsEnginePicker.speechUnavailable')
       }
       const status = this.installedStatus(provider)
       if (status?.installed) {
-        if (ttsState.providerId === provider.id && ttsState.warming) return '✓ ready · preparing…'
-        return '✓ ready'
+        if (ttsState.providerId === provider.id && ttsState.warming) {
+          return this.$t('ttsEnginePicker.readyPreparing')
+        }
+        return this.$t('ttsEnginePicker.ready')
       }
-      if (status?.stale) return 'Update'
+      if (status?.stale) return this.$t('ttsEnginePicker.update')
       return ''
     },
     async selectProvider (provider) {

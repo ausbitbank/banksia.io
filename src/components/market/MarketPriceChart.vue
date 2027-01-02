@@ -2,11 +2,11 @@
   <q-card flat bordered class="home-card home-panel market-chart">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Price action</div>
+        <div class="home-eyebrow">{{ $t('marketPriceChart.eyebrow') }}</div>
         <h2 class="home-panel__title">HIVE / HBD</h2>
       </div>
       <div class="market-chart__controls">
-        <div class="market-chart__segmented" role="group" aria-label="Chart range">
+        <div class="market-chart__segmented" role="group" :aria-label="$t('marketPriceChart.rangeAria')">
           <button
             v-for="option in ranges"
             :key="option.value"
@@ -16,11 +16,11 @@
             @click="setRange(option.value)"
           >{{ option.label }}</button>
         </div>
-        <div class="market-chart__segmented" role="group" aria-label="Chart style">
-          <button type="button" :class="{ 'is-active': type === 'candles' }" :aria-pressed="type === 'candles'" @click="type = 'candles'">Candles</button>
-          <button type="button" :class="{ 'is-active': type === 'line' }" :aria-pressed="type === 'line'" @click="type = 'line'">Line</button>
+        <div class="market-chart__segmented" role="group" :aria-label="$t('marketPriceChart.styleAria')">
+          <button type="button" :class="{ 'is-active': type === 'candles' }" :aria-pressed="type === 'candles'" @click="type = 'candles'">{{ $t('marketPriceChart.candlesStyle') }}</button>
+          <button type="button" :class="{ 'is-active': type === 'line' }" :aria-pressed="type === 'line'" @click="type = 'line'">{{ $t('marketPriceChart.lineStyle') }}</button>
         </div>
-        <button type="button" class="market-chart__reset" :disabled="!zoomed" @click="resetView">Reset</button>
+        <button type="button" class="market-chart__reset" :disabled="!zoomed" @click="resetView">{{ $t('marketPriceChart.resetLabel') }}</button>
       </div>
     </q-card-section>
 
@@ -36,7 +36,7 @@
       <template v-else>
         <span>{{ lastLabel }}</span>
         <span>EMA 20 <strong>{{ formatPrice(emaNow) }}</strong></span>
-        <span>Wheel to zoom · drag to pan</span>
+        <span>{{ $t('marketPriceChart.zoomHint') }}</span>
       </template>
     </div>
 
@@ -46,7 +46,7 @@
       </div>
       <div v-else-if="!candles.length" class="market-chart__empty">
         <q-icon name="show_chart" size="22px" aria-hidden="true" />
-        <span>No trades in this window yet.</span>
+        <span>{{ $t('marketPriceChart.empty') }}</span>
       </div>
       <svg
         v-else
@@ -171,7 +171,7 @@
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>{{ rangeLabel }} · {{ candles.length }} candles</span>
+      <span>{{ $t('marketPriceChart.candlesCount', { range: rangeLabel, count: candles.length }) }}</span>
       <span>{{ spreadLabel }}</span>
     </q-card-section>
   </q-card>
@@ -185,6 +185,7 @@ import {
   formatPrice,
   tradeCandles
 } from 'src/services/market/market'
+import { t } from 'src/i18n'
 
 let chartId = 0
 
@@ -209,16 +210,18 @@ export default {
       dragging: false,
       dragStartX: 0,
       dragStartView: null,
-      ranges: [
-        { value: '1H', label: '1H', ms: 60 * 60 * 1000 },
-        { value: '6H', label: '6H', ms: 6 * 60 * 60 * 1000 },
-        { value: '24H', label: '24H', ms: 24 * 60 * 60 * 1000 },
-        { value: 'ALL', label: 'All', ms: 'all' }
-      ],
       plot: { left: 10, right: 750, top: 16, priceBottom: 216, volumeTop: 230, volumeBottom: 270 }
     }
   },
   computed: {
+    ranges () {
+      return [
+        { value: '1H', label: '1H', ms: 60 * 60 * 1000 },
+        { value: '6H', label: '6H', ms: 6 * 60 * 60 * 1000 },
+        { value: '24H', label: '24H', ms: 24 * 60 * 60 * 1000 },
+        { value: 'ALL', label: t('marketPriceChart.rangeAll'), ms: 'all' }
+      ]
+    },
     rangeMs () {
       return this.ranges.find(range => range.value === this.rangeKey)?.ms || 24 * 60 * 60 * 1000
     },
@@ -382,21 +385,21 @@ export default {
     },
     lastLabel () {
       const candle = this.candles[this.candles.length - 1]
-      return candle ? 'Last ' + this.formatCandleTime(candle.time) : 'No trades'
+      return candle ? t('marketPriceChart.last', { time: this.formatCandleTime(candle.time) }) : t('marketPriceChart.noTrades')
     },
     rangeLabel () {
       return this.ranges.find(range => range.value === this.rangeKey)?.label || this.rangeKey
     },
     spreadLabel () {
       return this.stats.spreadPercent === null || this.stats.spreadPercent === undefined
-        ? 'Spread —'
-        : 'Spread ' + this.stats.spreadPercent.toFixed(2) + '%'
+        ? t('marketPriceChart.spreadNone')
+        : t('marketPriceChart.spread', { percent: this.stats.spreadPercent.toFixed(2) })
     },
     summaryLabel () {
       const last = this.candles[this.candles.length - 1]
       return last
-        ? 'HIVE / HBD price chart, ' + this.rangeLabel + ', last ' + formatPrice(last.close) + ' HBD per HIVE, ' + this.candles.length + ' candles.'
-        : 'HIVE / HBD price chart with no trades in this window.'
+        ? t('marketPriceChart.summary', { range: this.rangeLabel, price: formatPrice(last.close), count: this.candles.length })
+        : t('marketPriceChart.summaryEmpty')
     }
   },
   watch: {

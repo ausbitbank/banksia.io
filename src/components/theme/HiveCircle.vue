@@ -1,9 +1,9 @@
 <template>
   <section v-if="names.length" class="skin-circle" aria-labelledby="skin-circle-title">
-    <h2 id="skin-circle-title" class="skin-shelf__label">Hive Circle</h2>
+    <h2 id="skin-circle-title" class="skin-shelf__label">{{ $t('hiveCircle.title') }}</h2>
     <ul class="skin-circle__list">
       <li v-for="name in names" :key="name" class="skin-circle__item">
-        <router-link :to="'/@' + name" class="skin-circle__link" :aria-label="'@' + name + ' — Hive Circle'">
+        <router-link :to="'/@' + name" class="skin-circle__link" :aria-label="$t('hiveCircle.memberAria', { name })">
           <q-avatar size="42px" class="skin-circle__avatar">
             <profile-avatar :account="accountFor(name)" :username="name" alt="" loading="lazy" />
           </q-avatar>

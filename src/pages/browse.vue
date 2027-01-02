@@ -33,14 +33,14 @@
 
         <div v-if="isGlobal && tag" class="browse-head__tag">
           <q-chip dense square class="browse-head__tag-chip" color="primary" icon="tag">#{{ tag }}</q-chip>
-          <q-btn flat dense no-caps color="primary" icon="close" label="Clear tag" :to="clearTagLink" />
+          <q-btn flat dense no-caps color="primary" icon="close" :label="$t('browse.clearTag')" :to="clearTagLink" />
           <q-btn
             flat
             dense
             no-caps
             :color="tagIgnored ? 'positive' : 'primary'"
             :icon="tagIgnored ? 'visibility' : 'visibility_off'"
-            :label="tagIgnored ? 'Unignore tag' : 'Ignore tag'"
+            :label="tagIgnored ? $t('browse.unignoreTag') : $t('browse.ignoreTag')"
             @click="toggleTagFilter"
           />
           <local-follow-button type="tag" :value="tag" compact />
@@ -52,13 +52,13 @@
             :href="tagFeedUrl()"
             target="_blank"
             rel="noopener"
-            :aria-label="'Open RSS feed for #' + tag"
-            title="RSS feed"
+            :aria-label="$t('browse.rssAria', { tag })"
+            :title="$t('browse.rssTitle')"
           />
         </div>
       </header>
 
-      <nav v-if="isGlobal" class="browse-sort-nav" aria-label="Post sort">
+      <nav v-if="isGlobal" class="browse-sort-nav" :aria-label="$t('browse.sortAria')">
         <router-link
           v-for="option in sortOptions"
           :key="option.route"
@@ -71,7 +71,7 @@
         </router-link>
       </nav>
 
-      <h2 v-if="isGlobal" id="browse-feed-heading" class="sr-only">{{ heading }} feed</h2>
+      <h2 v-if="isGlobal" id="browse-feed-heading" class="sr-only">{{ $t('browse.feedHeading', { heading }) }}</h2>
       <section class="browse-feed" :aria-labelledby="isGlobal ? 'browse-feed-heading' : 'browse-page-title'">
         <browse-container
           :callMethod="callMethod"
@@ -184,6 +184,7 @@ import moderation from 'src/mixins/moderation'
 import { isTagIgnored } from 'src/services/tagFilters'
 import { accountFeedPath, communityFeedPath, tagFeedPath } from 'src/services/feed/feedUrls'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 
 const NoSkin = {
   name: 'NoSkin',
@@ -217,7 +218,7 @@ const CommunityHeaderLoading = defineComponent({
         h('section', {
           class: 'browse-community-skeleton__hero',
           'aria-busy': 'true',
-          'aria-label': 'Loading community'
+          'aria-label': t('browse.loadingCommunity')
         }, [
           h('div', { class: 'browse-community-skeleton__hero-inner' }, [
             h(QSkeleton, { class: 'browse-community-skeleton__avatar', type: 'circle', size: '72px' }),
@@ -235,7 +236,7 @@ const CommunityHeaderLoading = defineComponent({
         h('div', {
           class: 'browse-community-skeleton__feed',
           role: 'status',
-          'aria-label': 'Loading posts'
+          'aria-label': t('browse.loadingPosts')
         }, [1, 2, 3, 4].map(index => h('div', {
           key: index,
           class: 'browse-community-skeleton__card'
@@ -253,36 +254,36 @@ const CommunityHeaderLoading = defineComponent({
 })
 
 const SORT_LABELS = {
-  trending: 'Trending',
-  created: 'New',
-  hot: 'Hot',
-  payout: 'Top payout',
-  payout_comments: 'Top payout comments',
-  muted: 'Muted',
-  posts: 'Posts',
-  blog: 'Blog',
-  feed: 'Feed',
-  replies: 'Replies',
-  comments: 'Comments'
+  trending: 'browse.sort.trending',
+  created: 'browse.sort.created',
+  hot: 'browse.sort.hot',
+  payout: 'browse.sort.payout',
+  payout_comments: 'browse.sort.payoutComments',
+  muted: 'browse.sort.muted',
+  posts: 'browse.sort.posts',
+  blog: 'browse.sort.blog',
+  feed: 'browse.sort.feed',
+  replies: 'browse.sort.replies',
+  comments: 'browse.sort.comments'
 }
 
 const PROFILE_SUBTITLES = {
-  posts: 'Latest posts from @{account}.',
-  blog: 'Latest posts @{account} wrote or reblogged.',
-  feed: 'Latest posts from accounts @{account} follows.',
-  replies: 'Latest replies to @{account} from others.',
-  comments: 'Latest comments @{account} has written.'
+  posts: 'browse.profileSubtitle.posts',
+  blog: 'browse.profileSubtitle.blog',
+  feed: 'browse.profileSubtitle.feed',
+  replies: 'browse.profileSubtitle.replies',
+  comments: 'browse.profileSubtitle.comments'
 }
 
 const STANDARD_SORTS = new Set(['trending', 'created', 'hot', 'muted'])
 
 const SORT_OPTIONS = [
-  { route: 'trending', label: 'Trending', icon: 'trending_up' },
-  { route: 'created', label: 'New', icon: 'schedule' },
-  { route: 'hot', label: 'Hot', icon: 'local_fire_department' },
-  { route: 'payout', label: 'Top payout', icon: 'payments' },
-  { route: 'payout_comments', label: 'Top comments', icon: 'forum' },
-  { route: 'muted', label: 'Muted', icon: 'volume_off' }
+  { route: 'trending', labelKey: 'browse.sort.trending', icon: 'trending_up' },
+  { route: 'created', labelKey: 'browse.sort.created', icon: 'schedule' },
+  { route: 'hot', labelKey: 'browse.sort.hot', icon: 'local_fire_department' },
+  { route: 'payout', labelKey: 'browse.sort.payout', icon: 'payments' },
+  { route: 'payout_comments', labelKey: 'browse.sortOption.topComments', icon: 'forum' },
+  { route: 'muted', labelKey: 'browse.sort.muted', icon: 'volume_off' }
 ]
 
 export default {
@@ -305,8 +306,7 @@ export default {
   },
   data () {
     return {
-      username: this.$route.params.username || this.$route.params.account,
-      sortOptions: SORT_OPTIONS
+      username: this.$route.params.username || this.$route.params.account
     }
   },
   computed: {
@@ -354,25 +354,42 @@ export default {
     tagIgnored () {
       return isTagIgnored(this.tag, this.moderationIgnoredTags)
     },
+    sortOptions () {
+      return SORT_OPTIONS.map(option => ({ ...option, label: t(option.labelKey) }))
+    },
     sortLabel () {
-      return SORT_LABELS[this.section] || this.section
+      const key = SORT_LABELS[this.section]
+      return key ? t(key) : this.section
     },
     heading () {
-      if (this.isAccount) return SORT_LABELS[this.section] || 'Posts'
-      if (this.isCommunity) return STANDARD_SORTS.has(this.section) ? this.sortLabel + ' posts' : this.sortLabel
-      if (this.tag) return this.sortLabel + ' in #' + this.tag
-      return STANDARD_SORTS.has(this.section) ? this.sortLabel + ' Hive posts' : this.sortLabel
+      if (this.isAccount) {
+        const key = SORT_LABELS[this.section]
+        return key ? t(key) : t('browse.sort.posts')
+      }
+      if (this.isCommunity) {
+        return STANDARD_SORTS.has(this.section)
+          ? t('browse.heading.communityPosts', { sort: this.sortLabel })
+          : this.sortLabel
+      }
+      if (this.tag) return t('browse.heading.tag', { sort: this.sortLabel, tag: this.tag })
+      return STANDARD_SORTS.has(this.section)
+        ? t('browse.heading.globalPosts', { sort: this.sortLabel })
+        : this.sortLabel
     },
     subtitle () {
       if (this.isAccount) {
-        return (PROFILE_SUBTITLES[this.section] || 'Posts by @{account}.').replace('{account}', this.accountName)
+        return t(PROFILE_SUBTITLES[this.section] || 'browse.profileSubtitle.default', { account: this.accountName })
       }
-      if (this.isCommunity) return 'Browse ' + this.sortLabel.toLowerCase() + ' posts in ' + this.communityTitle + '.'
-      if (this.tag) return 'Posts tagged #' + this.tag + ' across Hive.'
-      const subject = STANDARD_SORTS.has(this.section)
-        ? this.sortLabel.toLowerCase() + ' posts'
-        : this.sortLabel.toLowerCase()
-      return 'Discover ' + subject + ' from across the Hive ecosystem.'
+      if (this.isCommunity) {
+        return t('browse.subtitleCommunity', {
+          sort: this.sortLabel.toLowerCase(),
+          community: this.communityTitle
+        })
+      }
+      if (this.tag) return t('browse.subtitleTag', { tag: this.tag })
+      return STANDARD_SORTS.has(this.section)
+        ? t('browse.subtitleGlobalPosts', { sort: this.sortLabel.toLowerCase() })
+        : t('browse.subtitleGlobalSort', { sort: this.sortLabel.toLowerCase() })
     },
     callMethod () {
       return this.isAccount ? 'bridge.get_account_posts' : 'bridge.get_ranked_posts'
@@ -406,8 +423,8 @@ export default {
       this.moderationToggleIgnoredTag(this.tag)
       this.$q.notify({
         message: ignoring
-          ? 'Posts tagged #' + this.tag + ' will be hidden from feeds.'
-          : 'Posts tagged #' + this.tag + ' are shown in feeds again.',
+          ? t('browse.notifyHidden', { tag: this.tag })
+          : t('browse.notifyShown', { tag: this.tag }),
         color: 'primary',
         timeout: 2400
       })
@@ -422,23 +439,26 @@ export default {
     },
     updatePageMeta () {
       const section = this.section
-      const label = (SORT_LABELS[section] || 'Posts').toLowerCase()
+      const key = SORT_LABELS[section]
+      const label = (key ? t(key) : t('browse.sort.posts')).toLowerCase()
 
       let title
       let description
       const tagLabel = this.isGlobal && this.tag ? '#' + this.tag : null
 
       if (this.isAccount) {
-        title = '@' + this.accountName + "'s Hive " + label
-        description = 'Browse @' + this.accountName + "'s " + label + ' on the Hive blockchain at banksia.io.'
+        title = t('browse.metaAccountTitle', { account: this.accountName, sort: label })
+        description = t('browse.metaAccountDescription', { account: this.accountName, sort: label })
       } else if (this.isCommunity) {
-        title = this.communityTitle + ' — ' + this.sortLabel + ' Hive posts'
-        description = 'Browse ' + label + ' posts in the ' + this.communityTitle + ' Hive community at banksia.io.'
+        title = t('browse.metaCommunityTitle', { community: this.communityTitle, sort: this.sortLabel })
+        description = t('browse.metaCommunityDescription', { community: this.communityTitle, sort: label })
       } else {
-        title = tagLabel ? this.sortLabel + ' Hive posts in ' + tagLabel : this.sortLabel + ' Hive posts'
+        title = tagLabel
+          ? t('browse.metaTagTitle', { sort: this.sortLabel, tag: tagLabel })
+          : t('browse.metaGlobalTitle', { sort: this.sortLabel })
         description = tagLabel
-          ? 'Browse ' + label + ' Hive posts tagged ' + tagLabel + ' on banksia.io.'
-          : 'Browse ' + label + ' posts on the Hive blockchain: trending, new, hot and community content.'
+          ? t('browse.metaTagDescription', { sort: label, tag: tagLabel })
+          : t('browse.metaGlobalDescription', { sort: label })
       }
 
       // Account-scoped activity feeds are thin filtered views of the account

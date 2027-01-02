@@ -4,9 +4,9 @@
       <div>
         <div class="home-eyebrow">
           <q-icon name="show_chart" size="14px" aria-hidden="true" />
-          Price chart
+          {{ $t('marketChartCard.eyebrow') }}
         </div>
-        <h2 class="home-panel__title">HIVE market chart</h2>
+        <h2 class="home-panel__title">{{ $t('marketChartCard.title') }}</h2>
       </div>
       <div class="home-panel__actions">
         <a
@@ -14,7 +14,7 @@
           target="_blank"
           rel="noopener noreferrer"
           class="home-panel__link"
-        >Open on TradingView</a>
+        >{{ $t('marketChartCard.openTradingView') }}</a>
       </div>
     </q-card-section>
 
@@ -28,7 +28,7 @@
         map-options
         options-dense
         class="market-chart__pair"
-        aria-label="Trading pair"
+        :aria-label="$t('marketChartCard.pairAria')"
         @update:model-value="$emit('update:pair', $event)"
       >
         <template #prepend>
@@ -45,7 +45,7 @@
         color="grey-9"
         text-color="grey-4"
         class="market-chart__intervals"
-        aria-label="Chart interval"
+        :aria-label="$t('marketChartCard.intervalAria')"
         @update:model-value="$emit('update:interval', $event)"
       />
     </div>
@@ -53,15 +53,15 @@
     <div class="market-chart__body">
       <div v-if="!chartRequested" class="market-chart__placeholder">
         <q-icon name="show_chart" size="30px" aria-hidden="true" />
-        <p>Load the interactive TradingView chart only when you need it.</p>
+        <p>{{ $t('marketChartCard.placeholder') }}</p>
         <div class="market-chart__placeholder-actions">
-          <q-btn no-caps outline color="primary" icon="show_chart" label="Load chart" @click="chartRequested = true" />
+          <q-btn no-caps outline color="primary" icon="show_chart" :label="$t('marketChartCard.loadChart')" @click="chartRequested = true" />
           <a
             :href="externalChartUrl"
             target="_blank"
             rel="noopener noreferrer"
             class="home-panel__link"
-          >Open on TradingView</a>
+          >{{ $t('marketChartCard.openTradingView') }}</a>
         </div>
       </div>
       <trading-view-widget v-else :key="$appearance.effectiveThemeId" :options="chartOptions" />
@@ -69,7 +69,7 @@
 
     <q-card-section class="home-panel__footer">
       <span>{{ pairLabel }} · {{ pairVenue }} · {{ intervalLabel }}</span>
-      <span>Chart by TradingView · prices may be delayed</span>
+      <span>{{ $t('marketChartCard.footerCredit') }}</span>
     </q-card-section>
   </q-card>
 </template>

@@ -18,7 +18,7 @@
 
       <div class="wallet-asset__usd">
         <template v-if="pricesReady">{{ usdLabel }}</template>
-        <template v-else>USD value loading…</template>
+        <template v-else>{{ t('walletAssetCard.usdLoading') }}</template>
       </div>
 
       <p class="wallet-asset__hint">{{ hint }}</p>
@@ -30,9 +30,9 @@
           outline
           color="primary"
           icon="tune"
-          label="Manage"
-          :title="'Manage ' + label + ' (active key required)'"
-          :aria-label="'Manage ' + label"
+          :label="t('walletAssetCard.manage')"
+          :title="t('walletAssetCard.manageTitle', { label })"
+          :aria-label="t('walletAssetCard.manageAria', { label })"
         >
           <q-menu>
             <q-list bordered separator role="group" style="min-width: 220px">
@@ -40,7 +40,7 @@
                 v-for="action in actions"
                 :key="action.id"
                 clickable
-                :aria-label="action.label + ' using ' + action.authority + ' key'"
+                :aria-label="t('walletAssetCard.actionAria', { action: action.label, authority: action.authority })"
                 @click="$emit('action', action.id)"
               >
                 <q-item-section avatar><q-icon :name="action.icon" /></q-item-section>
@@ -155,6 +155,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { formatUsd, tidyNumber } from 'src/services/wallet/wallet'
 
 export default {
@@ -175,6 +176,9 @@ export default {
   },
   emits: ['action'],
   methods: {
+    t (key, params) {
+      return t(key, params)
+    },
     tidyNumber
   },
   computed: {

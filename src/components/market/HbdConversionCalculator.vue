@@ -4,11 +4,11 @@
       <div>
         <div class="home-eyebrow">
           <q-icon name="swap_horiz" size="14px" aria-hidden="true" />
-          Calculator
+          {{ $t('hbdConversionCalculator.eyebrow') }}
         </div>
-        <h3 class="home-panel__title">HIVE ↔ HBD converter</h3>
+        <h3 class="home-panel__title">{{ $t('hbdConversionCalculator.title') }}</h3>
       </div>
-      <q-badge color="blue-grey-8" text-color="white">Estimate only</q-badge>
+      <q-badge color="blue-grey-8" text-color="white">{{ $t('hbdConversionCalculator.estimateOnly') }}</q-badge>
     </q-card-section>
 
     <div class="hbd-converter__body">
@@ -21,19 +21,19 @@
           emit-value
           map-options
           options-dense
-          label="Direction"
-          aria-label="Conversion direction"
+          :label="$t('hbdConversionCalculator.directionLabel')"
+          :aria-label="$t('hbdConversionCalculator.directionAria')"
         />
         <q-select
           v-model="source"
-          :options="sources"
+          :options="sourceOptions"
           dense
           outlined
           emit-value
           map-options
           options-dense
-          label="Price source"
-          aria-label="Conversion price source"
+          :label="$t('hbdConversionCalculator.priceSourceLabel')"
+          :aria-label="$t('hbdConversionCalculator.priceSourceAria')"
         />
       </div>
 
@@ -46,51 +46,50 @@
           inputmode="decimal"
           dense
           outlined
-          label="Amount"
+          :label="$t('hbdConversionCalculator.amountLabel')"
           :suffix="inputUnit"
-          aria-label="Amount to convert"
+          :aria-label="$t('hbdConversionCalculator.amountAria')"
         />
         <q-btn
           flat
           dense
           round
           icon="swap_vert"
-          aria-label="Swap conversion direction"
-          title="Swap direction"
+          :aria-label="$t('hbdConversionCalculator.swapAria')"
+          :title="$t('hbdConversionCalculator.swapTitle')"
           @click="swap"
         />
       </div>
 
       <div class="hbd-converter__result" aria-live="polite">
-        <span class="hbd-converter__result-label">Estimated receive</span>
+        <span class="hbd-converter__result-label">{{ $t('hbdConversionCalculator.estimatedReceive') }}</span>
         <span class="hbd-converter__result-value">{{ outputLabel }}</span>
         <span class="hbd-converter__result-usd">{{ outputUsdLabel }}</span>
       </div>
 
       <dl class="hbd-converter__meta">
         <div class="hbd-converter__meta-row">
-          <dt>Rate</dt>
+          <dt>{{ $t('hbdConversionCalculator.rateLabel') }}</dt>
           <dd>{{ rateLabel }}</dd>
         </div>
         <div class="hbd-converter__meta-row">
-          <dt>Price source</dt>
+          <dt>{{ $t('hbdConversionCalculator.priceSourceLabel') }}</dt>
           <dd>{{ sourceHint }}</dd>
         </div>
       </dl>
 
       <p v-if="!hasPrice" class="hbd-converter__note hbd-converter__note--warning">
         <q-icon name="warning" size="14px" aria-hidden="true" />
-        Waiting for a market or median price.
+        {{ $t('hbdConversionCalculator.waitingForPrice') }}
       </p>
       <p v-else class="hbd-converter__note">
         <q-icon name="info" size="14px" aria-hidden="true" />
-        Chain conversions settle over about 3.5 days at the median price. Review the
-        transaction in your wallet before broadcasting with the active key.
+        {{ $t('hbdConversionCalculator.settlementNote') }}
       </p>
 
       <div class="hbd-converter__actions">
-        <router-link :to="walletLink" class="hbd-converter__link">Open wallet conversions</router-link>
-        <router-link to="/market" class="hbd-converter__link">Internal market</router-link>
+        <router-link :to="walletLink" class="hbd-converter__link">{{ $t('hbdConversionCalculator.openWalletConversions') }}</router-link>
+        <router-link to="/market" class="hbd-converter__link">{{ $t('hbdConversionCalculator.internalMarket') }}</router-link>
       </div>
     </div>
   </q-card>
@@ -122,8 +121,7 @@ export default {
       direction: 'hive-to-hbd',
       source: 'market',
       amount: 1000,
-      directions: CONVERSION_DIRECTIONS,
-      sources: CONVERSION_SOURCES
+      directions: CONVERSION_DIRECTIONS
     }
   },
   computed: {
@@ -141,6 +139,14 @@ export default {
         direction: this.direction,
         price: this.activePrice
       })
+    },
+    sourceOptions () {
+      return CONVERSION_SOURCES.map(option => ({
+        value: option.value,
+        label: option.value === 'median'
+          ? this.$t('hbdConversionCalculator.blockchainMedianPrice')
+          : this.$t('hbdConversionCalculator.internalMarketPrice')
+      }))
     },
     inputUnit () {
       return this.direction === 'hive-to-hbd' ? 'HIVE' : 'HBD'
@@ -160,8 +166,8 @@ export default {
       return formatConversionRate(this.direction, this.activePrice)
     },
     sourceHint () {
-      if (this.source === 'median') return 'Witness median feed (HBD per HIVE)'
-      return 'Hive internal market (HBD per HIVE)'
+      if (this.source === 'median') return this.$t('hbdConversionCalculator.sourceHintMedian')
+      return this.$t('hbdConversionCalculator.sourceHintMarket')
     },
     walletLink () {
       return this.loggedIn && this.username

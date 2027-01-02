@@ -3,10 +3,10 @@
     <q-card-section>
       <div class="account-card__head">
         <div>
-          <div class="account-card__eyebrow">Sidechain</div>
+          <div class="account-card__eyebrow">{{ $t('magiAccountSummary.eyebrow') }}</div>
           <h2 class="account-card__title account-card__title--small">Magi Network</h2>
         </div>
-        <q-btn flat dense round icon="refresh" aria-label="Refresh Magi account details" title="Refresh Magi account details" :loading="loading" @click="load(true)" />
+        <q-btn flat dense round icon="refresh" :aria-label="$t('magiAccountSummary.refreshAria')" :title="$t('magiAccountSummary.refreshAria')" :loading="loading" @click="load(true)" />
       </div>
 
       <div v-if="loading && !details" class="magi-account__state">
@@ -18,38 +18,38 @@
       <div v-else-if="error" class="magi-account__state">
         <q-icon name="cloud_off" size="18px" aria-hidden="true" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="load(true)" />
+        <q-btn flat dense no-caps color="primary" :label="$t('common.retry')" @click="load(true)" />
       </div>
 
       <template v-else-if="details">
         <div class="magi-account__rc">
           <div class="magi-account__rc-head">
-            <span>Magi resource credits</span>
+            <span>{{ $t('magiAccountSummary.resourceCredits') }}</span>
             <strong>{{ rcLabel }}</strong>
           </div>
-          <q-linear-progress rounded size="7px" :value="rcPercent / 100" color="primary" aria-label="Magi resource credits" />
-          <small>{{ rcPercent }}% available</small>
+          <q-linear-progress rounded size="7px" :value="rcPercent / 100" color="primary" :aria-label="$t('magiAccountSummary.resourceCredits')" />
+          <small>{{ $t('magiAccountSummary.percentAvailable', { percent: rcPercent }) }}</small>
         </div>
 
         <dl class="magi-account__stats">
           <div>
-            <dt>Nonce</dt>
-            <dd>{{ details.nonce }}<small>next {{ details.nonce + 1 }}</small></dd>
+            <dt>{{ $t('magiAccountSummary.nonce') }}</dt>
+            <dd>{{ details.nonce }}<small>{{ $t('magiAccountSummary.nextNonce', { nonce: details.nonce + 1 }) }}</small></dd>
           </div>
           <div>
-            <dt>Node mode</dt>
-            <dd>{{ details.delegationMode || 'Not a node' }}</dd>
+            <dt>{{ $t('magiAccountSummary.nodeMode') }}</dt>
+            <dd>{{ details.delegationMode || $t('magiAccountSummary.notANode') }}</dd>
           </div>
           <div>
-            <dt>Consensus stake</dt>
+            <dt>{{ $t('magiAccountSummary.consensusStake') }}</dt>
             <dd>{{ formatAmount(details.witnessStake) }}<small>HIVE</small></dd>
           </div>
         </dl>
 
         <div class="magi-account__links">
-          <router-link :to="walletLink">Wallet Magi balances</router-link>
-          <router-link to="/magi">Magi contracts</router-link>
-          <router-link to="/nodes?network=magi">Magi nodes</router-link>
+          <router-link :to="walletLink">{{ $t('magiAccountSummary.walletLink') }}</router-link>
+          <router-link to="/magi">{{ $t('magiAccountSummary.contractsLink') }}</router-link>
+          <router-link to="/nodes?network=magi">{{ $t('magiAccountSummary.nodesLink') }}</router-link>
         </div>
       </template>
     </q-card-section>
@@ -171,6 +171,7 @@
 
 <script>
 import { fetchMagiAccountDetails } from 'src/services/magi'
+import { formatNumber } from 'src/i18n'
 
 export default {
   name: 'MagiAccountSummary',
@@ -211,12 +212,12 @@ export default {
     formatCompact (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '—'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     },
     formatAmount (value) {
       const number = Number(value)
       if (!Number.isFinite(number)) return '—'
-      return number.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+      return formatNumber(number, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
     },
     async load (force = false) {
       if (!this.username || this.loading) return
@@ -226,7 +227,7 @@ export default {
         this.details = await fetchMagiAccountDetails(this.username, { force })
       } catch {
         this.details = null
-        this.error = 'Magi Network is unavailable for this account.'
+        this.error = this.$t('magiAccountSummary.unavailable')
       } finally {
         this.loading = false
       }

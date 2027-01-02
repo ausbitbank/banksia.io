@@ -2,8 +2,8 @@
   <div class="dw-local">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Local to this browser</div>
-        <h2 class="home-panel__title">Drafts &amp; queue</h2>
+        <div class="home-eyebrow">{{ $t('widgetDraftsQueue.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('widgetDraftsQueue.title') }}</h2>
       </div>
       <q-btn
         flat
@@ -11,95 +11,95 @@
         round
         size="sm"
         icon="refresh"
-        aria-label="Re-read local drafts"
-        title="Re-read local drafts"
+        :aria-label="$t('widgetDraftsQueue.refreshAria')"
+        :title="$t('widgetDraftsQueue.refreshAria')"
         @click="refreshDrafts"
       />
     </q-card-section>
 
     <q-card-section v-if="storageError" class="dw-local__warn" role="status">
       <q-icon name="warning" size="15px" aria-hidden="true" />
-      <span>Local drafts could not be read in this browser.</span>
+      <span>{{ $t('widgetDraftsQueue.storageError') }}</span>
     </q-card-section>
 
     <q-card-section v-if="sectionsHidden && !storageError" class="home-panel__state">
       <q-icon name="visibility_off" size="22px" aria-hidden="true" />
-      <span>Drafts and the signing queue are hidden in widget settings.</span>
-      <router-link to="/settings" class="home-panel__link">Widget settings</router-link>
+      <span>{{ $t('widgetDraftsQueue.hidden') }}</span>
+      <router-link to="/settings" class="home-panel__link">{{ $t('widgetDraftsQueue.widgetSettings') }}</router-link>
     </q-card-section>
 
     <q-card-section v-else-if="!hasContent && !storageError && hasAnyContent" class="home-panel__state">
       <q-icon name="visibility_off" size="22px" aria-hidden="true" />
-      <span>Some content is hidden by widget settings.</span>
-      <router-link to="/settings" class="home-panel__link">Widget settings</router-link>
+      <span>{{ $t('widgetDraftsQueue.someHidden') }}</span>
+      <router-link to="/settings" class="home-panel__link">{{ $t('widgetDraftsQueue.widgetSettings') }}</router-link>
     </q-card-section>
 
     <q-card-section v-else-if="!hasContent && !storageError" class="home-panel__state">
       <q-icon name="check_circle" size="22px" aria-hidden="true" />
-      <span>Nothing in progress. Drafts and queued actions appear here.</span>
-      <router-link to="/compose" class="home-panel__link">Start a draft</router-link>
+      <span>{{ $t('widgetDraftsQueue.empty') }}</span>
+      <router-link to="/compose" class="home-panel__link">{{ $t('widgetDraftsQueue.startDraft') }}</router-link>
     </q-card-section>
 
     <q-card-section v-else-if="hasContent" class="dw-local__body">
       <section v-if="showDrafts" class="dw-local__section" aria-labelledby="dw-local-drafts">
         <div class="dw-local__section-head">
-          <h3 id="dw-local-drafts" class="dw-local__section-title">Drafts</h3>
+          <h3 id="dw-local-drafts" class="dw-local__section-title">{{ $t('widgetDraftsQueue.draftsTitle') }}</h3>
           <span class="dw-local__section-meta">
-            <template v-if="summary.archivedCount">{{ summary.archivedCount }} archived</template>
-            <template v-else>Active</template>
+            <template v-if="summary.archivedCount">{{ $t('widgetDraftsQueue.archived', { count: summary.archivedCount }) }}</template>
+            <template v-else>{{ $t('queue.key.active.short') }}</template>
           </span>
         </div>
 
         <div v-if="summary.hasDrafts" class="dw-local__draft">
           <span class="dw-local__big">{{ summary.draftCount }}</span>
           <div class="dw-local__draft-copy">
-            <span class="dw-local__label">{{ summary.draftCount === 1 ? 'draft waiting' : 'drafts waiting' }}</span>
+            <span class="dw-local__label">{{ $t('widgetDraftsQueue.draftWaiting', { count: summary.draftCount }) }}</span>
             <router-link
               v-if="summary.oldestDraft"
               to="/compose"
               class="dw-local__oldest"
               :title="summary.oldestDraft.title"
             >
-              Oldest: {{ summary.oldestDraft.title }}
+              {{ $t('widgetDraftsQueue.oldest', { title: summary.oldestDraft.title }) }}
             </router-link>
             <span v-if="summary.oldestDraft" class="dw-local__age">{{ summary.oldestDraft.ageLabel }}</span>
           </div>
         </div>
-        <p v-else class="dw-local__note">No active drafts.</p>
+        <p v-else class="dw-local__note">{{ $t('widgetDraftsQueue.noActiveDrafts') }}</p>
       </section>
 
       <section v-if="showQueue" class="dw-local__section" aria-labelledby="dw-local-queue">
         <div class="dw-local__section-head">
-          <h3 id="dw-local-queue" class="dw-local__section-title">Signing queue</h3>
-          <span class="dw-local__section-meta">{{ summary.queueCount }} total</span>
+          <h3 id="dw-local-queue" class="dw-local__section-title">{{ $t('queue.eyebrow') }}</h3>
+          <span class="dw-local__section-meta">{{ $t('widgetDraftsQueue.total', { count: summary.queueCount }) }}</span>
         </div>
 
         <dl class="dw-local__counts">
           <div>
-            <dt>Queued</dt>
+            <dt>{{ $t('queue.status.queued') }}</dt>
             <dd>{{ summary.pendingCount }}</dd>
           </div>
           <div>
-            <dt>Failed</dt>
+            <dt>{{ $t('queue.status.failed') }}</dt>
             <dd :class="{ 'is-warn': summary.failedCount > 0 }">{{ summary.failedCount }}</dd>
           </div>
           <div>
-            <dt>Sent</dt>
+            <dt>{{ $t('queue.status.sent') }}</dt>
             <dd>{{ summary.sentCount }}</dd>
           </div>
         </dl>
 
         <p v-if="summary.nextQueueLabel" class="dw-local__next">
           <q-icon name="playlist_add_check" size="14px" aria-hidden="true" />
-          <span>Next: {{ summary.nextQueueLabel }}</span>
+          <span>{{ $t('widgetDraftsQueue.next', { label: summary.nextQueueLabel }) }}</span>
         </p>
-        <p v-else-if="!summary.hasPendingQueue" class="dw-local__note">Nothing waiting to be signed.</p>
+        <p v-else-if="!summary.hasPendingQueue" class="dw-local__note">{{ $t('widgetDraftsQueue.nothingWaiting') }}</p>
       </section>
     </q-card-section>
 
     <q-card-section class="home-panel__footer">
-      <router-link to="/compose">Open drafts</router-link>
-      <span class="dw-local__hint">Use the queue button in the header to review queued actions. Nothing leaves this browser until you send it.</span>
+      <router-link to="/compose">{{ $t('share.openDrafts') }}</router-link>
+      <span class="dw-local__hint">{{ $t('widgetDraftsQueue.footerHint') }}</span>
     </q-card-section>
   </div>
 </template>

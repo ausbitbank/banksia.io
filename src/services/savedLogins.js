@@ -7,6 +7,7 @@
 import { bestEffort, ignoreError } from 'src/utils/bestEffort'
 import { LocalStorage } from 'quasar'
 import { isValidAccountName } from './hive/hiveNames'
+import { t } from '../i18n'
 
 export const SAVED_LOGINS_KEY = 'savedLogins.v2'
 export const LEGACY_SAVED_USERS_KEY = 'savedUsers'
@@ -15,9 +16,9 @@ export const REMEMBER_ACCOUNTS_KEY = 'savedLogins.remember'
 export const LOGIN_METHODS = ['keychain', 'smartlock', 'hiveauth']
 
 export const METHOD_LABELS = {
-  keychain: 'Hive Keychain',
-  smartlock: 'SmartLock',
-  hiveauth: 'HiveAuth'
+  get keychain () { return t('savedLogins.method.keychain') },
+  get smartlock () { return t('settings.smartlock.title') },
+  get hiveauth () { return t('hiveAuthSessionsCard.eyebrow') }
 }
 
 function normalizedName (value) {

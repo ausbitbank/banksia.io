@@ -4,9 +4,9 @@
       <div>
         <div class="home-eyebrow">
           <q-icon name="attach_money" size="14px" aria-hidden="true" />
-          Stablecoin
+          {{ $t('hbdPegCard.eyebrow') }}
         </div>
-        <h3 class="home-panel__title">HBD peg</h3>
+        <h3 class="home-panel__title">{{ $t('hbdPegCard.title') }}</h3>
       </div>
       <q-badge
         v-if="peg && peg.primary"
@@ -17,7 +17,7 @@
 
     <div class="hbd-peg__body">
       <p class="hbd-peg__intro">
-        HBD targets $1.00. Premiums and discounts show where it trades against that peg.
+        {{ $t('hbdPegCard.intro') }}
       </p>
 
       <dl class="hbd-peg__list">
@@ -34,13 +34,14 @@
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>External quote, internal market and uncorrected witness median</span>
-      <router-link to="/hbd">HBD monitor</router-link>
+      <span>{{ $t('hbdPegCard.footerNote') }}</span>
+      <router-link to="/hbd">{{ $t('hbdPegCard.hbdMonitor') }}</router-link>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { formatSignedPercent } from 'src/services/market/market'
 import { formatPriceUsd } from 'src/utils/format'
 
@@ -65,9 +66,9 @@ export default {
   computed: {
     rows () {
       return [
-        pegRow('external', 'External HBD price', this.peg?.external),
-        pegRow('internal', 'Internal market implies', this.peg?.internal),
-        pegRow('median', 'Witness median implies', this.peg?.median)
+        pegRow('external', t('hbdPegCard.externalPrice'), this.peg?.external),
+        pegRow('internal', t('hbdPegCard.internalPrice'), this.peg?.internal),
+        pegRow('median', t('hbdPegCard.medianPrice'), this.peg?.median)
       ]
     }
   }

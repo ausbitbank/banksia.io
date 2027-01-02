@@ -2,13 +2,13 @@
   <q-page class="net-page recovery-page">
     <div class="net-shell recovery-shell">
       <page-header
-        eyebrow="Security"
-        title="Account recovery & key safety"
-        intro="Review recent authority changes, find signs of compromise, prepare owner operations, and coordinate with a recovery account. Public chain data only — Banksia never asks for an owner key."
+        :eyebrow="$t('recovery.eyebrow')"
+        :title="$t('recovery.pageTitle')"
+        :intro="$t('recovery.intro')"
       >
         <template #actions>
-          <q-btn no-caps outline color="primary" icon="gavel" label="Witness settings" to="/witness" />
-          <q-btn flat round dense icon="refresh" aria-label="Re-check recovery state" title="Re-check recovery state" :loading="loading" @click="load" />
+          <q-btn no-caps outline color="primary" icon="gavel" :label="$t('recovery.witnessSettings')" to="/witness" />
+          <q-btn flat round dense icon="refresh" :aria-label="$t('recovery.recheckAria')" :title="$t('recovery.recheckAria')" :loading="loading" @click="load" />
         </template>
       </page-header>
 
@@ -18,22 +18,22 @@
             v-model.trim="lookup"
             dense
             outlined
-            label="Account to review"
-            placeholder="username"
+            :label="$t('recovery.accountToReviewLabel')"
+            :placeholder="$t('recovery.usernamePlaceholder')"
             class="recovery-lookup__input"
             @keyup.enter="openAccount"
           >
             <template #prepend><span class="recovery-lookup__at">@</span></template>
           </q-input>
-          <q-btn no-caps outline color="primary" icon="search" label="Check account" @click="openAccount" />
-          <q-btn v-if="name" flat dense no-caps color="primary" label="Cancel" @click="lookupOpen = false" />
+          <q-btn no-caps outline color="primary" icon="search" :label="$t('recovery.checkAccount')" @click="openAccount" />
+          <q-btn v-if="name" flat dense no-caps color="primary" :label="$t('recovery.cancel')" @click="lookupOpen = false" />
         </template>
         <template v-else>
           <span class="recovery-lookup__signed">
-            Reviewing <strong>@{{ name }}</strong>
-            <template v-if="signedIn"> · signed in as <router-link :to="'/@' + signedIn">@{{ signedIn }}</router-link></template>
+            {{ $t('recovery.reviewing') }} <strong>@{{ name }}</strong>
+            <template v-if="signedIn"> {{ $t('recovery.signedInAs') }} <router-link :to="'/@' + signedIn">@{{ signedIn }}</router-link></template>
           </span>
-          <q-btn flat dense no-caps color="primary" icon="person_search" label="Check another account" @click="lookupOpen = true" />
+          <q-btn flat dense no-caps color="primary" icon="person_search" :label="$t('recovery.checkAnotherAccount')" @click="lookupOpen = true" />
         </template>
       </div>
 
@@ -41,23 +41,21 @@
         v-if="partialErrors.length"
         variant="stale"
         :message="partialMessage"
-        action-label="Retry"
+        :action-label="$t('recovery.retry')"
         @action="load"
       />
       <data-notice
         v-if="routeError"
         variant="error"
         :message="routeError"
-        action-label="Dismiss"
+        :action-label="$t('recovery.dismiss')"
         @action="routeError = ''"
       />
 
       <q-card v-if="!name" flat bordered class="net-state recovery-state">
         <q-icon name="manage_accounts" size="2.2em" color="primary" aria-hidden="true" />
-        <h2 class="recovery-state__title">Choose an account</h2>
-        <p>
-          Enter a Hive account above, or sign in to review your own recovery state. Signed-out checks are read-only.
-        </p>
+        <h2 class="recovery-state__title">{{ $t('recovery.chooseAccountTitle') }}</h2>
+        <p>{{ $t('recovery.chooseAccountCopy') }}</p>
       </q-card>
 
       <q-card v-else-if="loading && !account" flat bordered class="recovery-state">
@@ -68,7 +66,7 @@
       <q-card v-else-if="loadError && !account" flat bordered class="net-state net-state--error">
         <q-icon name="error_outline" size="2em" aria-hidden="true" />
         <div>{{ loadError }}</div>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('recovery.retry')" @click="load" />
       </q-card>
 
       <template v-else-if="account">
@@ -122,26 +120,26 @@
             <authority-timeline :events="overviewTimeline" />
 
             <div v-if="timeline.length > overviewTimeline.length" class="recovery-more">
-              <q-btn flat no-caps color="primary" icon="expand_more" :label="'Show all ' + timeline.length + ' changes in Review'" @click="setTab('review')" />
+              <q-btn flat no-caps color="primary" icon="expand_more" :label="$t('recovery.showAllChanges', { count: timeline.length })" @click="setTab('review')" />
             </div>
 
             <q-expansion-item
               id="recovery-explainer"
               class="home-card recovery-mini recovery-explainer"
               icon="help_outline"
-              label="What recovery can do — plain language"
-              caption="One paragraph, no jargon. Open when you need the background."
+              :label="$t('recovery.explainerLabel')"
+              :caption="$t('recovery.explainerCaption')"
             >
               <q-card-section>
                 <ul class="recovery-explainer__list">
-                  <li>The trustee files a 24-hour recovery request with active authority.</li>
-                  <li>You complete it with a new owner key and a previous owner key that is less than 30 days old.</li>
-                  <li>If the attacker changed your owner key, your old key is what makes recovery possible.</li>
-                  <li>If you only lost every owner key and have no old key, the chain cannot restore the account.</li>
-                  <li>Owner operations cannot be signed by Keychain, HiveAuth or SmartLock dApp sessions. Banksia hands them to an owner-capable tool or the offline signer instead.</li>
+                  <li>{{ $t('recovery.explain1') }}</li>
+                  <li>{{ $t('recovery.explain2') }}</li>
+                  <li>{{ $t('recovery.explain3') }}</li>
+                  <li>{{ $t('recovery.explain4') }}</li>
+                  <li>{{ $t('recovery.explain5') }}</li>
                 </ul>
                 <p class="recovery-mini__hint">
-                  More background: <a href="https://hive.blog/@hive.recovery" target="_blank" rel="noopener noreferrer">@hive.recovery</a>.
+                  {{ $t('recovery.moreBackground') }} <a href="https://hive.blog/@hive.recovery" target="_blank" rel="noopener noreferrer">@hive.recovery</a>.
                 </p>
               </q-card-section>
             </q-expansion-item>
@@ -156,21 +154,19 @@
               <q-card-section>
                 <div class="recovery-mini__head">
                   <div>
-                    <div class="recovery-mini__eyebrow">Key reuse</div>
-                    <h2 class="recovery-mini__title">Shared keys</h2>
+                    <div class="recovery-mini__eyebrow">{{ $t('recovery.keyReuseEyebrow') }}</div>
+                    <h2 class="recovery-mini__title">{{ $t('recovery.keyReuseTitle') }}</h2>
                   </div>
-                  <q-badge :color="keyReuseCount ? 'orange-9' : 'green-9'" :text-color="keyReuseCount ? 'black' : 'white'" :label="keyReuseCount ? keyReuseCount + ' shared' : 'None found'" />
+                  <q-badge :color="keyReuseCount ? 'orange-9' : 'green-9'" :text-color="keyReuseCount ? 'black' : 'white'" :label="keyReuseCount ? $t('recovery.sharedCount', { count: keyReuseCount }) : $t('recovery.noneFound')" />
                 </div>
-                <p v-if="!keyReferences.length" class="recovery-mini__hint">Key reuse was not checked.</p>
+                <p v-if="!keyReferences.length" class="recovery-mini__hint">{{ $t('recovery.keyReuseNotChecked') }}</p>
                 <ul v-else class="recovery-mini__list">
                   <li v-for="row in keyReferences" :key="row.key">
                     <code>{{ shortKey(row.key) }}</code>
-                    <span>{{ row.accounts.length ? row.accounts.map(name => '@' + name).join(', ') : 'No accounts returned' }}</span>
+                    <span>{{ row.accounts.length ? row.accounts.map(name => '@' + name).join(', ') : $t('recovery.noAccountsReturned') }}</span>
                   </li>
                 </ul>
-                <p class="recovery-mini__hint">
-                  A key used by more than one account is a shared blast radius. Rotate it if the accounts should be independent.
-                </p>
+                <p class="recovery-mini__hint">{{ $t('recovery.keyReuseHint') }}</p>
               </q-card-section>
             </q-card>
 
@@ -203,8 +199,8 @@
           <q-tab-panel name="recover" class="recovery-panel">
             <q-banner v-if="consoleMode === 'trustee'" rounded class="recovery-trustee-mode">
               <template #avatar><q-icon name="support_agent" color="primary" aria-hidden="true" /></template>
-              <strong>You are the trustee.</strong>
-              File or cancel the request below with your active key. Do not prepare or sign owner operations — the account owner completes recovery after you file.
+              <strong>{{ $t('recovery.trusteeBannerTitle') }}</strong>
+              {{ $t('recovery.trusteeBannerCopy') }}
             </q-banner>
 
             <recovery-drill-card
@@ -238,17 +234,15 @@
 
             <q-banner v-if="consoleMode === 'trustee'" rounded class="recovery-trustee-mode">
               <template #avatar><q-icon name="info" color="primary" aria-hidden="true" /></template>
-              <strong>After you file</strong>
-              <div>
-                @{{ name }} has 24 hours to complete recovery with a new owner key and a recent previous owner key. That step is signed by the owner, not by you.
-              </div>
+              <strong>{{ $t('recovery.afterFileTitle') }}</strong>
+              <div>{{ $t('recovery.afterFileText', { username: name }) }}</div>
             </q-banner>
 
             <template v-if="consoleMode !== 'trustee'">
               <q-banner v-if="signedIn && !isSelf" rounded class="recovery-trustee-mode">
                 <template #avatar><q-icon name="info" color="primary" aria-hidden="true" /></template>
-                <strong>You are signed in as @{{ signedIn }}, not @{{ name }}.</strong>
-                Owner operations must be signed by @{{ name }} or in an offline owner tool. The workflows below prepare the operation only.
+                <strong>{{ $t('recovery.wrongAccountTitle', { signedIn, name }) }}</strong>
+                {{ $t('recovery.ownerSignerNote', { username: name }) }}
               </q-banner>
 
               <owner-workflow
@@ -277,34 +271,30 @@
               <q-card-section>
                 <div class="recovery-mini__head">
                   <div>
-                    <div class="recovery-mini__eyebrow">Baseline</div>
-                    <h2 class="recovery-mini__title">Trusted authorities</h2>
+                    <div class="recovery-mini__eyebrow">{{ $t('recovery.baselineEyebrow') }}</div>
+                    <h2 class="recovery-mini__title">{{ $t('recovery.baselineTitle') }}</h2>
                   </div>
-                  <q-badge v-if="baseline" color="green-9" label="Stored" />
-                  <q-badge v-else color="grey-7" label="Not marked" />
+                  <q-badge v-if="baseline" color="green-9" :label="$t('recovery.badgeStored')" />
+                  <q-badge v-else color="grey-7" :label="$t('recovery.badgeNotMarked')" />
                 </div>
-                <p class="recovery-mini__hint">
-                  A local fingerprint of the public owner/active/posting/memo state. It never contains a private key.
-                </p>
+                <p class="recovery-mini__hint">{{ $t('recovery.baselineHint') }}</p>
                 <div v-if="fingerprint" class="recovery-mini__fingerprint">
-                  <span>Current</span>
+                  <span>{{ $t('recovery.currentLabel') }}</span>
                   <code>{{ fingerprint.short }}</code>
                 </div>
                 <div v-if="baseline" class="recovery-mini__fingerprint">
-                  <span>Trusted</span>
+                  <span>{{ $t('recovery.trustedLabel') }}</span>
                   <code>{{ baseline.short || baseline.hash.slice(0, 16) }}</code>
                 </div>
                 <p v-if="fingerprint && baseline && fingerprint.hash !== baseline.hash" class="recovery-mini__mismatch">
-                  The current authorities do not match the trusted baseline.
+                  {{ $t('recovery.baselineMismatch') }}
                 </p>
                 <div class="recovery-mini__actions">
-                  <q-btn no-caps dense outline color="primary" icon="fingerprint" label="Mark current as trusted" :disable="!isSelf || !fingerprint" @click="markBaseline" />
-                  <q-btn v-if="baseline" no-caps dense flat color="negative" icon="delete_outline" label="Clear" :disable="!isSelf" @click="clearBaseline" />
-                  <q-btn no-caps dense flat color="primary" icon="download" label="JSON card" :disable="!fingerprint" @click="downloadRecoveryCard" />
+                  <q-btn no-caps dense outline color="primary" icon="fingerprint" :label="$t('recovery.markTrusted')" :disable="!isSelf || !fingerprint" @click="markBaseline" />
+                  <q-btn v-if="baseline" no-caps dense flat color="negative" icon="delete_outline" :label="$t('recovery.clear')" :disable="!isSelf" @click="clearBaseline" />
+                  <q-btn no-caps dense flat color="primary" icon="download" :label="$t('recovery.jsonCard')" :disable="!fingerprint" @click="downloadRecoveryCard" />
                 </div>
-                <p class="recovery-mini__hint">
-                  Only mark after you have reviewed the authorities and confirmed they are yours.
-                </p>
+                <p class="recovery-mini__hint">{{ $t('recovery.markTrustedHint') }}</p>
               </q-card-section>
             </q-card>
 
@@ -337,6 +327,7 @@
 <script>
 import PageHeader from 'components/ui/PageHeader.vue'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 import DataNotice from 'components/ui/DataNotice.vue'
 import RecoveryStatusCard from 'components/recovery/RecoveryStatusCard.vue'
 import RecoveryFindingsCard from 'components/recovery/RecoveryFindingsCard.vue'
@@ -495,8 +486,10 @@ export default {
     },
     partialMessage () {
       const shown = this.partialErrors.slice(0, 3).join(' · ')
-      const extra = this.partialErrors.length > 3 ? ' · and ' + (this.partialErrors.length - 3) + ' more' : ''
-      return 'Some checks failed: ' + shown + extra
+      const extra = this.partialErrors.length > 3
+        ? ' · ' + t('recovery.partialMore', { count: this.partialErrors.length - 3 })
+        : ''
+      return t('recovery.partialFailedPrefix') + ' ' + shown + extra
     },
     window () {
       return recoveryWindow({ account: this.account, ownerHistory: this.ownerHistory })
@@ -658,8 +651,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Hive account recovery and key safety — Banksia',
-      description: 'Review recent Hive authority changes, plan account recovery, prepare owner operations and generate a witness signing keypair.',
+      title: t('recovery.metaTitle'),
+      description: t('recovery.metaDescription'),
       url: this.$route.path,
       noindex: true
     })
@@ -674,7 +667,7 @@ export default {
         this.incomingPacket = recoveryPacketFromLink(typeof window !== 'undefined' ? window.location.href : '')
       } catch (error) {
         this.incomingPacket = null
-        this.routeError = error?.message || 'The recovery request link is not valid.'
+        this.routeError = error?.message || t('recovery.invalidLink')
       }
     },
     syncTabFromRoute () {
@@ -723,7 +716,7 @@ export default {
     },
     addError (label, result) {
       if (result?.status !== 'rejected') return null
-      const message = result.reason?.message || 'failed'
+      const message = result.reason?.message || t('recovery.failed')
       this.partialErrors.push(label + ' (' + message + ')')
       return null
     },
@@ -774,7 +767,7 @@ export default {
           ? accountResult.value[0] || null
           : null
         if (!loadedAccount) {
-          this.loadError = 'That Hive account was not found.'
+          this.loadError = t('recovery.accountNotFound')
           this.account = null
           return
         }
@@ -788,15 +781,15 @@ export default {
           Array.isArray(declineResult.value?.requests) &&
           declineResult.value.requests.length
         )
-        this.addError('Owner history', ownerResult)
-        this.addError('Recovery request', requestResult)
-        this.addError('Recovery account change', pendingResult)
-        this.addError('Authority history', historyResult)
-        this.addError('Voting-rights requests', declineResult)
+        this.addError(t('recovery.checkOwnerHistory'), ownerResult)
+        this.addError(t('recovery.checkRecoveryRequest'), requestResult)
+        this.addError(t('recovery.checkRecoveryAccountChange'), pendingResult)
+        this.addError(t('recovery.checkAuthorityHistory'), historyResult)
+        this.addError(t('recovery.checkVotingRightsRequests'), declineResult)
 
         await this.loadSecondary(loadedAccount, token)
       } catch (error) {
-        if (token === this.loadToken) this.loadError = error?.message || 'Could not load the recovery state.'
+        if (token === this.loadToken) this.loadError = error?.message || t('recovery.loadFailed')
       } finally {
         if (token === this.loadToken) this.loading = false
       }
@@ -812,7 +805,7 @@ export default {
         if (result.status === 'fulfilled') return result.value
         return {
           id: DEFAULT_SAFETY_SOURCES[index].id,
-          error: result.reason?.message || 'List read failed'
+          error: result.reason?.message || t('recovery.listReadFailed')
         }
       })
     },
@@ -855,14 +848,14 @@ export default {
       this.ownerVerification = loadOwnerVerification(loadedAccount.name)
       this.knownChanges = loadKnownRecoveryChanges(loadedAccount.name)
 
-      this.addError('Key reuse', keysResult)
-      this.addError('Witness data', witnessResult)
-      this.addError('Recovery account', recoveryAccountResult)
-      this.addError('Recurring transfers', recurringResult)
-      this.addError('Open orders', ordersResult)
-      this.addError('Savings withdrawals', savingsResult)
-      this.addError('Withdrawal routes', routesResult)
-      this.addError('Authority fingerprint', fingerprintResult)
+      this.addError(t('recovery.checkKeyReuse'), keysResult)
+      this.addError(t('recovery.checkWitnessData'), witnessResult)
+      this.addError(t('recovery.checkRecoveryAccount'), recoveryAccountResult)
+      this.addError(t('recovery.checkRecurringTransfers'), recurringResult)
+      this.addError(t('recovery.checkOpenOrders'), ordersResult)
+      this.addError(t('recovery.checkSavingsWithdrawals'), savingsResult)
+      this.addError(t('recovery.checkWithdrawalRoutes'), routesResult)
+      this.addError(t('recovery.checkAuthorityFingerprint'), fingerprintResult)
     },
     scrollTo (id) {
       if (typeof document === 'undefined') return
@@ -885,7 +878,7 @@ export default {
         this.$refs.trusteePanel?.applyOwnerAuthority(payload.authority)
         this.scrollTo('recovery-owner')
       })
-      this.$q.notify({ type: 'info', message: 'New owner public key placed in the handoff forms.' })
+      this.$q.notify({ type: 'info', message: t('recovery.ownerKeyPlaced') })
     },
     applyKeySet (payload) {
       this.setTab('recover', { scroll: false })
@@ -893,7 +886,7 @@ export default {
         this.$refs.ownerWorkflow?.applyKeySet(payload)
         this.scrollTo('recovery-owner')
       })
-      this.$q.notify({ type: 'info', message: 'New key set placed in the full reset form.' })
+      this.$q.notify({ type: 'info', message: t('recovery.keySetPlaced') })
     },
     handleAction (item) {
       const action = item?.action || ''
@@ -924,51 +917,51 @@ export default {
     },
     queueActive (operation, label) {
       if (!this.isSelf) {
-        this.$q.notify({ type: 'negative', message: 'Sign in as @' + this.name + ' to queue this action.' })
+        this.$q.notify({ type: 'negative', message: t('recovery.signInToQueue', { username: this.name }) })
         return false
       }
       this.$hiveStore.addToQueue([this.name, 'active', operation])
       this.$q.notify({
         type: 'positive',
-        message: label + ' queued.',
-        caption: 'Review it in the signing queue before approving it.'
+        message: t('recovery.actionQueued', { label }),
+        caption: t('recovery.actionQueuedCaption')
       })
       return true
     },
     cancelPowerdown () {
       try {
-        this.queueActive(buildWithdrawVestingCancel(this.account), 'Power-down cancellation')
+        this.queueActive(buildWithdrawVestingCancel(this.account), t('recovery.queuePowerDown'))
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the cancellation.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('recovery.queueCancelFailed') })
       }
     },
     clearProxy () {
       try {
-        this.queueActive(buildClearWitnessProxy(this.account), 'Voting proxy clear')
+        this.queueActive(buildClearWitnessProxy(this.account), t('recovery.queueProxyClear'))
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the proxy clear.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('recovery.queueProxyClearFailed') })
       }
     },
     cancelOrder (orderId) {
       this.queueActive(['limit_order_cancel', {
         owner: this.name,
         orderid: Number(orderId)
-      }], 'Order cancellation')
+      }], t('recovery.queueOrderCancel'))
     },
     cancelSavings (requestId) {
       this.queueActive(['cancel_transfer_from_savings', {
         from: this.name,
         request_id: Number(requestId)
-      }], 'Savings withdrawal cancellation')
+      }], t('recovery.queueSavingsCancel'))
     },
     cancelWithdrawRoute (route) {
       try {
         this.queueActive(
           buildCancelWithdrawVestingRoute(this.account, route),
-          'Withdrawal route cancellation'
+          t('recovery.queueRouteCancel')
         )
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the route cancellation.' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('recovery.queueRouteCancelFailed') })
       }
     },
     cancelRecurring (row) {
@@ -984,57 +977,57 @@ export default {
         recurrence,
         executions: 2,
         extensions
-      }], 'Recurring transfer cancellation')
+      }], t('recovery.queueRecurringCancel'))
     },
     onOwnerVerified (payload) {
       if (!this.name) return
       const saved = saveOwnerVerification(this.name, payload)
       if (!saved) {
-        this.$q.notify({ type: 'negative', message: 'Could not store the owner-key verification in this browser.' })
+        this.$q.notify({ type: 'negative', message: t('recovery.ownerVerifyStoreFailed') })
         return
       }
       this.ownerVerification = loadOwnerVerification(this.name)
       this.$q.notify({
         type: 'positive',
-        message: 'Owner key proven.',
-        caption: 'The signature matches the selected on-chain owner authority. Nothing was broadcast.'
+        message: t('recovery.ownerProven'),
+        caption: t('recovery.ownerProvenCaption')
       })
     },
     markBaseline () {
       if (!this.isSelf || !this.fingerprint) return
       const saved = saveRecoveryBaseline(this.name, this.fingerprint)
       if (!saved) {
-        this.$q.notify({ type: 'negative', message: 'Could not store the baseline in this browser.' })
+        this.$q.notify({ type: 'negative', message: t('recovery.baselineStoreFailed') })
         return
       }
       this.baseline = loadRecoveryBaseline(this.name)
       this.recordLatestAuthorityChange()
       this.$q.notify({
         type: 'positive',
-        message: 'Current authorities marked as trusted.',
-        caption: 'This is a local public fingerprint, not a private key.'
+        message: t('recovery.baselineMarked'),
+        caption: t('recovery.baselineMarkedCaption')
       })
     },
     clearBaseline () {
       if (!this.isSelf) return
       clearRecoveryBaseline(this.name)
       this.baseline = null
-      this.$q.notify({ type: 'info', message: 'Trusted authority baseline cleared.' })
+      this.$q.notify({ type: 'info', message: t('recovery.baselineCleared') })
     },
     downloadRecoveryCard () {
       if (!this.account || !this.fingerprint) return
       const card = {
-        title: 'Hive account recovery card',
+        title: t('recovery.cardTitle'),
         generatedAt: new Date().toISOString(),
         account: this.name,
         recoveryAccount: this.account.recovery_account || '',
         fingerprint: this.fingerprint.hash,
         ownerUpdate: this.account.last_owner_update || '',
         permissions: authorityCardSummary(this.account),
-        warning: 'Public information only. Store this card separately from your private keys.'
+        warning: t('recovery.cardWarning')
       }
       const status = exportFile(this.name + '-recovery-card.json', JSON.stringify(card, null, 2), 'application/json')
-      if (status !== true) this.$q.notify({ type: 'negative', message: 'The browser could not download the recovery card.' })
+      if (status !== true) this.$q.notify({ type: 'negative', message: t('recovery.cardDownloadFailed') })
     },
     recordLatestAuthorityChange () {
       const changes = this.timeline.filter(event => event.kind === 'authority' && event.txId)

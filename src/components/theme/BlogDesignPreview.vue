@@ -23,6 +23,7 @@
 <script>
 import { isHttpsImageUrl } from 'src/themes/schema'
 import { shapeVarsFor, tokensFor } from 'src/themes/tokens'
+import { t } from 'src/i18n'
 
 const FONT_STACKS = {
   serif: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif',
@@ -108,7 +109,7 @@ export default {
     typography: { type: String, default: 'theme' },
     hero: { type: String, default: 'cover' },
     heroFocus: { type: String, default: 'center' },
-    title: { type: String, default: 'Your blog' },
+    title: { type: String, default: () => t('blogDesignPreview.defaultTitle') },
     account: { type: String, default: '' },
     avatar: { type: String, default: '' },
     css: { type: String, default: '' },
@@ -120,7 +121,7 @@ export default {
       return this.theme?.mode === 'light' ? 'light' : 'dark'
     },
     ariaLabel () {
-      return 'Preview of ' + (this.title || 'the blog') + ' with the selected blog look'
+      return t('blogDesignPreview.aria', { title: this.title || t('blogDesignPreview.theBlog') })
     },
     baseCss () {
       const theme = this.theme || {}
@@ -174,8 +175,8 @@ export default {
       return image
     },
     buildPreview () {
-      const title = String(this.title || 'Your blog')
-      const account = this.account ? '@' + this.account : '@yourname'
+      const title = String(this.title || t('blogDesignPreview.defaultTitle'))
+      const account = this.account ? '@' + this.account : t('blogDesignPreview.defaultHandle')
       const shell = this.element('div', 'blog-shell blog-shell--' + (this.width || 'comfortable'))
 
       const header = this.element('header', 'blog-header')
@@ -190,10 +191,10 @@ export default {
       brand.append(brandText)
       const nav = this.element('nav', 'blog-nav')
       nav.setAttribute('aria-hidden', 'true')
-      for (const [label, active] of [['Blog', true], ['About', false], ['Contact', false], ['RSS', false]]) {
+      for (const [label, active] of [[t('blogDesignPreview.nav.blog'), true], [t('blogDesignPreview.nav.about'), false], [t('blogDesignPreview.nav.contact'), false], [t('blogDesignPreview.nav.rss'), false]]) {
         nav.append(this.element('a', active ? 'is-active' : '', label))
       }
-      headerInner.append(brand, nav, this.element('span', 'blog-action', 'Reading mode'))
+      headerInner.append(brand, nav, this.element('span', 'blog-action', t('blogDesignPreview.readingMode')))
       header.append(headerInner)
 
       const main = this.element('main', 'blog-main')
@@ -205,17 +206,17 @@ export default {
       const heroCopy = this.element('div')
       heroCopy.append(
         this.element('h1', 'blog-hero__title', title),
-        this.element('p', 'blog-hero__handle', account + ' · Hive blog')
+        this.element('p', 'blog-hero__handle', t('blogDesignPreview.handleBlog', { account }))
       )
       const heroLinks = this.element('div', 'blog-hero__links')
       heroLinks.setAttribute('aria-hidden', 'true')
-      for (const label of ['About', 'Portfolio', 'RSS']) heroLinks.append(this.element('span', '', label))
+      for (const label of [t('blogDesignPreview.nav.about'), t('blogDesignPreview.nav.portfolio'), t('blogDesignPreview.nav.rss')]) heroLinks.append(this.element('span', '', label))
       heroCopy.append(heroLinks)
       heroInner.append(this.avatarNode('blog-hero__avatar'), heroCopy)
       hero.append(cover, heroInner)
 
       const latestHead = this.element('div', 'blog-section__head')
-      latestHead.append(this.element('h2', '', 'Latest posts'), this.element('span', '', 'Sample content'))
+      latestHead.append(this.element('h2', '', t('blogDesignPreview.latestPosts')), this.element('span', '', t('blogDesignPreview.sampleContent')))
       const layout = this.layout === 'list' ? 'list' : this.layout === 'magazine' ? 'magazine' : 'grid'
       const grid = this.element('div', 'blog-grid blog-grid--' + layout)
       for (let index = 1; index <= 3; index += 1) {
@@ -224,8 +225,8 @@ export default {
         media.setAttribute('aria-hidden', 'true')
         const body = this.element('div', 'blog-card__body')
         body.append(
-          this.element('h3', 'blog-card__title', 'A sample post title ' + index),
-          this.element('p', 'blog-card__excerpt', 'Short excerpt showing how the reading theme sets body copy, colour and spacing.')
+          this.element('h3', 'blog-card__title', t('blogDesignPreview.samplePostTitle', { index })),
+          this.element('p', 'blog-card__excerpt', t('blogDesignPreview.sampleExcerpt'))
         )
         const tags = this.element('ul', 'blog-card__tags')
         tags.setAttribute('aria-hidden', 'true')
@@ -236,13 +237,13 @@ export default {
       }
 
       const postHead = this.element('div', 'blog-section__head')
-      postHead.append(this.element('h2', '', 'From the post'), this.element('span', '', 'Body typography'))
+      postHead.append(this.element('h2', '', t('blogDesignPreview.fromThePost')), this.element('span', '', t('blogDesignPreview.bodyTypography')))
       const post = this.element('article', 'blog-post__body')
       post.append(
-        this.element('h1', '', 'What the blog looks like while you read'),
-        this.element('p', '', 'This preview uses the same theme tokens, type scale and generated blog stylesheet as the real account blog.'),
-        this.element('p', '', 'Switch the theme, reading mode, layout or width and the preview follows before you publish anything.'),
-        this.element('blockquote', '', 'Project notes, long-form writing and community updates all use the same reading surface.')
+        this.element('h1', '', t('blogDesignPreview.postTitle')),
+        this.element('p', '', t('blogDesignPreview.postBody1')),
+        this.element('p', '', t('blogDesignPreview.postBody2')),
+        this.element('blockquote', '', t('blogDesignPreview.postQuote'))
       )
       const postTags = this.element('ul', 'blog-post__tags')
       postTags.setAttribute('aria-hidden', 'true')
@@ -250,7 +251,7 @@ export default {
       post.append(postTags)
 
       main.append(hero, latestHead, grid, postHead, post)
-      shell.append(header, main, this.element('footer', 'blog-footer', 'A Hive blog by ' + account + ' · Powered by Banksia'))
+      shell.append(header, main, this.element('footer', 'blog-footer', t('blogDesignPreview.footer', { account })))
       return shell
     },
     render () {

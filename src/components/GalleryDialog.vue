@@ -4,14 +4,14 @@
       <q-card-section class="gallery-dialog__head">
         <div>
           <div class="home-eyebrow">Markdown</div>
-          <h2 class="home-panel__title">Insert gallery</h2>
+          <h2 class="home-panel__title">{{ $t('galleryDialog.insert') }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close gallery dialog" title="Close" @click="$emit('update:modelValue', false)" />
+        <q-btn flat dense round icon="close" :aria-label="$t('galleryDialog.closeAria')" :title="$t('common.close')" @click="$emit('update:modelValue', false)" />
       </q-card-section>
       <q-separator />
       <q-card-section class="gallery-dialog__body">
         <p v-if="!images.length" class="gallery-dialog__hint">
-          Upload or insert at least two images first. Post images and recent uploads appear here.
+          {{ $t('galleryDialog.emptyHint') }}
         </p>
         <div v-else class="gallery-dialog__grid">
           <button
@@ -21,28 +21,28 @@
             class="gallery-dialog__tile"
             :class="{ 'is-selected': order.includes(image.url) }"
             :aria-pressed="order.includes(image.url)"
-            :aria-label="'Toggle ' + (image.alt || 'image') + ' in the gallery'"
+            :aria-label="$t('galleryDialog.toggleAria', { image: image.alt || $t('galleryDialog.image') })"
             @click="toggle(image)"
           >
-            <img :src="image.url" :alt="image.alt || 'Gallery image'" loading="lazy" />
-            <span class="gallery-dialog__label">{{ image.alt || 'Image' }}</span>
+            <img :src="image.url" :alt="image.alt || $t('galleryDialog.galleryImageAlt')" loading="lazy" />
+            <span class="gallery-dialog__label">{{ image.alt || $t('galleryDialog.imageLabel') }}</span>
             <span v-if="order.includes(image.url)" class="gallery-dialog__order" aria-hidden="true">
               {{ order.indexOf(image.url) + 1 }}
             </span>
           </button>
         </div>
         <p v-if="images.length" class="gallery-dialog__hint">
-          Click images in the order you want them shown. Two or more are required.
+          {{ $t('galleryDialog.orderHint') }}
         </p>
       </q-card-section>
       <q-card-actions align="right" class="gallery-dialog__actions">
-        <q-btn flat no-caps label="Cancel" @click="$emit('update:modelValue', false)" />
+        <q-btn flat no-caps :label="$t('common.cancel')" @click="$emit('update:modelValue', false)" />
         <q-btn
           unelevated
           no-caps
           color="primary"
           icon="grid_view"
-          label="Insert gallery"
+          :label="$t('galleryDialog.insert')"
           :disable="order.length < 2"
           @click="insert"
         />

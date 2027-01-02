@@ -11,36 +11,38 @@
 // values are HBD per 1 HIVE. Order-book and open-order payloads are converted
 // into one shape here so components never have to parse chain strings.
 
+import { t } from '../../i18n'
+
 export const MARKET_ASSET = 'HIVE'
 export const MARKET_QUOTE = 'HBD'
 export const MARKET_FEE_PERCENT = 0
 export const ORDER_EXPIRY_DAYS = 27
 
 export const TRADING_PAIRS = [
-  { value: 'BINANCE:HIVEUSDT', label: 'HIVE / USDT', venue: 'Binance' },
-  { value: 'BINANCE:HIVEBTC', label: 'HIVE / BTC', venue: 'Binance' },
-  { value: 'UPBIT:HIVEBTC', label: 'HIVE / BTC', venue: 'Upbit' },
-  { value: 'BITHUMB:HIVEKRW', label: 'HIVE / KRW', venue: 'Bithumb' }
+  { value: 'BINANCE:HIVEUSDT', get label () { return t('marketFormat.pairHiveUsdt') }, venue: 'Binance' },
+  { value: 'BINANCE:HIVEBTC', get label () { return t('marketFormat.pairHiveBtc') }, venue: 'Binance' },
+  { value: 'UPBIT:HIVEBTC', get label () { return t('marketFormat.pairHiveBtc') }, venue: 'Upbit' },
+  { value: 'BITHUMB:HIVEKRW', get label () { return t('marketFormat.pairHiveKrw') }, venue: 'Bithumb' }
 ]
 
 export const CHART_INTERVALS = [
-  { value: '60', label: '1H' },
-  { value: '240', label: '4H' },
-  { value: 'D', label: '1D' },
-  { value: 'W', label: '1W' }
+  { value: '60', get label () { return t('marketFormat.interval1h') } },
+  { value: '240', get label () { return t('marketFormat.interval4h') } },
+  { value: 'D', get label () { return t('marketFormat.interval1d') } },
+  { value: 'W', get label () { return t('marketFormat.interval1w') } }
 ]
 
 export const DEFAULT_TRADING_PAIR = TRADING_PAIRS[0].value
 export const DEFAULT_CHART_INTERVAL = '240'
 
 export const CONVERSION_DIRECTIONS = [
-  { value: 'hive-to-hbd', label: 'HIVE → HBD' },
-  { value: 'hbd-to-hive', label: 'HBD → HIVE' }
+  { value: 'hive-to-hbd', get label () { return t('marketFormat.hiveToHbd') } },
+  { value: 'hbd-to-hive', get label () { return t('marketFormat.hbdToHive') } }
 ]
 
 export const CONVERSION_SOURCES = [
-  { value: 'market', label: 'Internal market price' },
-  { value: 'median', label: 'Blockchain median price' }
+  { value: 'market', get label () { return t('hbdConversionCalculator.internalMarketPrice') } },
+  { value: 'median', get label () { return t('hbdConversionCalculator.blockchainMedianPrice') } }
 ]
 
 export function numberOrNull (value) {

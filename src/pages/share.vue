@@ -4,19 +4,18 @@
       <header class="share-head">
         <div class="share-head__eyebrow">
           <q-icon name="inbox" size="16px" aria-hidden="true" />
-          Shared with Banksia
+          {{ $t('share.eyebrow') }}
         </div>
-        <h1 class="share-head__title">Review what was shared.</h1>
+        <h1 class="share-head__title">{{ $t('share.title') }}</h1>
         <p class="share-head__intro">
-          Shared text, links and supported files land here first. Nothing is published or signed —
-          review the safe preview, save it as a local draft, then open the composer when you are ready.
+          {{ $t('share.intro') }}
         </p>
       </header>
 
       <q-banner v-if="errorMessages.length" class="share-banner share-banner--error" rounded role="alert">
         <template #avatar><q-icon name="warning_amber" color="orange" aria-hidden="true" /></template>
         <div>
-          <strong class="share-banner__title">Some of that share could not be used</strong>
+          <strong class="share-banner__title">{{ $t('share.errorsTitle') }}</strong>
           <ul class="share-banner__list">
             <li v-for="message in errorMessages" :key="message">{{ message }}</li>
           </ul>
@@ -26,10 +25,10 @@
       <section class="share-card" aria-labelledby="share-files-title">
         <div class="share-card__head">
           <div>
-            <div class="share-eyebrow">Attachments</div>
-            <h2 id="share-files-title" class="share-card__title">Add text files</h2>
+            <div class="share-eyebrow">{{ $t('share.attachments') }}</div>
+            <h2 id="share-files-title" class="share-card__title">{{ $t('share.addTextFiles') }}</h2>
           </div>
-          <span class="share-card__hint">Text, Markdown, HTML or JSON · up to 512 KB each</span>
+          <span class="share-card__hint">{{ $t('share.attachmentsHint') }}</span>
         </div>
         <div
           class="share-drop"
@@ -41,15 +40,15 @@
         >
           <q-icon name="upload_file" size="28px" aria-hidden="true" />
           <div class="share-drop__copy">
-            <strong>Drop files here or choose them from your device</strong>
-            <span>HTML is converted to readable text and scripts are removed before preview.</span>
+            <strong>{{ $t('share.dropTitle') }}</strong>
+            <span>{{ $t('share.dropHint') }}</span>
           </div>
           <q-btn
             outline
             no-caps
             color="primary"
             icon="folder_open"
-            label="Choose files"
+            :label="$t('share.chooseFiles')"
             :loading="reading"
             @click="pickFiles"
           />
@@ -67,17 +66,17 @@
 
         <p v-if="reading" class="share-reading" role="status">
           <q-spinner size="16px" aria-hidden="true" />
-          Reading shared files…
+          {{ $t('share.reading') }}
         </p>
 
-        <ul v-if="files.length" class="share-files" aria-label="Files in this review">
+        <ul v-if="files.length" class="share-files" :aria-label="$t('share.filesAria')">
           <li v-for="file in files" :key="file.id" class="share-file">
             <q-icon name="description" size="18px" aria-hidden="true" />
             <div class="share-file__copy">
               <strong>{{ file.name }}</strong>
               <span>{{ formatFileMeta(file) }}</span>
             </div>
-            <q-btn flat dense round icon="close" :aria-label="'Remove ' + file.name" title="Remove file" @click="removeFile(file.id)" />
+            <q-btn flat dense round icon="close" :aria-label="$t('share.removeFileAria', { name: file.name })" :title="$t('share.removeFile')" @click="removeFile(file.id)" />
           </li>
         </ul>
       </section>
@@ -85,8 +84,8 @@
       <section v-if="review && review.ok" class="share-card" aria-labelledby="share-review-title">
         <div class="share-card__head">
           <div>
-            <div class="share-eyebrow">Safe review</div>
-            <h2 id="share-review-title" class="share-card__title">What will become the draft</h2>
+            <div class="share-eyebrow">{{ $t('share.safeReview') }}</div>
+            <h2 id="share-review-title" class="share-card__title">{{ $t('share.reviewTitle') }}</h2>
           </div>
           <span class="share-card__hint">{{ formatLabel }}</span>
         </div>
@@ -100,15 +99,15 @@
 
         <dl class="share-review">
           <div class="share-review__row">
-            <dt>Title</dt>
-            <dd><strong>{{ review.title || 'Untitled draft' }}</strong></dd>
+            <dt>{{ $t('share.fieldTitle') }}</dt>
+            <dd><strong>{{ review.title || $t('share.untitledDraft') }}</strong></dd>
           </div>
           <div class="share-review__row">
-            <dt>Format</dt>
+            <dt>{{ $t('share.fieldFormat') }}</dt>
             <dd>{{ formatLabel }}</dd>
           </div>
           <div v-if="review.sourceUrl" class="share-review__row">
-            <dt>Source link</dt>
+            <dt>{{ $t('share.fieldSourceLink') }}</dt>
             <dd>
               <a class="share-source" :href="review.sourceUrl" target="_blank" rel="noopener noreferrer">
                 {{ review.sourceUrl }}
@@ -116,20 +115,19 @@
             </dd>
           </div>
           <div v-if="review.tags.length" class="share-review__row">
-            <dt>Tags</dt>
+            <dt>{{ $t('share.fieldTags') }}</dt>
             <dd>{{ review.tags.map(tag => '#' + tag).join(' ') }}</dd>
           </div>
         </dl>
 
         <div class="share-preview">
-          <div class="share-preview__label">Body preview</div>
+          <div class="share-preview__label">{{ $t('share.bodyPreview') }}</div>
           <pre v-if="review.body" class="share-preview__body">{{ review.body }}</pre>
-          <p v-else class="share-preview__empty">No body text — only the title will be saved.</p>
+          <p v-else class="share-preview__empty">{{ $t('share.noBody') }}</p>
         </div>
 
         <p class="share-safety">
-          Only plain text is shown here. HTML markup and scripts are stripped, never executed.
-          Saving creates a local draft on this device; it does not publish, sign or broadcast anything.
+          {{ $t('share.safety') }}
         </p>
 
         <q-banner v-if="saveError" class="share-banner share-banner--error" rounded role="alert">
@@ -140,8 +138,8 @@
         <div v-if="savedDraft" class="share-saved" role="status">
           <q-icon name="check_circle" color="positive" size="20px" aria-hidden="true" />
           <div>
-            <strong>Saved “{{ savedDraft.title || 'Untitled draft' }}” as a local draft.</strong>
-            <span>It is not published. Open it in the composer to review and sign later.</span>
+            <strong>{{ $t('share.savedDraft', { title: savedDraft.title || $t('share.untitledDraft') }) }}</strong>
+            <span>{{ $t('share.savedDraftNote') }}</span>
           </div>
         </div>
 
@@ -151,7 +149,7 @@
             no-caps
             color="primary"
             icon="save"
-            :label="savedDraft ? 'Saved as draft' : 'Save as local draft'"
+            :label="savedDraft ? $t('share.savedAsDraft') : $t('share.saveAsLocalDraft')"
             :disable="Boolean(savedDraft) || !review.hasContent"
             @click="saveDraft"
           />
@@ -161,24 +159,23 @@
             no-caps
             color="primary"
             icon="edit_note"
-            label="Open saved draft in composer"
+            :label="$t('share.openSavedDraft')"
             :to="'/compose/' + savedDraft.id"
           />
-          <q-btn flat no-caps icon="edit_note" label="Open composer" to="/compose" />
-          <q-btn flat no-caps icon="article" label="Open drafts" to="/drafts" />
+          <q-btn flat no-caps icon="edit_note" :label="$t('share.openComposer')" to="/compose" />
+          <q-btn flat no-caps icon="article" :label="$t('share.openDrafts')" to="/drafts" />
         </div>
       </section>
 
       <section v-else-if="!hasInput && !errorMessages.length" class="share-empty">
         <q-icon name="share" size="28px" aria-hidden="true" />
-        <h2>Nothing shared yet</h2>
+        <h2>{{ $t('share.emptyTitle') }}</h2>
         <p>
-          Use your device’s share sheet to send text, links or a text file to Banksia, or drop a
-          supported file above. You can also open the composer and its local drafts directly.
+          {{ $t('share.emptyBody') }}
         </p>
         <div class="share-actions">
-          <q-btn unelevated no-caps color="primary" icon="edit_note" label="Open composer" to="/compose" />
-          <q-btn flat no-caps icon="article" label="Open drafts" to="/drafts" />
+          <q-btn unelevated no-caps color="primary" icon="edit_note" :label="$t('share.openComposer')" to="/compose" />
+          <q-btn flat no-caps icon="article" :label="$t('share.openDrafts')" to="/drafts" />
         </div>
       </section>
     </div>
@@ -186,6 +183,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { useHiveStore } from 'src/stores/hive'
 import {
   mergeImportedDrafts,
@@ -264,8 +262,8 @@ export default {
   mounted () {
     this.syncQuery()
     setPageMeta({
-      title: 'Shared with Banksia — review a draft',
-      description: 'Review text, links or files shared to Banksia and save them as a local draft. Nothing is published or signed automatically.',
+      title: t('share.metaTitle'),
+      description: t('share.metaDescription'),
       url: '/share',
       baseUrl: BRAND.url
     })
@@ -305,7 +303,7 @@ export default {
       this.dragging = false
       const files = Array.from(event?.dataTransfer?.files || [])
       if (!files.length) {
-        this.fileErrors = ['Drop a .txt, .md, .markdown, .html, .htm or .json file.']
+        this.fileErrors = [t('share.errorDropFile')]
         return
       }
       this.addFiles(files)
@@ -322,7 +320,7 @@ export default {
           const result = await readSharedFile(file)
           if (!result.ok) {
             const label = file && file.name ? file.name + ': ' : ''
-            this.fileErrors.push(label + (result.error || 'That file could not be read.'))
+            this.fileErrors.push(label + (result.error || t('share.errorReadFile')))
             continue
           }
           const item = result.item
@@ -359,11 +357,11 @@ export default {
       this.saveError = ''
       const review = this.review
       if (!review || !review.ok) {
-        this.saveError = (review && review.error) || 'There is nothing to save yet.'
+        this.saveError = (review && review.error) || t('share.errorNothingToSave')
         return
       }
       if (typeof window === 'undefined' || !window.localStorage) {
-        this.saveError = 'Local draft storage is unavailable in this browser.'
+        this.saveError = t('share.errorStorageUnavailable')
         return
       }
       let owner
@@ -374,20 +372,20 @@ export default {
       }
       const result = draftFromShareReview(review, { owner })
       if (result.error || !result.draft) {
-        this.saveError = result.error || 'The shared content could not be saved as a draft.'
+        this.saveError = result.error || t('share.errorSaveFailed')
         return
       }
       const existing = readDrafts(window.localStorage)
       const merged = mergeImportedDrafts(existing, [result.draft], { owner })
       const saved = writeDrafts(window.localStorage, merged.drafts)
       if (!saved) {
-        this.saveError = 'The draft could not be saved. Your browser storage may be full.'
+        this.saveError = t('share.errorDraftWrite')
         return
       }
       this.savedDraft = result.draft
       if (this.$q && typeof this.$q.notify === 'function') {
         this.$q.notify({
-          message: 'Saved as a local draft. Nothing was published.',
+          message: t('share.savedToast'),
           color: 'primary',
           icon: 'save',
           timeout: 2500

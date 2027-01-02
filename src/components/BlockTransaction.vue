@@ -1,9 +1,9 @@
 <template>
   <q-card flat bordered class="block-tx" :id="txId">
     <q-card-section class="block-tx__head">
-      <div class="block-tx__index">Tx #{{ index + 1 }}</div>
+      <div class="block-tx__index">{{ $t('blockTransaction.txNumber', { number: index + 1 }) }}</div>
       <router-link :to="'/tx/' + txId" class="block-tx__id" :title="txId">{{ shortId }}</router-link>
-      <q-badge color="blue-grey-9" class="block-tx__ops">{{ operations.length }} op{{ operations.length === 1 ? '' : 's' }}</q-badge>
+      <q-badge color="blue-grey-9" class="block-tx__ops">{{ $t('blockTransaction.ops', { count: operations.length }) }}</q-badge>
       <q-space />
       <q-btn
         flat
@@ -11,8 +11,8 @@
         round
         size="sm"
         icon="content_copy"
-        aria-label="Copy transaction id"
-        title="Copy transaction id"
+        :aria-label="$t('blockTransaction.copyId')"
+        :title="$t('blockTransaction.copyId')"
         @click="copyId"
       />
       <q-btn
@@ -21,8 +21,8 @@
         round
         size="sm"
         :icon="collapsed ? 'expand_more' : 'expand_less'"
-        :aria-label="collapsed ? 'Expand transaction' : 'Collapse transaction'"
-        :title="collapsed ? 'Expand transaction' : 'Collapse transaction'"
+        :aria-label="collapsed ? $t('blockTransaction.expand') : $t('blockTransaction.collapse')"
+        :title="collapsed ? $t('blockTransaction.expand') : $t('blockTransaction.collapse')"
         @click="collapsed = !collapsed"
       />
     </q-card-section>
@@ -41,6 +41,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { t } from 'src/i18n'
 import BlockOperation from 'components/BlockOperation.vue'
 
 export default {
@@ -58,7 +59,7 @@ export default {
       return this.transaction?.transaction_id || ''
     },
     shortId () {
-      return this.txId ? this.txId.slice(0, 12) + '…' : 'unknown transaction'
+      return this.txId ? this.txId.slice(0, 12) + '…' : t('blockTransaction.unknown')
     },
     operations () {
       return this.transaction?.operations || []
@@ -67,7 +68,7 @@ export default {
   methods: {
     copyId () {
       copyToClipboard(this.txId)
-      this.$q.notify({ type: 'positive', message: 'Transaction id copied' })
+      this.$q.notify({ type: 'positive', message: t('blockTransaction.copied') })
     }
   }
 }

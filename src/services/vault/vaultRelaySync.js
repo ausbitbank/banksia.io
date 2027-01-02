@@ -9,6 +9,7 @@
 // network flow can be tested without a Hive node or a relay portal.
 
 import { normalizeAccountName } from 'src/utils/primitives'
+import { t } from '../../i18n'
 
 import { createRelayBundle, randomPassphrase } from './vaultRelay'
 import { ignoreError } from 'src/utils/bestEffort'
@@ -183,7 +184,12 @@ export function relayCertificateRenewalDue (certStatus, { now = Date.now(), days
 export function relayServiceStatus ({ configured = false, certStatus = null, state = null, vault = null, selfHosted = false, payment = null } = {}) {
   const stored = state && typeof state === 'object' ? state : {}
   if (!configured) {
-    return { state: 'off', tone: 'neutral', label: 'Off', detail: 'Turn it on to keep grants flowing while you are offline.' }
+    return {
+      state: 'off',
+      tone: 'neutral',
+      label: t('vaultSettings.off'),
+      detail: t('vaultRelaySync.offDetail')
+    }
   }
   const certificate = certStatus || {}
   if (certificate.state !== 'valid') {
@@ -191,31 +197,31 @@ export function relayServiceStatus ({ configured = false, certStatus = null, sta
     return {
       state: 'fix',
       tone: 'negative',
-      label: 'Needs attention',
+      label: t('keyBackupVerifierCard.needsAttention'),
       detail: expired
-        ? 'The relay certificate expired. Fix it to resume automatic grants.'
-        : 'The relay certificate is not active. Fix it to resume automatic grants.'
+        ? t('vaultRelaySync.certExpiredDetail')
+        : t('vaultRelaySync.certInactiveDetail')
     }
   }
   if (selfHosted) {
     return {
       state: 'self',
       tone: 'positive',
-      label: 'Self-hosted',
-      detail: 'Download a fresh bundle from Relay details when you rotate the period.'
+      label: t('vaultRelaySync.selfHosted'),
+      detail: t('vaultRelaySync.selfHostedDetail')
     }
   }
   if (stored.lastClaim === 'unpaid') {
     if (!(payment && payment.found && !payment.amountShort && !payment.overdue)) {
       const detail = payment && payment.found
         ? (payment.amountShort
-            ? 'The last relay payment was ' + payment.amountLabel + '; the provider plan is ' + payment.expectedLabel + '.'
-            : 'The last relay payment was ' + payment.amountLabel + ' but its period has ended.')
-        : 'No relay payment from this blog was found. If another account pays for it, contact the relay operator.'
+            ? t('vaultRelaySync.paymentShort', { amount: payment.amountLabel, expected: payment.expectedLabel })
+            : t('vaultRelaySync.paymentOverdue', { amount: payment.amountLabel }))
+        : t('vaultRelaySync.paymentNotFound')
       return {
         state: 'payment',
         tone: 'warning',
-        label: 'Payment needed',
+        label: t('vaultRelaySync.paymentNeeded'),
         detail
       }
     }
@@ -225,18 +231,20 @@ export function relayServiceStatus ({ configured = false, certStatus = null, sta
     return {
       state: 'refresh',
       tone: 'warning',
-      label: 'Needs a refresh',
+      label: t('vaultRelaySync.refreshNeeded'),
       detail: pending
-        ? 'The last upload did not finish. Fix it to catch up.'
-        : 'New access keys are waiting to be sent to the relay.'
+        ? t('vaultRelaySync.uploadUnfinished')
+        : t('vaultRelaySync.keysWaiting')
     }
   }
   const uploaded = milliseconds(stored.uploadedAt)
   return {
     state: 'on',
     tone: 'positive',
-    label: 'On',
-    detail: uploaded ? 'Last refreshed ' + new Date(uploaded).toISOString().slice(0, 10) + '.' : 'Grants run automatically.'
+    label: t('blogSettings.on'),
+    detail: uploaded
+      ? t('vaultRelaySync.lastRefreshed', { date: new Date(uploaded).toISOString().slice(0, 10) })
+      : t('vaultRelaySync.grantsAutomatic')
   }
 }
 
@@ -266,9 +274,9 @@ export async function claimRelayUpload ({ portalUrl, blog, fetchImpl = null, tim
   const name = normalizeAccountName(blog)
   const request = fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null)
   if (!portal || !ACCOUNT_RE.test(name)) {
-    return { ok: false, reason: 'portal', message: 'Choose a valid relay upload URL.' }
+    return { ok: false, reason: 'portal', message: t('vaultRelaySync.chooseUploadUrl') }
   }
-  if (!request) return { ok: false, reason: 'network', message: 'This browser cannot contact the relay.' }
+  if (!request) return { ok: false, reason: 'network', message: t('vaultRelaySync.browserCannotContact') }
   try {
     const { response, body } = await requestJson(request, portal + '/api/claim', {
       method: 'POST',
@@ -280,7 +288,7 @@ export async function claimRelayUpload ({ portalUrl, blog, fetchImpl = null, tim
         ok: false,
         reason: 'payment',
         status: 404,
-        message: body.error || 'No relay subscription payment was found for @' + name + '.'
+        message: body.error || t('vaultRelaySync.noPaymentFound', { account: name })
       }
     }
     if (!response.ok || !body.ok || typeof body.token !== 'string' || !body.token) {
@@ -288,7 +296,7 @@ export async function claimRelayUpload ({ portalUrl, blog, fetchImpl = null, tim
         ok: false,
         reason: 'portal',
         status: response.status,
-        message: body.error || 'The relay portal did not accept the request.'
+        message: body.error || t('vaultRelaySync.portalRejected')
       }
     }
     return { ok: true, token: body.token }
@@ -297,8 +305,8 @@ export async function claimRelayUpload ({ portalUrl, blog, fetchImpl = null, tim
       ok: false,
       reason: 'network',
       message: error && error.name === 'AbortError'
-        ? 'The relay portal timed out.'
-        : 'Could not reach the relay portal. Check your connection and try again.'
+        ? t('vaultRelaySync.portalTimeout')
+        : t('vaultRelaySync.portalUnreachable')
     }
   }
 }
@@ -315,9 +323,9 @@ export async function uploadRelayBundle ({
   const portal = normalizePortalUrl(portalUrl)
   const request = fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null)
   if (!portal || typeof token !== 'string' || !token || !bundle || typeof passphrase !== 'string' || !passphrase) {
-    return { ok: false, reason: 'portal', message: 'The relay upload is missing its token or bundle.' }
+    return { ok: false, reason: 'portal', message: t('vaultRelaySync.uploadMissing') }
   }
-  if (!request) return { ok: false, reason: 'network', message: 'This browser cannot contact the relay.' }
+  if (!request) return { ok: false, reason: 'network', message: t('vaultRelaySync.browserCannotContact') }
   try {
     const { response, body } = await requestJson(request, portal + '/api/upload', {
       method: 'POST',
@@ -329,7 +337,7 @@ export async function uploadRelayBundle ({
         ok: false,
         reason: 'token',
         status: 409,
-        message: body.error || 'This upload link was already used. Try again.'
+        message: body.error || t('vaultRelaySync.uploadUsed')
       }
     }
     if (!response.ok || !body.ok) {
@@ -337,7 +345,7 @@ export async function uploadRelayBundle ({
         ok: false,
         reason: 'upload',
         status: response.status,
-        message: body.error || 'The relay rejected the bundle.'
+        message: body.error || t('vaultRelaySync.uploadRejected')
       }
     }
     return { ok: true }
@@ -346,8 +354,8 @@ export async function uploadRelayBundle ({
       ok: false,
       reason: 'network',
       message: error && error.name === 'AbortError'
-        ? 'The relay upload timed out.'
-        : 'Could not reach the relay portal. Check your connection and try again.'
+        ? t('vaultRelaySync.uploadTimeout')
+        : t('vaultRelaySync.portalUnreachable')
     }
   }
 }
@@ -371,15 +379,15 @@ export async function syncRelayBundle ({
   const relay = normalizeAccountName(relayAccount)
   const portal = normalizePortalUrl(portalUrl)
   if (!ACCOUNT_RE.test(owner) || !ACCOUNT_RE.test(relay)) {
-    return { ok: false, reason: 'input', message: 'A blog and relay account are required.' }
+    return { ok: false, reason: 'input', message: t('vaultRelaySync.inputAccounts') }
   }
-  if (!portal) return { ok: false, reason: 'portal', message: 'Choose a valid relay upload URL.' }
+  if (!portal) return { ok: false, reason: 'portal', message: t('vaultRelaySync.chooseUploadUrl') }
   if (!vault || typeof vault !== 'object' || !vault.keyring || typeof vault.ringKey !== 'string') {
-    return { ok: false, reason: 'vault', message: 'Unlock the vault before refreshing the relay.' }
+    return { ok: false, reason: 'vault', message: t('vaultRelaySync.unlockFirst') }
   }
   const period = String(vault.ringKid || vault.kid || '')
   if (!PERIOD_RE.test(period)) {
-    return { ok: false, reason: 'vault', message: 'The vault has no current access period to share.' }
+    return { ok: false, reason: 'vault', message: t('vaultRelaySync.noPeriod') }
   }
 
   const passphrase = randomPassphrase()
@@ -401,7 +409,7 @@ export async function syncRelayBundle ({
     return {
       ok: false,
       reason: 'vault',
-      message: error && error.message ? error.message : 'The relay bundle could not be encrypted.'
+      message: error && error.message ? error.message : t('vaultRelaySync.encryptFailed')
     }
   }
 

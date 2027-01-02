@@ -1,17 +1,17 @@
 <template>
   <wallet-action-dialog
     v-if="$hiveStore.accounts[username] !== undefined"
-    eyebrow="Wallet transfer"
-    :title="'Send ' + tokenName"
+    :eyebrow="$t('transferDialog.eyebrow')"
+    :title="$t('transferDialog.title', { token: tokenName })"
     icon="send"
     tone="primary"
-    :close-label="'Close send ' + tokenName + ' dialog'"
+    :close-label="$t('transferDialog.closeLabel', { token: tokenName })"
   >
     <div class="wa-stack">
       <div class="transfer__recipient-row">
         <user-search-box
           :username="toAccount"
-          label="Recipient account"
+          :label="$t('transferDialog.recipientAccount')"
           style="width: 100%; max-width: none"
           @selectUsername="setUsername"
         />
@@ -22,25 +22,25 @@
           no-caps
           color="primary"
           icon="storefront"
-          label="Exchange"
-          aria-label="Choose a known exchange account"
+          :label="$t('transferDialog.exchange')"
+          :aria-label="$t('transferDialog.exchangeAria')"
         >
           <q-menu>
-            <q-list dense separator style="min-width: 240px" role="group" aria-label="Known exchanges">
-              <q-item-label header>Known {{ tokenName }} exchanges</q-item-label>
+            <q-list dense separator style="min-width: 240px" role="group" :aria-label="$t('transferDialog.knownExchangesAria')">
+              <q-item-label header>{{ $t('transferDialog.knownExchanges', { token: tokenName }) }}</q-item-label>
               <q-item
                 v-for="ea in exchanges"
                 :key="ea"
                 clickable
                 v-close-popup
-                :aria-label="'Send to ' + ea"
+                :aria-label="$t('transferDialog.sendToAria', { account: ea })"
                 @click="setUsername(ea)"
               >
                 <q-item-section avatar><q-icon name="account_balance" size="18px" /></q-item-section>
                 <q-item-section>{{ ea }}</q-item-section>
               </q-item>
               <q-item v-if="!exchanges.length">
-                <q-item-section class="text-faint">No known exchanges for {{ tokenName }}.</q-item-section>
+                <q-item-section class="text-faint">{{ $t('transferDialog.noKnownExchanges', { token: tokenName }) }}</q-item-section>
               </q-item>
             </q-list>
           </q-menu>
@@ -56,10 +56,10 @@
           inputmode="decimal"
           outlined
           dense
-          label="Amount"
+          :label="$t('transferDialog.amount')"
           class="wa-field wa-amount-input"
           :error="amountInvalid"
-          :error-message="amountInvalid ? 'Enter a positive amount without commas.' : ''"
+          :error-message="amountInvalid ? $t('transferDialog.amountInvalid') : ''"
         >
           <template #append>
             <q-btn
@@ -67,9 +67,9 @@
               dense
               no-caps
               color="primary"
-              label="Max"
+              :label="$t('transferDialog.max')"
               :disable="!maxAmount"
-              aria-label="Use available balance"
+              :aria-label="$t('transferDialog.useMaxAria')"
               @click="useMax"
             />
             <span class="wa-suffix">{{ tokenName }}</span>
@@ -79,28 +79,28 @@
 
       <div class="wa-hint transfer__balance">
         <q-icon name="account_balance_wallet" size="15px" aria-hidden="true" />
-        <span>Available <strong>{{ availableLabel }}</strong> {{ tokenName }}</span>
+        <span>{{ $t('transferDialog.available') }} <strong>{{ availableLabel }}</strong> {{ tokenName }}</span>
       </div>
 
       <div class="transfer__memo">
         <q-input
           v-model="memo"
-          label="Memo"
+          :label="$t('transferDialog.memo')"
           outlined
           dense
           autogrow
           clearable
           class="wa-field"
           maxlength="2048"
-          hint="Memos are stored on chain and visible to anyone unless encrypted."
+          :hint="$t('transferDialog.memoHint')"
         />
         <div class="transfer__secure" :class="{ 'is-on': encrypted }">
           <q-toggle
             v-model="encrypted"
             color="primary"
             :disable="!canEncryptMemo"
-            label="Encrypt memo"
-            aria-label="Encrypt memo with the recipient memo key"
+            :label="$t('transferDialog.encryptMemo')"
+            :aria-label="$t('transferDialog.encryptMemoAria')"
           />
           <div class="wa-hint">
             <q-icon :name="encrypted ? 'lock' : 'lock_open'" size="15px" aria-hidden="true" />
@@ -110,9 +110,9 @@
       </div>
 
       <div v-if="network === 'hive'" class="transfer__recurring">
-        <q-toggle v-model="recurrent" color="primary" label="Recurring payment" />
+        <q-toggle v-model="recurrent" color="primary" :label="$t('transferDialog.recurringPayment')" />
         <div v-if="recurrent" class="wa-card">
-          <div class="wa-label">Repeat</div>
+          <div class="wa-label">{{ $t('transferDialog.repeat') }}</div>
           <q-btn-toggle
             v-model="recurrentHours"
             no-caps
@@ -121,7 +121,7 @@
             color="grey-9"
             toggle-color="primary"
             :options="recurrenceOptions"
-            aria-label="Recurring payment frequency"
+            :aria-label="$t('transferDialog.recurrenceAria')"
           />
           <div class="transfer__recurring-fields">
             <q-input
@@ -130,7 +130,7 @@
               min="1"
               outlined
               dense
-              label="Every (hours)"
+              :label="$t('transferDialog.everyHours')"
               class="wa-field"
             />
             <q-input
@@ -139,46 +139,45 @@
               min="1"
               outlined
               dense
-              label="Payments"
+              :label="$t('transferDialog.payments')"
               class="wa-field"
             />
           </div>
           <div class="wa-summary-row">
-            <span>Each payment</span>
+            <span>{{ $t('transferDialog.eachPayment') }}</span>
             <strong>{{ amountLabel }}</strong>
           </div>
           <div class="wa-summary-row wa-summary-row--total">
-            <span>Total committed</span>
+            <span>{{ $t('transferDialog.totalCommitted') }}</span>
             <strong>{{ recurrentTotalLabel }}</strong>
           </div>
           <div class="wa-hint">
             <q-icon name="schedule" size="15px" aria-hidden="true" />
             <span>
-              The first payment is sent immediately, then every
-              <strong>{{ recurrentHours }}</strong> hours for
-              <strong>{{ recurrentTimes }}</strong> payments.
+              {{ $t('transferDialog.recurringHintBefore') }}
+              <strong>{{ recurrentHours }}</strong> {{ $t('transferDialog.recurringHintBetween') }}
+              <strong>{{ recurrentTimes }}</strong> {{ $t('transferDialog.recurringHintAfter') }}
             </span>
           </div>
           <div v-if="isExchange" class="wa-warning">
             <q-icon name="warning" size="16px" aria-hidden="true" />
-            <span>Exchanges do not support recurring transfers. Choose a different recipient or send a one-off payment.</span>
+            <span>{{ $t('transferDialog.exchangeRecurringWarning') }}</span>
           </div>
         </div>
       </div>
 
       <div v-if="isExchange && memo.trim() === ''" class="wa-warning">
         <q-icon name="warning" size="16px" aria-hidden="true" />
-        <span>You must enter the exchange deposit memo, or the funds may be lost.</span>
+        <span>{{ $t('transferDialog.exchangeMemoWarning') }}</span>
       </div>
       <div v-if="toAccount === 'deepcrypto8' && memo.length !== 9" class="wa-warning">
         <q-icon name="warning" size="16px" aria-hidden="true" />
-        <span>Deposits to deepcrypto8 (Binance) require a 9-character memo.</span>
+        <span>{{ $t('transferDialog.deepcryptoMemoWarning') }}</span>
       </div>
       <div v-if="blockedMemoPrefix" class="wa-warning">
         <q-icon name="warning" size="16px" aria-hidden="true" />
         <span>
-          SmartLock encrypts any memo that starts with #, but encryption is unavailable for this
-          transfer. Remove the leading # to send a public memo.
+          {{ $t('transferDialog.blockedMemoPrefix') }}
         </span>
       </div>
 
@@ -189,13 +188,13 @@
     </div>
 
     <template #actions>
-      <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+      <q-btn flat no-caps color="grey" :label="$t('common.cancel')" v-close-popup />
       <q-btn
         unelevated
         no-caps
         color="primary"
         icon="send"
-        label="Send"
+        :label="$t('transferDialog.send')"
         :disable="disableSendButton"
         @click="doTheThing()"
         v-close-popup
@@ -308,8 +307,8 @@ export default {
     },
     encryptionHint () {
       if (!this.canEncryptMemo) return this.encryptionUnavailableReason
-      if (this.encrypted) return 'Only you and the recipient can read this memo.'
-      return 'This memo will be public on chain. Turn on encryption to protect it.'
+      if (this.encrypted) return this.$t('transferDialog.encryptedHint')
+      return this.$t('transferDialog.publicHint')
     },
     blockedMemoPrefix () {
       const loginType = this.loginType || this.$hiveStore?.user?.loginType || ''
@@ -350,9 +349,9 @@ export default {
     },
     recurrenceOptions () {
       return [
-        { label: 'Daily', value: 24 },
-        { label: 'Weekly', value: 168 },
-        { label: 'Monthly', value: 720 }
+        { label: this.$t('transferDialog.recurrenceDaily'), value: 24 },
+        { label: this.$t('transferDialog.recurrenceWeekly'), value: 168 },
+        { label: this.$t('transferDialog.recurrenceMonthly'), value: 720 }
       ]
     },
     disableSendButton () {

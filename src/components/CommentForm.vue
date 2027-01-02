@@ -2,12 +2,12 @@
   <form class="comment-form" @submit.prevent="submit">
     <header class="comment-form__header">
       <q-avatar v-if="loggedInUser" size="34px">
-        <q-img :src="avatarUrl(loggedInUser)" :alt="'Avatar of @' + loggedInUser" />
+        <q-img :src="avatarUrl(loggedInUser)" :alt="$t('commentForm.avatarAlt', { user: loggedInUser })" />
       </q-avatar>
       <div class="comment-form__ident">
-        <div class="comment-form__title">{{ isEdit ? 'Edit comment' : heading }}</div>
+        <div class="comment-form__title">{{ isEdit ? $t('commentForm.editTitle') : heading }}</div>
         <div v-if="isEdit" class="comment-form__context">
-          Editing your comment{{ parentAuthor ? ' to @' + parentAuthor : '' }} · the permlink stays the same
+          {{ editContext }}
         </div>
         <div v-else-if="context" class="comment-form__context">{{ context }}</div>
       </div>
@@ -17,25 +17,25 @@
         no-caps
         class="comment-form__preview-toggle"
         :icon="preview ? 'edit' : 'visibility'"
-        :label="$q.screen.gt.xs ? (preview ? 'Write' : 'Preview') : ''"
-        :aria-label="preview ? 'Write comment' : 'Preview comment'"
-        :title="preview ? 'Write comment' : 'Preview comment'"
+        :label="$q.screen.gt.xs ? (preview ? $t('commentForm.write') : $t('commentForm.preview')) : ''"
+        :aria-label="preview ? $t('commentForm.writeComment') : $t('commentForm.previewComment')"
+        :title="preview ? $t('commentForm.writeComment') : $t('commentForm.previewComment')"
         :disable="!preview && !body.trim()"
         @click="preview = !preview"
       />
     </header>
 
     <div v-if="!preview" class="comment-form__editor-wrap">
-      <div class="comment-form__toolbar" role="toolbar" aria-label="Comment formatting">
-        <q-btn flat dense round size="sm" icon="format_bold" aria-label="Bold" title="Bold" @click="wrapSelection('**', '**', 'bold text')" />
-        <q-btn flat dense round size="sm" icon="format_italic" aria-label="Italic" title="Italic" @click="wrapSelection('*', '*', 'italic text')" />
-        <q-btn flat dense round size="sm" icon="title" aria-label="Heading" title="Heading" @click="prefixLines('## ')" />
-        <q-btn flat dense round size="sm" icon="format_quote" aria-label="Quote" title="Quote" @click="prefixLines('> ')" />
-        <q-btn flat dense round size="sm" icon="format_list_bulleted" aria-label="Bullet list" title="Bullet list" @click="prefixLines('- ')" />
-        <q-btn flat dense round size="sm" icon="format_list_numbered" aria-label="Numbered list" title="Numbered list" @click="prefixLines('1. ')" />
+      <div class="comment-form__toolbar" role="toolbar" :aria-label="$t('commentForm.formattingAria')">
+        <q-btn flat dense round size="sm" icon="format_bold" :aria-label="$t('commentForm.bold')" :title="$t('commentForm.bold')" @click="wrapSelection('**', '**', $t('commentForm.placeholderBold'))" />
+        <q-btn flat dense round size="sm" icon="format_italic" :aria-label="$t('commentForm.italic')" :title="$t('commentForm.italic')" @click="wrapSelection('*', '*', $t('commentForm.placeholderItalic'))" />
+        <q-btn flat dense round size="sm" icon="title" :aria-label="$t('commentForm.heading')" :title="$t('commentForm.heading')" @click="prefixLines('## ')" />
+        <q-btn flat dense round size="sm" icon="format_quote" :aria-label="$t('commentForm.quote')" :title="$t('commentForm.quote')" @click="prefixLines('> ')" />
+        <q-btn flat dense round size="sm" icon="format_list_bulleted" :aria-label="$t('commentForm.bulletList')" :title="$t('commentForm.bulletList')" @click="prefixLines('- ')" />
+        <q-btn flat dense round size="sm" icon="format_list_numbered" :aria-label="$t('commentForm.numberedList')" :title="$t('commentForm.numberedList')" @click="prefixLines('1. ')" />
         <q-separator vertical class="q-mx-xs" />
-        <q-btn flat dense round size="sm" icon="link" aria-label="Insert link" title="Insert link" @click="wrapSelection('[', '](https://)', 'link text')" />
-        <q-btn flat dense round size="sm" icon="image" aria-label="Insert image URL" title="Insert image URL" @click="wrapSelection('![', '](https://)', 'image description')" />
+        <q-btn flat dense round size="sm" icon="link" :aria-label="$t('commentForm.insertLink')" :title="$t('commentForm.insertLink')" @click="wrapSelection('[', '](https://)', $t('commentForm.placeholderLink'))" />
+        <q-btn flat dense round size="sm" icon="image" :aria-label="$t('commentForm.insertImageUrl')" :title="$t('commentForm.insertImageUrl')" @click="wrapSelection('![', '](https://)', $t('commentForm.placeholderImage'))" />
         <q-btn
           v-if="gifEnabled"
           flat
@@ -44,13 +44,13 @@
           size="sm"
           type="button"
           icon="gif_box"
-          aria-label="Search and insert a GIF"
-          title="Search and insert a GIF"
+          :aria-label="$t('commentForm.insertGif')"
+          :title="$t('commentForm.insertGif')"
           @click="openGifPicker"
         />
         <image-upload-button ref="imageUpload" @before-pick="captureSelection" @insert="insertUploadedImages" />
-        <q-btn flat dense round size="sm" icon="code" aria-label="Inline code" title="Inline code" @click="wrapSelection('`', '`', 'code')" />
-        <span class="comment-form__count" :title="body.length + ' characters'">{{ body.length }}</span>
+        <q-btn flat dense round size="sm" icon="code" :aria-label="$t('commentForm.inlineCode')" :title="$t('commentForm.inlineCode')" @click="wrapSelection('`', '`', $t('commentForm.placeholderCode'))" />
+        <span class="comment-form__count" :title="$t('commentForm.characters', { count: body.length })">{{ body.length }}</span>
       </div>
 
       <textarea
@@ -68,21 +68,21 @@
       />
 
       <div class="comment-form__hint">
-        <span>Markdown supported · Paste or drop images</span>
+        <span>{{ $t('commentForm.markdownHint') }}</span>
         <span v-if="draftLabel" class="comment-form__draft" role="status">{{ draftLabel }}</span>
-        <span>Ctrl+Enter to {{ submitText.toLowerCase() }}</span>
+        <span>{{ ctrlEnterHint }}</span>
       </div>
     </div>
 
     <div v-else class="comment-form__preview">
       <render v-if="body.trim()" :input="body" class="postbody" />
-      <div v-else class="comment-form__empty">Nothing to preview yet.</div>
+      <div v-else class="comment-form__empty">{{ $t('commentForm.nothingToPreview') }}</div>
     </div>
 
     <footer class="comment-form__actions">
       <span class="comment-form__auth">
-        <template v-if="loggedInUser">Posting as @{{ loggedInUser }}</template>
-        <template v-else>Log in to join the conversation.</template>
+        <template v-if="loggedInUser">{{ $t('commentForm.postingAs', { user: loggedInUser }) }}</template>
+        <template v-else>{{ $t('commentForm.loginToJoin') }}</template>
       </span>
       <q-space />
       <q-btn
@@ -91,11 +91,11 @@
         dense
         no-caps
         icon="delete_outline"
-        label="Discard draft"
-        aria-label="Discard local comment draft"
+        :label="$t('commentForm.discardDraft')"
+        :aria-label="$t('commentForm.discardDraftAria')"
         @click="discardQuickDraft"
       />
-      <q-btn flat no-caps label="Cancel" @click="$emit('cancel')" />
+      <q-btn flat no-caps :label="$t('common.cancel')" @click="$emit('cancel')" />
       <q-btn
         unelevated
         no-caps
@@ -279,6 +279,7 @@ import { hiveAvatarUrl } from 'src/utils/avatar'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
 import { convertHiveLinksInText, hiveRelativePath, markdownLinkDestinationRange } from 'src/utils/hiveLinks'
 import { clearQuickDraft, quickDraftScope, readQuickDraft, writeQuickDraft } from 'src/services/quickDrafts'
+import { t } from 'src/i18n'
 
 const GifPicker = defineAsyncComponent(() => import('components/GifPicker.vue'))
 
@@ -288,10 +289,10 @@ export default {
   props: {
     parentAuthor: { type: String, required: true },
     parentPermlink: { type: String, required: true },
-    heading: { type: String, default: 'Write a comment' },
+    heading: { type: String, default: () => t('commentForm.heading') },
     context: { type: String, default: '' },
-    submitLabel: { type: String, default: 'Reply' },
-    placeholder: { type: String, default: 'Write a comment…' },
+    submitLabel: { type: String, default: () => t('commentForm.submitLabel') },
+    placeholder: { type: String, default: () => t('commentForm.placeholder') },
     autofocus: { type: Boolean, default: true },
     /**
      * Edit mode: existing comment text to load. The permlink and parent fields
@@ -333,7 +334,15 @@ export default {
       return this.body.trim() !== String(this.initialBody || '').trim()
     },
     submitText () {
-      return this.isEdit ? 'Save edit' : this.submitLabel
+      return this.isEdit ? t('commentForm.saveEdit') : this.submitLabel
+    },
+    editContext () {
+      return this.parentAuthor
+        ? t('commentForm.editContextTo', { account: this.parentAuthor })
+        : t('commentForm.editContext')
+    },
+    ctrlEnterHint () {
+      return t('commentForm.ctrlEnter', { action: this.submitText.toLowerCase() })
     },
     draftScope () {
       if (this.isEdit || !this.loggedInUser) return ''
@@ -346,8 +355,8 @@ export default {
     },
     draftLabel () {
       if (this.isEdit || !this.body.trim()) return ''
-      if (this.draftRestored) return 'Draft restored from this device'
-      if (this.draftSaved) return 'Saved locally on this device'
+      if (this.draftRestored) return t('commentForm.draftRestored')
+      if (this.draftSaved) return t('commentForm.draftSavedLocally')
       return ''
     },
     showDraftControls () {
@@ -599,15 +608,17 @@ export default {
 
         this.$q.notify({
           type: 'positive',
-          message: this.isEdit ? 'Edit queued for broadcast' : this.submitText + ' queued for broadcast',
-          caption: 'It will appear after the transaction is confirmed.'
+          message: this.isEdit
+            ? t('commentForm.editQueued')
+            : t('commentForm.queuedForBroadcast', { action: this.submitText }),
+          caption: t('commentForm.willAppearAfter')
         })
         if (!this.isEdit) this.clearDraftAfterQueue()
         this.preview = false
         this.$emit('posted', { permlink, body, mode: this.mode })
       } catch (error) {
         console.error('Failed to queue comment', error)
-        this.$q.notify({ type: 'negative', message: 'Could not queue the comment' })
+        this.$q.notify({ type: 'negative', message: t('commentForm.queueFailed') })
       } finally {
         this.submitting = false
       }

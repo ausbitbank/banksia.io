@@ -6,6 +6,7 @@
 // bootstraps the record with `updateProps` and `setRole`, both signed by the
 // new community account with its posting key.
 
+import { t } from '../../i18n'
 import {
   communityTypeKey,
   isCommunityName,
@@ -44,13 +45,13 @@ export function validateCommunityCreationDraft (input = {}) {
   const creator = normalizeCommunityName(draft.creator)
 
   if (!isCommunityName(community)) {
-    errors.push('Community name must look like hive-1 plus 4 to 6 digits.')
+    errors.push(t('communityCreate.invalidName'))
   }
   if (!ACCOUNT_RE.test(creator)) {
-    errors.push('Sign in with a valid Hive account before creating a community.')
+    errors.push(t('communityCreate.invalidCreator'))
   }
   if (draft.typeId !== undefined && ![1, 2, 3].includes(Number(draft.typeId))) {
-    errors.push('Choose Topic, Journal or Council for the community type.')
+    errors.push(t('communityCreate.invalidType'))
   }
 
   const rawProps = {
@@ -63,7 +64,7 @@ export function validateCommunityCreationDraft (input = {}) {
     is_nsfw: Boolean(draft.nsfw),
     ...(draft.settings ? { settings: draft.settings } : {})
   }
-  if (!String(rawProps.title || '').trim()) errors.push('A community title is required.')
+  if (!String(rawProps.title || '').trim()) errors.push(t('communityCreate.titleRequired'))
   const { props, errors: propErrors } = validateCommunityProps(rawProps)
   errors.push(...propErrors)
 
@@ -91,8 +92,8 @@ export function buildCommunityBootstrapOperations ({
 } = {}) {
   const name = normalizeCommunityName(community)
   const admin = normalizeCommunityName(creator)
-  if (!isCommunityName(name)) throw new Error('A valid community name is required.')
-  if (!ACCOUNT_RE.test(admin)) throw new Error('A valid creator account is required.')
+  if (!isCommunityName(name)) throw new Error(t('communityCreate.invalidName'))
+  if (!ACCOUNT_RE.test(admin)) throw new Error(t('communityCreate.invalidCreator'))
   return [
     updateCommunityPropsOperation(name, name, props),
     setCommunityRoleOperation(name, name, admin, 'admin')
@@ -107,9 +108,9 @@ export function buildCommunityCreatorSubscribe (community, creator) {
 /** A human-readable checklist for the success screen. */
 export function communityCreationChecklist ({ community, creator } = {}) {
   return [
-    { id: 'account', label: 'Community account created', detail: community },
-    { id: 'bootstrap', label: 'Settings and rules published', detail: 'Signed by ' + community },
-    { id: 'admin', label: 'Creator is an admin', detail: '@' + creator },
-    { id: 'subscribe', label: 'Creator subscription queued', detail: '@' + creator }
+    { id: 'account', label: t('createCommunity.progressAccountCreated'), detail: community },
+    { id: 'bootstrap', label: t('createCommunity.progressSettingsPublished'), detail: t('communityCreate.signedBy', { community }) },
+    { id: 'admin', label: t('createCommunity.progressCreatorIsAdmin'), detail: '@' + creator },
+    { id: 'subscribe', label: t('communityCreate.creatorSubscriptionQueued'), detail: '@' + creator }
   ]
 }

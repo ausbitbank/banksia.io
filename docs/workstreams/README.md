@@ -19,7 +19,7 @@ finished; open work lives in [`docs/ROADMAP.md`](../ROADMAP.md).
 
 ## Writing a new record
 
-Give the workstream the next free number (currently **W233**), use
+Give the workstream the next free number (currently **W234**), use
 `docs/workstreams/W<n>-<short-slug>.md`, and include: scope, affected routes and
 components, authority and privacy impact, verification (lint, unit, build, E2E,
 axe and live smoke as applicable), and remaining work. Update the roadmap in the
@@ -45,7 +45,12 @@ delivered independently. The filename disambiguates them:
 - **W160** — recovery console IA and creator dashboard density.
 - **W205** — the first-paint reader pass and the creator claim/showcase slice.
 
-The next free implementation workstream number is **W233**; **W232** covers
+The next free implementation workstream number is **W234**; **W233** makes the
+i18n runtime and catalog coverage first-class (Quasar language packs, document
+`lang`/`dir`, cross-tab locale changes, locale-aware formatting, complete Vue
+copy and service-string coverage, offline/boot fallbacks, editorial
+tone/terminology review and translation guide) across all 16 locales, **W232**
+covers
 Guard discoverability, route loading previews and PeakD spoiler rendering,
 **W231** adds full-year Hive ledger history with historical USD prices, **W230**
 adds the Hive NFT explorer and tracker integration, **W229** adds the
@@ -318,3 +323,4 @@ service.
 | [W230-nft-explorer](W230-nft-explorer.md) | Read-only Hive NFT explorer, tracker client, holdings inventory and block/tx/nodes/wallet wiring |
 | [W231-full-year-ledger-history](W231-full-year-ledger-history.md) | Full-year Hive account-history scan with historical USD prices in the Basis ledger |
 | [W232-discoverability-and-ui-polish](W232-discoverability-and-ui-polish.md) | Guard discoverability and fail-closed fixes, route loading previews and PeakD spoiler rendering |
+| [W233-i18n-foundation-and-core-surfaces](W233-i18n-foundation-and-core-surfaces.md) | First-class i18n runtime, complete Vue and service-string coverage, offline fallbacks, 16-locale catalogs, tone/terminology review and translation guide |

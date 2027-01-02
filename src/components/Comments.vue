@@ -2,7 +2,7 @@
   <section id="comments" class="comments" aria-labelledby="comments-heading">
     <header class="comments__header">
       <div class="comments__heading">
-        <h2 id="comments-heading" class="comments__title">Comments</h2>
+        <h2 id="comments-heading" class="comments__title">{{ $t('comments.title') }}</h2>
         <span class="comments__count">{{ count }}</span>
       </div>
 
@@ -13,19 +13,19 @@
           dense
           no-caps
           icon="edit"
-          :label="$q.screen.gt.xs ? 'Write a comment' : ''"
-          aria-label="Write a comment"
+          :label="$q.screen.gt.xs ? $t('comments.writeComment') : ''"
+          :aria-label="$t('comments.writeComment')"
           @click="composerOpen = true"
         />
-        <q-btn flat dense round icon="refresh" aria-label="Refresh comments" title="Refresh comments" :loading="refreshing" @click="fetchComments" />
+        <q-btn flat dense round icon="refresh" :aria-label="$t('comments.refreshComments')" :title="$t('comments.refreshComments')" :loading="refreshing" @click="fetchComments" />
         <q-btn
           v-if="threadKeys.length"
           flat
           dense
           round
           :icon="allCollapsed ? 'expand_more' : 'expand_less'"
-          :aria-label="allCollapsed ? 'Expand all threads' : 'Collapse all threads'"
-          :title="allCollapsed ? 'Expand all threads' : 'Collapse all threads'"
+          :aria-label="allCollapsed ? $t('comments.expandAll') : $t('comments.collapseAll')"
+          :title="allCollapsed ? $t('comments.expandAll') : $t('comments.collapseAll')"
           @click="toggleAllThreads"
         />
         <q-select
@@ -37,14 +37,14 @@
           emit-value
           map-options
           class="comments__sort"
-          aria-label="Sort comments"
+          :aria-label="$t('comments.sortAria')"
         />
-        <q-btn flat dense round icon="tune" aria-label="Comment filters" title="Comment filters">
+        <q-btn flat dense round icon="tune" :aria-label="$t('comments.filters')" :title="$t('comments.filters')">
           <q-popup-proxy>
             <q-card class="comments__filter-card">
               <q-card-section>
-                <div class="comments__filter-title">Comment filters</div>
-                <q-checkbox v-model="showFiltered" label="Show hidden or flagged comments" dense />
+                <div class="comments__filter-title">{{ $t('comments.filters') }}</div>
+                <q-checkbox v-model="showFiltered" :label="$t('comments.showFiltered')" dense />
               </q-card-section>
             </q-card>
           </q-popup-proxy>
@@ -55,7 +55,7 @@
     <div v-if="!started" class="comments__intro">
       <q-icon name="forum" size="28px" class="comments__intro-icon" aria-hidden="true" />
       <p class="comments__intro-text">
-        {{ count > 0 ? count + ' replies so far. Join the conversation.' : 'No comments yet. Start the conversation.' }}
+          {{ count > 0 ? $t('comments.repliesSoFar', { count }) : $t('comments.noCommentsStart') }}
       </p>
       <div class="comments__intro-actions">
         <q-btn
@@ -64,7 +64,7 @@
           no-caps
           color="primary"
           icon="forum"
-          label="Load comments"
+          :label="$t('comments.loadComments')"
           @click="start"
         />
         <q-btn
@@ -73,7 +73,7 @@
           no-caps
           color="primary"
           icon="edit"
-          :label="count > 0 ? 'Write a comment' : 'Write the first comment'"
+          :label="count > 0 ? $t('comments.writeComment') : $t('comments.writeFirstComment')"
           @click="composerOpen = true"
         />
         <q-btn
@@ -82,13 +82,13 @@
           no-caps
           color="primary"
           icon="login"
-          label="Sign in to comment"
+          :label="$t('comments.signInToComment')"
           @click="openSignIn"
         />
       </div>
     </div>
 
-    <div role="status" v-else-if="loading" class="comments__loading" aria-label="Loading comments">
+    <div role="status" v-else-if="loading" class="comments__loading" :aria-label="$t('comments.loadingComments')">
       <div v-for="i in 3" :key="i" class="comments__skeleton">
         <q-skeleton type="circle" size="26px" />
         <div class="comments__skeleton-lines">
@@ -102,12 +102,12 @@
     <div v-else-if="error" class="comments__state comments__state--error">
       <q-icon name="error_outline" size="28px" color="orange" aria-hidden="true" />
       <p>{{ error }}</p>
-      <q-btn outline no-caps color="primary" icon="refresh" label="Try again" @click="fetchComments" />
+      <q-btn outline no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="fetchComments" />
     </div>
 
     <template v-else>
       <div v-if="visibleComments.length === 0" class="comments__state">
-        <p>{{ count > 0 ? 'No comments match the current filters.' : 'No comments yet.' }}</p>
+        <p>{{ count > 0 ? $t('comments.noMatchFilters') : $t('comments.noCommentsYet') }}</p>
       </div>
 
       <infinite-scroll
@@ -134,7 +134,7 @@
 
       <div v-if="visibleComments.length" class="comments__footer">
         <span class="comments__progress">
-          Showing {{ visibleComments.length }} of {{ totalComments }} comments
+          {{ $t('comments.showing', { visible: visibleComments.length, total: totalComments }) }}
         </span>
         <q-btn
           v-if="!hasMore && totalComments > pageSize"
@@ -142,7 +142,7 @@
           no-caps
           color="primary"
           icon="vertical_align_top"
-          label="Back to post"
+          :label="$t('comments.backToPost')"
           @click="backToPost"
         />
       </div>
@@ -150,11 +150,11 @@
 
     <q-dialog v-model="composerOpen" aria-labelledby="comment-composer-title">
       <q-card class="comments__composer">
-        <h2 id="comment-composer-title" class="sr-only">Write a comment</h2>
+        <h2 id="comment-composer-title" class="sr-only">{{ $t('comments.writeComment') }}</h2>
         <comment-form
-          heading="Write a comment"
-          :context="'Commenting on @' + author"
-          submit-label="Comment"
+          :heading="$t('comments.writeComment')"
+          :context="$t('comments.commentingOn', { author })"
+          :submit-label="$t('comments.submitLabel')"
           :parent-author="author"
           :parent-permlink="permlink"
           @cancel="composerOpen = false"
@@ -167,6 +167,7 @@
 
 <script>
 import { defineAsyncComponent } from 'vue'
+import { t } from 'src/i18n'
 import { openLogin } from 'src/utils/openLogin'
 import comment from 'components/Comment.vue'
 import {
@@ -291,9 +292,9 @@ export default {
       } catch (error) {
         console.error('Failed to load comments', error)
         if (hasDiscussion) {
-          this.$q.notify({ type: 'negative', message: 'Could not refresh comments' })
+          this.$q.notify({ type: 'negative', message: t('comments.refreshFailed') })
         } else {
-          this.error = 'Could not load comments. The API node may be busy.'
+          this.error = t('comments.loadFailed')
         }
       } finally {
         this.loading = false

@@ -3,14 +3,14 @@
     <q-card-section>
       <div class="recovery-findings__head">
         <div>
-          <div class="recovery-card__eyebrow">Signals</div>
-          <h2 class="recovery-card__title">What needs review</h2>
+          <div class="recovery-card__eyebrow">{{ $t('recoveryFindingsCard.eyebrow') }}</div>
+          <h2 class="recovery-card__title">{{ $t('recoveryFindingsCard.title') }}</h2>
         </div>
-        <span class="recovery-findings__count">{{ findings.length }} signal{{ findings.length === 1 ? '' : 's' }}</span>
+        <span class="recovery-findings__count">{{ $t('recoveryFindingsCard.signals', { count: findings.length }) }}</span>
       </div>
 
       <p v-if="!findings.length" class="recovery-findings__empty">
-        No recovery-relevant signal was found in the public state. That is not proof the account is safe.
+        {{ $t('recoveryFindingsCard.empty') }}
       </p>
 
       <ul v-else class="recovery-findings__list">
@@ -42,37 +42,39 @@
         color="primary"
         icon="expand_more"
         class="recovery-findings__more"
-        :label="'Show all ' + findings.length + ' signals in Review'"
+        :label="$t('recoveryFindingsCard.showAll', { count: findings.length })"
         @click="$emit('show-all')"
       />
 
       <p class="recovery-findings__note">
-        Signals are descriptive, not proof of compromise. Confirm unexpected changes with your own records or trustee before signing.
+        {{ $t('recoveryFindingsCard.note') }}
       </p>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 const ACTION_LABELS = {
-  'open-owner-timeline': 'Review timeline',
-  'open-recovery-window': 'Open recovery steps',
-  'review-recovery-request': 'Review request',
-  'change-recovery-account': 'Change recovery account',
-  'review-recovery-account-change': 'Review pending change',
-  'review-voting-rights': 'Review voting rights',
-  'edit-owner-authority': 'Prepare owner change',
-  'edit-active-authority': 'Edit active authority',
-  'review-key-reuse': 'Review key reuse',
-  'explain-recovery': 'See recovery options',
-  'open-safety': 'Open safety check',
-  'witness-settings': 'Open witness settings',
-  'cancel-powerdown': 'Queue cancel power-down',
-  'review-recurring': 'Review recurring transfers',
-  'review-orders': 'Review open orders',
-  'review-savings': 'Review savings withdrawals',
-  'review-withdraw-routes': 'Review withdrawal routes',
-  'clear-proxy': 'Prepare clear proxy'
+  'open-owner-timeline': 'recoveryFindingsCard.action.reviewTimeline',
+  'open-recovery-window': 'recoveryFindingsCard.action.openRecoverySteps',
+  'review-recovery-request': 'recoveryFindingsCard.action.reviewRequest',
+  'change-recovery-account': 'recoveryFindingsCard.action.changeRecoveryAccount',
+  'review-recovery-account-change': 'recoveryFindingsCard.action.reviewPendingChange',
+  'review-voting-rights': 'recoveryFindingsCard.action.reviewVotingRights',
+  'edit-owner-authority': 'recoveryFindingsCard.action.prepareOwnerChange',
+  'edit-active-authority': 'recoveryFindingsCard.action.editActiveAuthority',
+  'review-key-reuse': 'recoveryFindingsCard.action.reviewKeyReuse',
+  'explain-recovery': 'recoveryFindingsCard.action.seeRecoveryOptions',
+  'open-safety': 'recoveryFindingsCard.action.openSafetyCheck',
+  'witness-settings': 'recoveryFindingsCard.action.openWitnessSettings',
+  'cancel-powerdown': 'recoveryFindingsCard.action.queueCancelPowerdown',
+  'review-recurring': 'recoveryFindingsCard.action.reviewRecurringTransfers',
+  'review-orders': 'recoveryFindingsCard.action.reviewOpenOrders',
+  'review-savings': 'recoveryFindingsCard.action.reviewSavingsWithdrawals',
+  'review-withdraw-routes': 'recoveryFindingsCard.action.reviewWithdrawalRoutes',
+  'clear-proxy': 'recoveryFindingsCard.action.prepareClearProxy'
 }
 
 export default {
@@ -94,7 +96,8 @@ export default {
   },
   methods: {
     actionLabel (item) {
-      return ACTION_LABELS[item.action] || 'Review'
+      const key = ACTION_LABELS[item.action]
+      return key ? t(key) : t('recoveryFindingsCard.review')
     }
   }
 }

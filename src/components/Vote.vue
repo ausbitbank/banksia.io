@@ -39,8 +39,8 @@
         round
         size="sm"
         icon="tune"
-        aria-label="Adjust vote weight"
-        title="Adjust vote weight"
+        :aria-label="$t('vote.adjustWeight')"
+        :title="$t('vote.adjustWeight')"
         :disable="disableVoting"
         @click="openComposer(myDownvote ? 'down' : 'up')"
       />
@@ -50,7 +50,7 @@
       <q-icon :name="sentStateIcon" size="16px" aria-hidden="true" />
       <span v-if="sentWeight !== 0" class="vote-control__sent-value">{{ Math.abs(sentWeight) }}%</span>
       <span class="vote-control__sent-label">{{ sentStateLabel }}</span>
-      <q-spinner-tail v-if="sentIsBusy" size="14px" aria-label="Sending vote" />
+      <q-spinner-tail v-if="sentIsBusy" size="14px" :aria-label="$t('vote.sendingVote')" />
       <q-btn
         v-if="sentIsFailed"
         flat
@@ -59,8 +59,8 @@
         size="sm"
         icon="refresh"
         class="vote-control__sent-retry"
-        aria-label="Retry vote"
-        title="Retry vote"
+        :aria-label="$t('vote.retryVote')"
+        :title="$t('vote.retryVote')"
         @click="retryVote"
       />
       <q-btn
@@ -71,8 +71,8 @@
         size="sm"
         icon="close"
         class="vote-control__sent-dismiss"
-        aria-label="Dismiss vote status"
-        title="Dismiss"
+        :aria-label="$t('vote.dismissStatus')"
+        :title="$t('vote.dismiss')"
         @click="dismissSent"
       />
     </span>
@@ -85,7 +85,7 @@
           class="vote-control__composer-icon"
           aria-hidden="true"
         />
-        <span class="vote-control__composer-label">{{ direction === 'up' ? 'Upvote weight' : 'Downvote weight' }}</span>
+        <span class="vote-control__composer-label">{{ direction === 'up' ? $t('vote.upvoteWeight') : $t('vote.downvoteWeight') }}</span>
         <span class="vote-control__composer-value">{{ activePercent }}%</span>
       </div>
       <input
@@ -95,9 +95,9 @@
         min="1"
         max="100"
         step="5"
-        :aria-label="(direction === 'up' ? 'Upvote' : 'Downvote') + ' weight percent'"
+        :aria-label="direction === 'up' ? $t('vote.upvoteWeightPercent') : $t('vote.downvoteWeightPercent')"
       />
-      <span class="vote-control__presets" role="group" aria-label="Quick weight presets">
+      <span class="vote-control__presets" role="group" :aria-label="$t('vote.quickPresets')">
         <button
           v-for="preset in quickWeights"
           :key="preset"
@@ -105,7 +105,7 @@
           class="vote-control__preset"
           :class="{ 'is-selected': activePercent === preset }"
           :aria-pressed="activePercent === preset"
-          :title="'Vote at ' + preset + '%'"
+          :title="$t('vote.presetTitle', { percent: preset })"
           @click="activePercent = preset"
         >{{ preset }}%</button>
       </span>
@@ -117,8 +117,8 @@
           dense
           flat
           no-caps
-          label="Unvote"
-          title="Remove your vote"
+          :label="$t('vote.unvote')"
+          :title="$t('vote.removeVoteTitle')"
           :disable="disableVoting"
           @click="submitUnvote"
         />
@@ -129,8 +129,8 @@
           unelevated
           no-caps
           :color="direction === 'up' ? 'green' : 'red'"
-          :label="direction === 'up' ? 'Vote' : 'Downvote'"
-          :title="'Send a ' + activePercent + '% ' + direction + 'vote'"
+          :label="direction === 'up' ? $t('vote.vote') : $t('vote.downvote')"
+          :title="direction === 'up' ? $t('vote.sendUpvoteTitle', { percent: activePercent }) : $t('vote.sendDownvoteTitle', { percent: activePercent })"
           @click="submitVote"
         />
         <q-btn
@@ -140,8 +140,8 @@
           flat
           round
           icon="close"
-          aria-label="Cancel vote"
-          title="Cancel"
+          :aria-label="$t('vote.cancelVote')"
+          :title="$t('common.cancel')"
           @click="direction = null"
         />
       </span>
@@ -150,6 +150,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { QUEUE_STATUS } from 'src/services/queue/queue'
 const QUICK_WEIGHTS = [25, 50, 75, 100]
 
@@ -232,10 +233,10 @@ export default {
       return this.sentStatus === QUEUE_STATUS.FAILED
     },
     sentStateLabel () {
-      if (this.sentIsFailed) return 'Vote failed'
-      if (this.sentIsBusy) return 'Sending'
-      if (this.sentWeight === 0) return 'Unvoted'
-      return this.sentWeight < 0 ? 'Downvoted' : 'Voted'
+      if (this.sentIsFailed) return t('vote.failed')
+      if (this.sentIsBusy) return t('vote.sending')
+      if (this.sentWeight === 0) return t('vote.unvoted')
+      return this.sentWeight < 0 ? t('vote.downvoted') : t('vote.voted')
     },
     sentStateIcon () {
       if (this.sentIsFailed) return 'error_outline'
@@ -299,11 +300,14 @@ export default {
     },
     voteAriaLabel (direction) {
       const total = direction === 'up' ? (this.upvotes || []).length : (this.downvotes || []).length
-      const verb = direction === 'up' ? 'Upvote' : 'Downvote'
       if (this.myUpvote || this.myDownvote) {
-        return 'You already voted on this post (' + total + ' ' + direction + 'votes). Click to change your vote'
+        return direction === 'up'
+          ? t('vote.upvotedAria', { count: total })
+          : t('vote.downvotedAria', { count: total })
       }
-      return verb + ' this post (' + total + ' ' + direction + 'votes so far)'
+      return direction === 'up'
+        ? t('vote.upvoteAria', { count: total })
+        : t('vote.downvoteAria', { count: total })
     },
     voteWeightStyle (vote) {
       if (!vote) return {}
@@ -351,17 +355,16 @@ export default {
       this.submitVote()
     },
     voteButtonTitle (d) {
-      if (!this.loggedInUser) return 'Log in to vote'
-      const verb = d === 'up' ? 'Upvote' : 'Downvote'
-      if (this.myDownvote && d === 'up') return 'Change your downvote to an upvote'
-      if (this.myUpvote && d === 'down') return 'Change your upvote to a downvote'
-      if (this.myDownvote && d === 'down') return 'You downvoted this post — adjust the downvote weight'
-      if (this.myUpvote && d === 'up') return 'You upvoted this post — adjust the upvote weight'
+      if (!this.loggedInUser) return t('vote.loginToVote')
+      if (this.myDownvote && d === 'up') return t('vote.changeDownToUp')
+      if (this.myUpvote && d === 'down') return t('vote.changeUpToDown')
+      if (this.myDownvote && d === 'down') return t('vote.adjustDownTitle')
+      if (this.myUpvote && d === 'up') return t('vote.adjustUpTitle')
       if (this.quickVote && d === 'up') {
         const preferred = Math.abs(Number(this.$hiveStore.user.settings.voteWeightPost) || 0) || 100
-        return verb + ' at ' + preferred + '% (use the tune button to adjust)'
+        return t('vote.quickUpTitle', { percent: preferred })
       }
-      return verb + ' this post'
+      return d === 'up' ? t('vote.upvoteThisPost') : t('vote.downvoteThisPost')
     },
     submitVote () {
       const weight = this.weight

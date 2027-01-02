@@ -2,11 +2,11 @@
   <q-card flat bordered class="home-card home-panel market-depth-chart">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Liquidity</div>
-        <h2 class="home-panel__title">Depth chart</h2>
+        <div class="home-eyebrow">{{ $t('marketDepthChart.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('marketDepthChart.title') }}</h2>
       </div>
       <div class="market-depth-chart__controls">
-        <div class="market-depth-chart__segmented" role="group" aria-label="Depth window">
+        <div class="market-depth-chart__segmented" role="group" :aria-label="$t('marketDepthChart.windowAria')">
           <button
             v-for="option in windows"
             :key="option.value"
@@ -22,27 +22,27 @@
           :class="{ 'is-active': useLogPrice }"
           :aria-pressed="useLogPrice"
           @click="logPrice = !logPrice"
-        >Log price</button>
+        >{{ $t('marketDepthChart.logPrice') }}</button>
         <button
           type="button"
           class="market-depth-chart__toggle"
           :class="{ 'is-active': logDepth }"
           :aria-pressed="logDepth"
           @click="logDepth = !logDepth"
-        >Log depth</button>
+        >{{ $t('marketDepthChart.logDepth') }}</button>
       </div>
     </q-card-section>
 
     <div class="market-depth-chart__readout" aria-live="polite" aria-atomic="true">
       <template v-if="activePoint">
-        <span :class="activePoint.side === 'buy' ? 'is-ask' : 'is-bid'">{{ activePoint.side === 'buy' ? 'Ask' : 'Bid' }}</span>
+        <span :class="activePoint.side === 'buy' ? 'is-ask' : 'is-bid'">{{ activePoint.side === 'buy' ? $t('marketDepthChart.ask') : $t('marketDepthChart.bid') }}</span>
         <span>{{ formatPrice(activePoint.price) }} HBD</span>
-        <span>Cumulative <strong>{{ formatAmount(activePoint.cumulativeHive) }}</strong> HIVE</span>
+        <span>{{ $t('marketDepthChart.cumulative') }} <strong>{{ formatAmount(activePoint.cumulativeHive) }}</strong> HIVE</span>
         <span>{{ activePointPosition }}</span>
       </template>
       <template v-else>
-        <span>{{ windowLabel }} · click a level or focus the chart and use the arrow keys to use its price</span>
-        <span>{{ asks.length }} asks / {{ bids.length }} bids</span>
+        <span>{{ $t('marketDepthChart.readoutHint', { window: windowLabel }) }}</span>
+        <span>{{ $t('marketDepthChart.asksBids', { asks: asks.length, bids: bids.length }) }}</span>
       </template>
     </div>
 
@@ -52,7 +52,7 @@
       </div>
       <div v-else-if="!hasBook" class="market-depth-chart__empty">
         <q-icon name="water" size="22px" aria-hidden="true" />
-        <span>The order book is empty.</span>
+        <span>{{ $t('marketDepthChart.emptyBook') }}</span>
       </div>
       <svg
         v-else
@@ -142,20 +142,19 @@
 
     <q-card-section v-if="hasBook" class="market-depth-chart__data">
       <details class="market-depth-chart__details">
-        <summary>View order book data table</summary>
+        <summary>{{ $t('marketDepthChart.detailsSummary') }}</summary>
         <p class="market-depth-chart__details-hint">
-          {{ windowLabel }} · pick a level to select it and emit its price to the trade form.
-          Arrow keys move through levels on the chart; Enter uses the selected level.
+          {{ $t('marketDepthChart.detailsHint', { window: windowLabel }) }}
         </p>
-        <div class="market-depth-chart__table-scroll" role="region" aria-label="Order book levels" tabindex="0">
+        <div class="market-depth-chart__table-scroll" role="region" :aria-label="$t('marketDepthChart.tableRegionAria')" tabindex="0">
           <table class="market-depth-chart__table">
-            <caption>Order book levels for {{ windowLabel }}</caption>
+            <caption>{{ $t('marketDepthChart.tableCaption', { window: windowLabel }) }}</caption>
             <thead>
               <tr>
-                <th scope="col">Side</th>
-                <th scope="col">Price (HBD)</th>
-                <th scope="col">Cumulative (HIVE)</th>
-                <th scope="col">Use level</th>
+                <th scope="col">{{ $t('marketDepthChart.side') }}</th>
+                <th scope="col">{{ $t('marketDepthChart.priceHbd') }}</th>
+                <th scope="col">{{ $t('marketDepthChart.cumulativeHive') }}</th>
+                <th scope="col">{{ $t('marketDepthChart.useLevel') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -164,12 +163,12 @@
                 :key="row.key"
                 :class="{ 'is-selected': activePoint && activePoint.key === row.key }"
               >
-                <th scope="row">{{ row.side === 'buy' ? 'Ask' : 'Bid' }}</th>
+                <th scope="row">{{ row.side === 'buy' ? $t('marketDepthChart.ask') : $t('marketDepthChart.bid') }}</th>
                 <td>{{ formatPrice(row.price) }}</td>
                 <td>{{ formatAmount(row.cumulativeHive) }}</td>
                 <td>
                   <button type="button" class="market-depth-chart__row-button" @click="selectRow(row)">
-                    Use price
+                    {{ $t('marketDepthChart.usePrice') }}
                   </button>
                 </td>
               </tr>
@@ -187,6 +186,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   formatAmount,
   formatPrice,
@@ -216,16 +216,18 @@ export default {
       logDepth: false,
       hover: null,
       selectedKey: null,
-      windows: [
-        { value: '2', label: '±2%', pct: 2 },
-        { value: '5', label: '±5%', pct: 5 },
-        { value: '10', label: '±10%', pct: 10 },
-        { value: 'full', label: 'Full book', pct: null }
-      ],
       plot: { left: 48, right: 806, top: 18, bottom: 250 }
     }
   },
   computed: {
+    windows () {
+      return [
+        { value: '2', label: '±2%', pct: 2 },
+        { value: '5', label: '±5%', pct: 5 },
+        { value: '10', label: '±10%', pct: 10 },
+        { value: 'full', label: t('marketDepthChart.fullBook'), pct: null }
+      ]
+    },
     mid () {
       return numberOrNull(this.stats.mid) || numberOrNull(this.stats.latest) || 0
     },
@@ -322,14 +324,19 @@ export default {
     },
     spreadLabel () {
       return this.stats.spreadPercent === null || this.stats.spreadPercent === undefined
-        ? 'Spread —'
-        : 'Spread ' + this.stats.spreadPercent.toFixed(2) + '%'
+        ? t('marketDepthChart.spreadUnknown')
+        : t('marketDepthChart.spread', { percent: this.stats.spreadPercent.toFixed(2) })
     },
     windowLabel () {
       return this.windows.find(window => window.value === this.windowKey)?.label || this.windowKey
     },
     summaryLabel () {
-      return 'Order book depth chart, ' + this.windowLabel + ', ' + this.asks.length + ' asks and ' + this.bids.length + ' bids, mid ' + formatPrice(this.mid) + ' HBD per HIVE.'
+      return t('marketDepthChart.summaryLabel', {
+        window: this.windowLabel,
+        asks: this.asks.length,
+        bids: this.bids.length,
+        mid: formatPrice(this.mid)
+      })
     },
     navigationRows () {
       const asks = this.asks.map((level, index) => ({
@@ -365,9 +372,13 @@ export default {
     chartLabel () {
       const active = this.activePoint
       if (!active) {
-        return this.summaryLabel + ' Focus the chart and use the arrow keys to inspect levels, or open the data table below.'
+        return this.summaryLabel + ' ' + t('marketDepthChart.chartHint')
       }
-      return this.summaryLabel + ' Selected ' + (active.side === 'buy' ? 'ask' : 'bid') + ' level: ' + formatPrice(active.price) + ' HBD, cumulative ' + formatAmount(active.cumulativeHive) + ' HIVE. Use the arrow keys to move, Enter to use the price.'
+      return this.summaryLabel + ' ' + t('marketDepthChart.chartSelected', {
+        side: active.side === 'buy' ? t('marketDepthChart.askLower') : t('marketDepthChart.bidLower'),
+        price: formatPrice(active.price),
+        amount: formatAmount(active.cumulativeHive)
+      })
     }
   },
   watch: {

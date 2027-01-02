@@ -41,8 +41,8 @@
           v-if="canPreview(row)"
           type="button"
           class="result-row__action result-row__peek"
-          :aria-label="'Preview ' + row.title"
-          title="Quick preview"
+          :aria-label="$t('resultList.previewAria', { title: row.title })"
+          :title="$t('resultList.quickPreview')"
           @click="peekRow(row)"
           @focus="$emit('hover', row)"
         >
@@ -52,8 +52,8 @@
           v-if="absoluteLink(row)"
           type="button"
           class="result-row__action result-row__copy"
-          :aria-label="'Copy link to ' + row.title"
-          title="Copy link"
+          :aria-label="$t('resultList.copyLinkAria', { title: row.title })"
+          :title="$t('resultList.copyLink')"
           @click="copyLink(row)"
           @focus="$emit('hover', row)"
         >
@@ -63,11 +63,11 @@
           v-if="showable(row)"
           type="button"
           class="result-row__show"
-          :aria-label="'Show ' + row.title + ' anyway'"
+          :aria-label="$t('resultList.showAnywayAria', { title: row.title })"
           @click="showRow(row)"
           @focus="$emit('hover', row)"
         >
-          Show anyway
+          {{ $t('resultList.showAnyway') }}
         </button>
       </div>
     </li>
@@ -77,6 +77,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { t } from 'src/i18n'
 import BookmarkButton from 'src/components/BookmarkButton.vue'
 import { openPostPeek } from 'src/services/post/postPeek'
 
@@ -86,7 +87,7 @@ export default {
   props: {
     rows: { type: Array, default: () => [] },
     activeKey: { type: String, default: '' },
-    empty: { type: String, default: 'No results in this group.' }
+    empty: { type: String, default: () => t('resultList.empty') }
   },
   emits: ['open', 'hover', 'show'],
   methods: {
@@ -119,9 +120,9 @@ export default {
       if (!link) return
       try {
         await copyToClipboard(link)
-        this.$q?.notify({ type: 'positive', message: 'Link copied', timeout: 1800 })
+        this.$q?.notify({ type: 'positive', message: t('resultList.linkCopied'), timeout: 1800 })
       } catch {
-        this.$q?.notify({ type: 'negative', message: 'Could not copy link', timeout: 2200 })
+        this.$q?.notify({ type: 'negative', message: t('resultList.copyFailed'), timeout: 2200 })
       }
     },
     collapsed (row) {

@@ -2,15 +2,15 @@
   <q-card id="price-alerts" flat bordered class="home-card home-panel alert-center">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Local alerts</div>
-        <h2 class="home-panel__title">Price alert center</h2>
+        <div class="home-eyebrow">{{ $t('priceAlertCenter.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('marketsPage.linkPriceAlerts') }}</h2>
       </div>
       <q-btn
         flat
         dense
         no-caps
         icon="refresh"
-        label="Check now"
+        :label="$t('priceAlertCenter.checkNow')"
         :loading="checking"
         @click="refresh(true)"
       />
@@ -18,8 +18,7 @@
 
     <div class="alert-center__body">
       <p class="alert-center__copy">
-        Rules are saved in this browser and checked while a Banksia tab is open.
-        Nothing is sent to a server, and alerts never place an order.
+        {{ $t('priceAlertCenter.copy') }}
       </p>
 
       <div class="alert-center__snapshot" role="status" aria-live="polite">
@@ -31,12 +30,12 @@
           <span class="alert-center__quote-label">HBD/USD</span>
           <strong>{{ hbdUsd === null ? '—' : formatAlertUsd(hbdUsd) }}</strong>
         </span>
-        <span v-if="lastChecked" class="alert-center__checked">Checked {{ formatCheckedTime(lastChecked) }}</span>
+        <span v-if="lastChecked" class="alert-center__checked">{{ $t('priceAlertCenter.checkedAt', { time: formatCheckedTime(lastChecked) }) }}</span>
         <span v-if="dataError" class="alert-center__error" role="alert">{{ dataError }}</span>
       </div>
 
       <form class="alert-center__form" @submit.prevent="addRule">
-        <div class="alert-center__types" role="group" aria-label="Alert asset">
+        <div class="alert-center__types" role="group" :aria-label="$t('priceAlertCenter.alertAssetAria')">
           <button
             type="button"
             :class="{ 'is-active': newKind === 'hive-usd' }"
@@ -48,18 +47,18 @@
             :class="{ 'is-active': newKind === 'hbd-peg' }"
             :aria-pressed="newKind === 'hbd-peg'"
             @click="newKind = 'hbd-peg'"
-          >HBD peg</button>
+          >{{ $t('priceAlertCenter.kindHbdPeg') }}</button>
           <button
             type="button"
             :class="{ 'is-active': newKind === 'he-token' }"
             :aria-pressed="newKind === 'he-token'"
             @click="newKind = 'he-token'"
-          >Hive-Engine token</button>
+          >{{ $t('priceAlertCenter.kindHeToken') }}</button>
         </div>
 
         <div class="alert-center__row">
           <label v-if="newKind === 'he-token'" class="alert-center__field alert-center__field--symbol">
-            <span>Token symbol</span>
+            <span>{{ $t('priceAlertCenter.tokenSymbol') }}</span>
             <input
               :value="newSymbol"
               type="text"
@@ -72,19 +71,19 @@
               @input="onSymbolInput"
             >
           </label>
-          <div class="alert-center__direction" role="group" aria-label="Alert direction">
+          <div class="alert-center__direction" role="group" :aria-label="$t('priceAlertCenter.alertDirectionAria')">
             <button
               type="button"
               :class="{ 'is-active': newDirection === 'above' }"
               :aria-pressed="newDirection === 'above'"
               @click="newDirection = 'above'"
-            >Above</button>
+            >{{ $t('recipesPage.above') }}</button>
             <button
               type="button"
               :class="{ 'is-active': newDirection === 'below' }"
               :aria-pressed="newDirection === 'below'"
               @click="newDirection = 'below'"
-            >Below</button>
+            >{{ $t('recipesPage.below') }}</button>
           </div>
           <label class="alert-center__field">
             <span>{{ targetLabel }}</span>
@@ -108,7 +107,7 @@
             color="primary"
             text-color="black"
             icon="add_alert"
-            label="Add alert"
+            :label="$t('priceAlertCenter.addAlert')"
             :disable="!canAdd"
           />
         </div>
@@ -116,7 +115,7 @@
 
       <div class="alert-center__block">
         <h3 class="alert-center__block-title">
-          Active rules <span class="alert-center__count">{{ state.rules.length }}</span>
+          {{ $t('priceAlertCenter.activeRules') }} <span class="alert-center__count">{{ state.rules.length }}</span>
         </h3>
         <ul v-if="state.rules.length" class="alert-center__list">
           <li v-for="rule in state.rules" :key="rule.id" class="alert-center__rule">
@@ -127,20 +126,20 @@
             <button
               type="button"
               class="alert-center__remove"
-              :aria-label="'Remove ' + alertRuleLabel(rule)"
+              :aria-label="$t('priceAlertCenter.removeRuleAria', { label: alertRuleLabel(rule) })"
               @click="removeRule(rule.id)"
-            >Remove</button>
+            >{{ $t('common.remove') }}</button>
           </li>
         </ul>
         <p v-else class="alert-center__empty">
-          No alert rules yet. Add one above, or add a market price, depth, or wall alert from the market page.
+          {{ $t('priceAlertCenter.noRules') }}
         </p>
       </div>
 
       <div class="alert-center__block">
         <div class="alert-center__block-head">
           <h3 class="alert-center__block-title">
-            Triggered history <span class="alert-center__count">{{ state.history.length }}</span>
+            {{ $t('priceAlertCenter.triggeredHistory') }} <span class="alert-center__count">{{ state.history.length }}</span>
           </h3>
           <q-btn
             v-if="state.history.length"
@@ -148,7 +147,7 @@
             dense
             no-caps
             size="sm"
-            label="Clear history"
+            :label="$t('priceAlertCenter.clearHistory')"
             @click="clearHistory"
           />
         </div>
@@ -161,20 +160,20 @@
             </div>
           </li>
         </ul>
-        <p v-else class="alert-center__empty">No alerts have triggered yet.</p>
+        <p v-else class="alert-center__empty">{{ $t('priceAlertCenter.noHistory') }}</p>
       </div>
 
       <div class="alert-center__notifications">
         <div class="alert-center__notify-copy">
-          <strong>Browser notifications</strong>
+          <strong>{{ $t('priceAlertCenter.browserNotifications') }}</strong>
           <p v-if="notificationPermission === 'unsupported'">
-            This browser does not support notifications. Alerts still show in-app.
+            {{ $t('priceAlertCenter.notificationsUnsupported') }}
           </p>
           <p v-else-if="notificationPermission === 'denied'">
-            Notifications are blocked in your browser settings. Alerts still show in-app.
+            {{ $t('priceAlertCenter.notificationsBlocked') }}
           </p>
           <p v-else>
-            Optional. Notifications appear only while this tab or app is open; alerts always appear in-app and in history.
+            {{ $t('priceAlertCenter.notificationsOptional') }}
           </p>
         </div>
         <q-btn
@@ -183,7 +182,7 @@
           dense
           no-caps
           :icon="notificationsActive ? 'notifications_off' : 'notifications_active'"
-          :label="notificationsActive ? 'Disable notifications' : 'Enable notifications'"
+          :label="notificationsActive ? $t('priceAlertCenter.disableNotifications') : $t('priceAlertCenter.enableNotifications')"
           :aria-pressed="notificationsActive"
           @click="toggleNotifications"
         />
@@ -219,13 +218,13 @@ import {
 const SYMBOL_PATTERN = /^[A-Z0-9][A-Z0-9._-]{0,31}$/
 const TOKEN_POLL_INTERVAL_MS = 15000
 
-const KIND_LABELS = {
-  'hive-usd': 'HIVE/USD',
-  'hbd-peg': 'HBD peg',
-  'he-token': 'Hive-Engine token',
-  'market-price': 'Market price',
-  imbalance: 'Depth',
-  wall: 'Wall'
+const KIND_KEYS = {
+  'hive-usd': 'priceAlertCenter.kindHiveUsd',
+  'hbd-peg': 'priceAlertCenter.kindHbdPeg',
+  'he-token': 'priceAlertCenter.kindHeToken',
+  'market-price': 'priceAlertCenter.kindMarketPrice',
+  imbalance: 'priceAlertCenter.kindImbalance',
+  wall: 'priceAlertCenter.kindWall'
 }
 
 export default {
@@ -251,14 +250,14 @@ export default {
   },
   computed: {
     targetLabel () {
-      if (this.newKind === 'hive-usd') return 'Target HIVE price (USD)'
-      if (this.newKind === 'hbd-peg') return 'Target HBD price (USD)'
-      return 'Target token price (USD)'
+      if (this.newKind === 'hive-usd') return this.$t('priceAlertCenter.targetHivePrice')
+      if (this.newKind === 'hbd-peg') return this.$t('priceAlertCenter.targetHbdPrice')
+      return this.$t('priceAlertCenter.targetTokenPrice')
     },
     kindHint () {
-      if (this.newKind === 'hive-usd') return 'Uses the external HIVE/USD quote shown above.'
-      if (this.newKind === 'hbd-peg') return 'Uses the external HBD/USD quote, so you can watch the peg from either side.'
-      return 'Uses the Hive-Engine market price multiplied by the HIVE/USD quote.'
+      if (this.newKind === 'hive-usd') return this.$t('priceAlertCenter.hintHive')
+      if (this.newKind === 'hbd-peg') return this.$t('priceAlertCenter.hintHbdPeg')
+      return this.$t('priceAlertCenter.hintToken')
     },
     canAdd () {
       const target = Number(this.newTarget)
@@ -303,7 +302,7 @@ export default {
     alertRuleLabel,
     alertHistoryLabel,
     kindLabel (kind) {
-      return KIND_LABELS[kind] || kind
+      return KIND_KEYS[kind] ? this.$t(KIND_KEYS[kind]) : kind
     },
     formatCheckedTime (timestamp) {
       return dayjs(timestamp).format('HH:mm:ss')
@@ -380,11 +379,11 @@ export default {
           this.tokenPrices = {}
         }
 
-        this.dataError = failed ? 'Some alert prices could not be loaded. Showing the latest available values.' : ''
+        this.dataError = failed ? this.$t('priceAlertCenter.dataError') : ''
         this.lastChecked = Date.now()
         this.checkAlerts()
       } catch {
-        this.dataError = 'Some alert prices could not be loaded. Showing the latest available values.'
+        this.dataError = this.$t('priceAlertCenter.dataError')
       } finally {
         this.refreshing = false
         this.checking = false
@@ -411,7 +410,7 @@ export default {
       for (const event of claimed) {
         this.$q?.notify({
           message: event.message,
-          caption: 'Price alert',
+          caption: this.$t('priceAlertCenter.notifyCaption'),
           color: 'primary',
           textColor: 'black',
           icon: 'notifications_active',
@@ -420,7 +419,7 @@ export default {
         })
         if (this.notificationsActive) {
           notifyBrowserAlert(event.message, {
-            title: 'Banksia price alert',
+            title: this.$t('priceAlertCenter.notifyTitle'),
             tag: event.eventId
           })
         }

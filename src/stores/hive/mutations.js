@@ -1,4 +1,5 @@
 import { LocalStorage, SessionStorage } from 'quasar'
+import { t } from '../../i18n'
 import { persistQueueEntries, readSettingsFor, restoreQueueState, scopedSessionKey, settingsStorageKey } from './state'
 import { createQueueMeta, isBatchAction, normalizeQueueAction, normalizeQueueMetaEntry, QUEUE_STATUS } from '../../services/queue/queue'
 import { queueAuthorityError, requiredAuthority } from '../../services/queueAuthority'
@@ -156,7 +157,7 @@ export function addToQueue (newItem, options = {}) {
     // Keep the intent, but mark it failed so nothing can be signed until the
     // connection returns. Send-all resets failed items when the user retries.
     meta.status = QUEUE_STATUS.FAILED
-    meta.error = 'You are offline. Reconnect before signing this action.'
+    meta.error = t('hiveStore.offlineSigningBlocked')
     meta.updatedAt = Date.now()
     notifyOfflineSigningBlocked()
   } else if (authorityError) {

@@ -6,12 +6,12 @@
       <section class="sfo-browse" aria-labelledby="sfo-browse-title">
         <div class="sfo-browse__head">
           <div>
-            <div class="home-eyebrow">By app</div>
-            <h2 id="sfo-browse-title" class="sfo-browse__title">Browse a single format</h2>
+            <div class="home-eyebrow">{{ $t('shortForm.byApp') }}</div>
+            <h2 id="sfo-browse-title" class="sfo-browse__title">{{ $t('shortForm.browseSingleFormat') }}</h2>
           </div>
         </div>
 
-        <nav class="sfo-formats" aria-label="Microblog formats">
+        <nav class="sfo-formats" :aria-label="$t('shortForm.formatsAria')">
           <router-link
             v-for="profile in formats"
             :key="profile.id"
@@ -37,7 +37,7 @@
                 decoding="async"
                 referrerpolicy="no-referrer"
               />
-              <span v-else class="sfo-card__placeholder">{{ profile.mode === 'container' ? 'comments on container posts' : 'top-level posts in #' + profile.tag }}</span>
+              <span v-else class="sfo-card__placeholder">{{ profile.mode === 'container' ? $t('shortForm.commentsOnContainerPosts') : $t('shortForm.topLevelPostsInTag', { tag: profile.tag }) }}</span>
             </span>
           </router-link>
         </nav>
@@ -47,6 +47,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { fetchShortFormFeed, shortFormatList, shortMedia } from 'src/services/shortForm/shortForm'
 import ShortFormFeed from 'components/shortForm/ShortFormFeed.vue'
@@ -62,8 +63,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Short posts — Hive microblogs',
-      description: 'Read and post the five Hive microblog formats: Snaps (PeakD), Waves (Ecency), Threads (InLeo), D.Buzz and Moments (Liketu).',
+      title: t('shortForm.metaTitle'),
+      description: t('shortForm.metaDescription'),
       url: '/shorts'
     })
     this.loadPreviews()

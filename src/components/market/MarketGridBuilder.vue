@@ -2,71 +2,71 @@
   <div class="grid-builder">
     <div class="grid-builder__intro">
       <div>
-        <strong>Grid</strong>
-        <span>Resting buys below the mid and sells above it. Each fill leaves the opposite side one step away.</span>
+        <strong>{{ $t('marketGridBuilder.title') }}</strong>
+        <span>{{ $t('marketGridBuilder.intro') }}</span>
       </div>
-      <button type="button" class="grid-builder__reset" @click="resetRange">Use current mid</button>
+      <button type="button" class="grid-builder__reset" @click="resetRange">{{ $t('marketGridBuilder.useCurrentMid') }}</button>
     </div>
 
     <div class="grid-builder__fields">
       <label class="ticket__compact">
-        <span>Lower price</span>
+        <span>{{ $t('marketGridBuilder.lowerPrice') }}</span>
         <input :value="lower" type="text" inputmode="decimal" @input="onNumber('lower', $event)">
       </label>
       <label class="ticket__compact">
-        <span>Upper price</span>
+        <span>{{ $t('marketGridBuilder.upperPrice') }}</span>
         <input :value="upper" type="text" inputmode="decimal" @input="onNumber('upper', $event)">
       </label>
       <label class="ticket__compact">
-        <span>Levels</span>
+        <span>{{ $t('marketGridBuilder.levels') }}</span>
         <input :value="levels" type="number" min="2" max="20" step="1" @input="onLevels">
       </label>
       <label class="ticket__compact">
-        <span>HIVE per level</span>
+        <span>{{ $t('marketGridBuilder.hivePerLevel') }}</span>
         <input :value="sizeHive" type="text" inputmode="decimal" @input="onNumber('sizeHive', $event)">
       </label>
       <label class="ticket__compact">
-        <span>Spacing</span>
+        <span>{{ $t('marketGridBuilder.spacing') }}</span>
         <select :value="spacing" @change="spacing = $event.target.value">
-          <option value="arithmetic">Arithmetic</option>
-          <option value="geometric">Geometric</option>
+          <option value="arithmetic">{{ $t('marketGridBuilder.spacingArithmetic') }}</option>
+          <option value="geometric">{{ $t('marketGridBuilder.spacingGeometric') }}</option>
         </select>
       </label>
       <label class="ticket__compact">
-        <span>Sides</span>
+        <span>{{ $t('marketGridBuilder.sides') }}</span>
         <select :value="sides" @change="onSides">
-          <option value="both">Both</option>
-          <option value="buy">Buys only</option>
-          <option value="sell">Sells only</option>
+          <option value="both">{{ $t('marketGridBuilder.sideBoth') }}</option>
+          <option value="buy">{{ $t('marketGridBuilder.sideBuy') }}</option>
+          <option value="sell">{{ $t('marketGridBuilder.sideSell') }}</option>
         </select>
       </label>
       <label class="ticket__compact">
-        <span>Inventory skew %</span>
+        <span>{{ $t('marketGridBuilder.inventorySkew') }}</span>
         <input :value="skewPercent" type="text" inputmode="decimal" @input="onNumber('skewPercent', $event)">
       </label>
     </div>
 
     <div v-if="plan" class="grid-builder__summary">
-      <span><strong>{{ plan.levels.length }}</strong> levels</span>
-      <span><strong>{{ formatAmount(plan.requiredHbd) }}</strong> HBD needed</span>
-      <span><strong>{{ formatAmount(plan.requiredHive) }}</strong> HIVE needed</span>
-      <span><strong>{{ formatAmount(plan.profitPerCycle) }}</strong> HBD / cycle</span>
+      <span><strong>{{ plan.levels.length }}</strong> {{ $t('marketGridBuilder.levelUnit', { count: plan.levels.length }) }}</span>
+      <span><strong>{{ formatAmount(plan.requiredHbd) }}</strong> {{ $t('marketGridBuilder.hbdNeeded') }}</span>
+      <span><strong>{{ formatAmount(plan.requiredHive) }}</strong> {{ $t('marketGridBuilder.hiveNeeded') }}</span>
+      <span><strong>{{ formatAmount(plan.profitPerCycle) }}</strong> {{ $t('marketGridBuilder.hbdPerCycle') }}</span>
     </div>
 
     <div v-if="plan" class="grid-builder__preview">
       <table>
-        <caption class="sr-only">Grid levels to review</caption>
+        <caption class="sr-only">{{ $t('marketGridBuilder.tableCaption') }}</caption>
         <thead>
           <tr>
-            <th scope="col">Side</th>
-            <th scope="col">Price</th>
+            <th scope="col">{{ $t('marketGridBuilder.colSide') }}</th>
+            <th scope="col">{{ $t('marketGridBuilder.colPrice') }}</th>
             <th scope="col">HIVE</th>
             <th scope="col">HBD</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="level in plan.levels" :key="level.side + level.price">
-            <td :class="level.side === 'buy' ? 'is-buy' : 'is-sell'">{{ level.side === 'buy' ? 'Buy' : 'Sell' }}</td>
+            <td :class="level.side === 'buy' ? 'is-buy' : 'is-sell'">{{ level.side === 'buy' ? $t('marketGridBuilder.buy') : $t('marketGridBuilder.sell') }}</td>
             <td>{{ formatPrice(level.price) }}</td>
             <td>{{ formatAmount(level.hive) }}</td>
             <td>{{ formatAmount(level.hbd) }}</td>
@@ -77,59 +77,58 @@
 
     <div v-if="simulation" class="grid-builder__simulation">
       <div class="grid-builder__simulation-head">
-        <strong>Recent-sample simulation</strong>
+        <strong>{{ $t('marketGridBuilder.recentSimulation') }}</strong>
         <span>{{ simulationLabel }}</span>
       </div>
       <p>
-        {{ simulation.fills }} fills · {{ simulation.cycles }} cycles ·
+        {{ $t('marketGridBuilder.simFills', { count: simulation.fills }) }} · {{ $t('marketGridBuilder.simCycles', { count: simulation.cycles }) }} ·
         <span :class="simulation.profitHbd >= 0 ? 'is-good' : 'is-bad'">{{ formatAmount(simulation.profitHbd) }} HBD</span>
-        net, including <strong>{{ formatAmount(simulation.inventoryHive) }}</strong> HIVE left in inventory.
-        This model fills on price crossings, not queue position.
+        {{ $t('marketGridBuilder.simNet') }} <strong>{{ formatAmount(simulation.inventoryHive) }}</strong>
+        {{ $t('marketGridBuilder.simInventoryNote') }}
       </p>
     </div>
 
     <div class="grid-builder__paper">
       <div class="grid-builder__paper-head">
-        <strong>Paper trading</strong>
-        <button v-if="paper" type="button" @click="resetPaper">Reset</button>
+        <strong>{{ $t('marketGridBuilder.paperTrading') }}</strong>
+        <button v-if="paper" type="button" @click="resetPaper">{{ $t('marketGridBuilder.reset') }}</button>
       </div>
       <div v-if="!paper" class="grid-builder__paper-start">
         <label class="ticket__compact">
-          <span>Paper HBD</span>
+          <span>{{ $t('marketGridBuilder.paperHbd') }}</span>
           <input v-model="paperHbd" type="text" inputmode="decimal">
         </label>
         <label class="ticket__compact">
-          <span>Paper HIVE</span>
+          <span>{{ $t('marketGridBuilder.paperHive') }}</span>
           <input v-model="paperHive" type="text" inputmode="decimal">
         </label>
-        <q-btn no-caps outline color="primary" label="Start paper" :disable="!plan" @click="startPaper" />
+        <q-btn no-caps outline color="primary" :label="$t('marketGridBuilder.startPaper')" :disable="!plan" @click="startPaper" />
       </div>
       <div v-else class="grid-builder__paper-stats">
-        <div><span>Equity</span><strong>{{ formatAmount(paperMetrics.equity) }} HBD</strong></div>
+        <div><span>{{ $t('marketGridBuilder.equity') }}</span><strong>{{ formatAmount(paperMetrics.equity) }} HBD</strong></div>
         <div>
-          <span>PnL</span>
+          <span>{{ $t('marketGridBuilder.pnl') }}</span>
           <strong :class="paperMetrics.pnl >= 0 ? 'is-good' : 'is-bad'">
             {{ paperMetrics.pnl >= 0 ? '+' : '' }}{{ formatAmount(paperMetrics.pnl) }} HBD
             <template v-if="paperMetrics.pnlPercent !== null">({{ paperMetrics.pnlPercent.toFixed(2) }}%)</template>
           </strong>
         </div>
-        <div><span>Cash</span><strong>{{ formatAmount(paperMetrics.cashHbd) }} HBD</strong></div>
-        <div><span>Inventory</span><strong>{{ formatAmount(paperMetrics.inventoryHive) }} HIVE</strong></div>
-        <div><span>Fills</span><strong>{{ paperMetrics.fills }} · {{ paperMetrics.buys }} buy / {{ paperMetrics.sells }} sell</strong></div>
+        <div><span>{{ $t('marketGridBuilder.cash') }}</span><strong>{{ formatAmount(paperMetrics.cashHbd) }} HBD</strong></div>
+        <div><span>{{ $t('marketGridBuilder.inventory') }}</span><strong>{{ formatAmount(paperMetrics.inventoryHive) }} HIVE</strong></div>
+        <div><span>{{ $t('marketGridBuilder.fills') }}</span><strong>{{ $t('marketGridBuilder.fillsSummary', { fills: paperMetrics.fills, buys: paperMetrics.buys, sells: paperMetrics.sells }) }}</strong></div>
       </div>
       <p v-if="paperError" class="grid-builder__error">{{ paperError }}</p>
-      <p class="grid-builder__paper-note">Forward paper session · one fill per rung · no signing or chain calls.</p>
+      <p class="grid-builder__paper-note">{{ $t('marketGridBuilder.paperNote') }}</p>
     </div>
 
     <market-expiry-picker v-model="expirySeconds" />
 
     <label v-if="replaceableOrders.length" class="grid-builder__replace">
       <input v-model="replaceOpen" type="checkbox">
-      <span>Cancel {{ replaceableOrders.length }} open order{{ replaceableOrders.length === 1 ? '' : 's' }} inside this range first</span>
+      <span>{{ $t('marketGridBuilder.replaceOpen', { count: replaceableOrders.length }) }}</span>
     </label>
     <p v-if="replaceOpen" class="grid-builder__replace-hint">
-      Queues {{ replaceableOrders.length }} cancels before the grid. The freed funds are counted in this review,
-      but there is a moment when the old orders are gone and the new grid is not on the book.
+      {{ $t('marketGridBuilder.replaceHint', { count: replaceableOrders.length }) }}
     </p>
 
     <p v-if="balanceError" class="grid-builder__error">{{ balanceError }}</p>
@@ -141,22 +140,22 @@
       color="primary"
       text-color="black"
       :disable="!canSubmit"
-      :label="orders.length ? 'Review ' + orders.length + ' grid orders' : 'Set a valid range'"
+      :label="orders.length ? $t('marketGridBuilder.reviewOrders', { count: orders.length }) : $t('marketGridBuilder.setValidRange')"
       @click="submit"
     />
 
     <div class="grid-builder__loop">
       <div class="grid-builder__loop-head">
-        <strong>Re-quote loop</strong>
+        <strong>{{ $t('marketGridBuilder.requoteLoop') }}</strong>
         <button type="button" :disabled="!plan" @click="armed ? disarmLoop() : armLoop()">
-          {{ armed ? 'Disarm' : 'Arm loop' }}
+          {{ armed ? $t('marketGridBuilder.disarm') : $t('marketGridBuilder.armLoop') }}
         </button>
       </div>
       <p class="grid-builder__loop-status">{{ loopStatus }}</p>
       <ul v-if="loopLog.length" class="grid-builder__loop-log">
         <li v-for="(entry, index) in loopLog" :key="entry.time + '-' + index">{{ formatLogTime(entry.time) }} · {{ entry.text }}</li>
       </ul>
-      <p class="grid-builder__loop-note">Re-quotes queue for active-key review. The loop never signs by itself.</p>
+      <p class="grid-builder__loop-note">{{ $t('marketGridBuilder.loopNote') }}</p>
     </div>
   </div>
 </template>
@@ -175,6 +174,7 @@ import {
   sanitizeDecimal,
   simulateGrid
 } from 'src/services/market/market'
+import { formatDate, t } from 'src/i18n'
 import { browserStorage, readStoredJson, storageRemove, storageSetJson } from 'src/utils/storage'
 import MarketExpiryPicker from 'components/market/MarketExpiryPicker.vue'
 
@@ -298,13 +298,13 @@ export default {
       return this.replaceOpen ? this.replaceableOrders.map(order => order.orderid) : []
     },
     balanceError () {
-      if (!this.loggedIn) return 'Log in to place a grid.'
+      if (!this.loggedIn) return t('marketGridBuilder.loginToGrid')
       if (!this.plan || !this.orders.length) return ''
       if (this.plan.requiredHbd > this.balanceHbd + this.freedHbd + 1e-9) {
-        return 'Not enough HBD for the buys. This grid needs ' + formatAmount(this.plan.requiredHbd) + ' HBD.'
+        return t('marketGridBuilder.notEnoughHbd', { amount: formatAmount(this.plan.requiredHbd) })
       }
       if (this.plan.requiredHive > this.balanceHive + this.freedHive + 1e-9) {
-        return 'Not enough HIVE for the sells. This grid needs ' + formatAmount(this.plan.requiredHive) + ' HIVE.'
+        return t('marketGridBuilder.notEnoughHive', { amount: formatAmount(this.plan.requiredHive) })
       }
       return ''
     },
@@ -313,8 +313,8 @@ export default {
     },
     simulationLabel () {
       return this.tradesForSimulation.length
-        ? this.tradesForSimulation.length + ' trades in the last 24h'
-        : 'not enough recent trades'
+        ? t('marketGridBuilder.simTrades24h', { count: this.tradesForSimulation.length })
+        : t('marketGridBuilder.simNotEnough')
     },
     paperMetrics () {
       return this.paper ? paperGridMetrics(this.paper, this.mid) : null
@@ -327,10 +327,10 @@ export default {
     },
     loopStatus () {
       if (this.loopPaused) return this.loopPaused
-      if (!this.armed) return 'Disarmed.'
-      if (!this.loopPlan) return 'Arm to track the current grid.'
-      if (!this.loopSeeded) return 'Armed. Waiting for the grid orders to appear on the book.'
-      return 'Armed. Watching ' + this.loopPlan.levels.length + ' rungs · re-quoted ' + this.requoted + '.'
+      if (!this.armed) return t('marketGridBuilder.loopDisarmed')
+      if (!this.loopPlan) return t('marketGridBuilder.loopArmToTrack')
+      if (!this.loopSeeded) return t('marketGridBuilder.loopArmedWaiting')
+      return t('marketGridBuilder.loopArmedStatus', { rungs: this.loopPlan.levels.length, requoted: this.requoted })
     }
   },
   watch: {
@@ -409,7 +409,7 @@ export default {
       const hbd = Number(this.paperHbd)
       const hive = Number(this.paperHive)
       if (!(hbd >= 0) || !(hive >= 0)) {
-        this.paperError = 'Enter paper HBD and HIVE balances.'
+        this.paperError = t('marketGridBuilder.paperError')
         return
       }
       this.paperError = ''
@@ -504,7 +504,7 @@ export default {
       if (!disappeared.length) return
       if (disappeared.length >= 3 && disappeared.length > Math.floor(this.loopPlan.levels.length / 2)) {
         this.armed = false
-        this.loopPaused = 'Paused: most rungs vanished at once. Re-arm if this was not a manual cancel.'
+        this.loopPaused = t('marketGridBuilder.loopPausedVanished')
         this.persistLoop()
         return
       }
@@ -520,24 +520,24 @@ export default {
       this.requoteTimes = this.requoteTimes.filter(time => now - time < 60000)
       if (this.requoteTimes.length >= 5) {
         this.armed = false
-        this.loopPaused = 'Paused: more than five re-quotes in a minute.'
+        this.loopPaused = t('marketGridBuilder.loopPausedRate')
         this.persistLoop()
         return
       }
       if (level.side === 'buy' && level.price >= this.mid - 1e-9) {
-        this.logLoop('Skipped buy at ' + formatPrice(level.price) + ': the market moved through it.')
+        this.logLoop(t('marketGridBuilder.logSkippedMovedBuy', { price: formatPrice(level.price) }))
         return
       }
       if (level.side === 'sell' && level.price <= this.mid + 1e-9) {
-        this.logLoop('Skipped sell at ' + formatPrice(level.price) + ': the market moved through it.')
+        this.logLoop(t('marketGridBuilder.logSkippedMovedSell', { price: formatPrice(level.price) }))
         return
       }
       if (level.side === 'buy' && level.price * level.hive > this.balanceHbd + 1e-9) {
-        this.logLoop('Skipped buy at ' + formatPrice(level.price) + ': not enough HBD.')
+        this.logLoop(t('marketGridBuilder.logSkippedHbd', { price: formatPrice(level.price) }))
         return
       }
       if (level.side === 'sell' && level.hive > this.balanceHive + 1e-9) {
-        this.logLoop('Skipped sell at ' + formatPrice(level.price) + ': not enough HIVE.')
+        this.logLoop(t('marketGridBuilder.logSkippedHive', { price: formatPrice(level.price) }))
         return
       }
       const plan = orderPlan({
@@ -552,11 +552,13 @@ export default {
       this.pendingRequeues = { ...this.pendingRequeues, [key]: true }
       this.requoteTimes.push(now)
       this.requoted += 1
-      this.logLoop((level.side === 'buy' ? 'Buy ' : 'Sell ') + formatAmount(level.hive) + ' @ ' + formatPrice(level.price) + ' queued for signature.')
+      this.logLoop(level.side === 'buy'
+        ? t('marketGridBuilder.logQueuedBuy', { amount: formatAmount(level.hive), price: formatPrice(level.price) })
+        : t('marketGridBuilder.logQueuedSell', { amount: formatAmount(level.hive), price: formatPrice(level.price) }))
       setTimeout(() => {
         this.$emit('submit', {
           kind: 'batch',
-          label: 'grid re-quote',
+          label: t('marketGridBuilder.batchLabelRequote'),
           orders: [{
             side: plan.side,
             amountToSell: plan.amountToSell,
@@ -577,11 +579,7 @@ export default {
       this.loopLog = [{ time: Date.now(), text }, ...this.loopLog].slice(0, 8)
     },
     formatLogTime (time) {
-      try {
-        return new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      } catch {
-        return ''
-      }
+      return formatDate(time, { hour: '2-digit', minute: '2-digit' })
     },
     resetRange () {
       if (!(this.mid > 0)) return
@@ -664,7 +662,7 @@ export default {
       }
       this.$emit('submit', {
         kind: 'batch',
-        label: 'grid',
+        label: t('marketGridBuilder.batchLabelGrid'),
         orders: this.orders,
         cancels: this.cancelIds
       })

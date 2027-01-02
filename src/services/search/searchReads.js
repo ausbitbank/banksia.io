@@ -37,6 +37,7 @@ import {
 } from '../chain/chainData'
 import { fetchHiveSenseAuthors, fetchHiveSenseSearch } from '../hive/hiveSenseSearch'
 import { listProposals } from '../proposals'
+import { t } from '../../i18n'
 
 export { hasActiveFilters } from '../unifiedSearch'
 
@@ -156,7 +157,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false, shor
       byName = fetchAccountNameSearch(plan.accounts.slice(0, 12), RESULT_LIMITS.accounts, { force })
         .then(accounts => rankAccounts(accounts, plan.accounts).slice(0, RESULT_LIMITS.accounts))
         .catch(() => {
-          result.accounts.error = 'Accounts could not be loaded.'
+          result.accounts.error = t('searchReads.error.accounts')
           return []
         })
       if (plan.kind !== 'keyword') {
@@ -210,7 +211,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false, shor
             before: filters.before
           }).slice(0, RESULT_LIMITS.posts)
         })
-        .catch(() => { result.posts.error = 'Posts could not be loaded.' })
+        .catch(() => { result.posts.error = t('searchReads.error.posts') })
     }
     tasks.push(postsPromise)
   }
@@ -286,7 +287,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false, shor
             .filter(row => !needle || row.tag.includes(needle) || row.count > 1)
             .slice(0, RESULT_LIMITS.tags)
         })
-        .catch(() => { result.tags.error = 'Tags could not be loaded.' })
+        .catch(() => { result.tags.error = t('searchReads.error.tags') })
     )
   }
 
@@ -296,7 +297,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false, shor
         .then(communities => {
           result.communities.items = rankCommunities(communities, plan.communities).slice(0, RESULT_LIMITS.communities)
         })
-        .catch(() => { result.communities.error = 'Communities could not be loaded.' })
+        .catch(() => { result.communities.error = t('searchReads.error.communities') })
     )
   }
 
@@ -312,7 +313,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false, shor
             txCount: Array.isArray(header.transaction_ids) ? header.transaction_ids.length : 0
           }]
         })
-        .catch(() => { result.blocks.error = 'That block could not be confirmed.' })
+        .catch(() => { result.blocks.error = t('searchReads.error.block') })
     )
   }
 
@@ -326,7 +327,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false, shor
         .then(proposals => {
           result.proposals.items = rankProposals(proposals, plan.proposals || plan.query).slice(0, RESULT_LIMITS.proposals)
         })
-        .catch(() => { result.proposals.error = 'Proposals could not be loaded.' })
+        .catch(() => { result.proposals.error = t('searchReads.error.proposals') })
     )
   }
 
@@ -336,7 +337,7 @@ export async function runUnifiedSearch (query, state = {}, { force = false, shor
         .then(witnesses => {
           result.witnesses.items = rankWitnesses(witnesses, plan.accounts || plan.query).slice(0, RESULT_LIMITS.witnesses)
         })
-        .catch(() => { result.witnesses.error = 'Witnesses could not be loaded.' })
+        .catch(() => { result.witnesses.error = t('searchReads.error.witnesses') })
     )
   }
 
@@ -356,14 +357,14 @@ export async function runUnifiedSearch (query, state = {}, { force = false, shor
         result.shorts.done = page.done
         result.shorts.format = page.format
         result.shorts.warning = page.errors.length && page.errors.length < page.formats.length
-          ? 'Some short-form formats could not be loaded.'
+          ? t('searchPage.shortsPartialError')
           : ''
         if (page.errors.length >= page.formats.length) {
-          result.shorts.error = 'Short posts could not be loaded.'
+          result.shorts.error = t('searchPage.shortsLoadError')
           result.shorts.done = true
         }
       }).catch(error => {
-        result.shorts.error = error?.message || 'Short posts could not be loaded.'
+        result.shorts.error = error?.message || t('searchPage.shortsLoadError')
         result.shorts.done = true
       })
     )

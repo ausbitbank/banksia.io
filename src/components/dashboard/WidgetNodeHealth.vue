@@ -2,8 +2,8 @@
   <div class="dw-node">
     <q-card-section class="home-panel__head dw-node__head">
       <div>
-        <div class="home-eyebrow">Infrastructure</div>
-        <h2 class="home-panel__title">Node health</h2>
+        <div class="home-eyebrow">{{ $t('widgetNodeHealth.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('widgetNodeHealth.title') }}</h2>
       </div>
       <span class="dw-node__badge" :class="'is-' + summary.status" role="status">
         <q-icon :name="statusIcon" size="14px" aria-hidden="true" />
@@ -16,7 +16,7 @@
     <dashboard-widget-state
       v-else-if="state === 'error'"
       state="error"
-      :error="loadError || 'Node health is unavailable right now.'"
+      :error="loadError || $t('widgetNodeHealth.unavailable')"
       @retry="refresh"
     />
 
@@ -28,32 +28,32 @@
 
       <q-card-section class="dw-node__body">
         <div class="dw-node__active">
-          <span class="dw-node__label">Active API node</span>
+          <span class="dw-node__label">{{ $t('widgetNodeHealth.activeNodeLabel') }}</span>
           <span class="dw-node__url" :title="activeUrl">{{ activeUrlLabel }}</span>
         </div>
 
         <dl class="dw-node__stats">
           <div>
-            <dt>Latency</dt>
+            <dt>{{ $t('widgetNodeHealth.latency') }}</dt>
             <dd>{{ latencyLabel }}</dd>
           </div>
           <div>
-            <dt>Failures</dt>
+            <dt>{{ $t('widgetNodeHealth.failures') }}</dt>
             <dd>{{ summary.failures }}</dd>
           </div>
           <div>
-            <dt>Cooldowns</dt>
+            <dt>{{ $t('widgetNodeHealth.cooldowns') }}</dt>
             <dd>{{ summary.coolingDown }}</dd>
           </div>
           <div>
-            <dt>Nodes</dt>
+            <dt>{{ $t('widgetNodeHealth.nodes') }}</dt>
             <dd>
               {{ summary.nodes }}
-              <small title="Nodes that have answered successfully this session">{{ summary.healthy }} verified</small>
+              <small :title="$t('widgetNodeHealth.verifiedTitle')">{{ $t('widgetNodeHealth.verified', { count: summary.healthy }) }}</small>
             </dd>
           </div>
           <div>
-            <dt>Head block</dt>
+            <dt>{{ $t('widgetNodeHealth.headBlock') }}</dt>
             <dd>
               <router-link v-if="summary.headBlock" :to="'/b/' + summary.headBlock">
                 {{ formatCount(summary.headBlock) }}
@@ -63,7 +63,7 @@
           </div>
         </dl>
 
-        <ul v-if="showL2" class="dw-node__l2" aria-label="Layer 2 node status">
+        <ul v-if="showL2" class="dw-node__l2" :aria-label="$t('widgetNodeHealth.l2Aria')">
           <li v-for="row in l2Rows" :key="row.id" class="dw-node__l2-row">
             <span class="dw-node__l2-name">{{ row.label }}</span>
             <span class="dw-node__l2-state" :class="'is-' + row.tone">
@@ -75,15 +75,14 @@
         </ul>
 
         <p v-if="summary.failing > 0" class="dw-node__hint">
-          {{ summary.failing }} configured node{{ summary.failing === 1 ? '' : 's' }}
-          failing or cooling down.
+          {{ $t('widgetNodeHealth.failingHint', { count: summary.failing }) }}
         </p>
       </q-card-section>
 
       <q-card-section class="home-panel__footer dw-node__footer">
         <div class="dw-node__links">
-          <router-link to="/health">Health</router-link>
-          <router-link to="/nodes">API nodes</router-link>
+          <router-link to="/health">{{ $t('widgetNodeHealth.healthLink') }}</router-link>
+          <router-link to="/nodes">{{ $t('widgetNodeHealth.apiNodesLink') }}</router-link>
         </div>
         <q-btn
           flat
@@ -92,7 +91,7 @@
           size="sm"
           color="primary"
           icon="refresh"
-          label="Refresh"
+          :label="$t('widgetNodeHealth.refresh')"
           :loading="refreshing || probeLoading"
           :disable="refreshing || probeLoading"
           @click="refresh"
@@ -387,7 +386,7 @@ export default {
       return this.summary.activeNode?.url || ''
     },
     activeUrlLabel () {
-      if (!this.activeUrl) return 'No active node'
+      if (!this.activeUrl) return this.$t('widgetNodeHealth.noActiveNode')
       return shortenUrl(this.activeUrl)
     },
     latencyLabel () {
@@ -404,19 +403,19 @@ export default {
             ...row,
             tone: 'unknown',
             icon: 'schedule',
-            state: this.probeLoading ? 'Checking…' : 'Not checked',
+            state: this.probeLoading ? this.$t('widgetNodeHealth.checking') : this.$t('widgetNodeHealth.notChecked'),
             latency: ''
           }
         }
         if (!status.configured) {
-          return { ...row, tone: 'unknown', icon: 'help_outline', state: 'Not configured', latency: '' }
+          return { ...row, tone: 'unknown', icon: 'help_outline', state: this.$t('widgetNodeHealth.notConfigured'), latency: '' }
         }
         if (status.ok) {
           return {
             ...row,
             tone: 'healthy',
             icon: 'check_circle',
-            state: 'Online',
+            state: this.$t('widgetNodeHealth.online'),
             latency: formatLatency(status.latencyMs)
           }
         }
@@ -424,7 +423,7 @@ export default {
           ...row,
           tone: 'critical',
           icon: 'error',
-          state: status.label || 'Unavailable',
+          state: status.label || this.$t('widgetNodeHealth.unavailableStatus'),
           latency: formatLatency(status.latencyMs)
         }
       })
@@ -480,7 +479,7 @@ export default {
       } catch (error) {
         if (token !== this.requestToken) return
         console.error('Failed to load the node health head block', error)
-        this.loadError = 'Head block unavailable — node health is still live.'
+        this.loadError = this.$t('widgetNodeHealth.headBlockUnavailable')
       } finally {
         if (token === this.requestToken) {
           this.refreshHealth()

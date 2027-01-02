@@ -5,6 +5,7 @@
 // (apart from the API wrappers) and are shared by the list card and the
 // proposal detail page.
 import hive from './hive/hive'
+import { t } from '../i18n'
 import { loadCached } from './cache'
 import { vestsToHive } from './wallet/wallet'
 import dayjs from '../utils/dayjs'
@@ -203,14 +204,14 @@ export function proposalPhase (proposal, now = new Date()) {
 
 export function proposalStatus (proposal, returnVotes, now = new Date()) {
   if (Number(proposal?.id) === RETURN_PROPOSAL_ID) {
-    return { label: 'Return proposal', color: 'purple' }
+    return { label: t('proposals.returnProposal'), color: 'purple' }
   }
   const phase = proposalPhase(proposal, now)
-  if (phase === 'expired') return { label: 'Expired', color: 'grey' }
-  if (phase === 'upcoming') return { label: 'Upcoming', color: 'blue' }
+  if (phase === 'expired') return { label: t('passkeyApprovals.statusExpired'), color: 'grey' }
+  if (phase === 'upcoming') return { label: t('proposals.tabUpcoming'), color: 'blue' }
   return isFunded(proposal, returnVotes)
-    ? { label: 'Funded', color: 'green' }
-    : { label: 'Active', color: 'orange' }
+    ? { label: t('widgetGovernanceWatch.funded'), color: 'green' }
+    : { label: t('queue.key.active.short'), color: 'orange' }
 }
 
 const SORT_KEYS = {

@@ -3,19 +3,18 @@
     <div class="basis-shell">
       <header class="basis-header">
         <div class="basis-heading">
-          <h1>Basis</h1>
+          <h1>{{ $t('nav.links.basis.title') }}</h1>
           <p class="basis-subtitle">
-            Local-first cost-basis and realized profit &amp; loss ledger for HIVE, HBD, HP and Hive Engine tokens.
-            Everything stays in this browser unless you export it.
+            {{ $t('basisPage.subtitle') }}
           </p>
           <p class="basis-scope">
-            Ledger scope: <strong>{{ scopeLabel }}</strong>
-            <span v-if="events.length" class="basis-scope-count"> · {{ events.length }} / {{ maxEvents }} events</span>
+            {{ $t('basisPage.scopeLabel') }} <strong>{{ scopeLabel }}</strong>
+            <span v-if="events.length" class="basis-scope-count"> · {{ $t('basisPage.scopeCount', { count: events.length, max: maxEvents }) }}</span>
           </p>
         </div>
         <div class="basis-disclaimer" role="note">
           <q-icon name="info" size="18px" />
-          <span>Not tax advice. Verify every lot and price.</span>
+          <span>{{ $t('basisPage.disclaimer') }}</span>
         </div>
       </header>
 
@@ -24,7 +23,7 @@
           <q-select
             v-model="method"
             :options="methodOptions"
-            label="Cost-basis method"
+            :label="$t('basisPage.methodLabel')"
             emit-value
             map-options
             outlined
@@ -37,47 +36,47 @@
             unelevated
             no-caps
             icon="download"
-            label="Export tax CSV"
+            :label="$t('basisPage.exportCsv')"
             :disable="!events.length"
             @click="exportTaxCsv"
           />
         </div>
       </q-card>
 
-      <section class="basis-stat-grid" aria-label="Ledger totals">
+      <section class="basis-stat-grid" :aria-label="$t('basisPage.totalsLabel')">
         <q-card flat bordered class="basis-stat">
-          <div class="basis-stat-label">Realized gain / loss</div>
+          <div class="basis-stat-label">{{ $t('basisPage.realizedGain') }}</div>
           <div class="basis-stat-value" :class="gainClass(result.totals.realizedGainUsd)">
             {{ fmtUsd(result.totals.realizedGainUsd) }}
           </div>
-          <div class="basis-stat-hint">{{ result.totals.disposalCount }} disposal(s)</div>
+          <div class="basis-stat-hint">{{ $t('basisPage.disposalCount', { count: result.totals.disposalCount }) }}</div>
         </q-card>
         <q-card flat bordered class="basis-stat">
-          <div class="basis-stat-label">Net proceeds</div>
+          <div class="basis-stat-label">{{ $t('basisPage.netProceeds') }}</div>
           <div class="basis-stat-value">{{ fmtUsd(result.totals.proceedsUsd) }}</div>
-          <div class="basis-stat-hint">After disposal fees</div>
+          <div class="basis-stat-hint">{{ $t('basisPage.afterFees') }}</div>
         </q-card>
         <q-card flat bordered class="basis-stat">
-          <div class="basis-stat-label">Cost basis disposed</div>
+          <div class="basis-stat-label">{{ $t('basisPage.costBasisDisposed') }}</div>
           <div class="basis-stat-value">{{ fmtUsd(result.totals.costBasisUsd) }}</div>
-          <div class="basis-stat-hint">Matched lots only</div>
+          <div class="basis-stat-hint">{{ $t('basisPage.matchedLotsOnly') }}</div>
         </q-card>
         <q-card flat bordered class="basis-stat">
-          <div class="basis-stat-label">Income</div>
+          <div class="basis-stat-label">{{ $t('basisPage.income') }}</div>
           <div class="basis-stat-value">{{ fmtUsd(result.totals.incomeUsd) }}</div>
-          <div class="basis-stat-hint">{{ result.totals.incomeCount }} income event(s)</div>
+          <div class="basis-stat-hint">{{ $t('basisPage.incomeCount', { count: result.totals.incomeCount }) }}</div>
         </q-card>
         <q-card flat bordered class="basis-stat">
-          <div class="basis-stat-label">Fees</div>
+          <div class="basis-stat-label">{{ $t('basisPage.fees') }}</div>
           <div class="basis-stat-value">{{ fmtUsd(result.totals.feesUsd) }}</div>
-          <div class="basis-stat-hint">Added to buys, deducted from sells</div>
+          <div class="basis-stat-hint">{{ $t('basisPage.feesHint') }}</div>
         </q-card>
         <q-card flat bordered class="basis-stat">
-          <div class="basis-stat-label">Remaining cost basis</div>
+          <div class="basis-stat-label">{{ $t('basisPage.remainingBasis') }}</div>
           <div class="basis-stat-value" :class="{ 'is-gap': result.totals.remainingCostBasisUsd === null }">
             {{ fmtUsd(result.totals.remainingCostBasisUsd) }}
           </div>
-          <div class="basis-stat-hint">{{ result.lots.length }} open lot(s)</div>
+          <div class="basis-stat-hint">{{ $t('basisPage.openLotCount', { count: result.lots.length }) }}</div>
         </q-card>
       </section>
 
@@ -87,8 +86,7 @@
             <div>
               <h2>{{ formTitle }}</h2>
               <p class="basis-section-note">
-                Prices are per unit in USD. Leave a price blank when it is unknown; missing prices show up as coverage gaps.
-                Fees add to acquisition cost and reduce sale/convert proceeds.
+                {{ $t('basisPage.formNote') }}
               </p>
             </div>
             <q-btn
@@ -96,7 +94,7 @@
               flat
               dense
               no-caps
-              label="Cancel edit"
+              :label="$t('basisPage.cancelEdit')"
               @click="cancelEdit"
             />
           </div>
@@ -107,7 +105,7 @@
                 v-model="form.timestamp"
                 type="datetime-local"
                 step="1"
-                label="Timestamp (UTC)"
+                :label="$t('basisPage.timestampLabel')"
                 hint="YYYY-MM-DD HH:MM:SS UTC"
                 outlined
                 dense
@@ -115,7 +113,7 @@
               <q-select
                 v-model="form.type"
                 :options="typeOptions"
-                label="Event type"
+                :label="$t('basisPage.eventType')"
                 emit-value
                 map-options
                 outlined
@@ -124,8 +122,8 @@
               <q-select
                 v-model="form.asset"
                 :options="assetOptions"
-                label="Asset"
-                hint="HIVE, HBD, HP or HE:SYMBOL"
+                :label="$t('basisPage.asset')"
+                :hint="$t('basisPage.assetHint')"
                 outlined
                 dense
                 use-input
@@ -136,7 +134,7 @@
               <q-input
                 v-model="form.quantity"
                 type="number"
-                label="Quantity"
+                :label="$t('basisPage.quantity')"
                 min="0"
                 step="any"
                 outlined
@@ -145,27 +143,27 @@
               <q-input
                 v-model="form.priceUsd"
                 type="number"
-                label="Price (USD / unit)"
+                :label="$t('basisPage.priceLabel')"
                 min="0"
                 step="any"
-                placeholder="Leave blank if unknown"
+                :placeholder="$t('basisPage.pricePlaceholder')"
                 outlined
                 dense
               />
               <q-input
                 v-model="form.proceedsUsd"
                 type="number"
-                label="Total proceeds USD (optional)"
+                :label="$t('basisPage.proceedsLabel')"
                 min="0"
                 step="any"
-                hint="Overrides quantity × price for sells/converts"
+                :hint="$t('basisPage.proceedsHint')"
                 outlined
                 dense
               />
               <q-input
                 v-model="form.feeUsd"
                 type="number"
-                label="Fee USD (optional)"
+                :label="$t('basisPage.feeLabel')"
                 min="0"
                 step="any"
                 outlined
@@ -174,7 +172,7 @@
               <q-input
                 v-model="form.counterparty"
                 type="text"
-                label="Counterparty (optional)"
+                :label="$t('basisPage.counterpartyLabel')"
                 maxlength="64"
                 outlined
                 dense
@@ -182,7 +180,7 @@
               <q-input
                 v-model="form.txId"
                 type="text"
-                label="Transaction ID (optional)"
+                :label="$t('basisPage.txIdLabel')"
                 maxlength="80"
                 outlined
                 dense
@@ -190,7 +188,7 @@
               <q-input
                 v-model="form.memo"
                 type="text"
-                label="Memo (optional)"
+                :label="$t('basisPage.memoLabel')"
                 maxlength="500"
                 outlined
                 dense
@@ -210,13 +208,13 @@
                 color="primary"
                 unelevated
                 no-caps
-                :label="editingId ? 'Save changes' : 'Add event'"
+                :label="editingId ? $t('basisPage.saveChanges') : $t('basisPage.addEvent')"
               />
               <q-btn
                 v-if="editingId"
                 flat
                 no-caps
-                label="Cancel"
+                :label="$t('common.cancel')"
                 @click="cancelEdit"
               />
             </div>
@@ -228,37 +226,36 @@
         <div class="basis-card-pad">
           <div class="basis-section-head">
             <div>
-              <h2>Events</h2>
+              <h2>{{ $t('basisPage.eventsTitle') }}</h2>
               <p class="basis-section-note">
-                Manual, imported and Hive-history events for this account scope.
-                Edit or remove any row; totals recalculate immediately.
+                {{ $t('basisPage.eventsNote') }}
               </p>
             </div>
           </div>
 
           <div v-if="!eventRows.length" class="basis-empty">
-            No events yet. Add one above, import a CSV, or load Hive history.
+            {{ $t('basisPage.eventsEmpty') }}
           </div>
 
           <div v-else class="basis-table-wrap">
             <table class="basis-table">
               <thead>
                 <tr>
-                  <th>Time (UTC)</th>
-                  <th>Type</th>
-                  <th>Asset</th>
-                  <th class="num">Quantity</th>
-                  <th class="num">Price</th>
-                  <th class="num">Fee</th>
-                  <th>Source</th>
-                  <th>Note / counterparty</th>
-                  <th>Actions</th>
+                  <th>{{ $t('basisPage.timeUtc') }}</th>
+                  <th>{{ $t('basisPage.type') }}</th>
+                  <th>{{ $t('basisPage.asset') }}</th>
+                  <th class="num">{{ $t('basisPage.quantity') }}</th>
+                  <th class="num">{{ $t('basisPage.price') }}</th>
+                  <th class="num">{{ $t('basisPage.fee') }}</th>
+                  <th>{{ $t('basisPage.source') }}</th>
+                  <th>{{ $t('basisPage.noteCounterparty') }}</th>
+                  <th>{{ $t('basisPage.actions') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="event in eventRows" :key="event.id" :class="{ 'is-editing': editingId === event.id }">
                   <td>{{ event.timestampLabel }}</td>
-                  <td>{{ event.type }}</td>
+                  <td>{{ eventTypeLabel(event.type) }}</td>
                   <td><strong>{{ event.asset }}</strong></td>
                   <td class="num">{{ event.quantityLabel }}</td>
                   <td class="num" :class="{ 'is-gap-text': event.priceUsd === null }">{{ event.priceLabel }}</td>
@@ -266,8 +263,8 @@
                   <td>{{ event.source }}</td>
                   <td class="basis-note-cell">{{ event.noteLabel }}</td>
                   <td class="basis-actions-cell">
-                    <q-btn flat dense no-caps size="sm" label="Edit" @click="startEdit(event)" />
-                    <q-btn flat dense no-caps size="sm" color="negative" label="Remove" @click="removeEvent(event)" />
+                    <q-btn flat dense no-caps size="sm" :label="$t('basisPage.edit')" @click="startEdit(event)" />
+                    <q-btn flat dense no-caps size="sm" color="negative" :label="$t('common.remove')" @click="removeEvent(event)" />
                   </td>
                 </tr>
               </tbody>
@@ -280,23 +277,22 @@
         <div class="basis-card-pad">
           <div class="basis-section-head">
             <div>
-              <h2>CSV import &amp; export</h2>
+              <h2>{{ $t('basisPage.csvTitle') }}</h2>
               <p class="basis-section-note">
-                Import rows with the header below. Unknown prices are allowed (leave price_usd blank);
-                the export leaves unknown values blank and never invents a price.
+                {{ $t('basisPage.csvNote') }}
               </p>
             </div>
           </div>
 
           <div class="basis-csv-header">
-            <span class="basis-csv-label">Required header</span>
+            <span class="basis-csv-label">{{ $t('basisPage.requiredHeader') }}</span>
             <code class="basis-code">{{ sampleHeader }}</code>
           </div>
 
           <div class="basis-csv-controls">
             <q-file
               v-model="csvFile"
-              label="Choose CSV file"
+              :label="$t('basisPage.chooseCsvFile')"
               accept=".csv,text/csv"
               outlined
               dense
@@ -306,8 +302,8 @@
             <q-input
               v-model="csvText"
               type="textarea"
-              label="CSV text"
-              :hint="'Paste CSV rows using: ' + sampleHeader"
+              :label="$t('basisPage.csvTextLabel')"
+              :hint="$t('basisPage.csvPasteHint', { header: sampleHeader })"
               outlined
               autogrow
               input-style="min-height: 120px; font-family: monospace;"
@@ -317,7 +313,7 @@
                 color="primary"
                 unelevated
                 no-caps
-                label="Import CSV"
+                :label="$t('basisPage.importCsv')"
                 @click="importCsv()"
               />
             </div>
@@ -329,10 +325,10 @@
             <table class="basis-table basis-error-table">
               <thead>
                 <tr>
-                  <th>Row</th>
-                  <th>Line</th>
-                  <th>Field</th>
-                  <th>Message</th>
+                  <th>{{ $t('basisPage.row') }}</th>
+                  <th>{{ $t('basisPage.line') }}</th>
+                  <th>{{ $t('basisPage.field') }}</th>
+                  <th>{{ $t('basisPage.message') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -352,14 +348,9 @@
         <div class="basis-card-pad">
           <div class="basis-section-head">
             <div>
-              <h2>Hive history</h2>
+              <h2>{{ $t('basisPage.hiveHistoryTitle') }}</h2>
               <p class="basis-section-note">
-                Scan the last {{ hiveHistoryDays }} days of Hive account history for the signed-in account.
-                Transfers, author/curation/witness/savings rewards (VESTS converted to HP and aggregated
-                per UTC day), conversion requests/fills and order fills are mapped conservatively.
-                Unpriced HIVE/HBD/HP events receive CoinGecko daily historical USD prices (HP uses HIVE;
-                HBD falls back to its $1 peg where market history is sparse); other assets stay blank and
-                anything unrecognized is listed for review.
+                {{ $t('basisPage.hiveHistoryNote', { days: hiveHistoryDays }) }}
               </p>
             </div>
             <q-btn
@@ -367,7 +358,7 @@
               outline
               no-caps
               icon="history"
-              label="Load Hive history"
+              :label="$t('basisPage.loadHiveHistory')"
               :loading="hiveLoading"
               :disable="!signedInAccount || hiveLoading"
               @click="loadHiveHistory"
@@ -375,21 +366,21 @@
           </div>
 
           <p v-if="!signedInAccount" class="basis-hint">
-            Sign in with Hive to load account history. Manual and CSV events continue to work in local scope.
+            {{ $t('basisPage.hiveSignInHint') }}
           </p>
           <p v-if="hiveNotice" class="basis-import-summary">{{ hiveNotice }}</p>
 
           <div v-if="hiveUnmapped.length" class="basis-subsection">
-            <h3>Unmapped Hive operations ({{ hiveUnmapped.length }})</h3>
+            <h3>{{ $t('basisPage.unmappedTitle', { count: hiveUnmapped.length }) }}</h3>
             <div class="basis-table-wrap">
               <table class="basis-table">
                 <thead>
                   <tr>
-                    <th>Index</th>
-                    <th>Type</th>
-                    <th>Timestamp</th>
-                    <th>Tx ID</th>
-                    <th>Reason</th>
+                    <th>{{ $t('basisPage.index') }}</th>
+                    <th>{{ $t('basisPage.type') }}</th>
+                    <th>{{ $t('basisPage.timestamp') }}</th>
+                    <th>{{ $t('basisPage.txId') }}</th>
+                    <th>{{ $t('basisPage.reason') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -410,24 +401,24 @@
       <q-card flat bordered class="basis-card">
         <div class="basis-card-pad">
           <div class="basis-section-head">
-            <h2>Summary by asset</h2>
+            <h2>{{ $t('basisPage.summaryTitle') }}</h2>
           </div>
-          <div v-if="!summaryRows.length" class="basis-empty">No assets to summarize yet.</div>
+          <div v-if="!summaryRows.length" class="basis-empty">{{ $t('basisPage.summaryEmpty') }}</div>
           <div v-else class="basis-table-wrap">
             <table class="basis-table">
               <thead>
                 <tr>
-                  <th>Asset</th>
-                  <th class="num">Acquired</th>
-                  <th class="num">Disposed</th>
-                  <th class="num">Remaining qty</th>
-                  <th class="num">Proceeds</th>
-                  <th class="num">Cost basis</th>
-                  <th class="num">Realized gain</th>
-                  <th class="num">Income</th>
-                  <th class="num">Fees</th>
-                  <th class="num">Remaining basis</th>
-                  <th class="num">Unmatched qty</th>
+                  <th>{{ $t('basisPage.asset') }}</th>
+                  <th class="num">{{ $t('basisPage.acquired') }}</th>
+                  <th class="num">{{ $t('basisPage.disposed') }}</th>
+                  <th class="num">{{ $t('basisPage.remainingQty') }}</th>
+                  <th class="num">{{ $t('basisPage.proceeds') }}</th>
+                  <th class="num">{{ $t('basisPage.costBasis') }}</th>
+                  <th class="num">{{ $t('basisPage.realizedGainLabel') }}</th>
+                  <th class="num">{{ $t('basisPage.income') }}</th>
+                  <th class="num">{{ $t('basisPage.fees') }}</th>
+                  <th class="num">{{ $t('basisPage.remainingBasisShort') }}</th>
+                  <th class="num">{{ $t('basisPage.unmatchedQty') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -453,33 +444,33 @@
       <q-card flat bordered class="basis-card">
         <div class="basis-card-pad">
           <div class="basis-section-head">
-            <h2>Disposals &amp; realized gains</h2>
+            <h2>{{ $t('basisPage.disposalsTitle') }}</h2>
             <span class="basis-badge">{{ result.method.toUpperCase() }}</span>
           </div>
           <div v-if="!result.disposals.length" class="basis-empty">
-            No sell, convert or transfer-out events yet.
+            {{ $t('basisPage.disposalsEmpty') }}
           </div>
           <div v-else class="basis-table-wrap">
             <table class="basis-table">
               <thead>
                 <tr>
-                  <th>Time (UTC)</th>
-                  <th>Type</th>
-                  <th>Asset</th>
-                  <th class="num">Quantity</th>
-                  <th class="num">Matched</th>
-                  <th class="num">Unmatched</th>
-                  <th class="num">Proceeds</th>
-                  <th class="num">Cost basis</th>
-                  <th class="num">Realized gain / loss</th>
-                  <th class="num">Holding days</th>
-                  <th class="num">Lots</th>
+                  <th>{{ $t('basisPage.timeUtc') }}</th>
+                  <th>{{ $t('basisPage.type') }}</th>
+                  <th>{{ $t('basisPage.asset') }}</th>
+                  <th class="num">{{ $t('basisPage.quantity') }}</th>
+                  <th class="num">{{ $t('basisPage.matched') }}</th>
+                  <th class="num">{{ $t('basisPage.unmatched') }}</th>
+                  <th class="num">{{ $t('basisPage.proceeds') }}</th>
+                  <th class="num">{{ $t('basisPage.costBasis') }}</th>
+                  <th class="num">{{ $t('basisPage.realizedGain') }}</th>
+                  <th class="num">{{ $t('basisPage.holdingDays') }}</th>
+                  <th class="num">{{ $t('basisPage.lots') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="disposal in result.disposals" :key="disposal.eventId">
                   <td>{{ fmtTime(disposal.timestamp) }}</td>
-                  <td>{{ disposal.type }}</td>
+                  <td>{{ eventTypeLabel(disposal.type) }}</td>
                   <td><strong>{{ disposal.asset }}</strong></td>
                   <td class="num">{{ fmtQty(disposal.quantity) }}</td>
                   <td class="num">{{ fmtQty(disposal.matchedQuantity) }}</td>
@@ -494,8 +485,7 @@
             </table>
           </div>
           <p v-if="result.disposals.length" class="basis-footnote">
-            Transfer-out rows move lots at zero proceeds without realizing a taxable gain or loss.
-            Blank values mean a required price is missing.
+            {{ $t('basisPage.disposalsFootnote') }}
           </p>
         </div>
       </q-card>
@@ -503,58 +493,58 @@
       <q-card flat bordered class="basis-card">
         <div class="basis-card-pad">
           <div class="basis-section-head">
-            <h2>Coverage &amp; warnings</h2>
+            <h2>{{ $t('basisPage.coverageTitle') }}</h2>
             <span class="basis-badge" :class="result.totals.complete ? 'is-good' : 'is-warn'">
-              {{ result.totals.complete ? 'Complete' : 'Needs review' }}
+              {{ result.totals.complete ? $t('basisPage.complete') : $t('basisPage.needsReview') }}
             </span>
           </div>
 
           <div class="basis-coverage-grid">
             <div class="basis-coverage-item">
-              <span class="basis-coverage-label">Matched disposals</span>
+              <span class="basis-coverage-label">{{ $t('basisPage.matchedDisposals') }}</span>
               <strong>{{ result.coverage.matchedEvents }}</strong>
             </div>
             <div class="basis-coverage-item">
-              <span class="basis-coverage-label">Unmatched disposals</span>
+              <span class="basis-coverage-label">{{ $t('basisPage.unmatchedDisposals') }}</span>
               <strong :class="{ 'is-gap-text': result.coverage.unmatchedEvents > 0 }">{{ result.coverage.unmatchedEvents }}</strong>
             </div>
             <div class="basis-coverage-item">
-              <span class="basis-coverage-label">Missing prices</span>
+              <span class="basis-coverage-label">{{ $t('basisPage.missingPrices') }}</span>
               <strong :class="{ 'is-gap-text': result.coverage.unpricedEvents.length > 0 }">{{ result.coverage.unpricedEvents.length }}</strong>
             </div>
             <div class="basis-coverage-item">
-              <span class="basis-coverage-label">Unmapped Hive ops</span>
+              <span class="basis-coverage-label">{{ $t('basisPage.unmappedHiveOps') }}</span>
               <strong :class="{ 'is-gap-text': result.coverage.unknownOps.length > 0 }">{{ result.coverage.unknownOps.length }}</strong>
             </div>
             <div class="basis-coverage-item">
-              <span class="basis-coverage-label">Invalid skipped</span>
+              <span class="basis-coverage-label">{{ $t('basisPage.invalidSkipped') }}</span>
               <strong :class="{ 'is-gap-text': result.coverage.invalidEvents > 0 }">{{ result.coverage.invalidEvents }}</strong>
             </div>
           </div>
 
           <div v-if="result.totals.complete && !hiveUnmapped.length && !allWarnings.length" class="basis-ok">
-            No coverage gaps.
+            {{ $t('basisPage.noGaps') }}
           </div>
 
           <div v-if="result.coverage.unmatchedSells.length" class="basis-subsection">
-            <h3>Unmatched disposals</h3>
+            <h3>{{ $t('basisPage.unmatchedDisposals') }}</h3>
             <div class="basis-table-wrap">
               <table class="basis-table">
                 <thead>
                   <tr>
-                    <th>Event</th>
-                    <th>Time (UTC)</th>
-                    <th>Type</th>
-                    <th>Asset</th>
-                    <th class="num">Unmatched quantity</th>
-                    <th class="num">Requested quantity</th>
+                    <th>{{ $t('basisPage.event') }}</th>
+                    <th>{{ $t('basisPage.timeUtc') }}</th>
+                    <th>{{ $t('basisPage.type') }}</th>
+                    <th>{{ $t('basisPage.asset') }}</th>
+                    <th class="num">{{ $t('basisPage.unmatchedQuantity') }}</th>
+                    <th class="num">{{ $t('basisPage.requestedQuantity') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="item in result.coverage.unmatchedSells" :key="item.eventId + ':' + item.asset">
                     <td>{{ item.eventId }}</td>
                     <td>{{ fmtTime(item.timestamp) }}</td>
-                    <td>{{ item.type }}</td>
+                    <td>{{ eventTypeLabel(item.type) }}</td>
                     <td><strong>{{ item.asset }}</strong></td>
                     <td class="num is-gap-text">{{ fmtQty(item.quantity) }}</td>
                     <td class="num">{{ fmtQty(item.requestedQuantity) }}</td>
@@ -565,23 +555,23 @@
           </div>
 
           <div v-if="result.coverage.unpricedEvents.length" class="basis-subsection">
-            <h3>Missing prices</h3>
+            <h3>{{ $t('basisPage.missingPrices') }}</h3>
             <div class="basis-table-wrap">
               <table class="basis-table">
                 <thead>
                   <tr>
-                    <th>Event</th>
-                    <th>Time (UTC)</th>
-                    <th>Type</th>
-                    <th>Asset</th>
-                    <th>Gap</th>
+                    <th>{{ $t('basisPage.event') }}</th>
+                    <th>{{ $t('basisPage.timeUtc') }}</th>
+                    <th>{{ $t('basisPage.type') }}</th>
+                    <th>{{ $t('basisPage.asset') }}</th>
+                    <th>{{ $t('basisPage.gap') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="item in result.coverage.unpricedEvents" :key="item.eventId + ':' + item.reason">
                     <td>{{ item.eventId }}</td>
                     <td>{{ fmtTime(item.timestamp) }}</td>
-                    <td>{{ item.type }}</td>
+                    <td>{{ eventTypeLabel(item.type) }}</td>
                     <td><strong>{{ item.asset }}</strong></td>
                     <td>{{ item.reason }}</td>
                   </tr>
@@ -591,7 +581,7 @@
           </div>
 
           <div v-if="allWarnings.length" class="basis-subsection">
-            <h3>Warnings</h3>
+            <h3>{{ $t('basisPage.warnings') }}</h3>
             <ul class="basis-warnings">
               <li v-for="(warning, index) in allWarnings" :key="index">{{ warning }}</li>
             </ul>
@@ -632,6 +622,7 @@ import { findHistoricalPrice, getHiveHistoricalPrices } from 'src/services/price
 import { makeBitMaskFilter } from 'src/services/hive/hiveOperations'
 import { normalizeAccountName } from 'src/utils/primitives'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatNumber, t } from 'src/i18n'
 
 const HIVE_HISTORY_DAYS = 365
 const HIVE_HISTORY_PAGES = 500
@@ -676,29 +667,6 @@ function aggregateProducerRewards (rows, account, sinceMs, totalsByDay) {
   return added
 }
 
-const EVENT_TYPE_LABELS = {
-  buy: 'Buy',
-  sell: 'Sell',
-  income: 'Income',
-  transfer_in: 'Transfer in',
-  transfer_out: 'Transfer out',
-  convert: 'Convert',
-  fee: 'Fee',
-  opening: 'Opening balance'
-}
-
-const EVENT_TYPE_OPTIONS = COST_BASIS_EVENT_TYPES.map(value => ({
-  value,
-  label: EVENT_TYPE_LABELS[value] || value
-}))
-
-const METHOD_DESCRIPTIONS = {
-  fifo: 'FIFO consumes the oldest lots first.',
-  lifo: 'LIFO consumes the newest lots first.',
-  hifo: 'HIFO consumes the highest unit-cost lots first.',
-  average: 'Average cost pools each asset at its running average unit cost.'
-}
-
 function pad (value) {
   return String(value).padStart(2, '0')
 }
@@ -727,14 +695,14 @@ function blankForm () {
 }
 
 function formatUsdAmount (value) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'Unknown'
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return t('basisPage.unknown')
   const number = Number(value)
   const abs = Math.abs(number)
   if (abs > 0 && abs < 0.01) {
     const sign = number < 0 ? '-' : ''
     return sign + '$' + abs.toPrecision(6).replace(/0+$/, '').replace(/\.$/, '')
   }
-  return number.toLocaleString('en-US', {
+  return formatNumber(number, {
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits: 2,
@@ -746,7 +714,7 @@ function formatQuantity (value) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—'
   const number = Number(value)
   if (number === 0) return '0'
-  return number.toLocaleString('en-US', { maximumFractionDigits: 8 })
+  return formatNumber(number, { maximumFractionDigits: 8 })
 }
 
 function formatTime (ms) {
@@ -760,7 +728,7 @@ function readFileText (file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result || ''))
-    reader.onerror = () => reject(new Error('Could not read the selected file.'))
+    reader.onerror = () => reject(new Error(t('basisPage.readFileError')))
     reader.readAsText(file)
   })
 }
@@ -771,8 +739,6 @@ export default {
     return {
       events: [],
       method: 'fifo',
-      methodOptions: COST_BASIS_METHOD_OPTIONS,
-      typeOptions: EVENT_TYPE_OPTIONS,
       form: blankForm(),
       editingId: null,
       formErrors: [],
@@ -788,6 +754,18 @@ export default {
     }
   },
   computed: {
+    methodOptions () {
+      return COST_BASIS_METHOD_OPTIONS.map(option => ({
+        ...option,
+        label: t('basisPage.methodLabels.' + option.value)
+      }))
+    },
+    typeOptions () {
+      return COST_BASIS_EVENT_TYPES.map(value => ({
+        value,
+        label: t('basisPage.eventTypes.' + value)
+      }))
+    },
     signedInAccount () {
       const username = this.$hiveStore && this.$hiveStore.user ? this.$hiveStore.user.username : ''
       return normalizeAccountName(username)
@@ -796,7 +774,7 @@ export default {
       return this.signedInAccount || 'local'
     },
     scopeLabel () {
-      return this.signedInAccount ? '@' + this.signedInAccount : 'Local only (not signed in)'
+      return this.signedInAccount ? '@' + this.signedInAccount : t('basisPage.localOnly')
     },
     sampleHeader () {
       return COST_BASIS_CSV_HEADER
@@ -805,10 +783,11 @@ export default {
       return MAX_COST_BASIS_EVENTS
     },
     methodDescription () {
-      return METHOD_DESCRIPTIONS[this.method] || METHOD_DESCRIPTIONS.fifo
+      const known = COST_BASIS_METHOD_OPTIONS.some(option => option.value === this.method)
+      return t('basisPage.methodDesc.' + (known ? this.method : 'fifo'))
     },
     formTitle () {
-      return this.editingId ? 'Edit event' : 'Add manual event'
+      return this.editingId ? t('basisPage.formEditTitle') : t('basisPage.formAddTitle')
     },
     assetOptions () {
       const assets = new Set(['HIVE', 'HBD', 'HP'])
@@ -836,7 +815,7 @@ export default {
         ...event,
         timestampLabel: formatTime(event.timestamp),
         quantityLabel: formatQuantity(event.quantity),
-        priceLabel: event.priceUsd === null ? 'Missing' : formatUsdAmount(event.priceUsd),
+        priceLabel: event.priceUsd === null ? t('basisPage.missingPrice') : formatUsdAmount(event.priceUsd),
         feeLabel: event.feeUsd > 0 ? formatUsdAmount(event.feeUsd) : '—',
         noteLabel: [event.counterparty, event.memo].filter(Boolean).join(' · ') || '—'
       }))
@@ -855,8 +834,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Basis — Banksia',
-      description: 'Local-first cost-basis and realized profit & loss ledger for HIVE, HBD, HP and Hive Engine tokens.',
+      title: t('basisPage.metaTitle'),
+      description: t('basisPage.metaDescription'),
       url: '/portfolio/ledger',
       baseUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
       noindex: true
@@ -871,6 +850,9 @@ export default {
     },
     fmtTime (value) {
       return formatTime(value)
+    },
+    eventTypeLabel (value) {
+      return COST_BASIS_EVENT_TYPES.includes(value) ? t('basisPage.eventTypes.' + value) : value
     },
     gainClass (value) {
       if (value === null || value === undefined) return 'is-gap-text'
@@ -958,7 +940,7 @@ export default {
       this.persistEvents(next)
       this.editingId = null
       this.resetForm()
-      this.notify('Event saved locally.', 'positive')
+      this.notify(t('basisPage.notifyEventSaved'), 'positive')
     },
     removeEvent (target) {
       const id = typeof target === 'string' ? target : (target && target.id)
@@ -969,7 +951,7 @@ export default {
         this.editingId = null
         this.resetForm()
       }
-      this.notify('Event removed.')
+      this.notify(t('basisPage.notifyEventRemoved'))
     },
     importCsv (text) {
       const raw = text === undefined ? this.csvText : text
@@ -978,7 +960,7 @@ export default {
           row: 0,
           line: 1,
           field: 'csv',
-          message: 'Paste CSV text or choose a CSV file first.'
+          message: t('basisPage.csvEmptyError')
         }]
         this.importSummary = ''
         return
@@ -987,8 +969,8 @@ export default {
       this.importErrors = parsed.errors
       if (!parsed.events.length) {
         this.importSummary = parsed.errors.length
-          ? 'No valid events were imported; see row errors below.'
-          : 'No events found in CSV.'
+          ? t('basisPage.importNoValid')
+          : t('basisPage.importNone')
         return
       }
       const existingIds = new Set(this.events.map(event => event.id))
@@ -997,11 +979,16 @@ export default {
       const merged = [...this.events, ...fresh]
       const saved = this.persistEvents(merged)
       const dropped = Math.max(0, merged.length - saved.length)
-      this.importSummary = 'Imported ' + fresh.length + ' event(s)' +
-        (duplicates ? '; ' + duplicates + ' duplicate(s) skipped' : '') +
-        (dropped ? '; ' + dropped + ' oldest event(s) dropped to stay within the ' + MAX_COST_BASIS_EVENTS + '-event limit' : '') +
-        (parsed.errors.length ? '; ' + parsed.errors.length + ' row error(s)' : '') + '.'
-      this.notify('CSV import finished.', parsed.errors.length ? 'warning' : 'positive')
+      let summary = t('basisPage.importSummary', { count: fresh.length })
+      if (duplicates) summary += t('basisPage.importDuplicates', { count: duplicates })
+      if (dropped) {
+        summary += t('basisPage.importDropped', { count: dropped, max: MAX_COST_BASIS_EVENTS })
+      }
+      if (parsed.errors.length) {
+        summary += t('basisPage.importErrors', { count: parsed.errors.length })
+      }
+      this.importSummary = summary + '.'
+      this.notify(t('basisPage.notifyCsvImported'), parsed.errors.length ? 'warning' : 'positive')
     },
     async onCsvFile (file) {
       if (!file) return
@@ -1010,7 +997,7 @@ export default {
           row: 0,
           line: 1,
           field: 'csv',
-          message: 'CSV is too large (maximum 2 MB).'
+          message: t('basisPage.csvTooLarge')
         }]
         this.importSummary = ''
         this.csvFile = null
@@ -1027,7 +1014,7 @@ export default {
           row: 0,
           line: 1,
           field: 'csv',
-          message: error && error.message ? error.message : 'Could not read the selected file.'
+          message: error && error.message ? error.message : t('basisPage.readFileError')
         }]
         this.importSummary = ''
       }
@@ -1035,12 +1022,12 @@ export default {
     async loadHiveHistory () {
       const account = this.signedInAccount
       if (!account) {
-        this.hiveNotice = 'Sign in with Hive to load account history.'
+        this.hiveNotice = t('basisPage.hiveSignInNotice')
         return
       }
       if (this.hiveLoading) return
       this.hiveLoading = true
-      this.hiveNotice = 'Loading the last ' + HIVE_HISTORY_DAYS + ' days of Hive history…'
+      this.hiveNotice = t('basisPage.hiveLoading', { days: HIVE_HISTORY_DAYS })
       this.hiveUnmapped = []
       this.hiveWarnings = []
       try {
@@ -1107,8 +1094,11 @@ export default {
               const now = Date.now()
               if (now - lastProgressAt < 500) return
               lastProgressAt = now
-              this.hiveNotice = 'Loading the last ' + HIVE_HISTORY_DAYS +
-                ' days of Hive history… witness rewards ' + progress.pages + '/' + progress.chunks + ' pages'
+              this.hiveNotice = t('basisPage.hiveLoadingWitness', {
+                days: HIVE_HISTORY_DAYS,
+                pages: progress.pages,
+                chunks: progress.chunks
+              })
             }
           })
           return { ...windowed, producerRewardRows }
@@ -1154,12 +1144,13 @@ export default {
         if (priceHistory && priceHistory.error) {
           const message = priceHistory.error && priceHistory.error.message
             ? priceHistory.error.message
-            : 'price service unavailable'
-          priceWarnings.push('Historical USD prices were not loaded: ' + message)
+            : t('basisPage.priceServiceUnavailable')
+          priceWarnings.push(t('basisPage.priceWarnNotLoaded', { message }))
         } else if (priceHistory) {
           if (Array.isArray(priceHistory.missing) && priceHistory.missing.length) {
-            priceWarnings.push('Historical USD prices are unavailable for ' +
-              priceHistory.missing.join(', ') + '; matching events remain unpriced.')
+            priceWarnings.push(t('basisPage.priceWarnUnavailable', {
+              assets: priceHistory.missing.join(', ')
+            }))
           }
           finalEvents = attachMissingPrices(finalEvents, event => {
             if (!event || event.source !== 'hive-history' || event.manualEdited) return null
@@ -1174,38 +1165,47 @@ export default {
         this.hiveUnmapped = normalized.unmapped
         this.hiveWarnings = [...normalized.warnings, ...priceWarnings]
 
-        let notice = 'Scanned ' + scanned.scanned + ' non-witness history row(s) over ' + scanned.pages + ' page(s)'
+        let notice = t('basisPage.hiveNoticeScanned', {
+          rows: scanned.scanned,
+          pages: scanned.pages
+        })
         if (producerResult.pages) {
-          notice += ' plus ' + producerResult.producerRewardRows + ' witness reward row(s) over ' +
-            producerResult.pages + ' page(s)'
+          notice += t('basisPage.hiveNoticeWitness', {
+            rows: producerResult.producerRewardRows,
+            pages: producerResult.pages
+          })
         }
-        notice += ' within ' + HIVE_HISTORY_DAYS + ' days; added ' + mergedResult.added + ' event(s)'
-        if (mergedResult.updated) notice += '; updated ' + mergedResult.updated + ' daily reward total(s)'
+        notice += t('basisPage.hiveNoticeWindow', {
+          days: HIVE_HISTORY_DAYS,
+          added: mergedResult.added
+        })
+        if (mergedResult.updated) {
+          notice += t('basisPage.hiveNoticeUpdated', { count: mergedResult.updated })
+        }
         if (mergedResult.removedLegacy) {
-          notice += '; replaced ' + mergedResult.removedLegacy + ' unedited legacy reward-claim event(s)'
+          notice += t('basisPage.hiveNoticeReplaced', { count: mergedResult.removedLegacy })
         }
         if (pricedEventCount) {
-          notice += '; filled ' + pricedEventCount +
-            ' historical USD price(s) from daily market history (HBD uses its $1 peg where sparse)'
+          notice += t('basisPage.hiveNoticePriced', { count: pricedEventCount })
         } else if (priceHistory && priceHistory.error) {
-          notice += '; historical USD prices could not be loaded, so events remain unpriced'
+          notice += t('basisPage.hiveNoticePriceError')
         }
         if (normalized.unmapped.length) {
-          notice += '; ' + normalized.unmapped.length + ' operation(s) need manual review'
+          notice += t('basisPage.hiveNoticeUnmapped', { count: normalized.unmapped.length })
         }
         if (scanned.truncated) {
-          notice += '; scan stopped at the ' + HIVE_HISTORY_PAGES + '-page limit, so older rows were not read'
+          notice += t('basisPage.hiveNoticeTruncated', { max: HIVE_HISTORY_PAGES })
         }
         if (dropped) {
-          notice += '; ' + dropped + ' oldest event(s) dropped to stay within the ' + MAX_COST_BASIS_EVENTS + '-event limit'
+          notice += t('basisPage.hiveNoticeDropped', { count: dropped, max: MAX_COST_BASIS_EVENTS })
         }
-        notice += '. Historical prices are daily market values; verify before filing.'
+        notice += t('basisPage.hiveNoticeFooter')
         this.hiveNotice = notice
         const warning = normalized.unmapped.length || normalized.warnings.length || scanned.truncated ||
           priceWarnings.length || dropped
-        this.notify('Hive history loaded.', warning ? 'warning' : 'positive')
+        this.notify(t('basisPage.notifyHiveLoaded'), warning ? 'warning' : 'positive')
       } catch (error) {
-        this.hiveNotice = error && error.message ? error.message : 'Could not load Hive history.'
+        this.hiveNotice = error && error.message ? error.message : t('basisPage.hiveLoadError')
         this.notify(this.hiveNotice, 'negative')
       } finally {
         this.hiveLoading = false
@@ -1219,7 +1219,7 @@ export default {
         typeof URL !== 'undefined' &&
         typeof URL.createObjectURL === 'function'
       if (!canDownload) {
-        this.notify('CSV is ready, but browser download is unavailable here.', 'warning')
+        this.notify(t('basisPage.csvDownloadUnavailable'), 'warning')
         return csv
       }
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
@@ -1231,7 +1231,7 @@ export default {
       anchor.click()
       anchor.remove()
       setTimeout(() => URL.revokeObjectURL(url), 0)
-      this.notify('Tax CSV downloaded.', 'positive')
+      this.notify(t('basisPage.taxCsvDownloaded'), 'positive')
       return csv
     }
   }

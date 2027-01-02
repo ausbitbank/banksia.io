@@ -1,5 +1,6 @@
 // Market depth, ticket planning and price analysis helpers.
 
+import { t } from '../../i18n'
 import { ORDER_EXPIRY_DAYS, numberOrNull } from './marketFormat'
 
 export const MIN_ORDER_HIVE = 0.001
@@ -7,10 +8,10 @@ export const DEFAULT_SLIPPAGE_BPS = 20
 export const MAX_LADDER_LEVELS = 8
 
 export const EXPIRY_PRESETS = [
-  { value: 60 * 60, label: '1 hour', short: '1h' },
-  { value: 60 * 60 * 24, label: '1 day', short: '1d' },
-  { value: 60 * 60 * 24 * 7, label: '7 days', short: '7d' },
-  { value: 60 * 60 * 24 * ORDER_EXPIRY_DAYS, label: '27 days', short: '27d' }
+  { value: 60 * 60, get label () { return t('marketDepth.oneHour') }, get short () { return t('marketDepth.shortOneHour') } },
+  { value: 60 * 60 * 24, get label () { return t('marketDepth.oneDay') }, get short () { return t('marketDepth.shortOneDay') } },
+  { value: 60 * 60 * 24 * 7, get label () { return t('marketDepth.sevenDays') }, get short () { return t('marketDepth.shortSevenDays') } },
+  { value: 60 * 60 * 24 * ORDER_EXPIRY_DAYS, get label () { return t('marketDepth.twentySevenDays') }, get short () { return t('marketDepth.shortTwentySevenDays') } }
 ]
 
 export function expiryLabel (seconds) {

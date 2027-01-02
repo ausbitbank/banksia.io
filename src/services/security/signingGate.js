@@ -14,6 +14,7 @@ import {
   verifyApprovalEnvelope
 } from './passkeyApprovals'
 import { listPasskeySlots } from 'src/components/smartlock/store.js'
+import { t } from '../../i18n'
 
 function guardNotify (vm, options) {
   try {
@@ -134,20 +135,20 @@ export function promptGuardConfirmation (vm, action, evaluation) {
     let dialog
     try {
       dialog = q.dialog({
-        title: 'Banksia Guard: confirm this signing action',
+        title: t('signingGate.confirm.title'),
         message: [
           evaluation?.summary || operationSummary(action),
           evaluation?.reasons?.length ? evaluation.reasons.join(' ') : '',
-          `Type ${GUARD_CONFIRMATION_PHRASE} exactly to sign this action.`
+          t('signingGate.confirm.phraseMessage', { phrase: GUARD_CONFIRMATION_PHRASE })
         ].filter(Boolean).join(' '),
         prompt: {
           model: '',
           type: 'text',
-          label: `Type ${GUARD_CONFIRMATION_PHRASE} to confirm`
+          label: t('signingGate.confirm.phraseLabel', { phrase: GUARD_CONFIRMATION_PHRASE })
         },
         persistent: true,
-        ok: { label: 'Confirm', color: 'primary', noCaps: true },
-        cancel: { label: 'Cancel', flat: true, noCaps: true }
+        ok: { label: t('skinStudio.confirm'), color: 'primary', noCaps: true },
+        cancel: { label: t('common.cancel'), flat: true, noCaps: true }
       })
     } catch {
       finish(false)
@@ -163,7 +164,7 @@ export function promptGuardConfirmation (vm, action, evaluation) {
         return
       }
       guardNotify(vm, {
-        message: 'Confirmation phrase did not match. Nothing was sent.',
+        message: t('signingGate.confirm.mismatch'),
         color: 'orange',
         icon: 'shield',
         position: 'top',
@@ -185,33 +186,33 @@ function promptApprovalToken (vm, action, evaluation) {
     }
     const q = vm?.$q
     if (!q || typeof q.dialog !== 'function') {
-      finish({ ok: false, reason: 'Passkey approval requires a signing dialog on this device.' })
+      finish({ ok: false, reason: t('signingGate.passkey.dialogRequired') })
       return
     }
     let dialog
     try {
       dialog = q.dialog({
-        title: 'Banksia Guard: passkey approval required',
+        title: t('signingGate.passkey.title'),
         message: [
           evaluation?.summary || operationSummary(action),
-          'This policy requires a digest-bound passkey approval for the exact account, key role, operations and origin.',
-          'Paste a saved approval token JSON, or leave the field blank to create and seal a new approval with your passkey.'
+          t('signingGate.passkey.policyMessage'),
+          t('signingGate.passkey.tokenHelp')
         ].join(' '),
         prompt: {
           model: '',
           type: 'text',
-          label: 'Approval token JSON (leave blank to create with passkey)'
+          label: t('signingGate.passkey.tokenLabel')
         },
         persistent: true,
-        ok: { label: 'Continue', color: 'primary', noCaps: true },
-        cancel: { label: 'Cancel', flat: true, noCaps: true }
+        ok: { label: t('claim.continue'), color: 'primary', noCaps: true },
+        cancel: { label: t('common.cancel'), flat: true, noCaps: true }
       })
     } catch {
-      finish({ ok: false, reason: 'The passkey approval dialog could not be opened.' })
+      finish({ ok: false, reason: t('signingGate.passkey.dialogOpenFailed') })
       return
     }
     if (!dialog || typeof dialog.onOk !== 'function' || typeof dialog.onCancel !== 'function') {
-      finish({ ok: false, reason: 'The passkey approval dialog is unavailable.' })
+      finish({ ok: false, reason: t('signingGate.passkey.dialogUnavailable') })
       return
     }
     dialog.onOk(value => finish({ ok: true, tokenText: String(value ?? '').trim() }))
@@ -232,15 +233,15 @@ export async function promptPasskeyApproval (vm, action, evaluation, origin = si
       return { ok: true, ...(await openPasskeyApproval({ token, ...request })) }
     } catch (error) {
       const reason = error instanceof SyntaxError
-        ? 'Paste the approval token as valid JSON.'
-        : (error?.message || 'The approval token could not be opened with this passkey.')
+        ? t('signingGate.passkey.invalidJson')
+        : (error?.message || t('signingGate.passkey.openFailed'))
       return { ok: false, reason }
     }
   }
   try {
     return { ok: true, ...(await createPasskeyApproval(request)) }
   } catch (error) {
-    return { ok: false, reason: error?.message || 'Passkey approval is unavailable on this device.' }
+    return { ok: false, reason: error?.message || t('signingGate.passkey.unavailable') }
   }
 }
 
@@ -264,7 +265,7 @@ export async function runGuardGate (vm, action, {
       blocked: true,
       cancelled: false,
       evaluation: null,
-      error: 'No signing operation was provided.'
+      error: t('signingGate.noOperation')
     }
   }
   const account = String(action?.[0] || vm?.loggedInUser || '').trim().toLowerCase()
@@ -285,35 +286,37 @@ export async function runGuardGate (vm, action, {
   if (!evaluation.allow) {
     recordGuardAudit({ ...auditBase, decision: 'blocked' })
     guardNotify(vm, {
-      message: 'Banksia Guard blocked this action: ' + (evaluation.reasons[0] || 'Signing policy did not approve it.'),
-      caption: evaluation.reasons[1] || 'Review the policy on /guard.',
+      message: t('signingGate.blocked', {
+        reason: evaluation.reasons[0] || t('signingGate.policyDidNotApprove')
+      }),
+      caption: evaluation.reasons[1] || t('signingGate.reviewPolicy'),
       color: 'red',
       icon: 'shield',
       position: 'top',
       timeout: 7000
     })
-    return { ok: false, blocked: true, cancelled: false, evaluation, error: evaluation.reasons[0] || 'Signing policy did not approve it.' }
+    return { ok: false, blocked: true, cancelled: false, evaluation, error: evaluation.reasons[0] || t('signingGate.policyDidNotApprove') }
   }
 
   if (auto && evaluation.requiresConfirmation) {
     recordGuardAudit({ ...auditBase, decision: 'review-required' })
     guardNotify(vm, {
-      message: 'Banksia Guard needs confirmation before this action can be sent.',
-      caption: evaluation.reasons[0] || 'Auto-send is paused. Send this action manually from the queue.',
+      message: t('signingGate.confirmationRequired'),
+      caption: evaluation.reasons[0] || t('signingGate.autoSendPaused'),
       color: 'orange',
       icon: 'shield',
       position: 'top',
       timeout: 7000
     })
-    return { ok: false, blocked: false, cancelled: false, reviewRequired: true, evaluation, error: 'Banksia Guard needs confirmation before this action can be sent.' }
+    return { ok: false, blocked: false, cancelled: false, reviewRequired: true, evaluation, error: t('signingGate.confirmationRequired') }
   }
 
   if (auto && evaluation.requiresPasskeyApproval) {
-    const reason = 'Passkey approval requires a manual action on this device.'
+    const reason = t('signingGate.passkey.manualAction')
     const blockedEvaluation = { ...evaluation, reasons: [reason, ...evaluation.reasons] }
     recordGuardAudit({ ...auditBase, decision: 'review-required', reasons: blockedEvaluation.reasons })
     guardNotify(vm, {
-      message: 'Banksia Guard needs passkey approval before this action can be sent.',
+      message: t('signingGate.passkey.requiredMessage'),
       caption: reason,
       color: 'orange',
       icon: 'shield',
@@ -334,13 +337,13 @@ export async function runGuardGate (vm, action, {
     if (!approved) {
       recordGuardAudit({ ...auditBase, decision: 'cancelled' })
       guardNotify(vm, {
-        message: 'Cancelled — Banksia Guard confirmation was not entered.',
+        message: t('signingGate.confirm.cancelledNotice'),
         color: 'orange',
         icon: 'shield',
         position: 'top',
         timeout: 4000
       })
-      return { ok: false, blocked: false, cancelled: true, evaluation, error: 'Banksia Guard confirmation was cancelled.' }
+      return { ok: false, blocked: false, cancelled: true, evaluation, error: t('signingGate.confirm.cancelledError') }
     }
     confirmed = true
   }
@@ -354,20 +357,20 @@ export async function runGuardGate (vm, action, {
       if (outcome?.cancelled) {
         recordGuardAudit({ ...auditBase, decision: 'cancelled' })
         guardNotify(vm, {
-          message: 'Cancelled — passkey approval was not provided.',
+          message: t('signingGate.passkey.cancelledNotice'),
           color: 'orange',
           icon: 'shield',
           position: 'top',
           timeout: 4000
         })
-        return { ok: false, blocked: false, cancelled: true, evaluation, error: 'Passkey approval was cancelled.' }
+        return { ok: false, blocked: false, cancelled: true, evaluation, error: t('signingGate.passkey.cancelledError') }
       }
-      const reason = outcome?.reason || 'Passkey approval is unavailable on this device.'
+      const reason = outcome?.reason || t('signingGate.passkey.unavailable')
       const blockedEvaluation = { ...evaluation, reasons: [reason, ...evaluation.reasons] }
       recordGuardAudit({ ...auditBase, decision: 'blocked', reasons: blockedEvaluation.reasons })
       guardNotify(vm, {
-        message: 'Banksia Guard blocked this action: ' + reason,
-        caption: 'No signer was called because passkey approval is required.',
+        message: t('signingGate.blocked', { reason }),
+        caption: t('signingGate.passkey.noSignerCalled'),
         color: 'red',
         icon: 'shield',
         position: 'top',
@@ -381,10 +384,10 @@ export async function runGuardGate (vm, action, {
   const decision = approvalResult ? 'approved' : (confirmed ? 'confirmed' : 'allowed')
   const auditEntry = recordGuardAudit({ ...auditBase, decision })
   if (!auditEntry && accountPolicy.enabled) {
-    const error = 'Could not save the Banksia Guard audit record, so nothing was signed.'
+    const error = t('signingGate.auditSaveFailed')
     const blockedEvaluation = { ...evaluation, reasons: [error, ...evaluation.reasons] }
     guardNotify(vm, {
-      message: 'Banksia Guard blocked this action: ' + error,
+      message: t('signingGate.blocked', { reason: error }),
       color: 'red',
       icon: 'shield',
       position: 'top',
@@ -414,7 +417,7 @@ export function guardDirectSigning (vm, { account, keyType, operations, origin, 
       blocked: true,
       cancelled: false,
       evaluation: null,
-      error: 'No signing operation was provided.'
+      error: t('signingGate.noOperation')
     })
   }
   const action = [owner, keyType, ops]

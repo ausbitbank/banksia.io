@@ -1,34 +1,31 @@
 <template>
   <q-page class="relays-page">
     <div class="relays-shell">
-      <nav class="relays-crumb" aria-label="Breadcrumb">
+      <nav class="relays-crumb" :aria-label="$t('relaysPage.breadcrumb')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Vault relays</span>
+        <span>{{ $t('palette.cmd.relays.label') }}</span>
       </nav>
 
       <header class="relays-head">
         <p class="relays-kicker">Banksia Vault</p>
-        <h1 class="relays-title">Run your own relay — or let someone run it for you.</h1>
+        <h1 class="relays-title">{{ $t('relaysPage.title') }}</h1>
         <p class="relays-lede">
-          A relay issues access while your dashboard is offline. The open-source
-          relay is the self-custody path. Managed providers are ordinary Hive
-          Open Market subscriptions you can compare and pay for from this page.
+          {{ $t('relaysPage.intro') }}
         </p>
       </header>
 
       <section class="relays-selfhost" aria-labelledby="relays-selfhost-title">
         <div class="relays-selfhost__copy">
-          <p class="relays-selfhost__kicker">Recommended for technical creators</p>
-          <h2 id="relays-selfhost-title" class="relays-selfhost__title">Self-host the open-source relay</h2>
+          <p class="relays-selfhost__kicker">{{ $t('relaysPage.selfHostKicker') }}</p>
+          <h2 id="relays-selfhost-title" class="relays-selfhost__title">{{ $t('relaysPage.selfHostTitle') }}</h2>
           <p class="relays-selfhost__lede">
-            You keep the encrypted bundle, the SQLite state and the relay account.
-            Banksia never needs to hold your content keys. Node or Docker is enough.
+            {{ $t('relaysPage.selfHostLede') }}
           </p>
           <ul class="relays-selfhost__list">
-            <li>Dedicated Hive posting account; no creator keys and no funds.</li>
-            <li>Certificate revocation, sharded bulletins and reader-device keys.</li>
-            <li>The dashboard generates the exact <code>init</code> / <code>doctor</code> / <code>run</code> commands.</li>
+            <li>{{ $t('relaysPage.selfHostPoint1') }}</li>
+            <li>{{ $t('relaysPage.selfHostPoint2') }}</li>
+            <li>{{ $t('relaysPage.selfHostPoint3Before') }} <code>init</code> / <code>doctor</code> / <code>run</code> {{ $t('relaysPage.selfHostPoint3After') }}</li>
           </ul>
         </div>
         <div class="relays-selfhost__actions">
@@ -38,7 +35,7 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            View the relay repository
+            {{ $t('relaysPage.viewRepo') }}
           </a>
           <a
             class="relays-button"
@@ -46,11 +43,10 @@
             target="_blank"
             rel="noopener noreferrer"
           >
-            Operator guide
+            {{ $t('relaysPage.operatorGuide') }}
           </a>
           <p class="relays-selfhost__hint">
-            Already self-hosting? Open your Vault dashboard to authorise the relay
-            account and export the bundle.
+            {{ $t('relaysPage.selfHostHint') }}
           </p>
         </div>
       </section>
@@ -58,21 +54,19 @@
       <section aria-labelledby="relays-providers-title">
         <div class="relays-section-head">
           <div>
-            <h2 id="relays-providers-title" class="relays-section-title">Managed providers</h2>
+            <h2 id="relays-providers-title" class="relays-section-title">{{ $t('relaysPage.providersTitle') }}</h2>
             <p class="relays-muted">
-              Hive Open Market subscriptions from independent operators. Each
-              listing names the relay account you authorise and how to hand over
-              the encrypted bundle.
+              {{ $t('relaysPage.providersIntro') }}
             </p>
           </div>
           <div class="relays-section-actions">
-            <q-btn v-if="loggedInUser" flat no-caps color="primary" label="Operator console" to="/relays/operator" />
-            <q-btn v-if="loggedInUser" flat no-caps color="primary" label="Offer a relay service" to="/settings/relay-provider" />
-            <q-btn flat no-caps color="primary" icon="refresh" label="Refresh" :loading="loading" @click="load(true)" />
+            <q-btn v-if="loggedInUser" flat no-caps color="primary" :label="$t('relaysPage.operatorConsole')" to="/relays/operator" />
+            <q-btn v-if="loggedInUser" flat no-caps color="primary" :label="$t('palette.cmd.relayProvider.label')" to="/settings/relay-provider" />
+            <q-btn flat no-caps color="primary" icon="refresh" :label="$t('relaysPage.refresh')" :loading="loading" @click="load(true)" />
           </div>
         </div>
 
-        <div role="status" v-if="loading" class="relays-grid" aria-busy="true" aria-label="Loading relay providers">
+        <div role="status" v-if="loading" class="relays-grid" aria-busy="true" :aria-label="$t('relaysPage.loadingProviders')">
           <q-card v-for="n in 2" :key="n" flat bordered class="relays-card">
             <q-card-section>
               <q-skeleton type="rect" height="20px" width="45%" />
@@ -88,14 +82,12 @@
         </q-banner>
 
         <div v-else-if="!providers.length" class="relays-empty">
-          <h3>No managed providers listed yet</h3>
+          <h3>{{ $t('relaysPage.emptyTitle') }}</h3>
           <p>
-            The self-hosted relay is available today. A provider listing is a
-            normal Hive Open Market product tagged <code>vault-relay</code>; it
-            will appear here when an operator publishes one.
+            {{ $t('relaysPage.emptyBodyBefore') }} <code>vault-relay</code>{{ $t('relaysPage.emptyBodyAfter') }}
           </p>
           <a class="relays-button" :href="selfHostUrl" target="_blank" rel="noopener noreferrer">
-            Start with the open-source relay
+            {{ $t('relaysPage.startOpenSource') }}
           </a>
         </div>
 
@@ -107,12 +99,12 @@
           >
             <div class="relays-card__head">
               <div>
-                <p class="relays-card__eyebrow">Managed relay</p>
+                <p class="relays-card__eyebrow">{{ $t('relaysPage.cardEyebrow') }}</p>
                 <h3 class="relays-card__title">
                   <router-link :to="providerPath(provider)">{{ provider.title }}</router-link>
                 </h3>
                 <p class="relays-card__author">
-                  by <router-link :to="'/@' + provider.author">@{{ provider.author }}</router-link>
+                  {{ $t('relaysPage.byAuthor') }} <router-link :to="'/@' + provider.author">@{{ provider.author }}</router-link>
                 </p>
                 <p v-if="statusFor(provider)" class="relays-card__live">
                   <span class="relays-live-dot" :class="{ 'relays-live-dot--warn': !relayHealthy(provider) }" aria-hidden="true"></span>
@@ -126,13 +118,13 @@
             </div>
 
             <dl class="relays-card__facts">
-              <div><dt>Relay account</dt><dd>@{{ provider.relay.relayAccount }}</dd></div>
-              <div><dt>Capacity</dt><dd>{{ providerCapacity(provider) }}</dd></div>
+              <div><dt>{{ $t('relaysPage.relayAccount') }}</dt><dd>@{{ provider.relay.relayAccount }}</dd></div>
+              <div><dt>{{ $t('relaysPage.capacity') }}</dt><dd>{{ providerCapacity(provider) }}</dd></div>
             </dl>
 
             <div class="relays-card__actions">
               <router-link class="relays-button relays-button--primary" :to="providerPath(provider)">
-                View relay plan
+                {{ $t('relaysPage.viewRelayPlan') }}
               </router-link>
             </div>
           </article>
@@ -142,43 +134,39 @@
       <section class="relays-resources" aria-labelledby="relays-resources-title">
         <div class="relays-section-head">
           <div>
-            <h2 id="relays-resources-title" class="relays-section-title">Relay resources at scale</h2>
+            <h2 id="relays-resources-title" class="relays-section-title">{{ $t('relaysPage.resourcesTitle') }}</h2>
             <p class="relays-muted">
-              A relay spends RC only when it publishes a grant bulletin, not per
-              subscriber. Estimates use the chain's current comment cost and the
-              five-day RC regeneration window.
+              {{ $t('relaysPage.resourcesIntro') }}
             </p>
           </div>
         </div>
         <div class="relays-resources__grid">
           <div class="relays-resources__form">
-            <label for="capacity-tenants">Blogs</label>
+            <label for="capacity-tenants">{{ $t('relaysPage.blogs') }}</label>
             <input id="capacity-tenants" v-model.number="capacity.tenants" type="number" min="1" max="1000" />
-            <label for="capacity-bulletins">Bulletins per blog per day</label>
+            <label for="capacity-bulletins">{{ $t('relaysPage.bulletinsPerBlogPerDay') }}</label>
             <input id="capacity-bulletins" v-model.number="capacity.bulletinsPerTenantPerDay" type="number" min="1" max="48" />
-            <label for="capacity-shards">Shards per bulletin</label>
+            <label for="capacity-shards">{{ $t('relaysPage.shardsPerBulletin') }}</label>
             <input id="capacity-shards" v-model.number="capacity.shardsPerBulletin" type="number" min="1" max="10" />
-            <label for="capacity-hp">Relay HP</label>
+            <label for="capacity-hp">{{ $t('relaysPage.relayHp') }}</label>
             <input id="capacity-hp" v-model.number="capacity.hp" type="number" min="1" max="10000000" />
             <p class="relays-resources__result" aria-live="polite">
-              <strong>{{ Math.ceil(capacityEstimate.hpNeeded) }} HP</strong>
-              for {{ capacity.tenants }} blog{{ capacity.tenants === 1 ? '' : 's' }},
-              about {{ compactRc(capacityEstimate.rcPerDay) }} RC/day.
-              Your {{ capacity.hp }} HP supports about
-              <strong>{{ capacityEstimate.maxTenants }}</strong> blogs at this rate.
+              <strong>{{ $t('relaysPage.hpAmount', { amount: Math.ceil(capacityEstimate.hpNeeded) }) }}</strong>
+              {{ $t('relaysPage.capacitySummary', { count: capacity.tenants, rc: compactRc(capacityEstimate.rcPerDay), hp: capacity.hp }) }}
+              <strong>{{ capacityEstimate.maxTenants }}</strong>
+              {{ $t('relaysPage.capacitySummaryTail', { count: capacityEstimate.maxTenants }) }}
             </p>
             <p class="relays-resources__source">
               <template v-if="capacityInputs">
-                Live chain data: {{ compactRc(capacityInputs.commentCost) }} RC per comment,
-                {{ compactRc(capacityInputs.rcPerHp) }} RC per HP.
+                {{ $t('relaysPage.liveChainData', { commentCost: compactRc(capacityInputs.commentCost), rcPerHp: compactRc(capacityInputs.rcPerHp) }) }}
               </template>
-              <template v-else>Using conservative defaults; live chain data unavailable.</template>
+              <template v-else>{{ $t('relaysPage.defaultsNote') }}</template>
             </p>
           </div>
           <table class="relays-resources__table">
-            <caption>HP needed at {{ capacity.bulletinsPerTenantPerDay }} bulletin(s) per blog per day</caption>
+            <caption>{{ $t('relaysPage.tableCaption', { count: capacity.bulletinsPerTenantPerDay }) }}</caption>
             <thead>
-              <tr><th scope="col">Blogs</th><th scope="col">HP</th><th scope="col">RC/day</th></tr>
+              <tr><th scope="col">{{ $t('relaysPage.blogs') }}</th><th scope="col">{{ $t('relaysPage.hpColumn') }}</th><th scope="col">{{ $t('relaysPage.rcPerDayColumn') }}</th></tr>
             </thead>
             <tbody>
               <tr v-for="row in capacityScales" :key="row.tenants">
@@ -192,27 +180,23 @@
       </section>
 
       <section class="relays-how" aria-labelledby="relays-how-title">
-        <h2 id="relays-how-title" class="relays-section-title">How a managed relay works</h2>
+        <h2 id="relays-how-title" class="relays-section-title">{{ $t('relaysPage.howTitle') }}</h2>
         <ol class="relays-steps">
           <li>
-            <strong>Pay the provider.</strong>
-            The listing is a Hive Open Market subscription, paid directly in HBD
-            with the same signing queue as any other purchase.
+            <strong>{{ $t('relaysPage.howStep1Lead') }}</strong>
+            {{ $t('relaysPage.howStep1Body') }}
           </li>
           <li>
-            <strong>Authorise their relay account.</strong>
-            Your dashboard reads the relay account's on-chain posting key and
-            signs a one-year certificate. You never share a Hive key.
+            <strong>{{ $t('relaysPage.howStep2Lead') }}</strong>
+            {{ $t('relaysPage.howStep2Body') }}
           </li>
           <li>
-            <strong>Hand over this period's bundle.</strong>
-            The bundle is encrypted; the provider uses it to issue grants. You can
-            revoke the certificate at any time.
+            <strong>{{ $t('relaysPage.howStep3Lead') }}</strong>
+            {{ $t('relaysPage.howStep3Body') }}
           </li>
           <li>
-            <strong>Keep the escape hatch.</strong>
-            The relay is optional. If the provider disappears, revoke the
-            certificate and the normal paywall/manual issuance still works.
+            <strong>{{ $t('relaysPage.howStep4Lead') }}</strong>
+            {{ $t('relaysPage.howStep4Body') }}
           </li>
         </ol>
       </section>
@@ -594,6 +578,7 @@ import {
   fetchRelayCapacityInputs
 } from 'src/services/relayCapacity'
 import { VAULT_RELAY_OPS_URL, VAULT_RELAY_REPO_URL } from 'src/config/relay'
+import { t } from 'src/i18n'
 
 export default {
   name: 'RelayDirectory',
@@ -698,7 +683,7 @@ export default {
           this.providers = []
           this.error = ''
         } else {
-          this.error = message || 'Relay providers could not be loaded.'
+          this.error = message || t('relaysPage.loadError')
         }
       } finally {
         this.loading = false
@@ -746,7 +731,7 @@ export default {
     providerCapacity (provider) {
       const status = this.statusFor(provider)
       const max = status ? Number(status.capacity.maxTenants) || 0 : 0
-      return max > 0 ? max + ' blog' + (max === 1 ? '' : 's') : 'Awaiting status'
+      return max > 0 ? t('relaysPage.blogCapacity', { count: max }) : t('relaysPage.awaitingStatus')
     },
     relayHealthy (provider) {
       const status = this.statusFor(provider)
@@ -767,8 +752,8 @@ export default {
     },
     updateMeta () {
       setPageMeta({
-        title: 'Vault relays — Banksia',
-        description: 'Run your own Banksia Vault relay or compare managed relay providers paid through Hive Open Market.',
+        title: t('relaysPage.metaTitle'),
+        description: t('relaysPage.metaDescription'),
         url: '/relays',
         type: 'website',
         noindex: false

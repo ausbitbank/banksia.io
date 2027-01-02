@@ -6,6 +6,7 @@
 // are versioned so older or future formats can be handled honestly.
 
 import { reactive } from 'vue'
+import { t } from '../i18n'
 import { bookmarkKey, bookmarkScope } from 'src/services/bookmarks'
 import { sanitizeRichHtml } from 'src/utils/safeRichHtml'
 import { stripTags } from 'src/utils/safeHtml'
@@ -35,8 +36,8 @@ export class OfflineLibraryError extends Error {
 
 export function offlineErrorMessage (error) {
   if (error instanceof OfflineLibraryError) return error.message
-  if (isQuotaError(error)) return 'Browser storage is full. Remove some offline copies or free up space, then try again.'
-  return 'Offline storage is unavailable right now. Please try again.'
+  if (isQuotaError(error)) return t('offlineLibrary.error.quota')
+  return t('offlineLibrary.error.storage')
 }
 
 export function isQuotaError (error) {
@@ -134,7 +135,7 @@ export function normalizeOfflineMetadata (record) {
     key,
     author: author.toLowerCase(),
     permlink: permlink.toLowerCase(),
-    title: cleanText(record.title, 220) || 'Untitled post',
+    title: cleanText(record.title, 220) || t('offlineLibrary.untitledPost'),
     created: typeof record.created === 'string' ? record.created.slice(0, 40) : '',
     community: cleanText(record.community_title || record.community, 120),
     tags: normalizeTags(record.tags),
@@ -180,9 +181,9 @@ function loadRenderHelper () {
  */
 export async function renderOfflineBody (source, { renderPostBody = null, maxBodyBytes = OFFLINE_LIMITS.maxBodyBytes } = {}) {
   const text = typeof source === 'string' ? source : ''
-  if (!text.trim()) throw new OfflineLibraryError('empty', 'This post has no readable content to save offline.')
+  if (!text.trim()) throw new OfflineLibraryError('empty', t('offlineLibrary.error.emptyContent'))
   if (utf8ByteLength(text) > maxBodyBytes) {
-    throw new OfflineLibraryError('too-large', `This post is too large to keep offline (limit ${formatOfflineBytes(maxBodyBytes)}).`)
+    throw new OfflineLibraryError('too-large', t('offlineLibrary.error.tooLarge', { limit: formatOfflineBytes(maxBodyBytes) }))
   }
   let render = renderPostBody
   if (typeof render !== 'function') {
@@ -190,35 +191,35 @@ export async function renderOfflineBody (source, { renderPostBody = null, maxBod
       const helper = await loadRenderHelper()
       render = helper.renderPostBody
     } catch {
-      throw new OfflineLibraryError('render', 'The post renderer could not be loaded. Try saving again while online.')
+      throw new OfflineLibraryError('render', t('offlineLibrary.error.renderUnavailable'))
     }
   }
   if (typeof render !== 'function') {
-    throw new OfflineLibraryError('render', 'The post renderer could not be loaded. Try saving again while online.')
+    throw new OfflineLibraryError('render', t('offlineLibrary.error.renderUnavailable'))
   }
   let html
   try {
     html = renderDetailsAware(text, input => render(input, false, false))
   } catch {
-    throw new OfflineLibraryError('render', 'This post could not be prepared for offline reading.')
+    throw new OfflineLibraryError('render', t('offlineLibrary.error.renderFailed'))
   }
   const safe = sanitizeOfflineBody(String(html || '')
     .replace(/<h1(\s[^>]*)?>/gi, '<h2$1>')
     .replace(/<\/h1>/gi, '</h2>'))
-  if (!safe.trim()) throw new OfflineLibraryError('empty', 'This post has no readable content to save offline.')
+  if (!safe.trim()) throw new OfflineLibraryError('empty', t('offlineLibrary.error.emptyContent'))
   const bytes = utf8ByteLength(safe)
   if (bytes > maxBodyBytes) {
-    throw new OfflineLibraryError('too-large', `This post is too large to keep offline (limit ${formatOfflineBytes(maxBodyBytes)}).`)
+    throw new OfflineLibraryError('too-large', t('offlineLibrary.error.tooLarge', { limit: formatOfflineBytes(maxBodyBytes) }))
   }
   return safe
 }
 
 export async function prepareOfflineRecord (post, { viewer = '', now = Date.now(), renderPostBody = null, limits = OFFLINE_LIMITS } = {}) {
   if (!post || typeof post !== 'object') {
-    throw new OfflineLibraryError('invalid', 'Only posts can be saved offline.')
+    throw new OfflineLibraryError('invalid', t('offlineLibrary.error.onlyPosts'))
   }
   const key = bookmarkKey(post)
-  if (!key) throw new OfflineLibraryError('invalid', 'Only posts with an author and permlink can be saved offline.')
+  if (!key) throw new OfflineLibraryError('invalid', t('offlineLibrary.error.authorRequired'))
   const effective = normalizeOfflineLimits(limits)
   const maxBody = Math.min(effective.maxBodyBytes, effective.maxTotalBytes)
   const source = typeof post.body === 'string'
@@ -239,7 +240,7 @@ export async function prepareOfflineRecord (post, { viewer = '', now = Date.now(
     savedAt: timestamp,
     updatedAt: timestamp
   })
-  if (!meta) throw new OfflineLibraryError('invalid', 'Only posts with an author and permlink can be saved offline.')
+  if (!meta) throw new OfflineLibraryError('invalid', t('offlineLibrary.error.authorRequired'))
   return { ...meta, bodyHtml }
 }
 
@@ -312,7 +313,7 @@ export function createMemoryOfflineAdapter () {
 function requestResult (request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error || new Error('Offline storage request failed.'))
+    request.onerror = () => reject(request.error || new Error(t('offlineLibrary.error.storageRequestFailed')))
   })
 }
 
@@ -325,22 +326,22 @@ function transactionDone (transaction) {
       fn(value)
     }
     transaction.oncomplete = () => done(resolve)
-    transaction.onerror = () => done(reject, transaction.error || new Error('Offline storage transaction failed.'))
-    transaction.onabort = () => done(reject, transaction.error || new Error('Offline storage transaction was aborted.'))
+    transaction.onerror = () => done(reject, transaction.error || new Error(t('offlineLibrary.error.storageTransactionFailed')))
+    transaction.onabort = () => done(reject, transaction.error || new Error(t('offlineLibrary.error.storageTransactionAborted')))
   })
 }
 
 export function openOfflineDatabase (indexedDbFactory) {
   return new Promise((resolve, reject) => {
     if (!indexedDbFactory || typeof indexedDbFactory.open !== 'function') {
-      reject(new Error('IndexedDB is not available.'))
+      reject(new Error(t('offlineLibrary.error.indexedDbUnavailable')))
       return
     }
     let request
     try {
       request = indexedDbFactory.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION)
     } catch {
-      reject(new Error('Could not open offline storage.'))
+      reject(new Error(t('offlineLibrary.error.openFailed')))
       return
     }
     let settled = false
@@ -368,8 +369,8 @@ export function openOfflineDatabase (indexedDbFactory) {
       db.onversionchange = () => db.close()
       finish(resolve, db)
     }
-    request.onerror = () => finish(reject, request.error || new Error('Could not open offline storage.'))
-    request.onblocked = () => finish(reject, new Error('Offline storage is blocked by another tab.'))
+    request.onerror = () => finish(reject, request.error || new Error(t('offlineLibrary.error.openFailed')))
+    request.onblocked = () => finish(reject, new Error(t('offlineLibrary.error.blocked')))
   })
 }
 
@@ -410,7 +411,7 @@ export function createIndexedDbAdapter (db) {
       const bodies = tx.objectStore(BODIES_STORE)
       const request = posts.index('scope').openCursor(scope)
       const cursorDone = new Promise((resolve, reject) => {
-        request.onerror = () => reject(request.error || new Error('Could not clear offline copies.'))
+        request.onerror = () => reject(request.error || new Error(t('offlineLibrary.error.clearFailed')))
         request.onsuccess = () => {
           const cursor = request.result
           if (!cursor) {
@@ -439,7 +440,7 @@ function memoryBackend (warning) {
 
 function createDefaultBackend (indexedDbFactory) {
   if (!indexedDbFactory || typeof indexedDbFactory.open !== 'function') {
-    return Promise.resolve(memoryBackend('Offline storage is not available in this browser. Saved copies last until this tab closes.'))
+    return Promise.resolve(memoryBackend(t('offlineLibrary.warning.memoryUnavailable')))
   }
   return openOfflineDatabase(indexedDbFactory)
     .then(db => ({
@@ -448,15 +449,15 @@ function createDefaultBackend (indexedDbFactory) {
       durable: true,
       warning: ''
     }))
-    .catch(() => memoryBackend('Offline storage could not be opened in this browser. Saved copies last until this tab closes.'))
+    .catch(() => memoryBackend(t('offlineLibrary.warning.memoryOpenFailed')))
 }
 
 function storageFailure (error) {
   if (error instanceof OfflineLibraryError) return error
   if (isQuotaError(error)) {
-    return new OfflineLibraryError('quota', 'Browser storage is full. Remove some offline copies or free up space, then try again.')
+    return new OfflineLibraryError('quota', t('offlineLibrary.error.quota'))
   }
-  return new OfflineLibraryError('storage', 'Offline storage is unavailable right now. Please try again.')
+  return new OfflineLibraryError('storage', t('offlineLibrary.error.storage'))
 }
 
 function inputKey (keyOrPost) {

@@ -1,5 +1,6 @@
 // Dashboard layouts and presets built from the widget registry.
 
+import { t } from '../../i18n'
 
 /**
  * The public built-in default. Every logged-out visitor starts here until they
@@ -73,8 +74,8 @@ export const ACCOUNT_STARTER_LAYOUT = LOGGED_IN_STARTER_LAYOUT
 export const DASHBOARD_PRESETS = [
   {
     id: 'reader',
-    label: 'Reader',
-    description: 'A calm reading list: trending posts and Hive news, with none of the wallet or network chrome.',
+    get label () { return t('dashboardPresets.reader.label') },
+    get description () { return t('dashboardPresets.reader.description') },
     icon: 'menu_book',
     tiling: 'masonry',
     widgets: [
@@ -89,8 +90,8 @@ export const DASHBOARD_PRESETS = [
   },
   {
     id: 'everyday',
-    label: 'Everyday',
-    description: 'Prices, HBD, network health, governance and community in one view.',
+    get label () { return t('dashboardPresets.everyday.label') },
+    get description () { return t('dashboardPresets.everyday.description') },
     icon: 'today',
     tiling: 'masonry',
     widgets: [
@@ -107,8 +108,8 @@ export const DASHBOARD_PRESETS = [
   },
   {
     id: 'creator',
-    label: 'Creator',
-    description: 'Your account vitals, rewards, wallet actions and notifications.',
+    get label () { return t('subscriptionsPage.colCreator') },
+    get description () { return t('dashboardPresets.creator.description') },
     icon: 'edit_note',
     tiling: 'masonry',
     widgets: [
@@ -126,8 +127,8 @@ export const DASHBOARD_PRESETS = [
   },
   {
     id: 'witness',
-    label: 'Witness',
-    description: 'Witness rank and health, governance, blocks and network participation.',
+    get label () { return t('userLogin.witness') },
+    get description () { return t('dashboardPresets.witness.description') },
     icon: 'how_to_vote',
     tiling: 'masonry',
     widgets: [
@@ -143,8 +144,8 @@ export const DASHBOARD_PRESETS = [
   },
   {
     id: 'trader',
-    label: 'Trader',
-    description: 'Markets, HBD peg and yield, wallet actions and chain activity.',
+    get label () { return t('dashboardPresets.trader.label') },
+    get description () { return t('dashboardPresets.trader.description') },
     icon: 'show_chart',
     tiling: 'masonry',
     widgets: [
@@ -161,8 +162,8 @@ export const DASHBOARD_PRESETS = [
   },
   {
     id: 'community',
-    label: 'Community',
-    description: 'Community stats, your creator numbers, the community feed and notifications.',
+    get label () { return t('moderationPage.surface.community') },
+    get description () { return t('dashboardPresets.community.description') },
     icon: 'groups',
     tiling: 'masonry',
     widgets: [
@@ -179,8 +180,8 @@ export const DASHBOARD_PRESETS = [
   },
   {
     id: 'governance',
-    label: 'Governance',
-    description: 'DHF funding, proposal watch, witness standing and network health.',
+    get label () { return t('homeWitnessCard.eyebrow') },
+    get description () { return t('dashboardPresets.governance.description') },
     icon: 'account_balance',
     tiling: 'masonry',
     widgets: [
@@ -195,8 +196,8 @@ export const DASHBOARD_PRESETS = [
   },
   {
     id: 'developer',
-    label: 'Developer',
-    description: 'Network stats, blocks, HBD, governance and witness data for builders.',
+    get label () { return t('perfPanel.eyebrow') },
+    get description () { return t('dashboardPresets.developer.description') },
     icon: 'code',
     tiling: 'masonry',
     widgets: [

@@ -16,6 +16,7 @@
 // classifiers and builders here are shared by the reader UI, the composer and
 // the tests.
 
+import { t } from '../../i18n'
 import { byteLength } from '../../utils/markdownEditor'
 import { extractMarkdownImages, stripMarkdownImages, stripMarkdownLinks } from '../../utils/media'
 import { postMetadata, postPayoutValue } from '../post/posts'
@@ -36,7 +37,7 @@ export const MAX_SHORT_BODY_BYTES = 65535
 export const SHORT_FORMATS = {
   snaps: {
     id: 'snaps',
-    label: 'Snaps',
+    get label () { return t('palette.cmd.snaps.label') },
     app: 'PeakD',
     icon: 'bolt',
     color: '#f5b83d',
@@ -47,11 +48,11 @@ export const SHORT_FORMATS = {
     community: 'hive-124838',
     tag: 'snaps',
     titleField: false,
-    description: 'PeakD\'s image-first short posts. Each snap is a comment on a shared container post.'
+    get description () { return t('shortForm.descSnaps') }
   },
   waves: {
     id: 'waves',
-    label: 'Waves',
+    get label () { return t('palette.cmd.waves.label') },
     app: 'Ecency',
     icon: 'waves',
     color: '#3d9be9',
@@ -62,11 +63,11 @@ export const SHORT_FORMATS = {
     community: 'hive-125125',
     tag: 'waves',
     titleField: false,
-    description: 'Ecency\'s timeline of short posts. Each wave is a comment on a daily container.'
+    get description () { return t('shortForm.descWaves') }
   },
   threads: {
     id: 'threads',
-    label: 'Threads',
+    get label () { return t('palette.cmd.threads.label') },
     app: 'InLeo',
     icon: 'forum',
     color: '#f7931a',
@@ -75,11 +76,11 @@ export const SHORT_FORMATS = {
     tag: 'inleo',
     appTag: 'inleo',
     titleField: false,
-    description: 'InLeo\'s microblog. Newer threads are top-level posts tagged #inleo; replies are comments.'
+    get description () { return t('shortForm.descThreads') }
   },
   dbuzz: {
     id: 'dbuzz',
-    label: 'D.Buzz',
+    get label () { return t('palette.cmd.dbuzz.label') },
     app: 'D.Buzz',
     icon: 'chat_bubble',
     color: '#e8453c',
@@ -89,11 +90,11 @@ export const SHORT_FORMATS = {
     appTag: 'dbuzz',
     shortFormMarker: true,
     titleField: false,
-    description: 'D.Buzz\'s microblog. Posts live in the DBuzz community and are flagged shortForm.'
+    get description () { return t('shortForm.descDbuzz') }
   },
   moments: {
     id: 'moments',
-    label: 'Moments',
+    get label () { return t('palette.cmd.moments.label') },
     app: 'Liketu',
     icon: 'photo_camera',
     color: '#8e6fd8',
@@ -104,7 +105,7 @@ export const SHORT_FORMATS = {
     community: 'hive-147010',
     tag: 'moments',
     titleField: false,
-    description: 'Liketu\'s photo moments. Each moment is a comment on a Liketu container.'
+    get description () { return t('shortForm.descMoments') }
   }
 }
 
@@ -396,26 +397,26 @@ export function shortFormQueueItem ({
   random = Math.random
 } = {}) {
   const profile = getShortFormat(format)
-  if (!profile) throw new Error('Unknown short-form format: ' + format)
+  if (!profile) throw new Error(t('shortForm.errorUnknownFormat', { format }))
 
   const author = asString(username).trim().toLowerCase()
   if (!/^[a-z][a-z0-9.-]{2,15}$/.test(author)) {
-    throw new Error('A valid Hive account is required to post.')
+    throw new Error(t('shortForm.errorAccountRequired'))
   }
   const text = asString(body).trim()
-  if (!text) throw new Error('Write something before posting.')
+  if (!text) throw new Error(t('shortForm.errorBodyRequired'))
   const bytes = byteLength(text)
   if (bytes > MAX_SHORT_BODY_BYTES) {
-    throw new Error('The body is ' + bytes + ' bytes; the Hive limit is ' + MAX_SHORT_BODY_BYTES + '.')
+    throw new Error(t('shortForm.errorBodyTooLarge', { bytes, max: MAX_SHORT_BODY_BYTES }))
   }
 
   const postPermlink = asString(permlink).trim() || shortFormPermlink({ format: profile.id, body: text, now, random })
-  if (!/^[a-z0-9][a-z0-9-]{0,254}$/.test(postPermlink)) throw new Error('The permlink is not valid.')
+  if (!/^[a-z0-9][a-z0-9-]{0,254}$/.test(postPermlink)) throw new Error(t('shortForm.errorInvalidPermlink'))
 
   const target = reply && isObject(reply) ? reply : null
   const container = profile.mode === 'container' ? parent : null
   if (profile.mode === 'container' && !target && !container) {
-    throw new Error(profile.label + ' posts need a container to reply to.')
+    throw new Error(t('shortForm.errorContainerRequired', { format: profile.label }))
   }
 
   const metadata = {
@@ -438,9 +439,9 @@ export function shortFormQueueItem ({
       ? asString(container.permlink).toLowerCase()
       : profile.community
 
-  if (!parentPermlink) throw new Error('A parent permlink is required.')
+  if (!parentPermlink) throw new Error(t('shortForm.errorParentPermlinkRequired'))
   if (/[^a-z0-9-]/.test(parentPermlink) || !/^[a-z0-9]/.test(parentPermlink)) {
-    throw new Error('The parent permlink is not valid.')
+    throw new Error(t('shortForm.errorParentPermlinkInvalid'))
   }
 
   const operation = {
@@ -478,8 +479,8 @@ export function shortFormQueueSummary (item) {
   if (!op || !isObject(op[1])) return ''
   const data = op[1]
   return data.parent_author
-    ? 'Reply to @' + data.parent_author + '/' + data.permlink
-    : 'Post to ' + (data.parent_permlink || 'Hive')
+    ? t('shortForm.summaryReply', { author: data.parent_author, permlink: data.permlink })
+    : t('shortForm.summaryPost', { target: data.parent_permlink || 'Hive' })
 }
 
 // -- Engagement queue items ---------------------------------------------------
@@ -495,8 +496,8 @@ export function shortFormVoteQueueItem ({ username, post, direction = 'up', perc
   const voter = asString(username).trim().toLowerCase()
   const author = asString(post && post.author).trim().toLowerCase()
   const permlink = asString(post && post.permlink).trim()
-  if (!/^[a-z][a-z0-9.-]{2,15}$/.test(voter)) throw new Error('A valid Hive account is required to vote.')
-  if (!author || !permlink) throw new Error('A post is required to vote.')
+  if (!/^[a-z][a-z0-9.-]{2,15}$/.test(voter)) throw new Error(t('shortForm.errorAccountRequiredVote'))
+  if (!author || !permlink) throw new Error(t('shortForm.errorPostRequiredVote'))
   const weight = direction === 'clear'
     ? 0
     : direction === 'down'
@@ -598,7 +599,7 @@ export async function fetchShortFormFeed (format, { sort = 'new', limit = 20, ob
  */
 export async function fetchShortFormPage (format, { sort = 'new', limit = 20, observer = '', request = defaultRequest, cursor = null } = {}) {
   const profile = getShortFormat(format)
-  if (!profile) throw new Error('Unknown short-form format: ' + format)
+  if (!profile) throw new Error(t('shortForm.errorUnknownFormat', { format }))
   const wanted = Math.max(1, Math.min(50, Number(limit) || 20))
   const state = cursor ? parseCursor(cursor) : null
   const rankedSort = sort === 'top' ? 'trending' : 'created'

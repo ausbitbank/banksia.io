@@ -2,14 +2,14 @@
   <section class="owner-workflow" aria-labelledby="owner-workflow-title">
     <div class="owner-workflow__head">
       <div>
-        <div class="recovery-card__eyebrow">Owner workflow</div>
-        <h2 id="owner-workflow-title" class="recovery-card__title">Change owner keys</h2>
+        <div class="recovery-card__eyebrow">{{ $t('ownerWorkflow.eyebrow') }}</div>
+        <h2 id="owner-workflow-title" class="recovery-card__title">{{ $t('ownerWorkflow.title') }}</h2>
         <p class="owner-workflow__copy">
-          Choose the change, review the public operation, then sign it offline or in your own owner-capable tool. Banksia never asks for the owner key.
+          {{ $t('ownerWorkflow.copy') }}
         </p>
       </div>
       <span class="owner-workflow__badge" :class="{ 'owner-workflow__badge--ready': Boolean(operation) }">
-        {{ operation ? 'Operation ready' : 'Step 1 of 3' }}
+        {{ operation ? $t('ownerWorkflow.operationReady') : $t('ownerWorkflow.stepOneOfThree') }}
       </span>
     </div>
 
@@ -22,9 +22,9 @@
       active-color="primary"
       indicator-color="primary"
     >
-      <q-tab name="prepare" label="1 Prepare" />
-      <q-tab name="sign" label="2 Sign &amp; broadcast" :disable="!operation" />
-      <q-tab name="templates" label="Templates" />
+      <q-tab name="prepare" :label="$t('ownerWorkflow.tabPrepare')" />
+      <q-tab name="sign" :label="$t('ownerWorkflow.tabSign')" :disable="!operation" />
+      <q-tab name="templates" :label="$t('ownerWorkflow.tabTemplates')" />
     </q-tabs>
 
     <q-tab-panels v-model="tab" :animated="false" keep-alive class="owner-workflow__panels">
@@ -50,9 +50,9 @@
         <q-card v-else flat bordered class="home-card owner-workflow__empty">
           <q-card-section>
             <q-icon name="arrow_back" size="22px" color="primary" aria-hidden="true" />
-            <h3>Prepare an operation first</h3>
-            <p>The offline signer needs the exact owner operation from step 1.</p>
-            <q-btn no-caps color="primary" label="Go to Prepare" @click="tab = 'prepare'" />
+            <h3>{{ $t('ownerWorkflow.emptyTitle') }}</h3>
+            <p>{{ $t('ownerWorkflow.emptyBody') }}</p>
+            <q-btn no-caps color="primary" :label="$t('ownerWorkflow.goToPrepare')" @click="tab = 'prepare'" />
           </q-card-section>
         </q-card>
       </q-tab-panel>
@@ -63,8 +63,9 @@
     </q-tab-panels>
 
     <p class="owner-workflow__note">
-      Changing active or posting keys instead? Use the
-      <router-link :to="authoritiesLink">Permissions editor</router-link> on the account page. Owner changes stay here.
+      {{ $t('ownerWorkflow.noteBefore') }}
+      <router-link :to="authoritiesLink">{{ $t('ownerWorkflow.permissionsEditor') }}</router-link>
+      {{ $t('ownerWorkflow.noteAfter') }}
     </p>
   </section>
 </template>
@@ -121,8 +122,8 @@ export default {
       this.$nextTick(() => this.$refs.ownerPanel?.applyOwnerKey(authority))
       this.$q.notify({
         type: 'info',
-        message: 'Owner template placed in the handoff.',
-        caption: 'Review the authority diff before preparing an operation.'
+        message: this.$t('ownerWorkflow.templateApplied'),
+        caption: this.$t('ownerWorkflow.templateAppliedCaption')
       })
     }
   }

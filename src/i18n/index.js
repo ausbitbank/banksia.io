@@ -6,9 +6,9 @@
 // language their author wrote; only interface chrome is translated here.
 
 import { ref } from 'vue'
-import en from './messages/en'
-import { isRtlLanguage } from '../utils/contentLanguage'
-import { ignoreError } from 'src/utils/bestEffort'
+import en from './messages/en.js'
+import { isRtlLanguage } from '../utils/contentLanguage.js'
+import { ignoreError } from '../utils/bestEffort.js'
 
 export const SUPPORTED_LOCALES = [
   { value: 'en', label: 'English', htmlLang: 'en' },
@@ -79,7 +79,7 @@ const MESSAGES = { en }
 const catalogVersion = ref(0)
 const loading = new Map()
 
-const STORAGE_KEY = 'banksia_locale'
+export const LOCALE_STORAGE_KEY = 'banksia_locale'
 
 /** Normalise a language tag to the closest supported locale. */
 function supportedLocale (value) {
@@ -112,14 +112,14 @@ export function resolveBrowserLocale (languages) {
 }
 
 function detectLocale () {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'en'
   try {
-    const stored = localStorage.getItem(STORAGE_KEY)
+    const stored = localStorage.getItem(LOCALE_STORAGE_KEY)
     if (stored) return resolveLocale(stored)
   } catch {
     // Storage may be unavailable; fall through to the browser language.
     ignoreError()
   }
-  if (typeof navigator === 'undefined') return 'en'
   const preferred = Array.isArray(navigator.languages) && navigator.languages.length
     ? navigator.languages
     : navigator.language
@@ -164,15 +164,20 @@ export async function loadLocale (value) {
   return loading.get(next)
 }
 
-/** Persist and apply a locale. Unknown values fall back to English. */
-export async function setLocale (value) {
+/**
+ * Persist and apply a locale. Unknown values fall back to English.
+ * `persist: false` applies a locale that another tab already saved.
+ */
+export async function setLocale (value, { persist = true } = {}) {
   const next = resolveLocale(value)
   locale.value = next
-  try {
-    localStorage.setItem(STORAGE_KEY, next)
-  } catch {
-    // The in-memory locale still applies for this page.
-    ignoreError()
+  if (persist) {
+    try {
+      localStorage.setItem(LOCALE_STORAGE_KEY, next)
+    } catch {
+      // The in-memory locale still applies for this page.
+      ignoreError()
+    }
   }
   applyDocumentLang()
   await loadLocale(next)
@@ -222,7 +227,8 @@ export function formatNumber (value, options = {}) {
 export function formatDate (value, options = {}) {
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat(localeTag(), options).format(date)
+  const tag = localeTag()
+  return new Intl.DateTimeFormat(tag === 'en' ? 'en-GB' : tag, options).format(date)
 }
 
 const RELATIVE_UNITS = [

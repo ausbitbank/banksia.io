@@ -68,6 +68,7 @@
 
 <script>
 import { communityAvatarUrl } from 'src/services/community/communityAssets'
+import { formatNumber } from 'src/i18n'
 export default {
   name: 'CommunityCard',
   props: {
@@ -121,12 +122,12 @@ export default {
     formatNumber (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      return formatNumber(number, { maximumFractionDigits: 0 })
     },
     formatHbd (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '0 HBD'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 1 }) + ' HBD'
+      return formatNumber(number, { maximumFractionDigits: 1 }) + ' HBD'
     }
   }
 }

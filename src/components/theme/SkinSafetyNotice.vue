@@ -3,12 +3,12 @@
     class="skin-blocked"
     role="status"
     aria-live="polite"
-    aria-label="Profile skin hidden"
+    :aria-label="$t('skinSafetyNotice.hidden')"
   >
     <div class="skin-blocked__head">
       <q-icon name="shield" size="20px" aria-hidden="true" />
       <div>
-        <p class="skin-blocked__title">Profile skin hidden</p>
+        <p class="skin-blocked__title">{{ $t('skinSafetyNotice.hidden') }}</p>
         <p class="skin-blocked__reason">{{ decision.label }}</p>
         <p v-if="decision.detail" class="skin-blocked__detail">{{ decision.detail }}</p>
       </div>
@@ -19,7 +19,7 @@
         unelevated
         no-caps
         color="primary"
-        label="Preview anyway"
+        :label="$t('skinSafetyNotice.previewAnyway')"
         @click="$emit('preview')"
       />
       <q-btn
@@ -27,7 +27,7 @@
         unelevated
         no-caps
         color="primary"
-        label="Show this skin anyway"
+        :label="$t('skinSafetyNotice.showAnyway')"
         @click="$emit('show')"
       />
       <q-btn
@@ -35,7 +35,7 @@
         outline
         no-caps
         color="primary"
-        label="Always show skins from accounts I follow"
+        :label="$t('skinSafetyNotice.alwaysShowFollowed')"
         @click="$emit('enable-followed')"
       />
       <q-btn
@@ -43,7 +43,7 @@
         no-caps
         color="primary"
         icon="tune"
-        label="Manage skin safety"
+        :label="$t('skinSafetyNotice.manageSafety')"
         to="/appearance#skin-safety"
       />
     </div>

@@ -11,6 +11,7 @@
 // referral id.
 
 import { buildQuoteRequest, providerFeePct, providerSupportsPair, swapEnv } from '../config/swap'
+import { t } from '../i18n'
 
 const QUOTE_TIMEOUT = 8000
 
@@ -50,21 +51,21 @@ async function requestJson (url, { fetchImpl = fetch, headers = {}, timeout = QU
 function partnerHttpError (provider, response, data) {
   const detail = data?.message || data?.error?.message || data?.description || data?.error || ''
   if (response.status === 401 || response.status === 403) {
-    return new SwapQuoteError('The partner API key is missing or invalid.', {
+    return new SwapQuoteError(t('swap.error.partnerKey'), {
       status: 'unauthorized', provider: provider.id, httpStatus: response.status
     })
   }
   if (response.status === 429) {
-    return new SwapQuoteError('The partner is rate limiting quotes. Try again shortly.', {
+    return new SwapQuoteError(t('swap.error.rateLimit'), {
       status: 'rate-limit', provider: provider.id, httpStatus: response.status
     })
   }
   if (response.status === 400 || response.status === 404 || response.status === 422) {
-    return new SwapQuoteError(detail || 'This pair is not available at the partner right now.', {
+    return new SwapQuoteError(detail || t('swap.error.pairUnavailable'), {
       status: 'pair-unavailable', provider: provider.id, httpStatus: response.status
     })
   }
-  return new SwapQuoteError(detail || 'The partner API returned HTTP ' + response.status + '.', {
+  return new SwapQuoteError(detail || t('swap.error.http', { status: response.status }), {
     status: 'provider-error', provider: provider.id, httpStatus: response.status
   })
 }
@@ -80,7 +81,7 @@ function parseQuote (provider, data) {
     maxAmount = positiveNumber(data?.max_amount ?? data?.maxAmount)
   }
   if (!amountOut) {
-    throw new SwapQuoteError('The partner did not return a usable quote.', {
+    throw new SwapQuoteError(t('swap.error.usableQuote'), {
       status: 'provider-error', provider: provider.id
     })
   }
@@ -115,10 +116,10 @@ export async function fetchProviderQuote (provider, { from, to, amount, fetchImp
       ? 'timeout'
       : (typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'unreachable')
     const message = status === 'timeout'
-      ? 'The partner API timed out.'
+      ? t('swap.error.timeout')
       : status === 'offline'
-        ? 'You are offline.'
-        : 'The partner API could not be reached.'
+        ? t('swap.error.offline')
+        : t('swap.error.unreachable')
     throw new SwapQuoteError(message, { status, provider: provider.id })
   }
 
@@ -164,20 +165,20 @@ export async function quoteProvider ({ provider, from, to, amount, fetchImpl } =
 /** Short badge copy for a quote row. */
 export function swapStatusLabel (status) {
   switch (status) {
-    case 'live': return 'Live quote'
-    case 'link-only': return 'At partner'
-    case 'unsupported': return 'Unavailable'
-    case 'pair-unavailable': return 'Pair offline'
-    case 'rate-limit': return 'Rate limited'
-    case 'unauthorized': return 'Key invalid'
-    case 'timeout': return 'Quote timed out'
+    case 'live': return t('lightningPayDialog.liveQuote')
+    case 'link-only': return t('swap.status.atPartner')
+    case 'unsupported': return t('healthPage.unavailable')
+    case 'pair-unavailable': return t('swap.status.pairOffline')
+    case 'rate-limit': return t('swap.status.rateLimited')
+    case 'unauthorized': return t('swap.status.keyInvalid')
+    case 'timeout': return t('swap.status.quoteTimedOut')
     case 'unreachable':
     case 'provider-error':
-    case 'error': return 'Quote unavailable'
-    case 'offline': return 'Offline'
-    case 'invalid-amount': return 'Enter amount'
+    case 'error': return t('satsQuoteCard.quoteUnavailable')
+    case 'offline': return t('common.offline')
+    case 'invalid-amount': return t('swap.status.enterAmount')
     case 'no-key':
-    default: return 'Check at partner'
+    default: return t('swap.status.checkAtPartner')
   }
 }
 

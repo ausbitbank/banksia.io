@@ -1,12 +1,12 @@
 <template>
-  <div class="dw-bar" role="region" aria-label="Dashboard editing">
+  <div class="dw-bar" role="region" :aria-label="$t('dashboardCustomiseBar.regionAria')">
     <div class="dw-bar__main">
       <q-icon name="dashboard_customize" size="18px" aria-hidden="true" />
       <div class="dw-bar__text">
-        <strong>Editing your dashboard</strong>
+        <strong>{{ $t('dashboardCustomiseBar.editingTitle') }}</strong>
         <span class="dw-bar__summary">{{ summary }}</span>
       </div>
-      <div class="dw-bar__tiling" role="group" aria-label="Dashboard tiling">
+      <div class="dw-bar__tiling" role="group" :aria-label="$t('dashboardCustomiseBar.tilingAria')">
         <button
           type="button"
           class="dw-bar__tiling-btn"
@@ -14,7 +14,7 @@
           :aria-pressed="tiling !== 'masonry'"
           @click="$emit('tiling', 'rows')"
         >
-          <q-icon name="view_stream" size="15px" aria-hidden="true" /> Rows
+          <q-icon name="view_stream" size="15px" aria-hidden="true" /> {{ $t('dashboardCustomiseBar.rows') }}
         </button>
         <button
           type="button"
@@ -23,15 +23,15 @@
           :aria-pressed="tiling === 'masonry'"
           @click="$emit('tiling', 'masonry')"
         >
-          <q-icon name="view_quilt" size="15px" aria-hidden="true" /> Masonry
+          <q-icon name="view_quilt" size="15px" aria-hidden="true" /> {{ $t('dashboardCustomiseBar.masonry') }}
         </button>
       </div>
     </div>
 
     <div class="dw-bar__actions">
-      <q-btn-dropdown ref="layoutsMenu" no-caps flat dense icon="dashboard" label="Layouts" class="dw-bar__layouts">
-        <q-list style="min-width: 300px" role="group" aria-label="Dashboard templates and saved layouts">
-          <q-item-label header>Templates</q-item-label>
+      <q-btn-dropdown ref="layoutsMenu" no-caps flat dense icon="dashboard" :label="$t('dashboardCustomiseBar.layouts')" class="dw-bar__layouts">
+        <q-list style="min-width: 300px" role="group" :aria-label="$t('dashboardCustomiseBar.layoutsAria')">
+          <q-item-label header>{{ $t('dashboardCustomiseBar.templates') }}</q-item-label>
           <q-item
             v-for="preset in presets"
             :key="preset.id"
@@ -45,14 +45,14 @@
               <q-item-label>{{ preset.label }}</q-item-label>
               <q-item-label caption>{{ preset.description }}</q-item-label>
               <q-item-label caption>
-                {{ preset.widgetSummary }}<span v-if="!signedIn && preset.needsAccount" class="text-warning text-weight-medium"> · Sign in for personal cards</span>
+                {{ preset.widgetSummary }}<span v-if="!signedIn && preset.needsAccount" class="text-warning text-weight-medium"> · {{ $t('dashboardCustomiseBar.signInForPersonal') }}</span>
               </q-item-label>
             </q-item-section>
           </q-item>
           <q-separator />
-          <q-item-label header>Saved layouts</q-item-label>
+          <q-item-label header>{{ $t('dashboardCustomiseBar.savedLayouts') }}</q-item-label>
           <q-item v-if="!layouts.length">
-            <q-item-section class="dw-bar__empty">No saved layouts yet.</q-item-section>
+            <q-item-section class="dw-bar__empty">{{ $t('dashboardCustomiseBar.noSavedLayouts') }}</q-item-section>
           </q-item>
           <q-item
             v-for="entry in layouts"
@@ -64,24 +64,24 @@
             </q-item-section>
             <q-item-section>
               <q-item-label>{{ entry.label }}</q-item-label>
-              <q-item-label caption>{{ entry.widgets.length }} widgets · {{ entry.tiling === 'masonry' ? 'Masonry' : 'Rows' }}</q-item-label>
+              <q-item-label caption>{{ $t('dashboardCustomiseBar.widgetCount', { count: entry.widgets.length }) }} · {{ $t(entry.tiling === 'masonry' ? 'dashboardCustomiseBar.masonry' : 'dashboardCustomiseBar.rows') }}</q-item-label>
             </q-item-section>
             <q-item-section side>
               <div class="dw-bar__layout-actions">
-                <q-btn flat dense round icon="play_arrow" size="sm" :aria-label="'Load ' + entry.label" @click="loadLayout(entry)" />
-                <q-btn flat dense round icon="edit" size="sm" :aria-label="'Rename ' + entry.label" @click="openRenameDialog(entry)" />
-                <q-btn flat dense round icon="delete" size="sm" :aria-label="'Delete ' + entry.label" @click="confirmDelete(entry)" />
+                <q-btn flat dense round icon="play_arrow" size="sm" :aria-label="$t('dashboardCustomiseBar.loadLayoutAria', { label: entry.label })" @click="loadLayout(entry)" />
+                <q-btn flat dense round icon="edit" size="sm" :aria-label="$t('dashboardCustomiseBar.renameLayoutAria', { label: entry.label })" @click="openRenameDialog(entry)" />
+                <q-btn flat dense round icon="delete" size="sm" :aria-label="$t('dashboardCustomiseBar.deleteLayoutAria', { label: entry.label })" @click="confirmDelete(entry)" />
               </div>
             </q-item-section>
           </q-item>
           <q-separator />
           <q-item clickable @click="openSaveDialog">
             <q-item-section avatar><q-icon name="bookmark_add" /></q-item-section>
-            <q-item-section>Save current as…</q-item-section>
+            <q-item-section>{{ $t('dashboardCustomiseBar.saveCurrentAs') }}</q-item-section>
           </q-item>
           <q-item v-if="activeEntry" clickable @click="updateActiveLayout(activeEntry)">
             <q-item-section avatar><q-icon name="sync" /></q-item-section>
-            <q-item-section>Update “{{ activeEntry.label }}”</q-item-section>
+            <q-item-section>{{ $t('dashboardCustomiseBar.updateLayout', { label: activeEntry.label }) }}</q-item-section>
           </q-item>
         </q-list>
       </q-btn-dropdown>
@@ -90,8 +90,8 @@
         flat
         dense
         icon="auto_fix_high"
-        label="Auto-optimize"
-        title="Rearrange and resize widgets to fill 12-column rows"
+        :label="$t('dashboardCustomiseBar.autoOptimise')"
+        :title="$t('dashboardCustomiseBar.autoOptimiseTitle')"
         @click="$emit('optimise')"
       />
       <q-btn
@@ -99,8 +99,8 @@
         flat
         dense
         icon="ios_share"
-        label="Share"
-        title="Export this layout as a text string"
+        :label="$t('dashboardCustomiseBar.share')"
+        :title="$t('dashboardCustomiseBar.shareTitle')"
         @click="openExport"
       />
       <q-btn
@@ -108,8 +108,8 @@
         flat
         dense
         icon="download"
-        label="Import"
-        title="Import a shared layout"
+        :label="$t('dashboardCustomiseBar.import')"
+        :title="$t('dashboardCustomiseBar.importTitle')"
         @click="openImport"
       />
       <q-btn
@@ -117,18 +117,18 @@
         flat
         dense
         icon="restart_alt"
-        label="Reset to default"
+        :label="$t('dashboardCustomiseBar.resetDefault')"
         class="dw-bar__reset"
-        title="Use the built-in layout"
+        :title="$t('dashboardCustomiseBar.resetDefaultTitle')"
         @click="$emit('reset')"
       />
-      <q-btn no-caps flat dense label="Cancel" @click="$emit('cancel')" />
+      <q-btn no-caps flat dense :label="$t('common.cancel')" @click="$emit('cancel')" />
       <q-btn
         no-caps
         unelevated
         color="primary"
         icon="add"
-        label="Add widget"
+        :label="$t('dashboardCustomiseBar.addWidget')"
         :disable="addDisabled"
         @click="$emit('add')"
       />
@@ -137,7 +137,7 @@
         unelevated
         color="primary"
         icon="check"
-        label="Save"
+        :label="$t('common.save')"
         :disable="!dirty"
         @click="$emit('save')"
       />
@@ -147,26 +147,26 @@
       <q-card class="dw-share">
         <q-card-section class="dw-share__head">
           <div>
-            <div class="home-eyebrow">Share layout</div>
-            <h2 class="dw-share__title">Copy this layout string</h2>
+            <div class="home-eyebrow">{{ $t('dashboardCustomiseBar.shareEyebrow') }}</div>
+            <h2 class="dw-share__title">{{ $t('dashboardCustomiseBar.shareHeading') }}</h2>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('common.close')" v-close-popup />
         </q-card-section>
         <q-card-section class="dw-share__body">
-          <p class="dw-share__hint">Paste this into the Import box on another dashboard. It carries widget types, widths and settings.</p>
+          <p class="dw-share__hint">{{ $t('dashboardCustomiseBar.shareHint') }}</p>
           <q-input
             :model-value="exportText"
             readonly
             outlined
             autogrow
             type="textarea"
-            aria-label="Layout string"
+            :aria-label="$t('dashboardCustomiseBar.layoutStringAria')"
             class="dw-share__text"
           />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn no-caps color="primary" icon="content_copy" label="Copy" @click="copyExport" />
-          <q-btn no-caps flat label="Done" v-close-popup />
+          <q-btn no-caps color="primary" icon="content_copy" :label="$t('dashboardCustomiseBar.copy')" @click="copyExport" />
+          <q-btn no-caps flat :label="$t('pairing.done')" v-close-popup />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -175,28 +175,28 @@
       <q-card class="dw-share">
         <q-card-section class="dw-share__head">
           <div>
-            <div class="home-eyebrow">Import layout</div>
-            <h2 class="dw-share__title">Paste a shared layout</h2>
+            <div class="home-eyebrow">{{ $t('dashboardCustomiseBar.importEyebrow') }}</div>
+            <h2 class="dw-share__title">{{ $t('dashboardCustomiseBar.importHeading') }}</h2>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('common.close')" v-close-popup />
         </q-card-section>
         <q-card-section class="dw-share__body">
-          <p class="dw-share__hint">This replaces the widgets in the current draft. Review the layout, then press Save.</p>
+          <p class="dw-share__hint">{{ $t('dashboardCustomiseBar.importHint') }}</p>
           <q-input
             v-model="importText"
             outlined
             autogrow
             type="textarea"
-            label="Layout string or JSON"
-            aria-label="Layout string or JSON"
+            :label="$t('dashboardCustomiseBar.layoutStringOrJson')"
+            :aria-label="$t('dashboardCustomiseBar.layoutStringOrJson')"
             :error="Boolean(importError)"
             :error-message="importError"
             class="dw-share__text"
           />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn no-caps flat label="Cancel" v-close-popup />
-          <q-btn no-caps color="primary" icon="download" label="Import" @click="applyImport" />
+          <q-btn no-caps flat :label="$t('common.cancel')" v-close-popup />
+          <q-btn no-caps color="primary" icon="download" :label="$t('dashboardCustomiseBar.import')" @click="applyImport" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -205,26 +205,26 @@
       <q-card class="dw-share">
         <q-card-section class="dw-share__head">
           <div>
-            <div class="home-eyebrow">Saved layouts</div>
-            <h2 class="dw-share__title">Save this layout</h2>
+            <div class="home-eyebrow">{{ $t('dashboardCustomiseBar.savedLayouts') }}</div>
+            <h2 class="dw-share__title">{{ $t('dashboardCustomiseBar.saveHeading') }}</h2>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('common.close')" v-close-popup />
         </q-card-section>
         <q-card-section class="dw-share__body">
-          <p class="dw-share__hint">Give the current widgets a name so you can switch back to them later.</p>
+          <p class="dw-share__hint">{{ $t('dashboardCustomiseBar.saveHint') }}</p>
           <q-input
             v-model="saveLabel"
             outlined
             dense
-            label="Layout name"
+            :label="$t('dashboardCustomiseBar.layoutName')"
             maxlength="40"
-            aria-label="Layout name"
+            :aria-label="$t('dashboardCustomiseBar.layoutName')"
             @keyup.enter="confirmSave"
           />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn no-caps flat label="Cancel" v-close-popup />
-          <q-btn no-caps color="primary" icon="bookmark_add" label="Save" :disable="!saveLabel.trim()" @click="confirmSave" />
+          <q-btn no-caps flat :label="$t('common.cancel')" v-close-popup />
+          <q-btn no-caps color="primary" icon="bookmark_add" :label="$t('common.save')" :disable="!saveLabel.trim()" @click="confirmSave" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -233,19 +233,19 @@
       <q-card class="dw-share">
         <q-card-section class="dw-share__head">
           <div>
-            <div class="home-eyebrow">Saved layouts</div>
-            <h2 class="dw-share__title">Delete layout?</h2>
+            <div class="home-eyebrow">{{ $t('dashboardCustomiseBar.savedLayouts') }}</div>
+            <h2 class="dw-share__title">{{ $t('dashboardCustomiseBar.deleteHeading') }}</h2>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('common.close')" v-close-popup />
         </q-card-section>
         <q-card-section class="dw-share__body">
           <p class="dw-share__hint">
-            Delete “{{ deleteTarget?.label }}”? The dashboard itself stays as it is.
+            {{ $t('dashboardCustomiseBar.deleteConfirm', { label: deleteTarget?.label }) }}
           </p>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn no-caps flat label="Cancel" v-close-popup />
-          <q-btn no-caps color="negative" icon="delete" label="Delete" @click="confirmDeleteLayout" />
+          <q-btn no-caps flat :label="$t('common.cancel')" v-close-popup />
+          <q-btn no-caps color="negative" icon="delete" :label="$t('dashboardCustomiseBar.delete')" @click="confirmDeleteLayout" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -254,25 +254,25 @@
       <q-card class="dw-share">
         <q-card-section class="dw-share__head">
           <div>
-            <div class="home-eyebrow">Saved layouts</div>
-            <h2 class="dw-share__title">Rename layout</h2>
+            <div class="home-eyebrow">{{ $t('dashboardCustomiseBar.savedLayouts') }}</div>
+            <h2 class="dw-share__title">{{ $t('dashboardCustomiseBar.renameHeading') }}</h2>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('common.close')" v-close-popup />
         </q-card-section>
         <q-card-section class="dw-share__body">
           <q-input
             v-model="renameLabel"
             outlined
             dense
-            label="Layout name"
+            :label="$t('dashboardCustomiseBar.layoutName')"
             maxlength="40"
-            aria-label="New layout name"
+            :aria-label="$t('dashboardCustomiseBar.newLayoutNameAria')"
             @keyup.enter="confirmRename"
           />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn no-caps flat label="Cancel" v-close-popup />
-          <q-btn no-caps color="primary" icon="edit" label="Rename" :disable="!renameLabel.trim()" @click="confirmRename" />
+          <q-btn no-caps flat :label="$t('common.cancel')" v-close-popup />
+          <q-btn no-caps color="primary" icon="edit" :label="$t('dashboardCustomiseBar.rename')" :disable="!renameLabel.trim()" @click="confirmRename" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -435,6 +435,7 @@
 
 <script>
 import { DASHBOARD_PRESETS, serialiseLayout, parseLayoutText, widgetMeta } from 'src/services/dashboard/dashboardLayout'
+import { t } from 'src/i18n'
 
 export default {
   name: 'DashboardCustomiseBar',
@@ -478,7 +479,7 @@ export default {
           ...preset,
           needsAccount: preset.widgets.some(entry => widgetMeta(entry.type)?.requiresAccount),
           widgetSummary: labels.slice(0, 3).join(' · ') +
-            (labels.length > 3 ? ' +' + (labels.length - 3) + ' more' : '')
+            (labels.length > 3 ? ' ' + t('dashboardCustomiseBar.moreWidgets', { count: labels.length - 3 }) : '')
         }
       })
     },
@@ -488,14 +489,14 @@ export default {
     summary () {
       const changes = this.changes || {}
       const parts = []
-      if (changes.added) parts.push(countLabel(changes.added, 'widget added', 'widgets added'))
-      if (changes.removed) parts.push(countLabel(changes.removed, 'widget removed', 'widgets removed'))
-      if (changes.moved) parts.push('order changed')
-      if (changes.resized) parts.push(countLabel(changes.resized, 'widget resized', 'widgets resized'))
-      if (changes.configured) parts.push(countLabel(changes.configured, 'widget reconfigured', 'widgets reconfigured'))
-      if (changes.tilingChanged) parts.push('tiling changed')
-      if (changes.layoutChanged) parts.push('layout changed')
-      return parts.length ? parts.join(' · ') : 'Drag to reorder, change widths or add widgets.'
+      if (changes.added) parts.push(t('dashboardCustomiseBar.widgetsAdded', { count: changes.added }))
+      if (changes.removed) parts.push(t('dashboardCustomiseBar.widgetsRemoved', { count: changes.removed }))
+      if (changes.moved) parts.push(t('dashboardCustomiseBar.orderChanged'))
+      if (changes.resized) parts.push(t('dashboardCustomiseBar.widgetsResized', { count: changes.resized }))
+      if (changes.configured) parts.push(t('dashboardCustomiseBar.widgetsReconfigured', { count: changes.configured }))
+      if (changes.tilingChanged) parts.push(t('dashboardCustomiseBar.tilingChanged'))
+      if (changes.layoutChanged) parts.push(t('dashboardCustomiseBar.layoutChanged'))
+      return parts.length ? parts.join(' · ') : t('dashboardCustomiseBar.summaryHint')
     },
     exportText () {
       return serialiseLayout(this.layout)
@@ -528,7 +529,7 @@ export default {
     },
     openSaveDialog () {
       this.closeLayoutsMenu()
-      this.saveLabel = 'Layout ' + (this.layouts.length + 1)
+      this.saveLabel = t('dashboardCustomiseBar.defaultLayoutName', { number: this.layouts.length + 1 })
       this.saveOpen = true
     },
     confirmSave () {
@@ -564,9 +565,9 @@ export default {
     async copyExport () {
       try {
         await navigator.clipboard.writeText(this.exportText)
-        this.$q.notify({ type: 'positive', message: 'Layout string copied' })
+        this.$q.notify({ type: 'positive', message: t('dashboardCustomiseBar.layoutCopied') })
       } catch {
-        this.$q.notify({ type: 'negative', message: 'Could not copy — select the text manually' })
+        this.$q.notify({ type: 'negative', message: t('dashboardCustomiseBar.copyFailed') })
       }
     },
     applyImport () {
@@ -577,12 +578,8 @@ export default {
       }
       this.$emit('import', result.layout)
       this.importOpen = false
-      this.$q.notify({ type: 'positive', message: 'Layout imported — review it, then press Save' })
+      this.$q.notify({ type: 'positive', message: t('dashboardCustomiseBar.layoutImported') })
     }
   }
-}
-
-function countLabel (count, singular, plural) {
-  return count + ' ' + (count === 1 ? singular : plural)
 }
 </script>

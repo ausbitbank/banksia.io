@@ -3,18 +3,18 @@
     <q-card-section>
       <div class="recovery-mini__head">
         <div>
-          <div class="recovery-mini__eyebrow">Printable card</div>
-          <h2 class="recovery-mini__title">Recovery card &amp; QR</h2>
+          <div class="recovery-mini__eyebrow">{{ $t('recoveryCardCard.eyebrow') }}</div>
+          <h2 class="recovery-mini__title">{{ $t('recoveryCardCard.title') }}</h2>
         </div>
-        <q-badge color="grey-7" label="Public data" />
+        <q-badge color="grey-7" :label="$t('recoveryCardCard.publicData')" />
       </div>
 
       <p class="recovery-mini__hint">
-        A print-friendly card with the account, trustee, public authorities and fingerprint. Keep it with your offline backups, never with your private keys.
+        {{ $t('recoveryCardCard.intro') }}
       </p>
 
       <div v-if="!card" class="recovery-card-print__empty">
-        Load an account and authority fingerprint first.
+        {{ $t('recoveryCardCard.empty') }}
       </div>
 
       <template v-else>
@@ -24,25 +24,25 @@
             <code>{{ card.shortFingerprint }}</code>
           </div>
           <div class="recovery-card-print__facts">
-            <span>Trustee</span>
-            <strong>{{ card.recoveryAccount ? '@' + card.recoveryAccount : 'not set' }}</strong>
-            <span>Last owner update</span>
-            <strong>{{ card.ownerUpdate || 'unknown' }}</strong>
+            <span>{{ $t('recoveryCardCard.trustee') }}</span>
+            <strong>{{ card.recoveryAccount ? '@' + card.recoveryAccount : $t('recoveryCardCard.notSet') }}</strong>
+            <span>{{ $t('recoveryCardCard.lastOwnerUpdate') }}</span>
+            <strong>{{ card.ownerUpdate || $t('recoveryCardCard.unknown') }}</strong>
           </div>
           <div class="recovery-card-print__qr">
-            <img v-if="qrDataUrl" :src="qrDataUrl" :alt="'QR code for @' + card.account + ' recovery'" width="120" height="120">
+            <img v-if="qrDataUrl" :src="qrDataUrl" :alt="$t('recoveryCardCard.qrAlt', { account: card.account })" width="120" height="120">
             <span v-else-if="qrError">{{ qrError }}</span>
-            <span v-else>Rendering QR…</span>
+            <span v-else>{{ $t('recoveryCardCard.renderingQr') }}</span>
             <small>{{ qrCaption }}</small>
           </div>
         </div>
 
         <div class="recovery-card-print__actions">
-          <q-btn no-caps dense outline color="primary" icon="print" label="Print card" @click="print" />
-          <q-btn no-caps dense outline color="primary" icon="download" label="Download HTML" @click="download" />
+          <q-btn no-caps dense outline color="primary" icon="print" :label="$t('recoveryCardCard.print')" @click="print" />
+          <q-btn no-caps dense outline color="primary" icon="download" :label="$t('recoveryCardCard.download')" @click="download" />
         </div>
         <p class="recovery-mini__hint">
-          The QR points to the public recovery page, or to the trustee request link when one exists. It never contains a private key.
+          {{ $t('recoveryCardCard.qrHint') }}
         </p>
       </template>
     </q-card-section>
@@ -93,7 +93,9 @@ export default {
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(this.qrSvg)
     },
     qrCaption () {
-      return this.trusteeRequestLink ? 'Opens the trustee request link' : 'Opens the recovery console'
+      return this.trusteeRequestLink
+        ? this.$t('recoveryCardCard.qrCaptionTrustee')
+        : this.$t('recoveryCardCard.qrCaptionConsole')
     }
   },
   watch: {
@@ -111,13 +113,13 @@ export default {
       if (!payload) return
       const svg = await renderRecoveryCardQr(payload, { pixelSize: 5, border: 2 })
       if (!svg) {
-        this.qrError = 'The QR could not be rendered locally.'
+        this.qrError = this.$t('recoveryCardCard.qrRenderFailed')
         return
       }
       this.qrSvg = svg
     },
     html () {
-      if (!this.card) throw new Error('No recovery card is available.')
+      if (!this.card) throw new Error(this.$t('recoveryCardCard.noCard'))
       return renderRecoveryCardHtml(this.card, { qrSvg: this.qrSvg })
     },
     print () {
@@ -125,7 +127,7 @@ export default {
         const html = this.html()
         const popup = typeof window !== 'undefined' ? window.open('', '_blank', 'noopener,noreferrer') : null
         if (!popup) {
-          this.$q.notify({ type: 'negative', message: 'The browser blocked the print window. Allow pop-ups or download the HTML.' })
+          this.$q.notify({ type: 'negative', message: this.$t('recoveryCardCard.printBlocked') })
           return
         }
         popup.document.write(html)
@@ -135,15 +137,15 @@ export default {
           try { popup.print() } catch { /* The print dialog is best-effort. */ }
         }, 250)
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not open the printable card.' })
+        this.$q.notify({ type: 'negative', message: error?.message || this.$t('recoveryCardCard.printFailed') })
       }
     },
     download () {
       try {
         const status = exportFile(recoveryCardFilename(this.card), this.html(), 'text/html')
-        if (status !== true) this.$q.notify({ type: 'negative', message: 'The browser could not download the recovery card.' })
+        if (status !== true) this.$q.notify({ type: 'negative', message: this.$t('recoveryCardCard.downloadFailed') })
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not build the recovery card.' })
+        this.$q.notify({ type: 'negative', message: error?.message || this.$t('recoveryCardCard.buildFailed') })
       }
     }
   }

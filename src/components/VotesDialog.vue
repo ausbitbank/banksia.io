@@ -2,54 +2,54 @@
   <q-card flat class="votes-dialog">
     <div class="votes-dialog__head">
       <div class="votes-dialog__intro">
-        <div class="votes-dialog__eyebrow">Vote breakdown</div>
-        <h2 class="votes-dialog__title">Who voted on this post</h2>
+        <div class="votes-dialog__eyebrow">{{ $t('votesDialog.eyebrow') }}</div>
+        <h2 class="votes-dialog__title">{{ $t('votesDialog.title') }}</h2>
       </div>
-      <q-btn flat dense round icon="close" aria-label="Close vote breakdown" title="Close" v-close-popup class="votes-dialog__close" />
+      <q-btn flat dense round icon="close" :aria-label="$t('votesDialog.closeAria')" :title="$t('common.close')" v-close-popup class="votes-dialog__close" />
     </div>
 
     <div class="votes-dialog__summary" role="list">
       <div class="votes-summary votes-summary--up" role="listitem">
         <q-icon name="thumb_up_alt" size="17px" aria-hidden="true" />
         <strong>{{ tidyNumber(upvotesOnly.length) }}</strong>
-        <span>upvote{{ upvotesOnly.length === 1 ? '' : 's' }}</span>
+        <span>{{ $t('votesDialog.upvotes', { count: upvotesOnly.length }) }}</span>
       </div>
       <div v-if="downvotesOnly.length > 0" class="votes-summary votes-summary--down" role="listitem">
         <q-icon name="thumb_down_alt" size="17px" aria-hidden="true" />
         <strong>{{ tidyNumber(downvotesOnly.length) }}</strong>
-        <span>downvote{{ downvotesOnly.length === 1 ? '' : 's' }}</span>
+        <span>{{ $t('votesDialog.downvotes', { count: downvotesOnly.length }) }}</span>
       </div>
       <div v-if="unvotesOnly.length > 0" class="votes-summary votes-summary--muted" role="listitem">
         <q-icon name="remove_circle_outline" size="17px" aria-hidden="true" />
         <strong>{{ tidyNumber(unvotesOnly.length) }}</strong>
-        <span>unvote{{ unvotesOnly.length === 1 ? '' : 's' }}</span>
+        <span>{{ $t('votesDialog.unvotes', { count: unvotesOnly.length }) }}</span>
       </div>
       <div v-if="upvoteTotals.count > 0" class="votes-summary votes-summary--up votes-summary--value" role="listitem">
         <q-icon name="monetization_on" size="17px" aria-hidden="true" />
         <strong>{{ summaryValueLabel(upvoteTotals, false) }}</strong>
-        <span>upvoted</span>
+        <span>{{ $t('votesDialog.upvoted') }}</span>
       </div>
       <div v-if="downvoteTotals.count > 0" class="votes-summary votes-summary--down votes-summary--value" role="listitem">
         <q-icon name="monetization_on" size="17px" aria-hidden="true" />
         <strong>{{ summaryValueLabel(downvoteTotals, true) }}</strong>
-        <span>downvoted</span>
+        <span>{{ $t('votesDialog.downvoted') }}</span>
       </div>
-      <div v-if="valuationLoading && pricedVotes.length && upvoteTotals.count === 0 && downvoteTotals.count === 0" class="votes-summary votes-summary--muted" role="listitem" title="Loading the reward pool and HBD price feed">
+      <div v-if="valuationLoading && pricedVotes.length && upvoteTotals.count === 0 && downvoteTotals.count === 0" class="votes-summary votes-summary--muted" role="listitem" :title="$t('votesDialog.pricingTitle')">
         <q-spinner size="14px" color="primary" />
-        <span>Pricing votes…</span>
+        <span>{{ $t('votesDialog.pricingVotes') }}</span>
       </div>
-      <div v-if="totalRshares > 0" class="votes-summary votes-summary--muted" role="listitem" title="Total rshares from upvotes">
+      <div v-if="totalRshares > 0" class="votes-summary votes-summary--muted" role="listitem" :title="$t('votesDialog.totalRsharesTitle')">
         <q-icon name="insights" size="17px" aria-hidden="true" />
         <strong>{{ compactNumber(totalRshares) }}</strong>
         <span>rshares</span>
       </div>
     </div>
 
-    <div role="group" v-if="downvotesOnly.length" class="votes-dialog__context" aria-label="Downvote context">
-      <span><strong>{{ context.distinctDown }}</strong> distinct downvoter{{ context.distinctDown === 1 ? '' : 's' }}</span>
-      <span><strong>{{ context.distinctUp }}</strong> distinct upvoter{{ context.distinctUp === 1 ? '' : 's' }}</span>
-      <span>top stake share <strong>{{ context.stakeConcentration }}%</strong></span>
-      <span>net direction <strong>{{ context.netDirection }}</strong></span>
+    <div role="group" v-if="downvotesOnly.length" class="votes-dialog__context" :aria-label="$t('votesDialog.contextAria')">
+      <span><strong>{{ context.distinctDown }}</strong> {{ $t('votesDialog.distinctDown', { count: context.distinctDown }) }}</span>
+      <span><strong>{{ context.distinctUp }}</strong> {{ $t('votesDialog.distinctUp', { count: context.distinctUp }) }}</span>
+      <span>{{ $t('votesDialog.topStakeShare') }} <strong>{{ context.stakeConcentration }}%</strong></span>
+      <span>{{ $t('votesDialog.netDirection') }} <strong>{{ context.netDirection }}</strong></span>
     </div>
 
     <q-tabs
@@ -60,20 +60,20 @@
       active-color="primary"
       indicator-color="primary"
       class="votes-dialog__tabs"
-      aria-label="Vote view"
+      :aria-label="$t('votesDialog.viewAria')"
     >
-      <q-tab name="influencers" icon="analytics" label="Top voters" />
-      <q-tab name="table" icon="table_view" label="Full data" />
+      <q-tab name="influencers" icon="analytics" :label="$t('votesPage.topVoters')" />
+      <q-tab name="table" icon="table_view" :label="$t('votesDialog.fullData')" />
     </q-tabs>
 
     <div v-if="view === 'influencers'" class="votes-dialog__body">
       <section v-if="biggestUpvotes.length" aria-labelledby="votes-top-up">
-        <h3 id="votes-top-up" class="votes-dialog__section-title">Largest upvotes</h3>
+        <h3 id="votes-top-up" class="votes-dialog__section-title">{{ $t('votesDialog.largestUpvotes') }}</h3>
         <ul class="votes-grid">
           <li v-for="voter in biggestUpvotes" :key="voter.voter" class="votes-grid__item">
             <router-link :to="linkAccount(voter.voter)" class="votes-grid__link" :title="voterTitle(voter)">
               <q-avatar size="34px" class="votes-grid__avatar">
-                <q-img :src="getHiveAvatarUrl(voter.voter)" :alt="'Avatar of @' + voter.voter" />
+                <q-img :src="getHiveAvatarUrl(voter.voter)" :alt="$t('votesDialog.avatarAlt', { user: voter.voter })" />
               </q-avatar>
               <span class="votes-grid__name">@{{ voter.voter }}</span>
               <span class="votes-grid__meta">
@@ -86,12 +86,12 @@
       </section>
 
       <section v-if="biggestDownvotes.length" aria-labelledby="votes-top-down">
-        <h3 id="votes-top-down" class="votes-dialog__section-title">Largest downvotes</h3>
+        <h3 id="votes-top-down" class="votes-dialog__section-title">{{ $t('votesDialog.largestDownvotes') }}</h3>
         <ul class="votes-grid">
           <li v-for="voter in biggestDownvotes" :key="voter.voter" class="votes-grid__item">
             <router-link :to="linkAccount(voter.voter)" class="votes-grid__link votes-grid__link--down" :title="voterTitle(voter)">
               <q-avatar size="34px" class="votes-grid__avatar">
-                <q-img :src="getHiveAvatarUrl(voter.voter)" :alt="'Avatar of @' + voter.voter" />
+                <q-img :src="getHiveAvatarUrl(voter.voter)" :alt="$t('votesDialog.avatarAlt', { user: voter.voter })" />
               </q-avatar>
               <span class="votes-grid__name">@{{ voter.voter }}</span>
               <span class="votes-grid__meta">
@@ -105,33 +105,33 @@
 
       <div v-if="activeLoading" class="votes-dialog__empty" role="status">
         <q-spinner color="primary" size="20px" />
-        <span>Loading the current votes…</span>
+        <span>{{ $t('votesDialog.loadingVotes') }}</span>
       </div>
       <div v-else-if="activeError" class="votes-dialog__empty" role="alert">
         <q-icon name="cloud_off" size="22px" aria-hidden="true" />
         <span>{{ activeError }}</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadActiveVotes" />
+        <q-btn flat dense no-caps color="primary" :label="$t('votesPage.retry')" @click="loadActiveVotes" />
       </div>
 
       <div v-if="!activeLoading && !activeError && !biggestUpvotes.length && !biggestDownvotes.length" class="votes-dialog__empty">
         <q-icon name="thumb_up_off_alt" size="22px" aria-hidden="true" />
-        <span>No votes have been cast on this post yet.</span>
+        <span>{{ $t('votesDialog.noVotes') }}</span>
       </div>
     </div>
 
     <div v-else class="votes-dialog__table-wrap">
       <div v-if="activeLoading && pricedVotes.length" class="votes-dialog__inline-state" role="status">
         <q-spinner color="primary" size="16px" />
-        <span>Updating the current votes…</span>
+        <span>{{ $t('votesDialog.updatingVotes') }}</span>
       </div>
       <div v-else-if="activeError" class="votes-dialog__inline-state" role="alert">
         <q-icon name="cloud_off" size="18px" aria-hidden="true" />
         <span>{{ activeError }}</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadActiveVotes" />
+        <q-btn flat dense no-caps color="primary" :label="$t('votesPage.retry')" @click="loadActiveVotes" />
       </div>
       <div v-if="valueLegend" class="votes-dialog__legend">
         <span>{{ valueLegend }}</span>
-        <q-btn v-if="showValuationRetry" flat dense no-caps size="sm" color="primary" label="Retry" @click="loadValuation" />
+        <q-btn v-if="showValuationRetry" flat dense no-caps size="sm" color="primary" :label="$t('votesPage.retry')" @click="loadValuation" />
       </div>
 
       <q-table
@@ -144,16 +144,16 @@
         hide-bottom
         separator="horizontal"
         class="votes-dialog__table"
-        aria-label="All votes"
+        :aria-label="$t('votesDialog.tableAria')"
       >
         <template #no-data>
           <div v-if="activeLoading" class="votes-dialog__empty votes-dialog__empty--table" role="status">
             <q-spinner color="primary" size="20px" />
-            <span>Loading the current votes…</span>
+            <span>{{ $t('votesDialog.loadingVotes') }}</span>
           </div>
           <div v-else-if="!activeError" class="votes-dialog__empty votes-dialog__empty--table">
             <q-icon name="thumb_up_off_alt" size="22px" aria-hidden="true" />
-            <span>No votes have been cast on this post yet.</span>
+            <span>{{ $t('votesDialog.noVotes') }}</span>
           </div>
         </template>
         <template #body-cell-voter="props">
@@ -166,7 +166,7 @@
         </template>
         <template #body-cell-value="props">
           <q-td :props="props" class="votes-dialog__num votes-dialog__value" :title="amountTitleText(props.row)">
-            <span v-if="props.row.valueSource === 'signal'" class="votes-dialog__value-note">after payout</span>
+            <span v-if="props.row.valueSource === 'signal'" class="votes-dialog__value-note">{{ $t('votesPage.payoutAfterPayout') }}</span>
             <template v-else-if="hasAmount(props.row)">
               <span class="votes-dialog__value-main" :class="valueTone(props.row)">{{ amountPrimary(props.row) }}</span>
               <span v-if="amountSecondary(props.row)" class="votes-dialog__value-sub">{{ amountSecondary(props.row) }}</span>
@@ -190,6 +190,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { formatNumber, t } from 'src/i18n'
 import { formatReputation } from 'src/services/comments'
 import { downvoteContext } from 'src/services/downvote/downvotes'
 import { fetchActiveVotes } from 'src/services/account/accountDownvotes'
@@ -205,12 +206,12 @@ export default {
     return {
       view: 'influencers',
       voteColumns: [
-        { name: 'voter', label: 'Voter', field: 'voter', sortable: true, align: 'left' },
-        { name: 'percent', label: 'Weight', field: 'percent', sortable: true, align: 'right' },
-        { name: 'value', label: 'Value', field: 'valueSort', sortable: true, align: 'right' },
+        { name: 'voter', label: t('votesPage.voter'), field: 'voter', sortable: true, align: 'left' },
+        { name: 'percent', label: t('votesPage.weight'), field: 'percent', sortable: true, align: 'right' },
+        { name: 'value', label: t('votesPage.value'), field: 'valueSort', sortable: true, align: 'right' },
         { name: 'rshares', label: 'Rshares', field: 'rshares', sortable: true, align: 'right' },
-        { name: 'reputation', label: 'Reputation', field: 'reputation', sortable: true, align: 'right' },
-        { name: 'time', label: 'When', field: 'time', sortable: true, align: 'right' }
+        { name: 'reputation', label: t('votesDialog.colReputation'), field: 'reputation', sortable: true, align: 'right' },
+        { name: 'time', label: t('votesDialog.colWhen'), field: 'time', sortable: true, align: 'right' }
       ],
       activeVotes: [],
       activeLoaded: false,
@@ -291,13 +292,14 @@ export default {
       if (!this.pricedVotes.length) return ''
       if (this.hasPostShare) {
         const info = postPayoutInfo(this.post)
-        const kind = info.paid ? 'final' : 'current pending'
-        return 'Each value is that vote\'s share of the post\'s ' + kind + ' payout (' + this.formatHbd(info.totalHbd) + ').'
+        return this.$t(info.paid ? 'votesDialog.legendShareFinal' : 'votesDialog.legendSharePending', {
+          amount: this.formatHbd(info.totalHbd)
+        })
       }
-      if (this.valuationLoading) return 'Estimating values from rshares…'
-      if (!this.voteValuesEstimated) return 'Vote values are unavailable right now.'
-      if (this.hiveUsd <= 0) return 'Values are estimated from rshares at the current reward pool; no HBD price feed is available right now.'
-      return 'Values are estimated from each vote\'s rshares at the current reward pool and price feed.'
+      if (this.valuationLoading) return this.$t('votesDialog.legendEstimating')
+      if (!this.voteValuesEstimated) return this.$t('votesDialog.legendUnavailable')
+      if (this.hiveUsd <= 0) return this.$t('votesDialog.legendEstimatedNoPrice')
+      return this.$t('votesDialog.legendEstimated')
     },
     showValuationRetry () {
       return !this.hasPostShare && !this.valuationLoading && !!this.valuationError
@@ -312,7 +314,7 @@ export default {
         this.activeVotes = await fetchActiveVotes(this.author, this.permlink)
         this.activeLoaded = true
       } catch (error) {
-        this.activeError = error?.message || 'Could not load active votes.'
+        this.activeError = error?.message || this.$t('votesDialog.activeVotesError')
       } finally {
         this.activeLoading = false
       }
@@ -330,13 +332,13 @@ export default {
           this.rewardFund = fund.value || null
         } else {
           this.rewardFund = null
-          this.valuationError = fund.reason?.message || 'Could not load the reward fund.'
+          this.valuationError = fund.reason?.message || this.$t('votesDialog.rewardFundError')
         }
         if (median.status === 'fulfilled') {
           this.medianHistory = median.value || null
         } else {
           this.medianHistory = null
-          this.valuationError = this.valuationError || median.reason?.message || 'Could not load the HBD price feed.'
+          this.valuationError = this.valuationError || median.reason?.message || this.$t('votesDialog.priceFeedError')
         }
       } finally {
         this.valuationLoading = false
@@ -352,7 +354,7 @@ export default {
       return (scaled > 0 ? '+' : '') + scaled + '%'
     },
     tidyNumber (value) {
-      return Number(value || 0).toLocaleString('en-US')
+      return formatNumber(Number(value || 0))
     },
     compactNumber (value) {
       const number = Number(value) || 0
@@ -400,7 +402,7 @@ export default {
       if (!Number.isFinite(number) || number === 0) return '—'
       const abs = Math.abs(number)
       let amount
-      if (abs >= 1000) amount = abs.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      if (abs >= 1000) amount = formatNumber(abs, { maximumFractionDigits: 0 })
       else if (abs >= 0.01) amount = abs.toFixed(2)
       else if (abs >= 0.0001) amount = abs.toFixed(4)
       else amount = '<0.0001'
@@ -443,7 +445,7 @@ export default {
       return ''
     },
     amountTitleText (vote) {
-      if (vote?.valueSource === 'signal') return 'Cast after the payout window; no payout impact.'
+      if (vote?.valueSource === 'signal') return this.$t('votesDialog.titleSignal')
       if (!this.hasAmount(vote)) return ''
       const parts = []
       if (typeof vote.valueUsd === 'number' && Number.isFinite(vote.valueUsd) && vote.valueUsd !== 0) {
@@ -455,9 +457,9 @@ export default {
       let basis
       if (vote.valueSource === 'post') {
         const paid = postPayoutInfo(this.post).paid
-        basis = paid ? 'share of the final payout' : 'share of the current pending payout'
+        basis = paid ? this.$t('votesDialog.basisFinal') : this.$t('votesDialog.basisPending')
       } else {
-        basis = 'estimated from rshares and the reward pool'
+        basis = this.$t('votesDialog.basisEstimated')
       }
       return parts.join(' ') + ' · ' + basis
     },

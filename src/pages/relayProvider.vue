@@ -1,10 +1,10 @@
 <template>
   <q-page class="relay-provider-page">
     <div class="relay-provider-shell">
-      <nav class="relay-provider-crumb" aria-label="Breadcrumb">
-        <router-link to="/relays">Vault relays</router-link>
+      <nav class="relay-provider-crumb" :aria-label="$t('relayProvider.breadcrumb')">
+        <router-link to="/relays">{{ $t('relayProvider.vaultRelays') }}</router-link>
         <span aria-hidden="true">/</span>
-        <span>{{ provider ? provider.title : 'Relay plan' }}</span>
+        <span>{{ provider ? provider.title : $t('relayProvider.relayPlan') }}</span>
       </nav>
 
       <div v-if="loading" class="relay-provider-state" role="status" aria-busy="true">
@@ -15,25 +15,23 @@
 
       <q-banner v-else-if="error" rounded class="relay-provider-banner relay-provider-banner--warning" role="alert">
         <template #avatar><q-icon name="error_outline" /></template>
-        <h1 class="relay-provider-state__title">Relay plan unavailable</h1>
+        <h1 class="relay-provider-state__title">{{ $t('relayProvider.unavailableTitle') }}</h1>
         <p>{{ error }}</p>
-        <q-btn outline no-caps color="primary" label="Back to relay directory" to="/relays" />
+        <q-btn outline no-caps color="primary" :label="$t('relayProvider.backToDirectory')" to="/relays" />
       </q-banner>
 
       <template v-else-if="provider">
         <header class="relay-provider-head">
-          <p class="relay-provider-kicker">Managed Vault relay</p>
+          <p class="relay-provider-kicker">{{ $t('relayProvider.kicker') }}</p>
           <h1 class="relay-provider-title">{{ provider.title }}</h1>
           <p class="relay-provider-author">
-            Operated by <router-link :to="'/@' + provider.author">@{{ provider.author }}</router-link>
+            {{ $t('relayProvider.operatedBy') }} <router-link :to="'/@' + provider.author">@{{ provider.author }}</router-link>
             <template v-if="provider.relay.region">
               <span aria-hidden="true"> · </span>{{ provider.relay.region }}
             </template>
           </p>
           <p class="relay-provider-lede">
-            This is a Hive Open Market subscription for relay hosting. You pay the
-            provider directly; the relay only receives a signed certificate and
-            this period's encrypted bundle. It never receives your Hive keys.
+            {{ $t('relayProvider.lede') }}
           </p>
         </header>
 
@@ -54,62 +52,58 @@
                 </div>
 
                 <dl class="relay-provider-facts">
-                  <div><dt>Relay account</dt><dd>@{{ provider.relay.relayAccount }}</dd></div>
-                  <div><dt>Onboarding</dt><dd>{{ onboardingLabel }}</dd></div>
-                  <div><dt>Capacity</dt><dd>{{ capacityLabel }}</dd></div>
+                  <div><dt>{{ $t('relayProvider.relayAccount') }}</dt><dd>@{{ provider.relay.relayAccount }}</dd></div>
+                  <div><dt>{{ $t('relayProvider.onboarding') }}</dt><dd>{{ onboardingLabel }}</dd></div>
+                  <div><dt>{{ $t('relayProvider.capacity') }}</dt><dd>{{ capacityLabel }}</dd></div>
                   <template v-if="status">
-                    <div><dt>Tenants</dt><dd>{{ status.tenants }}<template v-if="status.capacity.maxTenants"> / {{ status.capacity.maxTenants }}</template></dd></div>
-                    <div><dt>Uptime at report</dt><dd>{{ relayUptime }} · v{{ status.version }}</dd></div>
-                    <div><dt>Relay resources</dt><dd>{{ Math.round(status.capacity.hp) }} HP · {{ status.capacity.maxRc ? compactRc(status.capacity.maxRc) + ' RC' : 'RC unavailable' }}</dd></div>
+                    <div><dt>{{ $t('relayProvider.tenants') }}</dt><dd>{{ status.tenants }}<template v-if="status.capacity.maxTenants"> / {{ status.capacity.maxTenants }}</template></dd></div>
+                    <div><dt>{{ $t('relayProvider.uptimeAtReport') }}</dt><dd>{{ relayUptime }} · v{{ status.version }}</dd></div>
+                    <div><dt>{{ $t('relayProvider.relayResources') }}</dt><dd>{{ Math.round(status.capacity.hp) }} HP · {{ status.capacity.maxRc ? compactRc(status.capacity.maxRc) + ' RC' : $t('relayProvider.rcUnavailable') }}</dd></div>
                   </template>
                 </dl>
 
                 <p v-if="!portalReady" class="relay-provider-note relay-provider-note--warn">
-                  This relay has not published its status yet, so onboarding is
-                  unavailable. Check back later or choose another provider.
+                  {{ $t('relayProvider.notPublishedNote') }}
                 </p>
                 <p class="relay-provider-note">
-                  The relay is optional. You can revoke the certificate at any time
-                  and return to the normal paywall and manual issuance.
+                  {{ $t('relayProvider.optionalNote') }}
                 </p>
               </q-card-section>
             </q-card>
 
             <q-card flat bordered class="relay-provider-card">
               <q-card-section>
-                <h2 class="relay-provider-subtitle">{{ paymentState === 'paid' ? 'Payment confirmed' : 'Start the service' }}</h2>
+                <h2 class="relay-provider-subtitle">{{ paymentState === 'paid' ? $t('relayProvider.paymentConfirmed') : $t('relayProvider.startService') }}</h2>
                 <q-banner v-if="!loggedInUser" rounded class="relay-provider-banner relay-provider-banner--warning">
                   <template #avatar><q-icon name="login" /></template>
-                  Sign in with the Hive account that owns the blog so the payment
-                  and the relay certificate use the same account.
+                  {{ $t('relayProvider.signInBanner') }}
                 </q-banner>
 
                 <template v-if="paymentState === 'paid'">
                   <p class="relay-provider-muted">
-                    We found your relay payment. Continue to create the certificate
-                    and send this period's bundle.
+                    {{ $t('relayProvider.paidBody') }}
                   </p>
                 </template>
 
                 <template v-else>
                   <p class="relay-provider-muted">
-                    The payment is a direct recurrent HBD transfer to
-                    @{{ provider.author }}. Nothing is broadcast until you approve it
-                    in the signing queue.
+                    {{ $t('relayProvider.payBody', { author: provider.author }) }}
                   </p>
 
                   <p v-if="!executions" class="relay-provider-error" role="alert">
-                    This relay plan does not have a valid recurring payment schedule,
-                    so it cannot be purchased.
+                    {{ $t('relayProvider.invalidSchedule') }}
                   </p>
 
                   <label class="relay-provider-terms">
-                    <q-checkbox v-model="accepted" color="primary" aria-label="I understand the relay subscription terms" />
+                    <q-checkbox v-model="accepted" color="primary" :aria-label="$t('relayProvider.termsAria')" />
                     <span>
-                      I understand this is a recurring payment of
-                      {{ provider.priceLabel }} {{ recurrencePhrase }} to
-                      @{{ provider.author }} for {{ executionLabel }}, and that I can cancel it
-                      from <router-link to="/orders">Orders</router-link>.
+                      {{ $t('relayProvider.termsPrefix', {
+                        price: provider.priceLabel,
+                        recurrence: recurrencePhrase,
+                        author: provider.author,
+                        execution: executionLabel
+                      }) }}
+                      <router-link to="/orders">{{ $t('relayProvider.ordersLink') }}</router-link>{{ $t('relayProvider.termsSuffix') }}
                     </span>
                   </label>
 
@@ -118,19 +112,19 @@
                       unelevated
                       no-caps
                       color="primary"
-                      :label="'Pay ' + provider.priceLabel + ' ' + recurrencePhrase"
+                      :label="$t('relayProvider.payButton', { price: provider.priceLabel, recurrence: recurrencePhrase })"
                       :disable="!canPay || queued"
                       @click="pay"
                     />
                     <q-btn
                       flat
                       no-caps
-                      label="Already paid? Check now"
+                      :label="$t('relayProvider.checkNowButton')"
                       :loading="checkingPayment"
                       :disable="!loggedInUser || !portalReady"
                       @click="checkPayment()"
                     />
-                    <q-btn flat no-caps label="Manage subscriptions" to="/orders" />
+                    <q-btn flat no-caps :label="$t('relayProvider.manageSubscriptions')" to="/orders" />
                   </div>
                 </template>
 
@@ -141,21 +135,19 @@
 
             <q-card v-if="paymentState === 'paid' || queued || paymentState === 'pending'" flat bordered class="relay-provider-card relay-provider-status" aria-live="polite">
               <q-card-section>
-                <h2 class="relay-provider-subtitle">Relay setup</h2>
+                <h2 class="relay-provider-subtitle">{{ $t('relayProvider.setupTitle') }}</h2>
                 <ol class="relay-provider-steps">
                   <li :class="{ 'relay-provider-step--done': paymentState === 'paid' }">
-                    <strong>Payment</strong> —
-                    <span v-if="paymentState === 'paid'">confirmed.</span>
-                    <span v-else>waiting for confirmation. This page checks automatically.</span>
+                    <strong>{{ $t('relayProvider.paymentStep') }}</strong> —
+                    <span v-if="paymentState === 'paid'">{{ $t('relayProvider.confirmed') }}</span>
+                    <span v-else>{{ $t('relayProvider.waitingConfirmation') }}</span>
                   </li>
                   <li :class="{ 'relay-provider-step--done': false }">
-                    <strong>Certificate</strong> — authorise
-                    <strong>@{{ provider.relay.relayAccount }}</strong> from your Vault
-                    dashboard.
+                    <strong>{{ $t('relayProvider.certificateStep') }}</strong> — {{ $t('relayProvider.certificateAuthorisePrefix') }}
+                    <strong>@{{ provider.relay.relayAccount }}</strong> {{ $t('relayProvider.certificateAuthoriseSuffix') }}
                   </li>
                   <li>
-                    <strong>Bundle</strong> — send this period's encrypted bundle.
-                    The relay finds the payment and accepts it automatically.
+                    <strong>{{ $t('relayProvider.bundleStep') }}</strong> — {{ $t('relayProvider.bundleBody') }}
                   </li>
                 </ol>
                 <div v-if="paymentState === 'paid'" class="relay-provider-actions">
@@ -165,14 +157,14 @@
                     no-caps
                     color="primary"
                     :to="authorizePath"
-                    :label="'Continue with @' + provider.relay.relayAccount"
+                    :label="$t('relayProvider.continueWith', { account: provider.relay.relayAccount })"
                   />
-                  <q-btn flat no-caps label="Check payment again" :loading="checkingPayment" @click="checkPayment()" />
-                  <q-btn flat no-caps label="Manage subscriptions" to="/orders" />
+                  <q-btn flat no-caps :label="$t('relayProvider.checkPaymentAgain')" :loading="checkingPayment" @click="checkPayment()" />
+                  <q-btn flat no-caps :label="$t('relayProvider.manageSubscriptions')" to="/orders" />
                 </div>
                 <p v-else class="relay-provider-note">
-                  Missed the confirmation? Wait for the transfer to confirm, then
-                  press <strong>Check now</strong> above.
+                  {{ $t('relayProvider.missedConfirmationPrefix') }}
+                  <strong>{{ $t('relayProvider.checkNow') }}</strong> {{ $t('relayProvider.missedConfirmationSuffix') }}
                 </p>
               </q-card-section>
             </q-card>
@@ -181,30 +173,27 @@
           <aside class="relay-provider-aside">
             <q-card flat bordered class="relay-provider-card">
               <q-card-section>
-                <h2 class="relay-provider-subtitle">Provider signals</h2>
+                <h2 class="relay-provider-subtitle">{{ $t('relayProvider.signalsTitle') }}</h2>
                 <dl v-if="trust" class="relay-provider-facts">
-                  <div><dt>On Hive</dt><dd>{{ trust.joinedLabel || '—' }}<template v-if="trust.ageLabel"> · {{ trust.ageLabel }}</template></dd></div>
-                  <div><dt>Reputation</dt><dd>{{ trust.reputationLabel || '—' }}</dd></div>
-                  <div><dt>Posts</dt><dd>{{ trust.postCount === null ? '—' : trust.postCount }}</dd></div>
-                  <div><dt>Listing</dt><dd>{{ shortDate(provider.created) }}</dd></div>
+                  <div><dt>{{ $t('relayProvider.onHive') }}</dt><dd>{{ trust.joinedLabel || '—' }}<template v-if="trust.ageLabel"> · {{ trust.ageLabel }}</template></dd></div>
+                  <div><dt>{{ $t('relayProvider.reputation') }}</dt><dd>{{ trust.reputationLabel || '—' }}</dd></div>
+                  <div><dt>{{ $t('relayProvider.postsLabel') }}</dt><dd>{{ trust.postCount === null ? '—' : trust.postCount }}</dd></div>
+                  <div><dt>{{ $t('relayProvider.listing') }}</dt><dd>{{ shortDate(provider.created) }}</dd></div>
                 </dl>
                 <p v-else class="relay-provider-note">
-                  Provider account signals could not be loaded. Review the listing
-                  and support link before paying.
+                  {{ $t('relayProvider.signalsUnavailable') }}
                 </p>
                 <p class="relay-provider-note">
-                  Public chain signals, not a buyer-protection rating. The relay
-                  holds content-key custody; self-hosting avoids that trust.
+                  {{ $t('relayProvider.signalsNote') }}
                 </p>
               </q-card-section>
             </q-card>
 
             <q-card flat bordered class="relay-provider-card">
               <q-card-section>
-                <h2 class="relay-provider-subtitle">Prefer self-custody?</h2>
+                <h2 class="relay-provider-subtitle">{{ $t('relayProvider.selfCustodyTitle') }}</h2>
                 <p class="relay-provider-muted">
-                  The same relay is open source. Run it on your own host and keep
-                  the bundle local.
+                  {{ $t('relayProvider.selfCustodyBody') }}
                 </p>
                 <a
                   class="relay-provider-button"
@@ -212,26 +201,25 @@
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  View the open-source relay
+                  {{ $t('relayProvider.viewOpenSource') }}
                 </a>
                 <p class="relay-provider-note">
-                  Self-hosting is the recommended path if you can run Node or Docker.
+                  {{ $t('relayProvider.selfCustodyNote') }}
                 </p>
               </q-card-section>
             </q-card>
 
             <q-card flat bordered class="relay-provider-card">
               <q-card-section>
-                <h2 class="relay-provider-subtitle">Provider</h2>
+                <h2 class="relay-provider-subtitle">{{ $t('relayProvider.providerTitle') }}</h2>
                 <p class="relay-provider-muted">
-                  Payments, status and support are tied to the Hive account that
-                  published this listing.
+                  {{ $t('relayProvider.providerNote') }}
                 </p>
                 <router-link class="relay-provider-link" :to="'/@' + provider.author">
-                  Open @{{ provider.author }}
+                  {{ $t('relayProvider.openProvider', { author: provider.author }) }}
                 </router-link>
                 <p class="relay-provider-note">
-                  <router-link to="/relays">Compare providers</router-link>
+                  <router-link to="/relays">{{ $t('relayProvider.compareProviders') }}</router-link>
                 </p>
               </q-card-section>
             </q-card>
@@ -505,6 +493,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 import { fetchAccount, fetchPostContent } from 'src/services/chain/chainData'
 import { buildPaymentOperation, maxSubscriptionExecutions } from 'src/services/shop/shopCart'
 import { buildSellerTrust } from 'src/services/shop/shopSeller'
@@ -553,7 +542,9 @@ export default {
       return buildSellerTrust(this.providerAccount, { product: this.provider })
     },
     recurrencePhrase () {
-      return this.provider ? 'every ' + relayProviderPeriod(this.provider) : 'each period'
+      return this.provider
+        ? t('relayProvider.everyPeriod', { period: relayProviderPeriod(this.provider) })
+        : t('relayProvider.eachPeriod')
     },
     effectiveProvider () {
       return withRelayStatus(this.provider, this.status)
@@ -562,17 +553,19 @@ export default {
       return Boolean(this.status && relayProviderPortal(this.effectiveProvider))
     },
     onboardingLabel () {
-      return this.portalReady ? 'Automatic upload portal' : 'Awaiting relay status'
+      return this.portalReady ? t('relayProvider.autoPortal') : t('relayProvider.awaitingRelayStatus')
     },
     capacityLabel () {
       const max = this.status ? Number(this.status.capacity.maxTenants) || 0 : 0
-      return max > 0 ? max + ' blog' + (max === 1 ? '' : 's') : 'Awaiting status'
+      return max > 0 ? t('relayProvider.capacityBlogs', { count: max }) : t('relayProvider.awaitingStatus')
     },
     executions () {
       return this.provider ? maxSubscriptionExecutions(this.provider.recurrenceHours) : 0
     },
     executionLabel () {
-      return this.executions ? this.executions + ' payments' : 'no valid payment schedule'
+      return this.executions
+        ? t('relayProvider.paymentCount', { count: this.executions })
+        : t('relayProvider.noValidSchedule')
     },
     operation () {
       if (!this.provider || !this.loggedInUser) return null
@@ -622,9 +615,9 @@ export default {
       try {
         const post = await fetchPostContent(author, permlink)
         const provider = parseRelayProvider(post)
-        if (!provider) throw new Error('That post is not a relay provider listing.')
+        if (!provider) throw new Error(t('relayProvider.notProviderListing'))
         if (!isRelayProviderAvailable(provider)) {
-          throw new Error('This relay listing is not currently accepting new creators.')
+          throw new Error(t('relayProvider.notAcceptingCreators'))
         }
         this.provider = provider
         fetchAccount(provider.relay.relayAccount).then(account => {
@@ -638,7 +631,7 @@ export default {
         }
         this.updateMeta()
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The relay plan could not be loaded.'
+        this.error = error && error.message ? error.message : t('relayProvider.loadError')
       } finally {
         this.loading = false
       }
@@ -679,14 +672,14 @@ export default {
         const body = await response.json().catch(() => ({}))
         if (response.status === 404) {
           if (this.paymentState !== 'paid') this.paymentState = 'unpaid'
-          if (!silent) this.claimError = body.error || 'No relay payment found yet.'
+          if (!silent) this.claimError = body.error || t('relayProvider.noPaymentFound')
           return this.paymentState
         }
-        this.claimError = body.error || 'The relay could not confirm the payment.'
+        this.claimError = body.error || t('relayProvider.confirmFailed')
         if (this.paymentState !== 'paid') this.paymentState = 'unpaid'
         return this.paymentState
       } catch {
-        if (!silent) this.claimError = 'Could not reach the relay portal. Try again in a minute.'
+        if (!silent) this.claimError = t('relayProvider.portalUnreachable')
         return this.paymentState
       } finally {
         this.checkingPayment = false
@@ -723,8 +716,11 @@ export default {
       if (!this.provider || typeof window === 'undefined') return
       const url = window.location.origin + '/relays/' + this.provider.author + '/' + this.provider.permlink
       setPageMeta({
-        title: this.provider.title + ' — Vault relay',
-        description: relayProviderBilling(this.provider) + ' managed Banksia Vault relay by @' + this.provider.author + '.',
+        title: t('relayProvider.metaTitle', { title: this.provider.title }),
+        description: t('relayProvider.metaDescription', {
+          billing: relayProviderBilling(this.provider),
+          author: this.provider.author
+        }),
         url: '/relays/' + this.provider.author + '/' + this.provider.permlink,
         type: 'website',
         baseUrl: window.location.origin,

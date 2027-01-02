@@ -2,16 +2,16 @@
   <div class="dw-hbd">
     <q-card-section class="dw-hbd__head">
       <div>
-        <div class="dw-hbd__eyebrow">Stablecoin</div>
-        <h2 class="dw-hbd__title">HBD peg &amp; yield</h2>
+        <div class="dw-hbd__eyebrow">{{ $t('widgetHbdPeg.eyebrow') }}</div>
+        <h2 class="dw-hbd__title">{{ $t('widgetHbdPeg.title') }}</h2>
       </div>
       <q-btn
         flat
         round
         dense
         icon="refresh"
-        aria-label="Refresh HBD data"
-        title="Refresh HBD data"
+        :aria-label="$t('widgetHbdPeg.refreshAria')"
+        :title="$t('widgetHbdPeg.refreshAria')"
         :loading="loading"
         @click="refresh"
       />
@@ -22,7 +22,7 @@
     <dashboard-widget-state
       v-else-if="state === 'error'"
       state="error"
-      :error="loadError || 'HBD data is unavailable right now.'"
+      :error="loadError || $t('widgetHbdPeg.dataUnavailable')"
       @retry="refresh"
     />
 
@@ -34,15 +34,15 @@
 
       <q-card-section v-if="!summary.hasData" class="home-panel__state">
         <q-icon name="paid" size="22px" aria-hidden="true" />
-        <span>HBD market data is unavailable right now.</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="refresh" />
+        <span>{{ $t('widgetHbdPeg.marketDataUnavailable') }}</span>
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('widgetHbdPeg.retry')" @click="refresh" />
       </q-card-section>
 
       <template v-else>
         <q-card-section class="dw-hbd__body">
           <div class="dw-hbd__peg">
             <div>
-              <span class="dw-hbd__label">HBD vs median</span>
+              <span class="dw-hbd__label">{{ $t('widgetHbdPeg.hbdVsMedian') }}</span>
               <span class="dw-hbd__peg-price">{{ summary.hbdLabel }}</span>
             </div>
             <span class="dw-hbd__peg-badge" :class="directionClass">{{ summary.premiumLabel }}</span>
@@ -50,42 +50,42 @@
 
           <dl class="dw-hbd__stats">
             <div>
-              <dt>Internal HIVE</dt>
+              <dt>{{ $t('widgetHbdPeg.internalHive') }}</dt>
               <dd>
                 {{ summary.internalLabel }}
-                <small class="dw-hbd__hint">Latest internal trade</small>
+                <small class="dw-hbd__hint">{{ $t('widgetHbdPeg.latestInternalTrade') }}</small>
               </dd>
             </div>
             <div>
-              <dt>Witness median</dt>
+              <dt>{{ $t('widgetHbdPeg.witnessMedian') }}</dt>
               <dd>
                 {{ summary.medianLabel }}
-                <small class="dw-hbd__hint">Uncorrected 3.5-day feed</small>
+                <small class="dw-hbd__hint">{{ $t('widgetHbdPeg.uncorrectedFeed') }}</small>
               </dd>
             </div>
             <div>
-              <dt>Redeems for</dt>
+              <dt>{{ $t('widgetHbdPeg.redeemsFor') }}</dt>
               <dd>
                 {{ redemptionHiveLabel }} HIVE
-                <small class="dw-hbd__hint">{{ summary.condition.haircutActive ? 'Corrected median' : 'Witness median' }}</small>
+                <small class="dw-hbd__hint">{{ summary.condition.haircutActive ? $t('widgetHbdPeg.correctedMedian') : $t('widgetHbdPeg.witnessMedian') }}</small>
               </dd>
             </div>
             <div>
-              <dt>Savings APR</dt>
+              <dt>{{ $t('widgetHbdPeg.savingsApr') }}</dt>
               <dd>
                 {{ aprLabel }}
-                <small class="dw-hbd__hint">Paid on HBD savings</small>
+                <small class="dw-hbd__hint">{{ $t('widgetHbdPeg.paidOnSavings') }}</small>
               </dd>
             </div>
             <div>
-              <dt>Debt ratio</dt>
+              <dt>{{ $t('widgetHbdPeg.debtRatio') }}</dt>
               <dd>
                 {{ summary.debt.label }}
                 <small class="dw-hbd__status" :class="debtClass">{{ summary.condition.state.label }}</small>
               </dd>
             </div>
             <div>
-              <dt>Print rate</dt>
+              <dt>{{ $t('widgetHbdPeg.printRate') }}</dt>
               <dd>
                 {{ summary.printRateLabel }}
                 <small class="dw-hbd__hint">{{ printHint }}</small>
@@ -95,17 +95,17 @@
 
           <div v-if="showProjection" class="dw-hbd__projection">
             <div class="dw-hbd__projection-head">
-              <span class="dw-hbd__label">Savings projection</span>
-              <span class="dw-hbd__hint">{{ formatAmount(summary.projection.amount, 0) }} HBD at {{ aprLabel }}</span>
+              <span class="dw-hbd__label">{{ $t('widgetHbdPeg.savingsProjection') }}</span>
+              <span class="dw-hbd__hint">{{ $t('widgetHbdPeg.projectionSummary', { amount: formatAmount(summary.projection.amount, 0), apr: aprLabel }) }}</span>
             </div>
             <div class="dw-hbd__projection-values">
               <div>
                 <strong>{{ annualLabel }}</strong>
-                <span>HBD / year</span>
+                <span>{{ $t('widgetHbdPeg.hbdPerYear') }}</span>
               </div>
               <div>
                 <strong>{{ monthlyLabel }}</strong>
-                <span>HBD / month</span>
+                <span>{{ $t('widgetHbdPeg.hbdPerMonth') }}</span>
               </div>
             </div>
           </div>
@@ -117,8 +117,8 @@
         </q-card-section>
 
         <q-card-section class="home-panel__footer dw-hbd__footer">
-          <router-link to="/hbd">HBD overview</router-link>
-          <router-link to="/markets">Markets</router-link>
+          <router-link to="/hbd">{{ $t('widgetHbdPeg.hbdOverview') }}</router-link>
+          <router-link to="/markets">{{ $t('home.links.markets') }}</router-link>
         </q-card-section>
       </template>
     </template>
@@ -370,6 +370,7 @@ import { fetchAccount, fetchFeedHistory, fetchGlobalProps } from 'src/services/c
 import { formatAmount } from 'src/services/market/market'
 import { parseAsset } from 'src/services/network'
 import { hbdPegSummary } from 'src/services/hbdPeg'
+import { t } from 'src/i18n'
 
 export default {
   name: 'WidgetHbdPeg',
@@ -441,9 +442,9 @@ export default {
       return 'is-muted'
     },
     printHint () {
-      if (this.summary.printRate === null) return 'Unavailable'
-      if (this.summary.printRate <= 0) return 'No new HBD printed'
-      return this.summary.printRate >= 100 ? 'Full HBD rewards' : 'Reduced HBD rewards'
+      if (this.summary.printRate === null) return t('widgetHbdPeg.printUnavailable')
+      if (this.summary.printRate <= 0) return t('widgetHbdPeg.noPrinting')
+      return this.summary.printRate >= 100 ? t('widgetHbdPeg.fullPrinting') : t('widgetHbdPeg.reducedPrinting')
     },
     haircutWarning () {
       const key = this.summary.condition.state.key
@@ -453,22 +454,28 @@ export default {
       const condition = this.summary.condition
       switch (condition.state.key) {
         case 'haircut':
-          return 'Haircut active — 1 HBD redeems for ' +
-            (condition.redemption.hivePerHbd === null ? '—' : formatAmount(condition.redemption.hivePerHbd, 2)) +
-            ' HIVE, not $1.00.'
+          return t('widgetHbdPeg.haircutActive', {
+            rate: condition.redemption.hivePerHbd === null ? '—' : formatAmount(condition.redemption.hivePerHbd, 2)
+          })
         case 'printing-halted':
-          return 'HBD printing is halted at ' + this.summary.debt.label + '. The ' +
-            this.summary.debt.hardLimit + '% haircut cutoff is ' +
-            this.summary.debt.distanceToHard.toFixed(2) + ' pts away.'
+          return t('widgetHbdPeg.printingHalted', {
+            debt: this.summary.debt.label,
+            limit: this.summary.debt.hardLimit,
+            distance: this.summary.debt.distanceToHard.toFixed(2)
+          })
         case 'printing-reduced':
-          return 'HBD printing is reduced at ' + this.summary.printRateLabel + '. The ' +
-            this.summary.debt.hardLimit + '% haircut cutoff is ' +
-            this.summary.debt.distanceToHard.toFixed(2) + ' pts away.'
+          return t('widgetHbdPeg.printingReduced', {
+            rate: this.summary.printRateLabel,
+            limit: this.summary.debt.hardLimit,
+            distance: this.summary.debt.distanceToHard.toFixed(2)
+          })
         case 'normal':
-          return 'Haircut rule inactive — ' + this.summary.debt.distanceToHard.toFixed(2) +
-            ' pts below the ' + this.summary.debt.hardLimit + '% cutoff.'
+          return t('widgetHbdPeg.haircutInactive', {
+            distance: this.summary.debt.distanceToHard.toFixed(2),
+            limit: this.summary.debt.hardLimit
+          })
         default:
-          return 'Haircut status is unavailable until the witness median and debt data load.'
+          return t('widgetHbdPeg.haircutUnavailable')
       }
     }
   },
@@ -506,12 +513,12 @@ export default {
 
       const anyFulfilled = results.some(result => result.status === 'fulfilled')
       if (!anyFulfilled) {
-        this.loadError = 'HBD market data is unavailable right now.'
+        this.loadError = t('widgetHbdPeg.marketDataUnavailable')
       } else if (!this.loaded) {
         this.loaded = true
-        if (failed) this.loadError = 'Some HBD data is unavailable right now.'
+        if (failed) this.loadError = t('widgetHbdPeg.someDataUnavailable')
       } else if (failed) {
-        this.loadError = 'Some HBD data could not be refreshed — showing the last good numbers.'
+        this.loadError = t('widgetHbdPeg.refreshFailed')
       }
 
       this.loading = false

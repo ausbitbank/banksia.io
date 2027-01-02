@@ -9,6 +9,7 @@
 // stays behind the paywall.
 
 import { normalizeAccountName } from 'src/utils/primitives'
+import { t } from 'src/i18n'
 
 import { defineStore } from 'pinia'
 import {
@@ -111,7 +112,7 @@ export const useVaultStore = defineStore('vault', {
   actions: {
     async ensureReaderKey (blog, options = {}) {
       const name = normalizeBlog(blog)
-      if (!name) throw new Error('A blog account is required for a reader key.')
+      if (!name) throw new Error(t('vaultStore.blogAccountRequired'))
       const account = normalizeAccountName(options && options.account)
       const id = readerKeyId(name, account)
       const existing = this.readerKeys[id] || await getReaderKey(name, account)
@@ -359,7 +360,7 @@ export const useVaultStore = defineStore('vault', {
               if (poll) this.startPoll({ blog: name, author, permlink, metadata, settings, readerAccount, device, timeoutMs, intervalMs })
               return { ok: false, ...state }
             }
-            this.setPostState(key, { status: 'unlocking', code: '', message: 'Unlocking…' })
+            this.setPostState(key, { status: 'unlocking', code: '', message: t('vaultStore.unlocking') })
             const result = await unlockSectionsWithGrants({
               bulletin: mergedBulletin,
               entriesByTier: new Map(available),
@@ -397,11 +398,13 @@ export const useVaultStore = defineStore('vault', {
               reader: {
                 ...result.reader,
                 account,
-                label: account ? 'Licensed to @' + account + ' · ' + result.period : ''
+                label: account
+                  ? t('vaultStore.licensedTo', { account, period: result.period })
+                  : ''
               },
               expires: result.expires,
               code: '',
-              message: lockedTiers.length ? 'Some sections need a higher membership level.' : vaultStatusMessage('unlocked'),
+              message: lockedTiers.length ? t('vaultStore.higherMembership') : vaultStatusMessage('unlocked'),
               error: '',
               bulletinAt: Date.now()
             })
@@ -429,7 +432,7 @@ export const useVaultStore = defineStore('vault', {
           this.setPostState(key, {
             status: 'unlocking',
             code: '',
-            message: 'Unlocking…'
+            message: t('vaultStore.unlocking')
           })
 
           let companionParts = null
@@ -488,7 +491,9 @@ export const useVaultStore = defineStore('vault', {
             reader: {
               ...result.reader,
               account,
-              label: account ? 'Licensed to @' + account + ' · ' + result.period : ''
+              label: account
+                ? t('vaultStore.licensedTo', { account, period: result.period })
+                : ''
             },
             expires: result.expires,
             code: '',
@@ -532,7 +537,7 @@ export const useVaultStore = defineStore('vault', {
       const name = normalizeBlog(blog)
       const key = postKey(name, permlink)
       if (!name || !permlink || !metadata || !vault) {
-        return { ok: false, ...this.setPostState(key, { status: 'owner-error', code: 'no-key', message: 'This vault cannot preview this post.' }) }
+        return { ok: false, ...this.setPostState(key, { status: 'owner-error', code: 'no-key', message: t('vaultStore.cannotPreview') }) }
       }
       this.setPostState(key, { status: 'checking', code: '', message: '', error: '' })
       const result = await decryptVaultForEditStatus({
@@ -544,8 +549,8 @@ export const useVaultStore = defineStore('vault', {
       })
       if (!result.ok) {
         const message = result.code === 'no-key'
-          ? 'This vault has no content key for this post. Import the vault that was active when you published it, or edit the post and replace the section.'
-          : 'This vault cannot decrypt this post. Use the vault that was active when you published it, or edit the post and replace the section.'
+          ? t('vaultStore.noContentKey')
+          : t('vaultStore.cannotDecrypt')
         const state = this.setPostState(key, {
           status: 'owner-error',
           code: result.code || 'decrypt',
@@ -560,9 +565,9 @@ export const useVaultStore = defineStore('vault', {
         sections: Array.isArray(result.sections) ? result.sections : null,
         period: metadata.kid || (result.sections && result.sections[0] && result.sections[0].kid) || '',
         expires: '',
-        reader: { account: name, label: 'Owner preview' },
+        reader: { account: name, label: t('vaultStore.ownerPreviewLabel') },
         code: '',
-        message: 'Owner preview.',
+        message: t('vaultStore.ownerPreviewMessage'),
         error: ''
       })
       return { ok: true, ...state }
@@ -584,8 +589,8 @@ export const useVaultStore = defineStore('vault', {
           if (state && (state.status === 'payment-pending' || state.status === 'device-pending')) {
             this.setPostState(key, {
               message: device
-                ? 'This device is registered, but no grant has arrived yet. Ask the creator to issue access, then check again.'
-                : 'No active grant was found for this device. Use "Use this device" to register it, or ask the creator to issue access.'
+                ? t('vaultStore.deviceGrantPending')
+                : t('vaultStore.noActiveGrant')
             })
           }
           return

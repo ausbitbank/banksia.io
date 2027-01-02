@@ -9,7 +9,7 @@
           :value="rcPercent"
           :color="rcColor"
           class="rc__bar account-stat__bar"
-          aria-label="Resource credits available"
+          :aria-label="$t('rc.availableAria')"
         />
         <small class="rc__legend">
           <span class="rc__dot" :class="'rc__dot--' + rcColor" aria-hidden="true"></span>
@@ -19,46 +19,46 @@
 
       <template v-else>
         <div class="rc__full-head">
-          <div class="rc__full-title">Resource credits</div>
-          <button type="button" class="rc__value rc__value--button" :aria-expanded="showAll" @click="showAll = !showAll" title="Show resource credit details">
+          <div class="rc__full-title">{{ $t('rc.title') }}</div>
+          <button type="button" class="rc__value rc__value--button" :aria-expanded="showAll" @click="showAll = !showAll" :title="$t('rc.showDetails')">
             {{ rcLabel }}%
             <q-icon name="info" size="15px" aria-hidden="true" />
           </button>
         </div>
-        <q-linear-progress rounded size="10px" :value="rcPercent" :color="rcColor" class="rc__bar rc__bar--full" aria-label="Resource credits available" />
+        <q-linear-progress rounded size="10px" :value="rcPercent" :color="rcColor" class="rc__bar rc__bar--full" :aria-label="$t('rc.availableAria')" />
         <div class="rc__full-legend">{{ rcStateLabel }}</div>
 
         <div class="rc__budget" v-if="!showAccountClaimsOnly">
-          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetComments }}</span><span class="rc__budget-label">comments</span></div>
-          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetVotes }}</span><span class="rc__budget-label">votes</span></div>
-          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetTransfers }}</span><span class="rc__budget-label">transfers</span></div>
-          <div class="rc__budget-item" :class="{ 'is-low': resourceBudgetClaimAccounts < 1 }"><span class="rc__budget-value">{{ resourceBudgetClaimAccounts }}</span><span class="rc__budget-label">account claims</span></div>
+          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetComments }}</span><span class="rc__budget-label">{{ $t('rc.budgetComments') }}</span></div>
+          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetVotes }}</span><span class="rc__budget-label">{{ $t('rc.budgetVotes') }}</span></div>
+          <div class="rc__budget-item"><span class="rc__budget-value">{{ resourceBudgetTransfers }}</span><span class="rc__budget-label">{{ $t('rc.budgetTransfers') }}</span></div>
+          <div class="rc__budget-item" :class="{ 'is-low': resourceBudgetClaimAccounts < 1 }"><span class="rc__budget-value">{{ resourceBudgetClaimAccounts }}</span><span class="rc__budget-label">{{ $t('rc.budgetAccounts') }}</span></div>
         </div>
-        <p class="rc__note">Approximate operation budgets; actual costs vary with chain state.</p>
+        <p class="rc__note">{{ $t('rc.note') }}</p>
 
         <div class="rc__actions">
-          <q-btn dense no-caps unelevated color="primary" icon="generating_tokens" label="Claim account token" @click="claimAccount()" v-if="loggedInUser && showAccountClaimsOnly" :disable="resourceBudgetClaimAccounts < 1" class="rc__action" />
-          <q-btn dense flat round color="grey" icon="refresh" title="Refresh resource credits" aria-label="Refresh resource credits" @click="init()" class="rc__refresh" />
+          <q-btn dense no-caps unelevated color="primary" icon="generating_tokens" :label="$t('rc.claimToken')" @click="claimAccount()" v-if="loggedInUser && showAccountClaimsOnly" :disable="resourceBudgetClaimAccounts < 1" class="rc__action" />
+          <q-btn dense flat round color="grey" icon="refresh" :title="$t('rc.refresh')" :aria-label="$t('rc.refresh')" @click="init()" class="rc__refresh" />
         </div>
       </template>
     </template>
 
     <div v-else class="rc__status" role="status" aria-live="polite">
       <template v-if="error">
-        <span class="rc__status-text">Resource credits could not be loaded.</span>
-        <q-btn flat dense no-caps label="Retry" color="primary" class="rc__status-retry" @click="init()" />
+        <span class="rc__status-text">{{ $t('rc.loadError') }}</span>
+        <q-btn flat dense no-caps :label="$t('rc.retry')" color="primary" class="rc__status-retry" @click="init()" />
       </template>
       <template v-else>
         <q-spinner size="14px" color="primary" aria-hidden="true" />
-        <span class="rc__status-text">Loading resource credits…</span>
+        <span class="rc__status-text">{{ $t('rc.loading') }}</span>
       </template>
     </div>
 
     <q-dialog v-model="showAll">
       <q-card flat class="rc-dialog">
         <div class="rc-dialog__head">
-          <div class="rc-dialog__eyebrow">Resource credits</div>
-          <h3 class="rc-dialog__title">Resource costs for @{{ username }}</h3>
+          <div class="rc-dialog__eyebrow">{{ $t('rc.title') }}</div>
+          <h3 class="rc-dialog__title">{{ $t('rc.costsFor', { username }) }}</h3>
         </div>
         <div class="rc-dialog__body">
           <jsonViewer v-if="RC !== {}" :data="RC" />
@@ -69,6 +69,7 @@
 </template>
 <script>
 import { defineAsyncComponent } from 'vue'
+import { t } from 'src/i18n'
 
 // Protocol approximations, not live chain quotes. Hive does not expose a stable
 // per-operation RC price through rc_api, and the real cost depends on the
@@ -124,10 +125,10 @@ export default {
       return 'green'
     },
     rcStateLabel: function () {
-      if (this.rcPercent === null) return 'Unavailable'
-      if (this.rcPercent <= 0.1) return 'Low'
-      if (this.rcPercent <= 0.3) return 'Running low'
-      return 'Healthy'
+      if (this.rcPercent === null) return t('rc.unavailable')
+      if (this.rcPercent <= 0.1) return t('rc.low')
+      if (this.rcPercent <= 0.3) return t('rc.runningLow')
+      return t('rc.healthy')
     },
     resourceBudgetComments: function () {
       if (this.RC.rc_manabar !== undefined) {

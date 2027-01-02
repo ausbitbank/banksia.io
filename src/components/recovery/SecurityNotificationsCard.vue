@@ -3,19 +3,19 @@
     <q-card-section>
       <div class="recovery-mini__head">
         <div>
-          <div class="recovery-mini__eyebrow">Notifications</div>
-          <h2 class="recovery-mini__title">Recovery alerts</h2>
+          <div class="recovery-mini__eyebrow">{{ $t('securityNotificationsCard.eyebrow') }}</div>
+          <h2 class="recovery-mini__title">{{ $t('securityNotificationsCard.title') }}</h2>
         </div>
-        <q-badge :color="state?.alerts?.length ? 'orange-9' : 'grey-7'" :text-color="state?.alerts?.length ? 'black' : 'white'" :label="(state?.alerts?.length || 0) + ' alert' + (state?.alerts?.length === 1 ? '' : 's')" />
+        <q-badge :color="state?.alerts?.length ? 'orange-9' : 'grey-7'" :text-color="state?.alerts?.length ? 'black' : 'white'" :label="$t('securityNotificationsCard.alertCount', { count: state?.alerts?.length || 0 })" />
       </div>
 
       <p class="recovery-mini__hint">
-        Opt in to a browser notification when a new recovery request appears or the public authority fingerprint changes. In-app alerts are always kept locally.
+        {{ $t('securityNotificationsCard.optInHint') }}
       </p>
 
       <div v-if="!supported" class="recovery-notify__status recovery-notify__status--muted">
         <q-icon name="notifications_off" size="14px" aria-hidden="true" />
-        <span>This browser does not support notifications. The in-app list still works.</span>
+        <span>{{ $t('securityNotificationsCard.unsupported') }}</span>
       </div>
 
       <div v-else class="recovery-notify__toggle">
@@ -23,27 +23,27 @@
           :model-value="enabled"
           color="primary"
           :disable="busy || !monitoringAllowed"
-          :label="enabled ? 'Browser notifications on' : 'Browser notifications off'"
+          :label="enabled ? $t('securityNotificationsCard.toggleOn') : $t('securityNotificationsCard.toggleOff')"
           @update:model-value="setEnabled"
         />
-        <span class="recovery-notify__permission">Permission: {{ permission }}</span>
-        <q-btn v-if="enabled && permission === 'granted'" flat dense no-caps size="sm" color="primary" icon="notifications_active" label="Test" @click="test" />
+        <span class="recovery-notify__permission">{{ $t('securityNotificationsCard.permission', { permission }) }}</span>
+        <q-btn v-if="enabled && permission === 'granted'" flat dense no-caps size="sm" color="primary" icon="notifications_active" :label="$t('securityNotificationsCard.test')" @click="test" />
       </div>
 
       <div v-if="!monitoringAllowed" class="recovery-notify__status recovery-notify__status--muted">
         <q-icon name="person_off" size="14px" aria-hidden="true" />
-        <span>Sign in as @{{ account }} to enable background checks and notifications. The in-app list still shows what this visit found.</span>
+        <span>{{ $t('securityNotificationsCard.signInToEnable', { account }) }}</span>
       </div>
 
       <div v-if="enabled && permission === 'denied'" class="recovery-notify__status recovery-notify__status--warn" role="status">
         <q-icon name="notifications_paused" size="14px" aria-hidden="true" />
-        <span>Permission was denied in this browser. Allow notifications in site settings, or keep using the in-app list.</span>
+        <span>{{ $t('securityNotificationsCard.denied') }}</span>
       </div>
 
       <div v-if="state?.alerts?.length" class="recovery-notify__list">
         <div v-for="alert in recentAlerts" :key="alert.id + alert.key" class="recovery-notify__alert">
           <div class="recovery-notify__alert-head">
-            <q-badge :color="alert.severity === 'critical' ? 'red-9' : 'orange-9'" text-color="white" :label="alert.severity === 'critical' ? 'Critical' : 'Warning'" />
+            <q-badge :color="alert.severity === 'critical' ? 'red-9' : 'orange-9'" text-color="white" :label="alert.severity === 'critical' ? $t('securityNotificationsCard.severityCritical') : $t('securityNotificationsCard.severityWarning')" />
             <span>{{ alert.title }}</span>
             <time :datetime="new Date(alert.at).toISOString()">{{ when(alert.at) }}</time>
           </div>
@@ -51,22 +51,23 @@
         </div>
       </div>
       <p v-else class="recovery-mini__hint">
-        No local alerts yet. Alerts appear here after a check finds a new recovery request or a changed authority fingerprint.
+        {{ $t('securityNotificationsCard.noAlerts') }}
       </p>
 
       <div class="recovery-notify__actions">
-        <q-btn v-if="state?.alerts?.length" flat dense no-caps color="negative" icon="clear_all" label="Clear alerts" @click="clear" />
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Check now" :loading="checking" @click="checkNow" />
+        <q-btn v-if="state?.alerts?.length" flat dense no-caps color="negative" icon="clear_all" :label="$t('securityNotificationsCard.clearAlerts')" @click="clear" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('securityNotificationsCard.checkNow')" :loading="checking" @click="checkNow" />
       </div>
 
       <p class="recovery-mini__hint">
-        No key material and no private account data is used. Nothing is sent to a Banksia server, and alerts stay on this device.
+        {{ $t('securityNotificationsCard.privacyHint') }}
       </p>
     </q-card-section>
   </q-card>
 </template>
 
 <script>
+import { formatDate, t } from 'src/i18n'
 import {
   appendSecurityAlerts,
   clearSecurityAlerts,
@@ -203,7 +204,7 @@ export default {
     async setEnabled (value) {
       if (!this.account) return
       if (value && !this.monitoringAllowed) {
-        this.$q.notify({ type: 'info', message: 'Sign in as @' + this.account + ' to enable notifications.' })
+        this.$q.notify({ type: 'info', message: t('securityNotificationsCard.notifySignIn', { account: this.account }) })
         return
       }
       this.busy = true
@@ -221,15 +222,15 @@ export default {
           this.enabled = false
           this.$q.notify({
             type: 'info',
-            message: 'Browser notifications are not allowed.',
-            caption: 'In-app recovery alerts remain available on this page.'
+            message: t('securityNotificationsCard.notAllowed'),
+            caption: t('securityNotificationsCard.notAllowedCaption')
           })
           return
         }
         saveSecurityNotificationPrefs(this.account, { enabled: true })
         this.enabled = true
         this.state = loadSecurityNotificationState(this.account)
-        this.$q.notify({ type: 'positive', message: 'Recovery notifications enabled.', caption: 'A visible tab shows alerts in-app; the browser notification is used while this tab is hidden.' })
+        this.$q.notify({ type: 'positive', message: t('securityNotificationsCard.enabledToast'), caption: t('securityNotificationsCard.enabledToastCaption') })
       } finally {
         this.busy = false
       }
@@ -238,8 +239,8 @@ export default {
       const delivered = deliverSecurityNotification({
         id: 'test',
         key: String(Date.now()),
-        title: 'Banksia recovery alerts are on',
-        message: 'This is a local test. No account data was sent anywhere.'
+        title: t('securityNotificationsCard.testTitle'),
+        message: t('securityNotificationsCard.testBody')
       }, {
         enabled: this.enabled,
         permission: this.permission,
@@ -247,7 +248,7 @@ export default {
       })
       this.$q.notify({
         type: delivered ? 'positive' : 'negative',
-        message: delivered ? 'Test notification sent.' : 'The browser blocked the test notification.'
+        message: delivered ? t('securityNotificationsCard.testSent') : t('securityNotificationsCard.testBlocked')
       })
     },
     clear () {
@@ -287,7 +288,7 @@ export default {
     },
     when (value) {
       const date = new Date(Number(value) || 0)
-      return Number.isFinite(date.getTime()) ? date.toLocaleString() : ''
+      return Number.isFinite(date.getTime()) ? formatDate(date) : ''
     }
   }
 }

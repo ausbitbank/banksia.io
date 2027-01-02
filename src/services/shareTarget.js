@@ -5,6 +5,7 @@
 // markup. Draft mapping only creates a local draft — nothing is signed or
 // published.
 
+import { t } from '../i18n'
 import {
   MAX_BODY_BYTES,
   MAX_TITLE_CHARS,
@@ -15,14 +16,14 @@ export const MAX_SHARE_FILE_BYTES = 512 * 1024
 export const MAX_SHARE_TEXT_CHARS = 100000
 export const MAX_SHARE_TAGS = 10
 export const SHARE_FILE_ACCEPT = '.txt,.md,.markdown,.html,.htm,.json,text/plain,text/markdown,text/html,application/json'
-export const SHARE_FORMAT_LABELS = Object.freeze({
-  text: 'Plain text',
-  markdown: 'Markdown',
-  html: 'HTML (sanitized to text)',
-  json: 'JSON',
-  url: 'Link',
-  mixed: 'Mixed content'
-})
+export const SHARE_FORMAT_LABELS = {
+  get text () { return t('shareTarget.formatText') },
+  get markdown () { return t('shareTarget.formatMarkdown') },
+  get html () { return t('shareTarget.formatHtml') },
+  get json () { return t('frontPage.json') },
+  get url () { return t('skinStudio.optLink') },
+  get mixed () { return t('shareTarget.formatMixed') }
+}
 
 function scalar (value) {
   const first = Array.isArray(value) ? value[0] : value
@@ -128,10 +129,10 @@ function clampShareBody (text, warnings) {
   let value = cleanText(text, MAX_SHARE_TEXT_CHARS + 1)
   if (value.length > MAX_SHARE_TEXT_CHARS) {
     value = value.slice(0, MAX_SHARE_TEXT_CHARS).trim()
-    warnings.push('The shared content was trimmed to a reviewable preview.')
+    warnings.push(t('shareTarget.warningTrimmed'))
   }
   if (byteLength(value) > MAX_BODY_BYTES) {
-    warnings.push('This content is longer than the 65,535-byte Hive post body limit; trim it in the composer before publishing.')
+    warnings.push(t('shareTarget.warningTooLong'))
   }
   return value
 }
@@ -286,7 +287,7 @@ function parseJsonContent (text, fileName, warnings) {
   try {
     parsed = JSON.parse(text)
   } catch {
-    return { ok: false, error: 'This JSON file could not be parsed. Check that it is valid JSON.' }
+    return { ok: false, error: t('shareTarget.errorJsonParse') }
   }
 
   let source = parsed
@@ -318,12 +319,12 @@ function parseJsonContent (text, fileName, warnings) {
 
   const cleanedBody = clampShareBody(body, warnings)
   if (!title && !cleanedBody && !url) {
-    return { ok: false, error: 'This JSON file does not contain any reviewable content.' }
+    return { ok: false, error: t('shareTarget.errorJsonEmpty') }
   }
 
   const fallbackTitle = cleanedBody.startsWith('```json')
-    ? (fileBaseName(fileName) || 'Shared JSON')
-    : (deriveTitleFromBody(cleanedBody) || fileBaseName(fileName) || 'Shared JSON')
+    ? (fileBaseName(fileName) || t('shareTarget.titleJson'))
+    : (deriveTitleFromBody(cleanedBody) || fileBaseName(fileName) || t('shareTarget.titleJson'))
   return {
     ok: true,
     format: 'json',
@@ -342,7 +343,7 @@ function parseJsonContent (text, fileName, warnings) {
 export function parseShareContent ({ format = 'auto', text = '', fileName = '', title = '' } = {}) {
   const raw = cleanText(text, MAX_SHARE_TEXT_CHARS + 1)
   const warnings = []
-  if (!raw) return { ok: false, error: 'This shared content is empty.' }
+  if (!raw) return { ok: false, error: t('shareTarget.errorEmpty') }
 
   let detected = format
   if (!detected || detected === 'auto') {
@@ -354,11 +355,11 @@ export function parseShareContent ({ format = 'auto', text = '', fileName = '', 
 
   if (detected === 'html') {
     const body = clampShareBody(htmlToReadable(raw), warnings)
-    if (!body) return { ok: false, error: 'No readable text was found in this HTML.' }
+    if (!body) return { ok: false, error: t('shareTarget.errorHtmlEmpty') }
     return {
       ok: true,
       format: 'html',
-      title: cleanTitle(title || extractHtmlTitle(raw) || deriveTitleFromBody(body) || fileBaseName(fileName) || 'Shared HTML'),
+      title: cleanTitle(title || extractHtmlTitle(raw) || deriveTitleFromBody(body) || fileBaseName(fileName) || t('shareTarget.titleHtml')),
       body,
       url: firstUrl(body),
       tags: [],
@@ -376,7 +377,7 @@ export function parseShareContent ({ format = 'auto', text = '', fileName = '', 
       return {
         ok: true,
         format: 'url',
-        title: cleanTitle(title || urlTitle(singleUrl) || 'Shared link'),
+        title: cleanTitle(title || urlTitle(singleUrl) || t('shareTarget.titleLink')),
         body: singleUrl,
         url: singleUrl,
         tags: [],
@@ -394,7 +395,7 @@ export function parseShareContent ({ format = 'auto', text = '', fileName = '', 
   return {
     ok: true,
     format: detected === 'markdown' ? 'markdown' : 'text',
-    title: cleanTitle(title || heading || deriveTitleFromBody(body) || fileBaseName(fileName) || 'Shared text'),
+    title: cleanTitle(title || heading || deriveTitleFromBody(body) || fileBaseName(fileName) || t('shareTarget.titleText')),
     body,
     url: firstUrl(body),
     tags: [],
@@ -412,22 +413,22 @@ export function parseSharedFileContent ({ name = '', type = '', size = 0, text =
   if (!format) {
     return {
       ok: false,
-      error: 'Unsupported file type. Share a .txt, .md, .markdown, .html, .htm or .json file.'
+      error: t('shareTarget.errorUnsupportedType')
     }
   }
   const numericSize = Number(size)
   if (Number.isFinite(numericSize) && numericSize > MAX_SHARE_FILE_BYTES) {
-    return { ok: false, error: 'This file is too large. Share files up to 512 KB.' }
+    return { ok: false, error: t('shareTarget.errorTooLarge', { max: MAX_SHARE_FILE_BYTES / 1024 }) }
   }
   const raw = String(text ?? '')
   if (raw.includes('\u0000')) {
-    return { ok: false, error: 'This file does not look like readable text.' }
+    return { ok: false, error: t('shareTarget.errorNul') }
   }
   if (byteLength(raw) > MAX_SHARE_FILE_BYTES) {
-    return { ok: false, error: 'This file is too large. Share files up to 512 KB.' }
+    return { ok: false, error: t('shareTarget.errorTooLarge', { max: MAX_SHARE_FILE_BYTES / 1024 }) }
   }
   if (!raw.trim()) {
-    return { ok: false, error: 'This file is empty.' }
+    return { ok: false, error: t('shareTarget.errorFileEmpty') }
   }
   const warnings = []
   const parsed = parseShareContent({ format, text: raw, fileName, title: '' })
@@ -450,27 +451,27 @@ export function parseSharedFileContent ({ name = '', type = '', size = 0, text =
 
 /** Read a browser File (or FileSystemFile) and validate it as shared content. */
 export async function readSharedFile (file) {
-  if (!file) return { ok: false, error: 'No file was provided.' }
+  if (!file) return { ok: false, error: t('shareTarget.errorNoFile') }
   const name = typeof file.name === 'string' ? file.name : 'shared-file'
   const type = typeof file.type === 'string' ? file.type : ''
   const size = Number(file.size) || 0
   if (!allowedShareFileFormat(name, type)) {
     return {
       ok: false,
-      error: 'Unsupported file type. Share a .txt, .md, .markdown, .html, .htm or .json file.'
+      error: t('shareTarget.errorUnsupportedType')
     }
   }
   if (size > MAX_SHARE_FILE_BYTES) {
-    return { ok: false, error: 'This file is too large. Share files up to 512 KB.' }
+    return { ok: false, error: t('shareTarget.errorTooLarge', { max: MAX_SHARE_FILE_BYTES / 1024 }) }
   }
   if (typeof file.text !== 'function') {
-    return { ok: false, error: 'This browser could not read that file. Try sharing its text instead.' }
+    return { ok: false, error: t('shareTarget.errorBrowserRead') }
   }
   let text
   try {
     text = await file.text()
   } catch {
-    return { ok: false, error: 'Could not read that file. It may have moved or be unavailable.' }
+    return { ok: false, error: t('shareTarget.errorReadFailed') }
   }
   return parseSharedFileContent({ name, type, size, text })
 }
@@ -485,11 +486,11 @@ export function parseShareQuery (query = {}) {
   let text = rawText
   if (rawText.length > MAX_SHARE_TEXT_CHARS) {
     text = rawText.slice(0, MAX_SHARE_TEXT_CHARS)
-    warnings.push('The shared text was trimmed to a reviewable preview.')
+    warnings.push(t('shareTarget.warningTextTrimmed'))
   }
   const rawUrl = cleanText(source.url, 4096)
   const url = normalizeShareUrl(rawUrl)
-  if (rawUrl && !url) warnings.push('Only http and https links are included.')
+  if (rawUrl && !url) warnings.push(t('shareTarget.warningLinksOnly'))
   return { title, text, url, warnings }
 }
 
@@ -504,11 +505,11 @@ export function buildShareReview ({ title = '', text = '', url = '', files = [],
   let queryText = rawText
   if (rawText.length > MAX_SHARE_TEXT_CHARS) {
     queryText = rawText.slice(0, MAX_SHARE_TEXT_CHARS)
-    notes.push('The shared text was trimmed to a reviewable preview.')
+    notes.push(t('shareTarget.warningTextTrimmed'))
   }
   const rawUrl = cleanText(url, 4096)
   const queryUrl = normalizeShareUrl(rawUrl)
-  if (rawUrl && !queryUrl) notes.push('Only http and https links are included.')
+  if (rawUrl && !queryUrl) notes.push(t('shareTarget.warningLinksOnly'))
 
   const items = (Array.isArray(files) ? files : []).filter(Boolean)
   const pieces = []
@@ -551,7 +552,7 @@ export function buildShareReview ({ title = '', text = '', url = '', files = [],
   if (!pieces.length && !sourceUrl && !explicitTitle) {
     return {
       ok: false,
-      error: 'Share some text, a link or a supported file to review.',
+      error: t('shareTarget.errorNoContent'),
       warnings: unique(notes),
       title: '',
       body: '',
@@ -566,18 +567,18 @@ export function buildShareReview ({ title = '', text = '', url = '', files = [],
   const titleFromContent = fileTitleFromContent || queryTitleFromContent
   let body = pieces.filter(Boolean).join('\n\n---\n\n').trim()
   if (sourceUrl && !body.includes(sourceUrl)) {
-    body = body ? body + '\n\nSource: ' + sourceUrl : sourceUrl
+    body = body ? body + '\n\n' + t('shareTarget.sourceLine', { url: sourceUrl }) : sourceUrl
   }
   if (formats.length === 0) formats.push(sourceUrl ? 'url' : 'text')
   const format = formats.every(item => item === formats[0]) ? formats[0] : 'mixed'
   const bodyBytes = byteLength(body)
   if (bodyBytes > MAX_BODY_BYTES) {
-    notes.push('This content is longer than the 65,535-byte Hive post body limit; trim it in the composer before publishing.')
+    notes.push(t('shareTarget.warningTooLong'))
   }
   const finalTitle = cleanTitle(explicitTitle || titleFromContent || deriveTitleFromBody(body) || urlTitle(sourceUrl) || fileBaseName(fileName))
   return {
     ok: true,
-    title: finalTitle || 'Shared draft',
+    title: finalTitle || t('shareTarget.titleDraft'),
     body,
     format,
     sourceUrl: sourceUrl || '',
@@ -591,12 +592,12 @@ export function buildShareReview ({ title = '', text = '', url = '', files = [],
 /** Map a reviewed share payload to a fresh local draft. No signing or publishing. */
 export function draftFromShareReview (review, { owner = null, now = Date.now() } = {}) {
   if (!review || review.ok !== true) {
-    return { draft: null, error: (review && review.error) || 'There is nothing to save yet.' }
+    return { draft: null, error: (review && review.error) || t('shareTarget.errorNothingToSave') }
   }
   const title = cleanTitle(review.title)
   const body = typeof review.body === 'string' ? review.body.trim() : ''
   if (!title && !body) {
-    return { draft: null, error: 'The shared content is empty.' }
+    return { draft: null, error: t('shareTarget.errorDraftEmpty') }
   }
   const draft = createDraft({
     owner: owner || null,
@@ -605,11 +606,11 @@ export function draftFromShareReview (review, { owner = null, now = Date.now() }
     tags: normalizeShareTags(review.tags)
   }, now)
   if (!draft.title && !draft.body) {
-    return { draft: null, error: 'The shared content could not be saved as a draft.' }
+    return { draft: null, error: t('shareTarget.errorDraftSave') }
   }
   return { draft, error: '' }
 }
 
 export function shareFormatLabel (format) {
-  return SHARE_FORMAT_LABELS[format] || 'Shared content'
+  return SHARE_FORMAT_LABELS[format] || t('shareTarget.fallbackContent')
 }

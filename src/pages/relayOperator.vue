@@ -742,6 +742,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate } from 'src/i18n'
 import { openLogin } from 'src/utils/openLogin'
 import { useHiveStore } from 'src/stores/hive'
 import {
@@ -1033,7 +1034,7 @@ export default {
     formatDate (value) {
       const time = typeof value === 'number' ? value : Date.parse(value)
       if (!Number.isFinite(time) || time <= 0) return '—'
-      return new Date(time).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+      return formatDate(time, { year: 'numeric', month: 'short', day: 'numeric' })
     },
     relativeAge (value) {
       const time = Number(value)

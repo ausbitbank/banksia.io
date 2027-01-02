@@ -5,68 +5,66 @@
       <h1 class="shop-title">{{ title }}</h1>
       <p v-if="description" class="shop-description">{{ description }}</p>
       <p v-if="cartCount" class="shop-cart">
-        <a :href="cartUrl">View cart ({{ cartCount }})</a>
+        <a :href="cartUrl">{{ $t('blogShop.viewCartCount', { count: cartCount }) }}</a>
       </p>
       <p class="shop-note">
-        Products are ordinary Hive posts using the Hive Open Market metadata.
-        Payment opens on banksia.io as a direct Hive transfer — Banksia takes no
-        platform cut and there is no escrow or buyer protection.
+        {{ $t('blogShop.introNote') }}
       </p>
     </header>
 
-    <div role="status" v-if="loading" class="shop-grid" aria-busy="true" aria-label="Loading shop">
+    <div role="status" v-if="loading" class="shop-grid" aria-busy="true" :aria-label="$t('blogShop.loadingShop')">
       <div v-for="n in 4" :key="n" class="shop-skeleton"></div>
     </div>
 
     <div v-else-if="error" class="shop-state" role="alert">
-      <h2>Shop unavailable</h2>
+      <h2>{{ $t('blogShop.unavailableTitle') }}</h2>
       <p>{{ error }}</p>
-      <q-btn outline no-caps color="primary" label="Try again" @click="retry" />
+      <q-btn outline no-caps color="primary" :label="$t('common.retry')" @click="retry" />
     </div>
 
     <div v-else-if="!enabled" class="shop-state">
-      <h2>Shop is not enabled</h2>
-      <p v-if="blog.canEdit">Enable it in <a :href="blog.settingsUrl">blog settings</a>.</p>
-      <p v-else>The blog owner has not enabled the shop yet.</p>
+      <h2>{{ $t('blogShop.disabledTitle') }}</h2>
+      <p v-if="blog.canEdit">{{ $t('blogShop.enableItIn') }} <a :href="blog.settingsUrl">{{ $t('blogShop.blogSettings') }}</a>.</p>
+      <p v-else>{{ $t('blogShop.disabledOwner') }}</p>
     </div>
 
     <template v-else>
-      <section class="shop-controls" aria-label="Shop filters">
+      <section class="shop-controls" :aria-label="$t('blogShop.filtersAria')">
         <div class="shop-control">
-          <label class="shop-control__label" for="shop-search">Search products</label>
+          <label class="shop-control__label" for="shop-search">{{ $t('blogShop.searchProducts') }}</label>
           <input
             id="shop-search"
             v-model="search"
             class="shop-control__input"
             type="search"
             autocomplete="off"
-            placeholder="Titles, descriptions and tags"
+            :placeholder="$t('blogShop.searchPlaceholder')"
           />
         </div>
 
         <div class="shop-control shop-control--sort">
-          <label class="shop-control__label" for="shop-sort">Sort by</label>
+          <label class="shop-control__label" for="shop-sort">{{ $t('blogShop.sortBy') }}</label>
           <select id="shop-sort" v-model="sortValue" class="shop-control__input">
-            <option value="newest">Newest</option>
-            <option value="price-asc">Price: low to high (per currency)</option>
-            <option value="price-desc">Price: high to low (per currency)</option>
+            <option value="newest">{{ $t('blogShop.sortNewest') }}</option>
+            <option value="price-asc">{{ $t('blogShop.sortPriceAsc') }}</option>
+            <option value="price-desc">{{ $t('blogShop.sortPriceDesc') }}</option>
           </select>
         </div>
 
         <label class="shop-control__check" for="shop-sold-out">
           <input id="shop-sold-out" v-model="soldOutValue" type="checkbox" />
-          Show inactive and out-of-stock
+          {{ $t('blogShop.showInactive') }}
         </label>
       </section>
 
-      <div v-if="tagOptions.length" class="shop-tags" role="group" aria-label="Filter by tag">
+      <div v-if="tagOptions.length" class="shop-tags" role="group" :aria-label="$t('blogShop.filterByTagAria')">
         <button
           type="button"
           class="shop-chip"
           :aria-pressed="activeTag === ''"
           @click="setTag('')"
         >
-          All
+          {{ $t('blogShop.all') }}
         </button>
         <button
           v-for="option in tagOptions"
@@ -78,41 +76,39 @@
         >
           #{{ option.tag }}
           <span class="shop-chip__count">
-            {{ option.count }}{{ nextCursor ? ' loaded' : '' }}
+            {{ nextCursor ? $t('blogShop.countLoaded', { count: option.count }) : option.count }}
           </span>
         </button>
       </div>
 
       <p class="shop-results" role="status">{{ resultsLabel }}</p>
       <p v-if="priceSortPartial" class="shop-results shop-results--note">
-        Price sorting loaded the first {{ products.length }} products. Refine the
-        search or tag filter, or load more, to sort the rest.
+        {{ $t('blogShop.priceSortPartial', { count: products.length }) }}
       </p>
       <p v-if="priceSortMixed" class="shop-results shop-results--note">
-        Price sorting groups HBD and HIVE separately. Currencies are not converted.
+        {{ $t('blogShop.priceSortMixed') }}
       </p>
 
       <div v-if="!products.length" class="shop-state">
-        <h2>No products yet</h2>
+        <h2>{{ $t('blogShop.emptyTitle') }}</h2>
         <p v-if="blog.canEdit">
-          Add a product with the
-          <a :href="blog.apexUrl + '/compose'">Product panel in the composer</a>.
-          Use the shop settings to choose which products appear here.
+          {{ $t('blogShop.emptyAddPrefix') }}
+          <a :href="blog.apexUrl + '/compose'">{{ $t('blogShop.productPanelLink') }}</a>.
+          {{ $t('blogShop.emptyAddSuffix') }}
         </p>
         <p v-else>
-          The blog owner has not added products yet. Check back later, or follow
-          the blog to see new posts.
+          {{ $t('blogShop.emptyOwnerText') }}
         </p>
         <p v-if="!blog.canEdit">
-          Already paid for something? Check it in
-          <a href="https://banksia.io/orders">your orders on Banksia</a>.
+          {{ $t('blogShop.paidPrefix') }}
+          <a href="https://banksia.io/orders">{{ $t('blogShop.ordersLink') }}</a>.
         </p>
       </div>
 
       <div v-else-if="!sortedProducts.length" class="shop-state">
-        <h2>No matching products</h2>
-        <p>Try a different search or tag filter.</p>
-        <q-btn outline no-caps color="primary" label="Clear filters" @click="clearFilters" />
+        <h2>{{ $t('blogShop.noMatchTitle') }}</h2>
+        <p>{{ $t('blogShop.noMatchText') }}</p>
+        <q-btn outline no-caps color="primary" :label="$t('blogShop.clearFilters')" @click="clearFilters" />
       </div>
 
       <div v-else class="shop-grid" :class="layoutClass">
@@ -124,7 +120,7 @@
           <router-link
             :to="productPath(product)"
             class="shop-item__media"
-            :aria-label="'View ' + product.title"
+            :aria-label="$t('blogShop.viewProductAria', { title: product.title })"
           >
             <blog-image
               v-if="product.image"
@@ -143,21 +139,21 @@
             </h2>
             <p class="shop-item__meta">
               <span class="shop-item__seller">
-                Sold by
+                {{ $t('blogShop.soldBy') }}
                 <a :href="sellerUrl(product)" target="_blank" rel="noopener noreferrer">@{{ product.author }}</a>
               </span>
               <span aria-hidden="true">·</span>
               <span :class="'shop-item__status shop-item__status--' + product.status">{{ product.statusLabel }}</span>
               <template v-if="product.subscription">
                 <span aria-hidden="true">·</span>
-                <span>Recurring {{ recurrenceLabel(product) }}</span>
+                <span>{{ $t('blogShop.recurring', { recurrence: recurrenceLabel(product) }) }}</span>
               </template>
               <template v-if="isMembership(product)">
                 <span aria-hidden="true">·</span>
-                <span class="shop-item__membership">Membership</span>
+                <span class="shop-item__membership">{{ $t('blogShop.membership') }}</span>
               </template>
             </p>
-            <ul v-if="product.tags && product.tags.length" class="shop-item__tags" aria-label="Product tags">
+            <ul v-if="product.tags && product.tags.length" class="shop-item__tags" :aria-label="$t('blogShop.productTagsAria')">
               <li v-for="tag in product.tags" :key="tag">#{{ tag }}</li>
             </ul>
             <div class="shop-item__actions">
@@ -177,16 +173,16 @@
                 class="shop-item__cart"
                 @click="addToCart(product)"
               >
-                Add to cart
+                {{ $t('blogShop.addToCart') }}
               </button>
-              <router-link :to="productPath(product)" class="shop-item__read">View product</router-link>
+              <router-link :to="productPath(product)" class="shop-item__read">{{ $t('blogShop.viewProduct') }}</router-link>
               <span
                 v-if="addedKey === productKey(product)"
                 class="shop-item__cart-note"
                 role="status"
               >
-                Added.
-                <a :href="cartUrl">View cart</a>
+                {{ $t('blogShop.added') }}
+                <a :href="cartUrl">{{ $t('blogShop.viewCart') }}</a>
               </span>
             </div>
           </div>
@@ -200,12 +196,12 @@
           no-caps
           color="primary"
           :loading="loadingMore"
-          :label="loadingMore ? 'Loading…' : 'Load more products'"
+          :label="loadingMore ? $t('searchPage.loading') : $t('blogShop.loadMoreProducts')"
           @click="loadMore"
         />
         <div v-else class="shop-more__error" role="alert">
           <p>{{ loadMoreError }}</p>
-          <q-btn outline no-caps color="primary" label="Retry loading more" @click="loadMore" />
+          <q-btn outline no-caps color="primary" :label="$t('blogShop.retryLoadMore')" @click="loadMore" />
         </div>
       </div>
     </template>
@@ -742,7 +738,7 @@ export default {
       return Boolean(this.shop.enabled)
     },
     title () {
-      return this.shop.title || 'Shop'
+      return this.shop.title || this.$t('blogShop.defaultTitle')
     },
     description () {
       return this.shop.description || ''
@@ -902,14 +898,13 @@ export default {
     resultsLabel () {
       const total = this.products.length
       const shown = this.sortedProducts.length
-      const noun = total === 1 ? 'product' : 'products'
       // Loaded-only counts are never presented as full-catalogue totals.
       if (this.nextCursor) {
-        if (shown === total) return total + ' ' + noun + ' loaded'
-        return shown + ' of ' + total + ' loaded ' + noun
+        if (shown === total) return this.$t('blogShop.resultsLoaded', { count: total })
+        return this.$t('blogShop.resultsLoadedOf', { shown, total })
       }
-      if (shown === total) return total + ' ' + noun
-      return shown + ' of ' + total + ' ' + noun
+      if (shown === total) return this.$t('blogShop.resultsCount', { count: total })
+      return this.$t('blogShop.resultsCountOf', { shown, total })
     }
   },
   watch: {
@@ -1012,7 +1007,7 @@ export default {
         if (requestId === this.requestId) {
           this.loadMoreError = error && error.message
             ? error.message
-            : 'More products could not be loaded.'
+            : this.$t('blogShop.loadMoreError')
         }
       } finally {
         if (requestId === this.requestId) this.loadingMore = false
@@ -1033,7 +1028,7 @@ export default {
           return
         }
         this.loading = false
-        this.error = this.blog.error || 'This host is not a Banksia blog.'
+        this.error = this.blog.error || this.$t('blogShop.hostNotBlog')
         return
       }
 
@@ -1043,7 +1038,7 @@ export default {
           return
         }
         this.loading = false
-        this.error = this.blog.error || 'The blog settings could not be loaded.'
+        this.error = this.blog.error || this.$t('blogShop.settingsError')
         return
       }
 
@@ -1065,7 +1060,7 @@ export default {
         }
       } catch (error) {
         if (requestId !== this.requestId) return
-        this.error = error && error.message ? error.message : 'The shop could not be loaded.'
+        this.error = error && error.message ? error.message : this.$t('blogShop.shopLoadError')
       } finally {
         if (requestId === this.requestId) this.loading = false
       }
@@ -1084,7 +1079,7 @@ export default {
         if (requestId !== this.requestId) return
         this.loadMoreError = error && error.message
           ? error.message
-          : 'More products could not be loaded.'
+          : this.$t('blogShop.loadMoreError')
       } finally {
         if (requestId === this.requestId) this.loadingMore = false
       }
@@ -1200,9 +1195,9 @@ export default {
       return recurrencePhrase(product && product.recurrenceHours)
     },
     buyLabel (product) {
-      if (this.isMembership(product)) return 'Subscribe (membership)'
-      if (!product.subscription) return 'Buy on Banksia'
-      return 'Subscribe (' + this.recurrenceLabel(product) + ')'
+      if (this.isMembership(product)) return this.$t('blogShop.buySubscribeMembership')
+      if (!product.subscription) return this.$t('blogShop.buyOnBanksia')
+      return this.$t('blogShop.buySubscribeRecurring', { recurrence: this.recurrenceLabel(product) })
     },
     updateMeta () {
       if (typeof window === 'undefined') return
@@ -1222,7 +1217,7 @@ export default {
         : []
       setPageMeta({
         title: this.title + ' — ' + this.blog.title,
-        description: this.description || ('Products from @' + this.blog.accountName + ' on Hive.'),
+        description: this.description || this.$t('blogShop.metaDescriptionFallback', { account: this.blog.accountName }),
         image,
         url: '/shop',
         type: 'website',

@@ -1,6 +1,6 @@
 <template>
   <teleport to="body">
-    <div v-if="active" class="reader-playback" role="region" aria-label="Reading controls">
+    <div v-if="active" class="reader-playback" role="region" :aria-label="$t('readerPlaybackBar.regionAria')">
       <span class="reader-playback__state" role="status" aria-live="polite">{{ statusLabel }}</span>
       <q-btn
         v-if="showResume"
@@ -9,7 +9,7 @@
         dense
         no-caps
         icon="my_location"
-        label="Resume follow"
+        :label="$t('readerPlaybackBar.resumeFollow')"
         @click="resume"
       />
       <q-btn
@@ -19,8 +19,8 @@
         no-caps
         color="negative"
         icon="stop"
-        label="Stop"
-        aria-label="Stop reading aloud"
+        :label="$t('readerPlaybackBar.stop')"
+        :aria-label="$t('readerPlaybackBar.stopAria')"
         @click="stop"
       />
     </div>
@@ -28,6 +28,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { readerPrefs } from 'src/services/readerPrefs'
 import { speechReader } from 'src/services/tts/reading'
 import {
@@ -52,7 +53,7 @@ export default {
       return this.ttsPlaybackState.status === 'preparing' || this.ttsPlaybackState.status === 'speaking'
     },
     statusLabel () {
-      return this.ttsPlaybackState.status === 'preparing' ? 'Preparing voice…' : 'Reading aloud'
+      return this.ttsPlaybackState.status === 'preparing' ? t('readerPlaybackBar.preparing') : t('readerPlaybackBar.readingAloud')
     },
     showResume () {
       return this.active && this.readerPrefs.ttsFollow && this.ttsPlaybackState.followPaused

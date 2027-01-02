@@ -3,8 +3,8 @@
     <template v-if="state === 'guest'">
       <q-icon name="lock_person" size="24px" aria-hidden="true" />
       <div>
-        <div class="dw-state__title">{{ guestTitle }}</div>
-        <p class="dw-state__text">{{ guestText }}</p>
+        <div class="dw-state__title">{{ resolvedGuestTitle }}</div>
+        <p class="dw-state__text">{{ resolvedGuestText }}</p>
         <q-btn
           v-if="guestCta"
           flat
@@ -12,7 +12,7 @@
           no-caps
           color="primary"
           icon="login"
-          :label="guestCtaLabel"
+          :label="resolvedGuestCtaLabel"
           :to="guestCtaTo"
           class="q-mt-sm"
         />
@@ -30,7 +30,7 @@
     <template v-else-if="state === 'error'">
       <q-icon name="error_outline" size="24px" color="orange" aria-hidden="true" />
       <span class="dw-state__text">{{ error }}</span>
-      <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="$emit('retry')" />
+      <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="$emit('retry')" />
     </template>
   </div>
 </template>
@@ -70,6 +70,8 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
+
 // Shared guest / loading / error presentation for the dashboard widgets.
 // Widgets keep their own skeletons where the shape matters; this is the
 // fallback state block so wording and spacing stay consistent.
@@ -78,12 +80,23 @@ export default {
   props: {
     state: { type: String, default: 'loading' },
     error: { type: String, default: '' },
-    guestTitle: { type: String, default: 'Log in to see this widget' },
-    guestText: { type: String, default: 'This widget reads your own Hive account, so it needs a signed-in user.' },
+    guestTitle: { type: String, default: '' },
+    guestText: { type: String, default: '' },
     guestCta: { type: Boolean, default: true },
-    guestCtaLabel: { type: String, default: 'Sign in' },
+    guestCtaLabel: { type: String, default: '' },
     guestCtaTo: { type: String, default: '/start#signing-in' }
   },
-  emits: ['retry']
+  emits: ['retry'],
+  computed: {
+    resolvedGuestTitle () {
+      return this.guestTitle || t('dashboardWidgetState.guestTitle')
+    },
+    resolvedGuestText () {
+      return this.guestText || t('dashboardWidgetState.guestText')
+    },
+    resolvedGuestCtaLabel () {
+      return this.guestCtaLabel || t('userLogin.signIn')
+    }
+  }
 }
 </script>

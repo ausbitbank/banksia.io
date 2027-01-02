@@ -1,30 +1,29 @@
 <template>
   <wallet-action-dialog
     v-if="account !== undefined"
-    :eyebrow="isHive ? 'Staking' : 'Hive Engine'"
+    :eyebrow="isHive ? $t('unstakingDialog.eyebrowHive') : 'Hive Engine'"
     :title="dialogTitle"
     icon="arrow_circle_down"
     tone="warning"
-    :close-label="'Close ' + dialogTitle + ' dialog'"
+    :close-label="$t('unstakingDialog.closeLabel', { title: dialogTitle })"
   >
     <div class="wa-stack">
       <template v-if="isHive">
         <div class="wa-note">
           <q-icon name="info_outline" size="16px" aria-hidden="true" />
           <span>
-            Powering down converts Hive Power into liquid HIVE over 13 weekly payments.
-            You can cancel the power down at any time.
+            {{ $t('unstakingDialog.powerdownNote') }}
           </span>
         </div>
 
         <div v-if="powerdownActive" class="wa-card powerdown">
           <div class="powerdown__head">
             <q-icon name="warning" size="18px" aria-hidden="true" />
-            <strong>Power down in progress</strong>
+            <strong>{{ $t('unstakingDialog.powerdownInProgress') }}</strong>
           </div>
 
           <div class="wa-summary-row">
-            <span>Progress</span>
+            <span>{{ $t('unstakingDialog.progress') }}</span>
             <strong>{{ powerdownPercentLabel }}</strong>
           </div>
 
@@ -35,31 +34,31 @@
             rounded
             size="6px"
             class="powerdown__progress"
-            aria-label="Power down progress"
+            :aria-label="$t('unstakingDialog.powerdownProgressAria')"
           />
 
           <div class="wa-summary-row">
-            <span>Total powering down</span>
+            <span>{{ $t('unstakingDialog.totalPoweringDown') }}</span>
             <strong>{{ powerdownTotalLabel }}</strong>
           </div>
           <div class="wa-summary-row">
-            <span>Received so far</span>
+            <span>{{ $t('unstakingDialog.receivedSoFar') }}</span>
             <strong>{{ powerdownWithdrawnLabel }}</strong>
           </div>
           <div class="wa-summary-row">
-            <span>Next weekly payout</span>
+            <span>{{ $t('unstakingDialog.nextWeeklyPayout') }}</span>
             <strong>{{ powerdownNextLabel }}</strong>
           </div>
           <div v-if="account.next_vesting_withdrawal" class="wa-hint">
             <q-icon name="schedule" size="15px" aria-hidden="true" />
-            <span>Next payout {{ timeDelta(account.next_vesting_withdrawal) }}.</span>
+            <span>{{ $t('unstakingDialog.nextPayout', { time: timeDelta(account.next_vesting_withdrawal) }) }}</span>
           </div>
         </div>
 
         <template v-else>
           <div class="wa-hint">
             <q-icon name="bolt" size="15px" aria-hidden="true" />
-            <span>Available to power down <strong>{{ availableLabel }}</strong> HP</span>
+            <span>{{ $t('unstakingDialog.availableBefore') }} <strong>{{ availableLabel }}</strong> {{ $t('unstakingDialog.availableAfter') }}</span>
           </div>
 
           <q-input
@@ -70,10 +69,10 @@
             inputmode="decimal"
             outlined
             dense
-            label="Amount to power down"
+            :label="$t('unstakingDialog.amountLabel')"
             class="wa-field wa-amount-input"
             :error="amountInvalid"
-            :error-message="amountInvalid ? 'Enter a positive amount without commas.' : ''"
+            :error-message="amountInvalid ? $t('unstakingDialog.amountError') : ''"
           >
             <template #append>
               <q-btn
@@ -81,9 +80,9 @@
                 dense
                 no-caps
                 color="primary"
-                label="Max"
+                :label="$t('unstakingDialog.max')"
                 :disable="!sliderMax"
-                aria-label="Use available Hive Power"
+                :aria-label="$t('unstakingDialog.useAvailableHp')"
                 @click="useMax"
               />
               <span class="wa-suffix">HP</span>
@@ -97,30 +96,30 @@
             :max="sliderMax"
             :step="0.001"
             label
-            :label-value="'HP: ' + sliderLabel"
+            :label-value="$t('unstakingDialog.sliderLabel', { amount: sliderLabel })"
             color="warning"
             class="unstaking__slider"
-            aria-label="Amount to power down"
+            :aria-label="$t('unstakingDialog.amountLabel')"
             @update:model-value="setSliderAmount"
           />
 
           <div class="wa-card">
             <div class="wa-summary-row">
-              <span>You power down</span>
+              <span>{{ $t('unstakingDialog.youPowerdown') }}</span>
               <strong>{{ amountLabel }}</strong>
             </div>
             <div class="wa-summary-row">
-              <span>Weekly payout</span>
+              <span>{{ $t('unstakingDialog.weeklyPayout') }}</span>
               <strong>{{ weeklyLabel }}</strong>
             </div>
             <div class="wa-summary-row wa-summary-row--total">
-              <span>Payments</span>
-              <strong>13 weekly</strong>
+              <span>{{ $t('unstakingDialog.payments') }}</span>
+              <strong>{{ $t('unstakingDialog.paymentsValue') }}</strong>
             </div>
           </div>
           <div class="wa-hint">
             <q-icon name="event_repeat" size="15px" aria-hidden="true" />
-            <span>The first payout arrives about seven days after you start.</span>
+            <span>{{ $t('unstakingDialog.firstPayoutHint') }}</span>
           </div>
         </template>
       </template>
@@ -129,18 +128,18 @@
         <div class="wa-note">
           <q-icon name="info_outline" size="16px" aria-hidden="true" />
           <span>
-            Unstaking {{ tokenName }} takes
-            <strong>{{ cooldownLabel }}</strong> in
+            {{ $t('unstakingDialog.unstakingNoteBefore', { token: tokenName }) }}
+            <strong>{{ cooldownLabel }}</strong> {{ $t('unstakingDialog.unstakingNoteMid') }}
             <strong>{{ transactionLabel }}</strong>.
           </span>
         </div>
 
         <div class="wa-summary-row">
-          <span>Staked balance</span>
+          <span>{{ $t('unstakingDialog.stakedBalance') }}</span>
           <strong>{{ stakeLabel }}</strong>
         </div>
         <div v-if="hasUnstaking" class="wa-summary-row">
-          <span>Already unstaking</span>
+          <span>{{ $t('unstakingDialog.alreadyUnstaking') }}</span>
           <strong>{{ unstakingLabel }}</strong>
         </div>
 
@@ -152,10 +151,10 @@
           inputmode="decimal"
           outlined
           dense
-          :label="'Unstake ' + tokenName"
+          :label="$t('unstakingDialog.unstakeInputLabel', { token: tokenName })"
           class="wa-field wa-amount-input"
           :error="engineAmountInvalid"
-          :error-message="engineAmountInvalid ? 'Enter a positive amount without commas.' : ''"
+          :error-message="engineAmountInvalid ? $t('unstakingDialog.amountError') : ''"
         >
           <template #append>
             <q-btn
@@ -163,9 +162,9 @@
               dense
               no-caps
               color="primary"
-              label="Max"
+              :label="$t('unstakingDialog.max')"
               :disable="!stake"
-              aria-label="Use staked balance"
+              :aria-label="$t('unstakingDialog.useStakedBalance')"
               @click="unstakeAmount = String(stake)"
             />
             <span class="wa-suffix">{{ tokenName }}</span>
@@ -181,40 +180,40 @@
 
     <template #actions>
       <template v-if="isHive && powerdownActive">
-        <q-btn flat no-caps color="grey" label="Close" v-close-popup />
+        <q-btn flat no-caps color="grey" :label="$t('common.close')" v-close-popup />
         <q-btn
           outline
           no-caps
           color="warning"
           icon="cancel"
-          label="Cancel power down"
+          :label="$t('unstakingDialog.cancelPowerdown')"
           @click="cancelPowerdown()"
           v-close-popup
         />
       </template>
       <template v-else-if="isHive">
-        <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+        <q-btn flat no-caps color="grey" :label="$t('common.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
           color="warning"
           text-color="black"
           icon="arrow_circle_down"
-          label="Start power down"
+          :label="$t('unstakingDialog.startPowerdown')"
           :disable="disableStart"
           @click="startPowerdown()"
           v-close-popup
         />
       </template>
       <template v-else>
-        <q-btn flat no-caps color="grey" label="Cancel" v-close-popup />
+        <q-btn flat no-caps color="grey" :label="$t('common.cancel')" v-close-popup />
         <q-btn
           unelevated
           no-caps
           color="warning"
           text-color="black"
           icon="lock_open"
-          label="Unstake"
+          :label="$t('unstakingDialog.unstakeAction')"
           :disable="!parsedUnstakeAmount"
           @click="unstakeHiveEngine()"
           v-close-popup
@@ -226,6 +225,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { t } from 'src/i18n'
 import WalletActionDialog from 'components/wallet/WalletActionDialog.vue'
 import { parseAssetAmount, hiveEngineOperation } from 'src/services/signingInputs'
 import { tidyNumber, vestToHive } from 'src/services/wallet/wallet'
@@ -288,7 +288,9 @@ export default {
       return this.network === 'hive' && this.tokenName === 'HIVE'
     },
     dialogTitle () {
-      return this.isHive ? 'Power down HIVE' : 'Unstake ' + this.tokenName
+      return this.isHive
+        ? t('unstakingDialog.titleHive')
+        : t('unstakingDialog.titleEngine', { token: this.tokenName })
     },
     account () { return this.$hiveStore.accounts[this.username] },
     globalProps () { return this.$hiveStore.globalProps },
@@ -355,12 +357,14 @@ export default {
       return tidyNumber(this.vestToHiveNumber(rate), 3) + ' HP'
     },
     cooldownLabel () {
-      return this.cooldown === null || this.cooldown === undefined ? 'a cooldown' : this.cooldown + ' days'
+      return this.cooldown === null || this.cooldown === undefined
+        ? t('unstakingDialog.cooldownUnknown')
+        : t('unstakingDialog.cooldownDays', { count: this.cooldown })
     },
     transactionLabel () {
       return this.transactions === null || this.transactions === undefined
-        ? 'several transactions'
-        : this.transactions + ' transactions'
+        ? t('unstakingDialog.transactionsUnknown')
+        : t('unstakingDialog.transactionsCount', { count: this.transactions })
     },
     stakeLabel () {
       return tidyNumber(this.stake, 3) + ' ' + this.tokenName

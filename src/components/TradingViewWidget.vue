@@ -1,16 +1,16 @@
 <template>
-  <div class="tradingview-widget" :style="containerStyle" role="region" aria-label="TradingView price chart">
+  <div class="tradingview-widget" :style="containerStyle" role="region" :aria-label="$t('tradingViewWidget.regionAria')">
     <div :id="containerId" ref="host" class="tradingview-widget__host" />
 
     <div v-if="!ready && !failed" class="tradingview-widget__loading" aria-live="polite">
       <q-spinner-dots color="primary" size="28px" />
-      <span>Loading chart…</span>
+      <span>{{ $t('tradingViewWidget.loading') }}</span>
     </div>
 
     <div v-if="failed" class="tradingview-widget__fallback">
       <q-icon name="show_chart" size="28px" aria-hidden="true" />
-      <span>Chart unavailable in this browser.</span>
-      <a :href="fallbackUrl" target="_blank" rel="noopener noreferrer">Open on TradingView</a>
+      <span>{{ $t('tradingViewWidget.unavailable') }}</span>
+      <a :href="fallbackUrl" target="_blank" rel="noopener noreferrer">{{ $t('tradingViewWidget.openTradingView') }}</a>
     </div>
   </div>
 </template>

@@ -5,6 +5,8 @@
 // creation and composer code from drifting into "looks like a community"
 // checks that the indexer will never accept.
 
+import { t } from '../../i18n'
+
 export const COMMUNITY_NAME_RE = /^hive-[123]\d{4,6}$/
 export const PARTIAL_COMMUNITY_NAME_RE = /^hive-(?:[123]\d{0,6})?$/
 
@@ -12,20 +14,20 @@ export const COMMUNITY_TYPES = [
   {
     value: 1,
     key: 'topic',
-    label: 'Topic',
-    description: 'Anyone can post and comment. Moderators remove off-topic posts after the fact.'
+    get label () { return t('communityIdentity.topic.label') },
+    get description () { return t('communityIdentity.topic.description') }
   },
   {
     value: 2,
     key: 'journal',
-    label: 'Journal',
-    description: 'Only members can post; anyone can comment. Good for official updates.'
+    get label () { return t('communityIdentity.journal.label') },
+    get description () { return t('communityIdentity.journal.description') }
   },
   {
     value: 3,
     key: 'council',
-    label: 'Council',
-    description: 'Only members can post and comment. Good for a closed working group.'
+    get label () { return t('communityIdentity.council.label') },
+    get description () { return t('communityIdentity.council.description') }
   }
 ]
 

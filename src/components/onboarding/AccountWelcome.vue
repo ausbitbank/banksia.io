@@ -1,43 +1,39 @@
 <template>
-  <q-banner v-if="open" class="account-welcome" rounded role="status" aria-live="polite" aria-label="Account onboarding">
+  <q-banner v-if="open" class="account-welcome" rounded role="status" aria-live="polite" :aria-label="$t('accountWelcome.onboardingAria')">
     <div class="welcome-inner">
       <div class="welcome-head">
         <div>
-          <div class="welcome-eyebrow">Welcome to Hive</div>
+          <div class="welcome-eyebrow">{{ $t('accountWelcome.eyebrow') }}</div>
           <h2 class="welcome-title">@{{ loggedInUser }}</h2>
           <p class="welcome-copy">
-            Your account is live. These setup steps are optional — your account already works
-            without them.
+            {{ $t('accountWelcome.copy') }}
           </p>
         </div>
-        <q-btn flat dense no-caps color="primary" label="Not now" @click="close()" />
+        <q-btn flat dense no-caps color="primary" :label="$t('accountWelcome.notNow')" @click="close()" />
       </div>
 
       <div class="welcome-steps">
         <div v-if="needsProfile" class="welcome-step">
           <div class="welcome-step__icon"><q-icon name="person" size="22px" aria-hidden="true" /></div>
           <div class="welcome-step__body">
-            <h3 class="welcome-step__title">Complete your profile</h3>
+            <h3 class="welcome-step__title">{{ $t('accountWelcome.profileTitle') }}</h3>
             <p class="welcome-step__copy">
-              Add a display name, bio and profile image. Hive saves this to your
-              public profile with your posting key.
+              {{ $t('accountWelcome.profileCopy') }}
             </p>
-            <q-btn no-caps outline color="primary" icon="edit" label="Open profile editor" @click="openProfile()" />
+            <q-btn no-caps outline color="primary" icon="edit" :label="$t('accountWelcome.openProfile')" @click="openProfile()" />
           </div>
         </div>
 
         <div v-if="needsSponsor" class="welcome-step">
           <div class="welcome-step__icon"><q-icon name="favorite" size="22px" aria-hidden="true" /></div>
           <div class="welcome-step__body">
-            <h3 class="welcome-step__title">Support @{{ sponsor }}</h3>
+            <h3 class="welcome-step__title">{{ $t('accountWelcome.supportSponsorTitle', { sponsor }) }}</h3>
             <p class="welcome-step__copy">
-              @{{ sponsor }} sponsored this account. You can share 5% of your post
-              rewards with them by default. It is only a default; you can change it
-              on any post, and other Hive apps may not use it.
+              {{ $t('accountWelcome.supportSponsorCopy', { sponsor }) }}
             </p>
             <q-checkbox
               v-model="supportSponsor"
-              :label="'Share 5% of post rewards with @' + sponsor + ' by default'"
+              :label="$t('accountWelcome.shareDefault', { sponsor })"
               :disable="beneficiarySaved"
             />
             <div class="welcome-step__actions">
@@ -46,7 +42,7 @@
                 unelevated
                 color="primary"
                 icon="volunteer_activism"
-                :label="beneficiarySaved ? 'Beneficiary saved' : 'Save 5% default'"
+                :label="beneficiarySaved ? $t('accountWelcome.beneficiarySaved') : $t('accountWelcome.saveDefault')"
                 :disable="!supportSponsor || beneficiarySaved"
                 @click="saveSponsorBeneficiary()"
               />
@@ -56,7 +52,7 @@
       </div>
 
       <div class="welcome-actions">
-        <q-btn flat no-caps color="primary" label="Done" @click="close()" />
+        <q-btn flat no-caps color="primary" :label="$t('accountWelcome.done')" @click="close()" />
       </div>
     </div>
   </q-banner>
@@ -163,7 +159,7 @@ export default {
       }
       if (current.length >= MAX_BENEFICIARIES) {
         this.$q.notify({
-          message: 'You already have the maximum number of default beneficiaries. Remove one in Settings first.',
+          message: this.$t('accountWelcome.maxBeneficiaries'),
           color: 'orange',
           icon: 'info',
           position: 'top',
@@ -174,7 +170,7 @@ export default {
       const total = current.reduce((sum, item) => sum + item.weight, 0)
       if (total + DEFAULT_SPONSOR_BENEFICIARY_WEIGHT > 10000) {
         this.$q.notify({
-          message: 'Your existing beneficiaries already use the full author reward. Adjust them in Settings first.',
+          message: this.$t('accountWelcome.fullReward'),
           color: 'orange',
           icon: 'info',
           position: 'top',
@@ -189,7 +185,7 @@ export default {
       this.$hiveStore.updateSettings({ ...this.settings, beneficiary })
       this.beneficiarySaved = true
       this.$q.notify({
-        message: 'Added @' + sponsor + ' as a 5% default beneficiary for new Banksia posts.',
+        message: this.$t('accountWelcome.addedBeneficiary', { sponsor }),
         color: 'green',
         icon: 'favorite',
         position: 'top',

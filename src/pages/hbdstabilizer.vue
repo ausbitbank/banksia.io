@@ -2,32 +2,32 @@
   <q-page class="stabilizer-page">
     <div class="stabilizer-shell">
       <page-header
-        eyebrow="Hive DAO"
-        title="HBD Stabilizer"
+        :eyebrow="$t('hbdstabilizer.eyebrow')"
+        :title="$t('hbdstabilizer.title')"
         :live="!loading"
-        intro="@hbdstabilizer is a project by @smooth that uses HBD from @hive.fund to buy HIVE and return it to @hive.fund when HBD trades above its $1 fair value."
+        :intro="$t('hbdstabilizer.intro')"
       >
         <template #actions>
-          <q-btn no-caps outline color="primary" icon="attach_money" label="HBD monitor" to="/hbd" />
-          <q-btn flat round dense icon="refresh" aria-label="Refresh HBD stabilizer" title="Refresh HBD stabilizer" :loading="loading" @click="refreshAll" />
+          <q-btn no-caps outline color="primary" icon="attach_money" :label="$t('nav.links.hbd.title')" to="/hbd" />
+          <q-btn flat round dense icon="refresh" :aria-label="$t('hbdstabilizer.refreshAria')" :title="$t('hbdstabilizer.refreshAria')" :loading="loading" @click="refreshAll" />
         </template>
       </page-header>
 
       <div v-if="loadError" class="stabilizer-warning" role="status">
         <q-icon name="warning" size="15px" aria-hidden="true" />
         {{ loadError }}
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="refreshAll" />
+        <q-btn flat dense no-caps color="primary" :label="$t('hbdstabilizer.retry')" @click="refreshAll" />
       </div>
 
-      <skeleton v-if="loading && accountRows.length === 0" :rows="5" label="Loading HBD stabilizer" />
+      <skeleton v-if="loading && accountRows.length === 0" :rows="5" :label="$t('hbdstabilizer.loading')" />
 
       <template v-else>
         <div class="ui-stat-grid">
-          <stat-card label="DAO value" :value="daoValueLabel" icon="account_balance" :hint="'HIVE + HBD + HP across the three accounts'" />
-          <stat-card label="Stabilizer HBD" :value="stabilizerHbdLabel" unit="HBD" icon="attach_money" :hint="'Available for stabilizer orders'" />
-          <stat-card label="Open orders" :value="openOrderRows.length" icon="list_alt" :status-label="openOrderRows.length ? 'Active' : 'None'" :status-color="openOrderRows.length ? 'orange' : 'green'" hint="HIVE / HBD limit orders" />
+          <stat-card :label="$t('hbdstabilizer.daoValue')" :value="daoValueLabel" icon="account_balance" :hint="$t('hbdstabilizer.daoValueHint')" />
+          <stat-card :label="$t('hbdstabilizer.stabilizerHbd')" :value="stabilizerHbdLabel" unit="HBD" icon="attach_money" :hint="$t('hbdstabilizer.stabilizerHbdHint')" />
+          <stat-card :label="$t('hbdstabilizer.openOrders')" :value="openOrderRows.length" icon="list_alt" :status-label="openOrderRows.length ? $t('hbdstabilizer.active') : $t('hbdstabilizer.none')" :status-color="openOrderRows.length ? 'orange' : 'green'" :hint="$t('hbdstabilizer.openOrdersHint')" />
           <stat-card
-            label="DAO proposal"
+            :label="$t('hbdstabilizer.daoProposal')"
             :value="currentProposalLabel"
             icon="how_to_vote"
             :status-label="currentProposalStatus.label"
@@ -35,24 +35,24 @@
             :hint="currentProposalHint"
             :links="currentProposalLinks"
           />
-          <stat-card label="HIVE median price" :value="medianLabel" icon="price_change" :hint="'Used to value HBD and HP'" />
+          <stat-card :label="$t('hbdstabilizer.hiveMedianPrice')" :value="medianLabel" icon="price_change" :hint="$t('hbdstabilizer.hiveMedianHint')" />
         </div>
 
         <section class="stabilizer-section" aria-labelledby="stabilizer-accounts-title">
           <div class="stabilizer-section__head">
             <div>
-              <div class="home-eyebrow">Treasury</div>
-              <h2 id="stabilizer-accounts-title" class="stabilizer-section__title">Accounts</h2>
+              <div class="home-eyebrow">{{ $t('hbdstabilizer.treasuryEyebrow') }}</div>
+              <h2 id="stabilizer-accounts-title" class="stabilizer-section__title">{{ $t('hbdstabilizer.accountsTitle') }}</h2>
             </div>
-            <span class="stabilizer-section__hint">Balances are read from the chain and valued at the median HIVE price.</span>
+            <span class="stabilizer-section__hint">{{ $t('hbdstabilizer.accountsHint') }}</span>
           </div>
           <data-table
             :columns="accountColumns"
             :rows="accountRows"
             row-key="account"
-            caption="HBD stabilizer and related account balances"
+            :caption="$t('hbdstabilizer.accountsCaption')"
             :loading="loading"
-            empty-message="Account balances are unavailable."
+            :empty-message="$t('hbdstabilizer.accountsEmpty')"
           >
             <template #cell-account="{ row }">
               <router-link :to="'/@' + row.account" class="stabilizer-account-link">@{{ row.account }}</router-link>
@@ -62,7 +62,7 @@
             <template #cell-hp="{ value }">{{ value }} HP</template>
             <template #cell-value="{ value }">{{ value }}</template>
             <template #footer>
-              <span>Estimated value based on HIVE {{ medianLabel }} (liquid HIVE + HP) and HBD at $1.</span>
+              <span>{{ $t('hbdstabilizer.accountsFooter', { median: medianLabel }) }}</span>
             </template>
           </data-table>
         </section>
@@ -70,19 +70,19 @@
         <section class="stabilizer-section" aria-labelledby="stabilizer-proposal-title">
           <div class="stabilizer-section__head">
             <div>
-              <div class="home-eyebrow">DAO</div>
-              <h2 id="stabilizer-proposal-title" class="stabilizer-section__title">Funding proposal</h2>
+              <div class="home-eyebrow">{{ $t('hbdstabilizer.daoEyebrow') }}</div>
+              <h2 id="stabilizer-proposal-title" class="stabilizer-section__title">{{ $t('hbdstabilizer.proposalTitle') }}</h2>
             </div>
-            <router-link to="/proposals" class="stabilizer-link">All proposals</router-link>
+            <router-link to="/proposals" class="stabilizer-link">{{ $t('hbdstabilizer.allProposals') }}</router-link>
           </div>
           <data-table
             :columns="proposalColumns"
             :rows="proposalRows"
             row-key="id"
-            caption="HBD stabilizer DAO funding proposal status"
+            :caption="$t('hbdstabilizer.proposalCaption')"
             :loading="loading"
             empty-icon="how_to_vote"
-            empty-message="No HBD stabilizer proposal is currently on-chain."
+            :empty-message="$t('hbdstabilizer.proposalEmpty')"
           >
             <template #cell-proposal="{ row }">
               <router-link :to="'/proposals/' + row.id" class="stabilizer-account-link">{{ row.subject }}</router-link>
@@ -97,7 +97,7 @@
               <span v-if="row.supportLabel" class="stabilizer-proposal__support">{{ row.supportLabel }}</span>
             </template>
             <template #footer>
-              <span>Funded when support reaches the return proposal<span v-if="returnProposalHpLabel"> ({{ returnProposalHpLabel }} HP)</span>.</span>
+              <span>{{ $t('hbdstabilizer.proposalFooterPrefix') }}<span v-if="returnProposalHpLabel"> {{ $t('hbdstabilizer.proposalFooterHp', { hp: returnProposalHpLabel }) }}</span>.</span>
             </template>
           </data-table>
         </section>
@@ -105,22 +105,22 @@
         <section class="stabilizer-section" aria-labelledby="stabilizer-orders-title">
           <div class="stabilizer-section__head">
             <div>
-              <div class="home-eyebrow">Market</div>
-              <h2 id="stabilizer-orders-title" class="stabilizer-section__title">Open market orders</h2>
+              <div class="home-eyebrow">{{ $t('hbdstabilizer.marketEyebrow') }}</div>
+              <h2 id="stabilizer-orders-title" class="stabilizer-section__title">{{ $t('hbdstabilizer.openMarketOrders') }}</h2>
             </div>
-            <router-link to="/market" class="stabilizer-link">Internal market</router-link>
+            <router-link to="/market" class="stabilizer-link">{{ $t('nav.links.market.title') }}</router-link>
           </div>
           <data-table
             :columns="orderColumns"
             :rows="openOrderRows"
             row-key="id"
-            caption="HBD stabilizer open market orders"
+            :caption="$t('hbdstabilizer.ordersCaption')"
             :loading="loading"
             empty-icon="check_circle"
-            empty-message="hbdstabilizer has no outstanding market orders."
+            :empty-message="$t('hbdstabilizer.ordersEmpty')"
           >
             <template #cell-side="{ value }">
-              <span :class="value === 'buy' ? 'stabilizer-buy' : 'stabilizer-sell'">{{ value === 'buy' ? 'Buy HIVE' : 'Sell HIVE' }}</span>
+              <span :class="value === 'buy' ? 'stabilizer-buy' : 'stabilizer-sell'">{{ value === 'buy' ? $t('hbdstabilizer.buyHive') : $t('hbdstabilizer.sellHive') }}</span>
             </template>
             <template #cell-amount="{ row }">{{ formatAmount(row.amount) }} {{ row.asset }}</template>
             <template #cell-receive="{ row }">{{ formatAmount(row.receive) }} {{ row.receiveAsset }}</template>
@@ -132,10 +132,10 @@
         <section class="stabilizer-section" aria-labelledby="stabilizer-history-title">
           <div class="stabilizer-section__head">
             <div>
-              <div class="home-eyebrow">History</div>
-              <h2 id="stabilizer-history-title" class="stabilizer-section__title">Recent transactions</h2>
+              <div class="home-eyebrow">{{ $t('hbdstabilizer.historyEyebrow') }}</div>
+              <h2 id="stabilizer-history-title" class="stabilizer-section__title">{{ $t('hbdstabilizer.historyTitle') }}</h2>
             </div>
-            <span class="stabilizer-section__hint">Transfers, proposals, fills, conversions and interest.</span>
+            <span class="stabilizer-section__hint">{{ $t('hbdstabilizer.historyHint') }}</span>
           </div>
           <q-card flat bordered class="home-card home-panel stabilizer-history">
             <div v-if="historyLoading && hiveTransactions.length === 0" class="stabilizer-history__loading">
@@ -143,14 +143,14 @@
             </div>
             <div v-else-if="hiveTransactions.length === 0" class="stabilizer-history__empty">
               <q-icon name="receipt_long" size="24px" color="grey" aria-hidden="true" />
-              <span>No matching stabilizer operations found.</span>
+              <span>{{ $t('hbdstabilizer.historyEmpty') }}</span>
             </div>
             <q-scroll-area v-else style="height: 420px; max-width: 100%">
               <account-operations :account-operations="hiveTransactions" />
             </q-scroll-area>
             <q-card-section class="home-panel__footer">
-              <span>Latest {{ hiveTransactions.length }} matching operations<span v-if="updatedLabel"> · {{ updatedLabel }}</span></span>
-              <q-btn flat dense no-caps color="primary" icon="refresh" label="Reload history" :loading="historyLoading" @click="loadHistory({ reset: true })" />
+              <span>{{ $t('hbdstabilizer.historyFooter', { count: hiveTransactions.length }) }}<span v-if="updatedLabel"> · {{ updatedLabel }}</span></span>
+              <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('hbdstabilizer.reloadHistory')" :loading="historyLoading" @click="loadHistory({ reset: true })" />
             </q-card-section>
           </q-card>
         </section>
@@ -252,11 +252,11 @@ export default {
     },
     accountColumns () {
       return [
-        { key: 'account', label: 'Account' },
+        { key: 'account', label: this.$t('hbdstabilizer.colAccount') },
         { key: 'hive', label: 'HIVE', align: 'right' },
         { key: 'hbd', label: 'HBD', align: 'right' },
         { key: 'hp', label: 'HP', align: 'right' },
-        { key: 'value', label: 'Value', align: 'right' }
+        { key: 'value', label: this.$t('hbdstabilizer.colValue'), align: 'right' }
       ]
     },
     openOrderRows () {
@@ -264,11 +264,11 @@ export default {
     },
     orderColumns () {
       return [
-        { key: 'side', label: 'Side' },
-        { key: 'amount', label: 'Sell', align: 'right' },
-        { key: 'receive', label: 'Receive', align: 'right' },
-        { key: 'price', label: 'Price', align: 'right' },
-        { key: 'expiry', label: 'Expires', align: 'right' }
+        { key: 'side', label: this.$t('hbdstabilizer.colSide') },
+        { key: 'amount', label: this.$t('hbdstabilizer.colSell'), align: 'right' },
+        { key: 'receive', label: this.$t('hbdstabilizer.colReceive'), align: 'right' },
+        { key: 'price', label: this.$t('hbdstabilizer.colPrice'), align: 'right' },
+        { key: 'expiry', label: this.$t('hbdstabilizer.colExpires'), align: 'right' }
       ]
     },
     returnProposalVotes () {
@@ -289,31 +289,33 @@ export default {
     },
     currentProposalStatus () {
       const proposal = this.currentStabilizerProposal
-      return proposal ? proposalStatus(proposal, this.returnProposalVotes) : { label: 'None', color: 'grey' }
+      return proposal ? proposalStatus(proposal, this.returnProposalVotes) : { label: this.$t('hbdstabilizer.none'), color: 'grey' }
     },
     currentProposalLabel () {
       return this.currentStabilizerProposal ? '#' + this.currentStabilizerProposal.id : '—'
     },
     currentProposalHint () {
       const proposal = this.currentStabilizerProposal
-      if (!proposal) return 'No HBD stabilizer proposal found on-chain'
+      if (!proposal) return this.$t('hbdstabilizer.proposalNotFound')
       const daily = formatHbd(dailyPayHbd(proposal))
       const phase = proposalPhase(proposal)
-      if (phase === 'expired') return daily + ' HBD/day · term ended'
-      if (phase === 'upcoming') return daily + ' HBD/day · starts in ' + Math.ceil(daysUntilStart(proposal)) + ' days'
-      return daily + ' HBD/day · ' + daysRemaining(proposal) + ' days remaining'
+      if (phase === 'expired') return this.$t('hbdstabilizer.phaseExpired', { daily })
+      if (phase === 'upcoming') {
+        return this.$t('hbdstabilizer.phaseUpcoming', { daily, days: Math.ceil(daysUntilStart(proposal)) })
+      }
+      return this.$t('hbdstabilizer.phaseActive', { daily, days: daysRemaining(proposal) })
     },
     currentProposalLinks () {
       const proposal = this.currentStabilizerProposal
-      return proposal ? [{ label: 'View proposal', to: '/proposals/' + proposal.id }] : []
+      return proposal ? [{ label: this.$t('hbdstabilizer.viewProposal'), to: '/proposals/' + proposal.id }] : []
     },
     proposalColumns () {
       return [
-        { key: 'proposal', label: 'Proposal' },
-        { key: 'status', label: 'Status' },
-        { key: 'daily', label: 'Daily pay', align: 'right' },
-        { key: 'support', label: 'Support', align: 'right' },
-        { key: 'remaining', label: 'Remaining', align: 'right' }
+        { key: 'proposal', label: this.$t('hbdstabilizer.colProposal') },
+        { key: 'status', label: this.$t('hbdstabilizer.colStatus') },
+        { key: 'daily', label: this.$t('hbdstabilizer.colDaily'), align: 'right' },
+        { key: 'support', label: this.$t('hbdstabilizer.colSupport'), align: 'right' },
+        { key: 'remaining', label: this.$t('hbdstabilizer.colRemaining'), align: 'right' }
       ]
     },
     proposalRows () {
@@ -324,18 +326,20 @@ export default {
         const phase = proposalPhase(proposal)
         const supportPercent = returnHp > 0 ? (votesHp / returnHp) * 100 : null
         const remaining = phase === 'expired'
-          ? 'Expired'
+          ? this.$t('hbdstabilizer.expired')
           : phase === 'upcoming'
-            ? 'Starts in ' + Math.ceil(daysUntilStart(proposal)) + ' days'
-            : daysRemaining(proposal) + ' days'
+            ? this.$t('hbdstabilizer.startsInDays', { days: Math.ceil(daysUntilStart(proposal)) })
+            : this.$t('hbdstabilizer.daysRemaining', { days: daysRemaining(proposal) })
         return {
           id: Number(proposal.id),
-          subject: String(proposal.subject || '').trim() || 'Proposal #' + proposal.id,
+          subject: String(proposal.subject || '').trim() || this.$t('hbdstabilizer.proposalFallback', { id: proposal.id }),
           status: status.label,
           statusColor: status.color,
           daily: formatHbd(dailyPayHbd(proposal)),
           votesHpLabel: votesHp > 0 ? formatHp(votesHp) + ' HP' : '—',
-          supportLabel: supportPercent === null ? '' : formatProposalNumber(supportPercent, 1) + '% of return',
+          supportLabel: supportPercent === null
+            ? ''
+            : this.$t('hbdstabilizer.supportOfReturn', { percent: formatProposalNumber(supportPercent, 1) }),
           remaining
         }
       })
@@ -354,8 +358,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'HBD Stabilizer monitor — Hive DAO conversions',
-      description: 'Track the HBD Stabilizer: DAO and stabilizer balances, the current @hbdstabilizer funding proposal, open market orders and conversion transactions on the Hive blockchain.',
+      title: this.$t('hbdstabilizer.metaTitle'),
+      description: this.$t('hbdstabilizer.metaDescription'),
       url: '/hbdstabilizer'
     })
     if (this.globalProps.empty) this.$hiveStore.getGlobalProps()
@@ -391,7 +395,7 @@ export default {
       if (results[4].status === 'fulfilled') this.proposals = results[4].value || []
 
       const failed = results.some(result => result.status === 'rejected')
-      if (failed) this.loadError = 'Some stabilizer data could not be loaded. Showing the latest available values.'
+      if (failed) this.loadError = this.$t('hbdstabilizer.loadError')
       this.lastUpdated = Date.now()
       this.loading = false
     },

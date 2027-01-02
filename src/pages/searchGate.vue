@@ -3,14 +3,14 @@
   <q-page v-else class="search-page">
     <header class="search-head">
       <div class="search-head__text">
-        <div class="home-eyebrow">Search</div>
-        <h1 class="page-title">Search Hive</h1>
-        <p class="page-intro">Accounts, posts, tags, communities, blocks, transactions, proposals and witnesses in one place.</p>
+        <div class="home-eyebrow">{{ $t('common.search') }}</div>
+        <h1 class="page-title">{{ $t('nav.searchHive') }}</h1>
+        <p class="page-intro">{{ $t('searchGate.intro') }}</p>
       </div>
     </header>
     <route-loading-preview
-      label="Loading search…"
-      error-label="We couldn't load search. Check your connection and try again."
+      :label="$t('searchGate.loading')"
+      :error-label="$t('searchGate.loadError')"
       @retry="load"
     >
       <div class="search-gate__skeleton" aria-hidden="true">

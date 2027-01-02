@@ -12,7 +12,7 @@
     <div class="node-row__body">
       <div class="node-row__title">
         <span class="node-row__url">{{ prettyUrl }}</span>
-        <q-badge v-if="active" color="primary" text-color="black" class="node-row__badge">Active</q-badge>
+        <q-badge v-if="active" color="primary" text-color="black" class="node-row__badge">{{ $t('nodeStatusRow.active') }}</q-badge>
         <q-badge :color="status.color === 'green' ? 'green-9' : (status.color === 'warning' ? 'orange-9' : 'red-9')" :text-color="status.color === 'warning' ? 'black' : 'white'" class="node-row__badge">
           {{ status.label }}
         </q-badge>
@@ -21,49 +21,49 @@
           :color="versionState === 'mismatch' ? 'orange-9' : 'green-9'"
           :text-color="versionState === 'mismatch' ? 'black' : 'white'"
           class="node-row__badge"
-          :title="versionState === 'mismatch' ? 'Node version differs from the network version' : 'Node version matches the network version'"
+          :title="versionState === 'mismatch' ? $t('nodeStatusRow.versionMismatch') : $t('nodeStatusRow.versionMatch')"
         >
           v{{ node.version }}
         </q-badge>
-        <q-badge v-if="!node.fallback" color="grey-9" text-color="white" class="node-row__badge" title="Not used as an automatic failover node">
-          watch
+        <q-badge v-if="!node.fallback" color="grey-9" text-color="white" class="node-row__badge" :title="$t('nodeStatusRow.notFailover')">
+          {{ $t('nodeStatusRow.watch') }}
         </q-badge>
         <q-badge
           v-if="network === 'hive' && node.beacon"
           :color="beaconState.key === 'ok' ? 'green-9' : (beaconState.key === 'critical' ? 'red-9' : 'orange-9')"
           :text-color="beaconState.key === 'warning' || beaconState.key === 'watch' ? 'black' : 'white'"
           class="node-row__badge"
-          :title="'Beacon reliability score: ' + node.beacon.score + '/100 (' + beaconState.label + ')'"
+          :title="$t('nodeStatusRow.beaconTitle', { score: node.beacon.score, label: beaconState.label })"
         >
-          beacon {{ node.beacon.score }}
+          {{ $t('nodeStatusRow.beaconScore', { score: node.beacon.score }) }}
         </q-badge>
       </div>
 
       <div class="node-row__meta">
         <span v-if="node.ok">
           <q-icon name="bolt" size="14px" aria-hidden="true" />
-          {{ formatLatency(node.latency) }} now
+          {{ $t('nodeStatusRow.latencyNow', { latency: formatLatency(node.latency) }) }}
         </span>
         <span v-if="node.ok && typical !== null">
-          {{ formatLatency(typical) }} typical
+          {{ $t('nodeStatusRow.latencyTypical', { latency: formatLatency(typical) }) }}
         </span>
         <span v-if="node.ok && summary.average !== null">
-          {{ formatLatency(summary.average) }} avg
+          {{ $t('nodeStatusRow.latencyAvg', { latency: formatLatency(summary.average) }) }}
         </span>
         <span v-if="node.ok">
           <q-icon name="view_stream" size="14px" aria-hidden="true" />
-          head {{ formatCount(node.head) }}
+          {{ $t('nodeStatusRow.head', { head: formatCount(node.head) }) }}
         </span>
         <span v-if="node.ok" :class="{ 'node-row__lag': node.lag > 0 }">
-          {{ node.lag > 0 ? node.lag + ' blocks behind' : 'at network head' }}
+          {{ node.lag > 0 ? $t('nodeStatusRow.blocksBehind', { count: node.lag }) : $t('nodeStatusRow.atHead') }}
         </span>
         <template v-if="network === 'hive'">
           <span v-if="node.ok && features.length" class="node-row__features">
             <q-icon name="extension" size="14px" aria-hidden="true" />
-            {{ features.length }} API feature{{ features.length === 1 ? '' : 's' }}
+            {{ $t('nodeStatusRow.apiFeatures', { count: features.length }) }}
           </span>
           <span v-if="node.beacon" class="node-row__uptime">
-            {{ formatPercent(node.beacon.uptime, { digits: 0 }) }} uptime
+            {{ $t('nodeStatusRow.uptime', { uptime: formatPercent(node.beacon.uptime, { digits: 0 }) }) }}
           </span>
         </template>
         <template v-else>
@@ -72,7 +72,7 @@
             {{ detail.label }}
           </span>
         </template>
-        <span v-if="!node.ok" class="node-row__error">{{ node.error || 'Unreachable' }}</span>
+        <span v-if="!node.ok" class="node-row__error">{{ node.error || $t('nodeStatusRow.unreachable') }}</span>
       </div>
 
       <div v-if="node.ok" class="node-row__history">
@@ -86,9 +86,9 @@
           class="node-row__spark"
         />
         <span class="node-row__samples">
-          {{ summary.values.length }} latency sample{{ summary.values.length === 1 ? '' : 's' }}
+          {{ $t('nodeStatusRow.latencySamples', { count: summary.values.length }) }}
           <template v-if="summary.min !== null"> · {{ formatLatency(summary.min) }}–{{ formatLatency(summary.max) }}</template>
-          <template v-if="summary.trend !== null"> · {{ summary.trend <= 0 ? 'improving' : 'slower' }}</template>
+          <template v-if="summary.trend !== null"> · {{ summary.trend <= 0 ? $t('nodeStatusRow.improving') : $t('nodeStatusRow.slower') }}</template>
         </span>
       </div>
     </div>
@@ -101,14 +101,14 @@
         outline
         color="primary"
         icon="check"
-        label="Use node"
+        :label="$t('nodeStatusRow.useNode')"
         :disable="!node.ok"
-        :aria-label="'Use ' + prettyUrl + ' as the API node'"
+        :aria-label="$t('nodeStatusRow.useNodeAria', { url: prettyUrl })"
         @click="$emit('use', node)"
       />
       <span v-else class="net-chip net-chip--ok">
         <q-icon name="star" size="14px" aria-hidden="true" />
-        In use
+        {{ $t('nodeStatusRow.inUse') }}
       </span>
     </div>
   </li>
@@ -237,6 +237,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import Sparkline from 'components/Sparkline.vue'
 import { latencySummary } from 'src/services/nodeHistory'
 import { formatPercent } from 'src/utils/format'
@@ -252,8 +253,8 @@ function disabledMethodLabel (disabledMethods) {
   const groups = Object.entries(disabledMethods || {})
     .filter(([, methods]) => Array.isArray(methods) && methods.length)
   const count = groups.reduce((total, [, methods]) => total + methods.length, 0)
-  if (!count) return 'all methods enabled'
-  return count + ' method' + (count === 1 ? '' : 's') + ' disabled'
+  if (!count) return t('nodeStatusRow.allMethodsEnabled')
+  return t('nodeStatusRow.methodsDisabled', { count })
 }
 
 export default {
@@ -283,9 +284,9 @@ export default {
     details () {
       if (this.network === 'hiveEngine') {
         return [
-          this.node.hiveHead ? { icon: 'link', label: 'Hive block ' + formatCount(this.node.hiveHead) } : null,
+          this.node.hiveHead ? { icon: 'link', label: t('nodeStatusRow.hiveBlock', { block: formatCount(this.node.hiveHead) }) } : null,
           this.node.chainId ? { icon: 'hub', label: this.node.chainId } : null,
-          this.node.lightNode ? { icon: 'bolt', label: 'light node' } : null,
+          this.node.lightNode ? { icon: 'bolt', label: t('nodeStatusRow.lightNode') } : null,
           this.node.disabledMethods
             ? { icon: 'settings', label: disabledMethodLabel(this.node.disabledMethods) }
             : null
@@ -293,11 +294,11 @@ export default {
       }
       if (this.network === 'magi') {
         return [
-          this.node.epoch ? { icon: 'autorenew', label: 'epoch ' + formatCount(this.node.epoch) } : null,
-          this.node.consensusVersion ? { icon: 'verified', label: 'consensus ' + this.node.consensusVersion } : null,
+          this.node.epoch ? { icon: 'autorenew', label: t('nodeStatusRow.epoch', { epoch: formatCount(this.node.epoch) }) } : null,
+          this.node.consensusVersion ? { icon: 'verified', label: t('nodeStatusRow.consensus', { version: this.node.consensusVersion }) } : null,
           this.node.consensusLine ? { icon: 'account_tree', label: this.node.consensusLine } : null,
           this.node.processingSuspended
-            ? { icon: 'pause_circle', label: 'processing suspended' }
+            ? { icon: 'pause_circle', label: t('nodeStatusRow.processingSuspended') }
             : null,
           this.node.gitCommit ? { icon: 'commit', label: String(this.node.gitCommit).slice(0, 8) } : null
         ].filter(Boolean)

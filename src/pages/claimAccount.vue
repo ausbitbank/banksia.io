@@ -2,12 +2,12 @@
   <q-page class="claim-page">
     <div class="claim-shell">
       <page-header
-        eyebrow="Claim an account"
-        :title="payload ? 'Create @' + payload.u : 'Open a claim link'"
-        intro="A claim link lets you create a Hive account for someone else using keys they made themselves. They keep the private keys; you pay with an account token or HIVE."
+        :eyebrow="$t('claimAccount.eyebrow')"
+        :title="payload ? $t('claimAccount.createForUser', { username: payload.u }) : $t('claimAccount.openClaimLink')"
+        :intro="$t('claimAccount.intro')"
       >
         <template #actions>
-          <q-btn no-caps flat color="primary" icon="arrow_back" label="Back to join" to="/join" />
+          <q-btn no-caps flat color="primary" icon="arrow_back" :label="$t('claimStatus.backToJoin')" to="/join" />
         </template>
       </page-header>
 
@@ -23,23 +23,23 @@
 
       <q-card v-if="!payload" flat bordered class="claim-card">
         <q-card-section>
-          <div class="claim-eyebrow">No claim payload in this URL</div>
-          <h2 class="claim-title">Paste the claim link</h2>
+          <div class="claim-eyebrow">{{ $t('claimAccount.noPayloadEyebrow') }}</div>
+          <h2 class="claim-title">{{ $t('claimAccount.pasteTitle') }}</h2>
           <p class="claim-copy">
-            Ask the new user to copy their claim link from the “Create your keys” page. It starts
-            with <code>/create/claim#claim=</code> and contains only public keys.
+            {{ $t('claimAccount.pasteHelpBefore') }}
+            <code>/create/claim#claim=</code> {{ $t('claimAccount.pasteHelpAfter') }}
           </p>
           <q-input
             v-model="pastedLink"
             outlined
             dense
             autogrow
-            label="Claim link"
+            :label="$t('claimStatus.claimLinkLabel')"
             placeholder="https://banksia.io/create/claim#claim=..."
             @keyup.enter="applyPastedLink()"
           />
           <div class="claim-actions">
-            <q-btn no-caps unelevated color="primary" icon="link" label="Open claim" :disable="!pastedLink.trim()" @click="applyPastedLink()" />
+            <q-btn no-caps unelevated color="primary" icon="link" :label="$t('claimAccount.openClaim')" :disable="!pastedLink.trim()" @click="applyPastedLink()" />
           </div>
         </q-card-section>
       </q-card>
@@ -49,35 +49,33 @@
           <q-card-section>
             <div class="claim-summary">
               <div class="claim-summary__main">
-                <div class="claim-eyebrow">New account</div>
+                <div class="claim-eyebrow">{{ $t('claimAccount.newAccount') }}</div>
                 <h2 class="claim-username">@{{ payload.u }}</h2>
                 <div class="claim-meta">
-                  <span>Key fingerprint <code>{{ fingerprint || '…' }}</code></span>
+                  <span>{{ $t('claimStatus.keyFingerprint') }} <code>{{ fingerprint || '…' }}</code></span>
                   <span>{{ createdLabel }}</span>
                 </div>
               </div>
               <q-badge :color="accountExists ? (keysMatch ? 'green' : 'red') : 'primary'" class="claim-status-badge">
-                {{ accountExists ? (keysMatch ? 'Account exists' : 'Key mismatch') : 'Awaiting creation' }}
+                {{ accountExists ? (keysMatch ? $t('claimAccount.accountExists') : $t('claimAccount.keyMismatch')) : $t('claimAccount.awaitingCreation') }}
               </q-badge>
             </div>
 
-            <q-expansion-item class="claim-keys" dense switch-toggle-side icon="key" label="Public keys in this claim">
+            <q-expansion-item class="claim-keys" dense switch-toggle-side icon="key" :label="$t('claimAccount.publicKeys')">
               <div class="claim-key-list">
                 <div v-for="row in publicKeyRows" :key="row.label" class="claim-key-row">
                   <span>{{ row.label }}</span>
                   <code>{{ row.value }}</code>
-                  <q-btn dense flat round icon="content_copy" :aria-label="'Copy ' + row.label" @click="copy(row.value, row.label)" />
+                  <q-btn dense flat round icon="content_copy" :aria-label="$t('claimAccount.copyLabel', { label: row.label })" @click="copy(row.value, row.label)" />
                 </div>
               </div>
             </q-expansion-item>
 
             <q-banner class="claim-banner claim-banner--warning" rounded>
               <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-              <strong>You are the sponsor.</strong>
+              <strong>{{ $t('claimAccount.youAreSponsor') }}</strong>
               <div class="claim-banner__copy">
-                Creating this account uses one of your account tokens or {{ accountCreationFee }} of
-                your HIVE. You become the recovery account for @{{ payload.u }}. The new owner controls the
-                private keys and nobody can reset them.
+                {{ $t('claimAccount.sponsorCopy', { fee: accountCreationFee, username: payload.u }) }}
               </div>
             </q-banner>
           </q-card-section>
@@ -88,17 +86,17 @@
             <div v-if="keysMatch" class="claim-result claim-result--ok">
               <q-icon name="check_circle" size="22px" aria-hidden="true" />
               <div>
-                <strong>This account already exists and the keys match.</strong>
-                <p>The claim has been completed. Ask @{{ payload.u }} to import their keys into SmartLock or Hive Keychain.</p>
-                <q-btn no-caps outline color="primary" :to="'/@' + payload.u" :label="'View @' + payload.u" />
+                <strong>{{ $t('claimAccount.existsKeysMatch') }}</strong>
+                <p>{{ $t('claimAccount.completedBody', { username: payload.u }) }}</p>
+                <q-btn no-caps outline color="primary" :to="'/@' + payload.u" :label="$t('claimStatus.viewAccount', { account: payload.u })" />
               </div>
             </div>
             <div v-else class="claim-result claim-result--bad">
               <q-icon name="report" size="22px" aria-hidden="true" />
               <div>
-                <strong>The account exists, but these are not the keys in this claim.</strong>
-                <p>Someone created the username with different keys. Do not spend a token or HIVE on this claim. The new user should choose another username and generate a new claim link.</p>
-                <q-btn no-caps outline color="primary" :to="'/@' + payload.u" :label="'View @' + payload.u" />
+                <strong>{{ $t('claimAccount.existsKeyMismatch') }}</strong>
+                <p>{{ $t('claimAccount.mismatchBody') }}</p>
+                <q-btn no-caps outline color="primary" :to="'/@' + payload.u" :label="$t('claimStatus.viewAccount', { account: payload.u })" />
               </div>
             </div>
           </q-card-section>
@@ -107,25 +105,25 @@
             <div v-if="!loggedInUser" class="claim-signin">
               <q-icon name="login" size="26px" aria-hidden="true" />
               <div>
-                <strong>Sign in to create this account</strong>
-                <p>Use Hive Keychain, SmartLock or HiveAuth. The sign-in panel opens from the account menu in the header.</p>
+                <strong>{{ $t('claimAccount.signInToCreate') }}</strong>
+                <p>{{ $t('claimAccount.signInHelp') }}</p>
               </div>
-              <q-btn no-caps unelevated color="primary" icon="login" label="Sign in" @click="openLogin()" />
+              <q-btn no-caps unelevated color="primary" icon="login" :label="$t('userLogin.signIn')" @click="openLogin()" />
             </div>
 
             <template v-else>
               <div class="claim-sponsor">
                 <div>
-                  <span class="claim-eyebrow">Signed in as</span>
+                  <span class="claim-eyebrow">{{ $t('claimAccount.signedInAs') }}</span>
                   <strong>@{{ loggedInUser }}</strong>
                 </div>
                 <div class="claim-sponsor__balances">
                   <div>
-                    <span>Account tokens</span>
+                    <span>{{ $t('createCommunity.accountTokens') }}</span>
                     <strong>{{ pendingClaimed }}</strong>
                   </div>
                   <div>
-                    <span>Liquid HIVE</span>
+                    <span>{{ $t('claimAccount.liquidHive') }}</span>
                     <strong>{{ liquidHiveLabel }}</strong>
                   </div>
                 </div>
@@ -134,8 +132,8 @@
               <div v-if="payload.u === loggedInUser" class="claim-result claim-result--bad">
                 <q-icon name="info" size="22px" aria-hidden="true" />
                 <div>
-                  <strong>This claim is for your own username.</strong>
-                  <p>Log in as a different account to sponsor @{{ payload.u }}, or choose another username.</p>
+                  <strong>{{ $t('claimAccount.ownUsernameTitle') }}</strong>
+                  <p>{{ $t('claimAccount.ownUsernameBody', { username: payload.u }) }}</p>
                 </div>
               </div>
 
@@ -148,7 +146,7 @@
                     unelevated
                     color="primary"
                     icon="generating_tokens"
-                    :label="'Create with account token (' + pendingClaimed + ' available)'"
+                    :label="$t('claimAccount.createWithToken', { count: pendingClaimed })"
                     :disable="pendingClaimed < 1 || queued || tokenQueued"
                     @click="createWithToken()"
                   />
@@ -157,7 +155,7 @@
                     unelevated
                     color="orange"
                     icon="paid"
-                    :label="'Create for ' + accountCreationFee"
+                    :label="$t('claimAccount.createForFee', { fee: accountCreationFee })"
                     :disable="!hasEnoughHive || queued || tokenQueued"
                     @click="createWithHive()"
                   />
@@ -166,42 +164,38 @@
                     flat
                     color="primary"
                     icon="add_circle"
-                    label="Claim an account token first"
+                    :label="$t('claimAccount.claimTokenFirst')"
                     :disable="pendingClaimed > 0 || queued || tokenQueued"
                     @click="claimAccountToken()"
                   />
                 </div>
 
                 <p v-if="pendingClaimed < 1 && !hasEnoughHive" class="claim-hint">
-                  You need one account token or at least {{ accountCreationFee }} liquid HIVE. You can
-                  claim a token with Resource Credits from your account page, or fund this account.
+                  {{ $t('claimAccount.needTokenOrHive', { fee: accountCreationFee }) }}
                 </p>
                 <p v-else-if="pendingClaimed < 1" class="claim-hint">
-                  No account tokens yet. Use your liquid HIVE, or claim a token with Resource Credits
-                  and wait for it to confirm.
+                  {{ $t('claimAccount.noTokensHint') }}
                 </p>
 
                 <q-banner v-if="tokenQueued" class="claim-banner claim-banner--info" rounded>
                   <template #avatar><q-spinner color="primary" size="18px" /></template>
-                  <strong>Account token claim queued.</strong>
+                  <strong>{{ $t('claimAccount.tokenQueuedTitle') }}</strong>
                   <div class="claim-banner__copy">
-                    Approve it in your wallet. This page will refresh your token balance; create
-                    the account once the token is available.
+                    {{ $t('claimAccount.tokenQueuedBody') }}
                   </div>
                 </q-banner>
 
                 <q-banner v-if="queued" class="claim-banner claim-banner--info" rounded>
                   <template #avatar><q-spinner v-if="!created" color="primary" size="18px" /><q-icon v-else name="check_circle" color="positive" aria-hidden="true" /></template>
-                  <strong>{{ created ? 'Account created.' : 'Creation queued.' }}</strong>
+                  <strong>{{ created ? $t('claimAccount.createdTitle') : $t('claimAccount.creationQueuedTitle') }}</strong>
                   <div class="claim-banner__copy">
-                    <template v-if="created">@{{ payload.u }} now exists. Tell them to open Banksia and import their keys.</template>
-                    <template v-else>Approve the action in Keychain, HiveAuth or SmartLock. This page will check the chain for a few minutes. If approval failed, open the action queue from the header and retry.</template>
+                    <template v-if="created">{{ $t('claimAccount.createdBody', { username: payload.u }) }}</template>
+                    <template v-else>{{ $t('claimAccount.creationQueuedBody') }}</template>
                   </div>
                 </q-banner>
 
                 <p class="claim-hint">
-                  The transaction is signed by you, not by Banksia. Your active key never leaves your
-                  wallet. The new user only ever shares public keys.
+                  {{ $t('claimAccount.signingNote') }}
                 </p>
               </template>
             </template>
@@ -209,8 +203,8 @@
         </q-card>
 
         <div class="claim-foot">
-          <q-btn no-caps flat color="primary" icon="refresh" label="Check again" :loading="checkingAccount" @click="checkExistingAccount()" />
-          <q-btn no-caps flat color="primary" icon="key" label="Create my own claim link" to="/join/keys" />
+          <q-btn no-caps flat color="primary" icon="refresh" :label="$t('claimStatus.checkAgain')" :loading="checkingAccount" @click="checkExistingAccount()" />
+          <q-btn no-caps flat color="primary" icon="key" :label="$t('claimAccount.createOwnLink')" to="/join/keys" />
         </div>
       </template>
     </div>
@@ -228,6 +222,7 @@ import { fetchGlobalProps } from 'src/services/chain/chainData'
 import { pollWhileVisible } from 'src/services/polling'
 import PageHeader from 'components/ui/PageHeader.vue'
 import DelegationOptions from 'components/onboarding/DelegationOptions.vue'
+import { formatDate, t } from 'src/i18n'
 
 const POLL_INTERVAL_MS = 5000
 const POLL_ATTEMPTS = 60
@@ -289,10 +284,10 @@ export default {
     publicKeyRows () {
       if (!this.payload) return []
       return [
-        { label: 'Owner', value: this.payload.o },
-        { label: 'Active', value: this.payload.a },
-        { label: 'Posting', value: this.payload.p },
-        { label: 'Memo', value: this.payload.m }
+        { label: t('claimAccount.keyOwner'), value: this.payload.o },
+        { label: t('claimAccount.keyActive'), value: this.payload.a },
+        { label: t('claimAccount.keyPosting'), value: this.payload.p },
+        { label: t('claimAccount.keyMemo'), value: this.payload.m }
       ]
     },
     createdLabel () {
@@ -300,8 +295,12 @@ export default {
       const when = new Date(this.payload.t)
       if (Number.isNaN(when.getTime())) return ''
       const days = claimAgeDays(this.payload)
-      const age = days === null ? '' : days < 1 ? 'created today' : 'created ' + Math.floor(days) + ' day' + (days < 2 ? '' : 's') + ' ago'
-      return when.toLocaleDateString() + (age ? ' · ' + age : '')
+      const age = days === null
+        ? ''
+        : days < 1
+          ? t('claimAccount.createdToday')
+          : t('claimAccount.createdDaysAgo', { count: Math.floor(days) })
+      return formatDate(when) + (age ? ' · ' + age : '')
     }
   },
   watch: {
@@ -311,8 +310,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Claim a Hive account — Banksia',
-      description: 'Review a public-key-only Hive account claim and create the account with an account token or HIVE.',
+      title: t('claimAccount.metaTitle'),
+      description: t('claimAccount.metaDescription'),
       url: '/create/claim',
       noindex: true
     })
@@ -336,7 +335,7 @@ export default {
         this.applyPayload(payload)
       } catch (error) {
         this.payload = null
-        this.payloadError = error?.message || 'This claim link is not valid.'
+        this.payloadError = error?.message || t('claimStatus.invalidLink')
       }
     },
     applyPastedLink () {
@@ -345,7 +344,7 @@ export default {
       try {
         const payload = claimFromLink(raw)
         if (!payload) {
-          this.payloadError = 'That does not look like a Banksia claim link. It should contain /create/claim#claim=...'
+          this.payloadError = t('claimAccount.notClaimLink')
           return
         }
         this.payloadError = ''
@@ -354,7 +353,7 @@ export default {
           window.history.replaceState(null, '', buildClaimLink(payload))
         }
       } catch (error) {
-        this.payloadError = error?.message || 'This claim link is not valid.'
+        this.payloadError = error?.message || t('claimStatus.invalidLink')
       }
     },
     async applyPayload (payload) {
@@ -403,7 +402,7 @@ export default {
         }
       } catch {
         if (token !== this.checkToken || payload !== this.payload) return
-        this.checkError = 'Could not check @' + payload.u + ' on chain. Try again before creating it.'
+        this.checkError = t('claimAccount.checkError', { username: payload.u })
       } finally {
         if (token === this.checkToken) this.checkingAccount = false
       }
@@ -486,8 +485,8 @@ export default {
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'The delegation options are invalid.',
-          caption: 'Nothing was queued.',
+          message: error?.message || t('claimAccount.delegationInvalid'),
+          caption: t('claimAccount.nothingQueued'),
           timeout: 6000
         })
         return null
@@ -499,7 +498,7 @@ export default {
       this.$hiveStore.addToQueue([this.loggedInUser, 'active', tx])
       this.tokenQueued = true
       this.$q.notify({
-        message: 'Account token claim queued. Approve it, then create the account.',
+        message: t('claimAccount.tokenClaimQueuedToast'),
         color: 'primary',
         icon: 'generating_tokens',
         position: 'top',
@@ -514,9 +513,9 @@ export default {
       }
       this.queued = true
       this.$q.notify({
-        message: 'Account creation queued.',
+        message: t('claimAccount.creationQueuedToast'),
         caption: delegationOps.length
-          ? delegationOps.length + ' delegation action' + (delegationOps.length === 1 ? '' : 's') + ' will follow it in the queue.'
+          ? t('claimAccount.delegationFollows', { count: delegationOps.length })
           : '',
         color: 'primary',
         icon: 'person_add',
@@ -538,7 +537,7 @@ export default {
           if (this.tokenQueued && this.pendingClaimed > 0) {
             this.tokenQueued = false
             this.$q.notify({
-              message: 'Account token ready. You can create the account now.',
+              message: t('claimAccount.tokenReadyToast'),
               color: 'green',
               icon: 'check_circle',
               position: 'top',
@@ -554,7 +553,7 @@ export default {
             if (this.queued) {
               this.queued = false
               this.$q.notify({
-                message: 'No account confirmation yet. Check the action queue and retry if it failed.',
+                message: t('claimAccount.noAccountConfirmation'),
                 color: 'orange',
                 icon: 'schedule',
                 position: 'top',
@@ -564,7 +563,7 @@ export default {
             if (this.tokenQueued) {
               this.tokenQueued = false
               this.$q.notify({
-                message: 'No token confirmation yet. Check the action queue and retry if it failed.',
+                message: t('claimAccount.noTokenConfirmation'),
                 color: 'orange',
                 icon: 'schedule',
                 position: 'top',
@@ -589,14 +588,14 @@ export default {
       try {
         await copyToClipboard(String(value || ''))
         this.$q.notify({
-          message: label + ' copied.',
+          message: t('claimAccount.copiedLabel', { label }),
           color: 'primary',
           icon: 'content_copy',
           position: 'top',
           timeout: 1600
         })
       } catch {
-        this.$q.notify({ message: 'Could not copy ' + label + '. Select it and copy manually.', color: 'negative', icon: 'error', position: 'top' })
+        this.$q.notify({ message: t('claimAccount.copyFailedLabel', { label }), color: 'negative', icon: 'error', position: 'top' })
       }
     }
   }

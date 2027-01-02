@@ -2,32 +2,30 @@
   <q-page class="join-page">
     <div class="join-shell">
       <page-header
-        eyebrow="Join Hive"
-        title="Create your Hive account"
-        intro="New Hive accounts are created by existing members. Pick a verified service for a free or paid account, or generate your keys and post a public-key-only claim link in the Banksia Discord #account-creation channel for manual free-sponsor review."
+        :eyebrow="$t('join.eyebrow')"
+        :title="$t('join.title')"
+        :intro="$t('join.intro')"
       >
         <template #actions>
-          <q-btn no-caps outline color="primary" icon="key" label="Create keys & claim link" to="/join/keys" />
-          <q-btn no-caps outline color="primary" icon="paid" label="Buy with crypto" to="/join/hivedex" />
-          <q-btn no-caps flat color="primary" icon="login" label="I already have an account" @click="signIn" />
+          <q-btn no-caps outline color="primary" icon="key" :label="$t('join.createKeys')" to="/join/keys" />
+          <q-btn no-caps outline color="primary" icon="paid" :label="$t('join.buyCrypto')" to="/join/hivedex" />
+          <q-btn no-caps flat color="primary" icon="login" :label="$t('join.alreadyHave')" @click="signIn" />
         </template>
       </page-header>
 
       <p class="join-start">
         <q-icon name="school" size="16px" aria-hidden="true" />
-        New to Hive? <router-link to="/start">Read the plain-English guide first</router-link>.
+        {{ $t('join.newToHive') }} <router-link to="/start">{{ $t('join.guideFirst') }}</router-link>.
       </p>
 
-      <section class="join-paths" aria-label="Choose how to join">
+      <section class="join-paths" :aria-label="$t('join.chooseAria')">
         <router-link to="/join/keys" class="join-path">
           <div class="join-path__icon"><q-icon name="key" size="26px" aria-hidden="true" /></div>
           <div>
-            <div class="join-path__eyebrow">Free with a sponsor</div>
-            <h2 class="join-path__title">Create your keys first</h2>
+            <div class="join-path__eyebrow">{{ $t('join.sponsorEyebrow') }}</div>
+            <h2 class="join-path__title">{{ $t('join.sponsorTitle') }}</h2>
             <p class="join-path__copy">
-              No Hive sponsor? Generate your password and keys in this browser, save your backup,
-              then post a public-key-only claim link in the Banksia Discord #account-creation
-              channel. A volunteer sponsor reviews it and creates the account.
+              {{ $t('join.sponsorCopy') }}
             </p>
           </div>
           <q-icon name="arrow_forward" size="20px" aria-hidden="true" />
@@ -36,11 +34,10 @@
         <router-link to="/create" class="join-path">
           <div class="join-path__icon"><q-icon name="group_add" size="26px" aria-hidden="true" /></div>
           <div>
-            <div class="join-path__eyebrow">Already on Hive</div>
-            <h2 class="join-path__title">Create an account for someone</h2>
+            <div class="join-path__eyebrow">{{ $t('join.existingEyebrow') }}</div>
+            <h2 class="join-path__title">{{ $t('join.existingTitle') }}</h2>
             <p class="join-path__copy">
-              Use an account token or 3 HIVE to create an account and hand over the keys.
-              Best when you can give the new owner their backup securely in person.
+              {{ $t('join.existingCopy') }}
             </p>
           </div>
           <q-icon name="arrow_forward" size="20px" aria-hidden="true" />
@@ -54,64 +51,60 @@
       >
         <div class="join-section__head">
           <div>
-            <div class="join-eyebrow">Free sponsor pool</div>
-            <h2 id="free-sponsor-pool-title" class="join-title">No Hive member to sponsor you?</h2>
+            <div class="join-eyebrow">{{ $t('join.poolEyebrow') }}</div>
+            <h2 id="free-sponsor-pool-title" class="join-title">{{ $t('join.poolTitle') }}</h2>
           </div>
         </div>
 
         <p class="join-sponsor__intro">
-          You do not need to know anyone on Hive. Generate your keys, post a public-key-only
-          claim link in the Banksia Discord, and a volunteer manually reviews the request.
+          {{ $t('join.poolIntro') }}
         </p>
 
         <ol class="join-sponsor__steps">
           <li>
-            <h3>Generate your keys and save your backup</h3>
+            <h3>{{ $t('join.step1Title') }}</h3>
             <p>
-              Create your password and keys in this browser at
-              <router-link to="/join/keys">/join/keys</router-link>, and download or save your
-              backup before continuing. Keep the backup private and offline.
+              {{ $t('join.step1BodyBefore') }}
+              <router-link to="/join/keys">/join/keys</router-link>{{ $t('join.step1BodyAfter') }}
             </p>
           </li>
           <li>
-            <h3>Post your claim link in Discord</h3>
+            <h3>{{ $t('join.step2Title') }}</h3>
             <p>
-              Open the Banksia Discord <strong>#account-creation</strong> channel and paste the
-              claim link using <em>Copy Discord post</em> on the keys page. The claim link
-              contains only your public keys.
+              {{ $t('join.step2Lead') }} <strong>#account-creation</strong> {{ $t('join.step2Mid') }}
+              <em>{{ $t('join.step2CopyLabel') }}</em> {{ $t('join.step2Tail') }}
             </p>
           </li>
           <li>
-            <h3>Wait for a volunteer to review</h3>
+            <h3>{{ $t('join.step3Title') }}</h3>
             <p>
-              A volunteer manually approves or declines the request. There is no guaranteed
-              turnaround: it can take hours or days. Spam or abuse is declined.
+              {{ $t('join.step3Body') }}
             </p>
           </li>
           <li>
-            <h3>Check status, then import your keys</h3>
+            <h3>{{ $t('join.step4Title') }}</h3>
             <p>
-              When approved, a sponsor creates the account with a token. Check
-              <router-link to="/join/claim-status">/join/claim-status</router-link> or use
-              <em>Check if created</em>, then import your saved keys to sign in.
+              {{ $t('join.step4BodyBefore') }}
+              <router-link to="/join/claim-status">/join/claim-status</router-link> {{ $t('join.step4BodyMid') }}
+              <em>{{ $t('join.step4CheckLabel') }}</em>{{ $t('join.step4BodyAfter') }}
             </p>
           </li>
         </ol>
 
         <ul class="join-safety">
-          <li>Never post your password, private keys or any keys in Discord, and never send them in DMs.</li>
-          <li>Keep one open request per person.</li>
-          <li>Spam and abuse are declined.</li>
+          <li>{{ $t('join.safety1') }}</li>
+          <li>{{ $t('join.safety2') }}</li>
+          <li>{{ $t('join.safety3') }}</li>
         </ul>
 
         <div class="join-sponsor__actions">
-          <q-btn no-caps unelevated color="primary" icon="key" label="Create keys & claim link" to="/join/keys" />
+          <q-btn no-caps unelevated color="primary" icon="key" :label="$t('join.createKeys')" to="/join/keys" />
           <q-btn
             no-caps
             outline
             color="primary"
             icon="chat"
-            label="Open Discord #account-creation"
+            :label="$t('join.openDiscord')"
             :href="brand.discordAccountCreationUrl"
             target="_blank"
             rel="noopener noreferrer"
@@ -122,10 +115,10 @@
       <section class="join-section" aria-labelledby="join-providers">
         <div class="join-section__head">
           <div>
-            <div class="join-eyebrow">Verified providers</div>
-            <h2 id="join-providers" class="join-title">Get an account from a provider</h2>
+            <div class="join-eyebrow">{{ $t('join.providersEyebrow') }}</div>
+            <h2 id="join-providers" class="join-title">{{ $t('join.providersTitle') }}</h2>
           </div>
-          <span class="join-verified">Checked 26 Nov 2026</span>
+          <span class="join-verified">{{ $t('join.verifiedDate') }}</span>
         </div>
 
         <div class="join-provider-grid">
@@ -143,15 +136,15 @@
 
               <div class="join-provider__price">
                 {{ provider.id === 'hivedex' ? '$' + hivedexPrice : provider.price }}
-                <span v-if="provider.id === 'hivedex' && !hivedexLive" class="join-provider__fallback" title="The live price could not be loaded; this is the last known value.">last known</span>
+                <span v-if="provider.id === 'hivedex' && !hivedexLive" class="join-provider__fallback" :title="$t('join.lastKnownTitle')">{{ $t('join.lastKnown') }}</span>
               </div>
 
               <p class="join-provider__copy">{{ provider.description }}</p>
 
               <dl class="join-provider__facts">
-                <div><dt>Speed</dt><dd>{{ provider.speed }}</dd></div>
-                <div><dt>Verification</dt><dd>{{ provider.verification }}</dd></div>
-                <div><dt>Keys</dt><dd>{{ provider.keys }}</dd></div>
+                <div><dt>{{ $t('join.providerSpeed') }}</dt><dd>{{ provider.speed }}</dd></div>
+                <div><dt>{{ $t('join.providerVerification') }}</dt><dd>{{ provider.verification }}</dd></div>
+                <div><dt>{{ $t('join.providerKeys') }}</dt><dd>{{ provider.keys }}</dd></div>
               </dl>
             </q-card-section>
             <q-card-actions class="join-provider__actions">
@@ -161,7 +154,7 @@
                 unelevated
                 color="primary"
                 icon="paid"
-                label="Pay with crypto here"
+                :label="$t('join.payHere')"
                 to="/join/hivedex"
                 class="join-provider__cta"
               />
@@ -170,7 +163,7 @@
                 :unelevated="provider.id !== 'hivedex'"
                 :outline="provider.id === 'hivedex'"
                 color="primary"
-                :label="provider.id === 'hivedex' ? 'hivedex.io' : 'Open ' + provider.name"
+                :label="provider.id === 'hivedex' ? $t('join.openHivedex') : $t('join.openProvider', { provider: provider.name })"
                 :href="provider.url"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -182,35 +175,30 @@
         </div>
 
         <p class="join-note">
-          These are independent community services; Banksia does not operate them. Free accounts
-          require verification and can be paused. Paid accounts usually require no verification.
-          Always download and store the keys the provider gives you. Some provider links include
-          a referral code for the site operator; it does not change the price you pay.
+          {{ $t('join.providersNote') }}
         </p>
       </section>
 
-      <section class="join-section join-secondary" aria-label="More ways to join">
+      <section class="join-section join-secondary" :aria-label="$t('join.moreWaysAria')">
         <q-card flat bordered class="join-claim-card">
           <q-card-section>
-            <div class="join-eyebrow">Already have a claim link?</div>
-            <h2 class="join-title">Finish creating the account</h2>
+            <div class="join-eyebrow">{{ $t('join.claimEyebrow') }}</div>
+            <h2 class="join-title">{{ $t('join.claimTitle') }}</h2>
             <p class="join-card__copy">
-              A claim link contains a new account's username and public keys. Sign in with a Hive
-              account that has an account token or enough HIVE, and you can create it.
+              {{ $t('join.claimCopy') }}
             </p>
           </q-card-section>
           <q-card-actions class="join-claim-card__actions">
-            <q-btn no-caps outline color="primary" icon="link" label="Open a claim link" to="/create/claim" />
+            <q-btn no-caps outline color="primary" icon="link" :label="$t('join.openClaim')" to="/create/claim" />
           </q-card-actions>
         </q-card>
 
         <q-card flat bordered class="join-claim-card">
           <q-card-section>
-            <div class="join-eyebrow">Other options</div>
-            <h2 class="join-title">Compare every provider</h2>
+            <div class="join-eyebrow">{{ $t('join.otherEyebrow') }}</div>
+            <h2 class="join-title">{{ $t('join.otherTitle') }}</h2>
             <p class="join-card__copy">
-              The official Hive signup directory lists community providers with their current
-              terms. Check the link and the provider's reputation before paying or sharing anything.
+              {{ $t('join.otherCopy') }}
             </p>
           </q-card-section>
           <q-card-actions class="join-claim-card__actions">
@@ -219,7 +207,7 @@
               outline
               color="primary"
               icon="open_in_new"
-              label="Open signup.hive.io"
+              :label="$t('join.openSignup')"
               href="https://signup.hive.io/"
               target="_blank"
               rel="noopener noreferrer"
@@ -229,71 +217,65 @@
       </section>
 
       <section class="join-explain" aria-labelledby="join-explain-title">
-        <h2 id="join-explain-title" class="join-title">Before you choose</h2>
+        <h2 id="join-explain-title" class="join-title">{{ $t('join.beforeTitle') }}</h2>
         <div class="join-explain__grid">
           <div>
-            <h3>Your keys are the account</h3>
-            <p>Hive has no password reset. Download the master password and keys, keep them offline, and never paste them into a website that did not generate them.</p>
+            <h3>{{ $t('join.keysTitle') }}</h3>
+            <p>{{ $t('join.keysBody') }}</p>
           </div>
           <div>
-            <h3>Who pays</h3>
-            <p>Creating an account uses 3 HIVE or one account token. A provider or a sponsor pays that cost; the new account owner should never send private keys to anyone.</p>
+            <h3>{{ $t('join.paysTitle') }}</h3>
+            <p>{{ $t('join.paysBody') }}</p>
           </div>
           <div>
-            <h3>Who can recover it</h3>
-            <p>The account creator becomes the recovery account by default. Ask your sponsor who that is; you can change it later with your owner key after the 30-day delay. <router-link to="/join#recovery">Read the recovery policy</router-link>.</p>
+            <h3>{{ $t('join.recoverTitle') }}</h3>
+            <p>{{ $t('join.recoverBody') }} <router-link to="/join#recovery">{{ $t('join.readRecoveryPolicy') }}</router-link>.</p>
           </div>
         </div>
       </section>
 
       <section id="recovery" class="join-section join-recovery" aria-labelledby="recovery-title">
-        <div class="join-eyebrow">Recovery policy</div>
-        <h2 id="recovery-title" class="join-title">How account recovery works</h2>
+        <div class="join-eyebrow">{{ $t('join.recoveryEyebrow') }}</div>
+        <h2 id="recovery-title" class="join-title">{{ $t('join.recoveryTitle') }}</h2>
         <p class="join-recovery__intro">
-          Recovery is not a password reset, and it never involves sharing your keys or password.
-          For free-pool accounts, recovery uses the same manual process as account creation.
+          {{ $t('join.recoveryIntro') }}
         </p>
         <div class="join-recovery__grid">
           <div class="join-recovery__item">
-            <h3>Same manual free-pool process</h3>
+            <h3>{{ $t('join.recoveryStep1Title') }}</h3>
             <p>
-              Ask in the Banksia Discord #account-creation channel. A volunteer manually reviews
-              recovery requests, with no guaranteed turnaround.
+              {{ $t('join.recoveryStep1Body') }}
             </p>
           </div>
           <div class="join-recovery__item">
-            <h3>Who is the recovery account</h3>
+            <h3>{{ $t('join.recoveryStep2Title') }}</h3>
             <p>
-              The account creator becomes the recovery account by default. For accounts created
-              through the Banksia free sponsor pool, <strong>@ausbitbank</strong> is the recovery
-              account.
+              {{ $t('join.recoveryStep2Before') }}
+              <strong>@ausbitbank</strong> {{ $t('join.recoveryStep2After') }}
             </p>
           </div>
           <div class="join-recovery__item">
-            <h3>Not a password reset</h3>
+            <h3>{{ $t('join.recoveryStep3Title') }}</h3>
             <p>
-              Recovery is not a password reset and never involves sharing keys or passwords with
-              anyone. If your keys are lost and recovery does not apply, the account cannot be
-              recovered.
+              {{ $t('join.recoveryStep3Body') }}
             </p>
           </div>
           <div class="join-recovery__item">
-            <h3>Change it later</h3>
+            <h3>{{ $t('join.recoveryStep4Title') }}</h3>
             <p>
-              The owner can change the recovery account later with their owner key, after Hive's
-              30-day recovery-account change delay.
+              {{ $t('join.recoveryStep4Body') }}
             </p>
           </div>
           <div class="join-recovery__item">
-            <h3>How to ask</h3>
+            <h3>{{ $t('join.recoveryStep5Title') }}</h3>
             <p>
-              Contact volunteers in the
+              {{ $t('join.recoveryStep5Before') }}
               <a
                 :href="brand.discordAccountCreationUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-              >Banksia Discord #account-creation</a>
-              channel, never in DMs, and never include keys or passwords.
+              >{{ $t('join.discordChannel') }}</a>
+              {{ $t('join.recoveryStep5After') }}
             </p>
           </div>
         </div>
@@ -307,6 +289,7 @@ import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
 import { BRAND } from 'src/config/brand'
 import PageHeader from 'components/ui/PageHeader.vue'
+import { t } from 'src/i18n'
 
 const HIDEDEX_PRICE_FALLBACK = '0.49'
 
@@ -317,58 +300,62 @@ export default {
     return {
       brand: BRAND,
       hivedexPrice: HIDEDEX_PRICE_FALLBACK,
-      hivedexLive: false,
-      providers: [
+      hivedexLive: false
+    }
+  },
+  computed: {
+    providers () {
+      return [
         {
           id: 'ecency',
           name: 'Ecency',
-          badge: 'Free',
+          badge: t('join.provider.ecency.badge'),
           icon: 'mail',
           accent: 'var(--c-primary)',
-          price: 'Free',
-          speed: 'Instant',
-          verification: 'Email + extra checks',
-          keys: 'Provider-assisted',
-          description: 'Email signup with extra verification for the free account. Also offers a paid in-app option with perks.',
+          price: t('join.provider.ecency.price'),
+          speed: t('join.provider.ecency.speed'),
+          verification: t('join.provider.ecency.verification'),
+          keys: t('join.provider.ecency.keys'),
+          description: t('join.provider.ecency.description'),
           url: 'https://ecency.com/signup?referral=ausbitbank'
         },
         {
           id: 'hivedex',
           name: 'Hivedex',
-          badge: 'Paid',
+          badge: t('join.provider.hivedex.badge'),
           icon: 'currency_bitcoin',
           accent: 'var(--c-warning)',
-          price: 'from $0.49',
-          speed: 'Instant',
-          verification: 'No verification',
-          keys: 'Generated in your browser',
-          description: 'Anonymous account creation paid with crypto. The site only receives your public keys.',
+          price: t('join.provider.hivedex.price'),
+          speed: t('join.provider.hivedex.speed'),
+          verification: t('join.provider.hivedex.verification'),
+          keys: t('join.provider.hivedex.keys'),
+          description: t('join.provider.hivedex.description'),
           url: 'https://hivedex.io/signup'
         },
         {
           id: 'hivedapps',
           name: 'HiveDapps',
-          badge: 'Community',
+          badge: t('join.provider.hivedapps.badge'),
           icon: 'groups',
           accent: 'var(--c-positive)',
-          price: 'Free',
-          speed: 'Delayed',
-          verification: 'Community sponsor',
-          keys: 'Generated in your browser',
-          description: 'Create your keys, then share a link with a Hive member who has an account token to create the account.',
+          price: t('join.provider.hivedapps.price'),
+          speed: t('join.provider.hivedapps.speed'),
+          verification: t('join.provider.hivedapps.verification'),
+          keys: t('join.provider.hivedapps.keys'),
+          description: t('join.provider.hivedapps.description'),
           url: 'https://hivedapps.com'
         },
         {
           id: 'actifit',
           name: 'Actifit',
-          badge: 'Fitness',
+          badge: t('join.provider.actifit.badge'),
           icon: 'directions_run',
           accent: 'var(--c-secondary)',
-          price: '$2 in HIVE',
-          speed: 'Instant',
-          verification: 'No verification',
-          keys: 'Generated in your browser',
-          description: 'Fitness app onboarding. Best if you already hold HIVE and want the Actifit/AFIT experience.',
+          price: t('join.provider.actifit.price'),
+          speed: t('join.provider.actifit.speed'),
+          verification: t('join.provider.actifit.verification'),
+          keys: t('join.provider.actifit.keys'),
+          description: t('join.provider.actifit.description'),
           url: 'https://actifit.io/signup'
         }
       ]
@@ -376,8 +363,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Join Hive — create a Hive account',
-      description: 'Create a Hive account with a trusted provider, or use the free Discord sponsor pool: generate your keys, post a public-key-only claim link in #account-creation, check claim status and read the recovery policy.',
+      title: t('join.metaTitle'),
+      description: t('join.metaDescription'),
       url: '/join'
     })
     this.loadHivedexPrice()

@@ -10,10 +10,10 @@
     <q-card class="dw-drawer" aria-labelledby="dw-drawer-title">
       <q-card-section class="dw-drawer__head">
         <div>
-          <div class="home-eyebrow">Add to dashboard</div>
-          <h2 id="dw-drawer-title" class="dw-drawer__title">Widgets</h2>
+          <div class="home-eyebrow">{{ $t('addWidgetDrawer.eyebrow') }}</div>
+          <h2 id="dw-drawer-title" class="dw-drawer__title">{{ $t('addWidgetDrawer.title') }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close the widget drawer" v-close-popup />
+        <q-btn flat dense round icon="close" :aria-label="$t('addWidgetDrawer.closeDrawerAria')" v-close-popup />
       </q-card-section>
 
       <q-card-section class="dw-drawer__body">
@@ -22,8 +22,8 @@
           dense
           outlined
           clearable
-          placeholder="Search widgets"
-          aria-label="Search widgets"
+          :placeholder="$t('addWidgetDrawer.searchPlaceholder')"
+          :aria-label="$t('addWidgetDrawer.searchPlaceholder')"
           class="dw-drawer__search"
         >
           <template #prepend>
@@ -32,7 +32,7 @@
         </q-input>
 
         <p v-if="!signedIn" class="dw-drawer__note">
-          Account widgets show a log-in prompt until you sign in. Your layout is saved to this browser either way.
+          {{ $t('addWidgetDrawer.signedOutNote') }}
         </p>
 
         <div v-if="visibleGroups.length" class="dw-drawer__groups">
@@ -44,7 +44,7 @@
                 <div class="dw-drawer__text">
                   <div class="dw-drawer__label">
                     {{ entry.label }}
-                    <span v-if="entry.added && entry.singleton" class="dw-drawer__tag">On dashboard</span>
+                    <span v-if="entry.added && entry.singleton" class="dw-drawer__tag">{{ $t('addWidgetDrawer.onDashboard') }}</span>
                   </div>
                   <p class="dw-drawer__desc">{{ entry.description }}</p>
                   <p v-if="entry.disabled && entry.reason" class="dw-drawer__reason">{{ entry.reason }}</p>
@@ -56,9 +56,9 @@
                   unelevated
                   color="primary"
                   icon="add"
-                  :label="entry.added && !entry.singleton ? 'Add again' : 'Add'"
+                  :label="entry.added && !entry.singleton ? $t('addWidgetDrawer.addAgain') : $t('common.add')"
                   :disable="entry.disabled"
-                  :aria-label="'Add ' + entry.label"
+                  :aria-label="$t('addWidgetDrawer.addAria', { label: entry.label })"
                   @click="$emit('add', entry.type)"
                 />
               </li>
@@ -68,13 +68,13 @@
 
         <div v-else class="dw-drawer__empty">
           <q-icon name="search_off" size="26px" aria-hidden="true" />
-          <p>No widgets match “{{ query.trim() }}”.</p>
+          <p>{{ $t('addWidgetDrawer.noMatch', { query: query.trim() }) }}</p>
         </div>
       </q-card-section>
 
       <q-card-section class="dw-drawer__foot">
-        <span>{{ totalCount }}/{{ maxWidgets }} slots used · {{ slotsRemaining }} slot{{ slotsRemaining === 1 ? '' : 's' }} left</span>
-        <q-btn flat no-caps label="Done" v-close-popup />
+        <span>{{ $t('addWidgetDrawer.slotsUsed', { used: totalCount, max: maxWidgets }) }} · {{ $t('addWidgetDrawer.slotsLeft', { count: slotsRemaining }) }}</span>
+        <q-btn flat no-caps :label="$t('pairing.done')" v-close-popup />
       </q-card-section>
     </q-card>
   </q-dialog>

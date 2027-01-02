@@ -2,10 +2,10 @@
   <div class="dw-sats">
     <q-card-section class="home-panel__head dw-sats__head">
       <div>
-        <div class="home-eyebrow">Lightning · custodial</div>
+        <div class="home-eyebrow">{{ $t('widgetKeepsats.eyebrow') }}</div>
         <h2 class="home-panel__title">
-          <template v-if="accountName">@{{ accountName }} sats</template>
-          <template v-else>Keepsats</template>
+          <template v-if="accountName">{{ $t('widgetKeepsats.accountSats', { account: accountName }) }}</template>
+          <template v-else>{{ $t('widgetKeepsats.title') }}</template>
         </h2>
       </div>
       <q-btn
@@ -14,8 +14,8 @@
         dense
         round
         icon="refresh"
-        aria-label="Refresh keepsats balance"
-        title="Refresh keepsats balance"
+        :aria-label="$t('widgetKeepsats.refreshAria')"
+        :title="$t('widgetKeepsats.refreshAria')"
         :loading="loading"
         @click="load"
       />
@@ -24,8 +24,8 @@
     <dashboard-widget-state
       v-if="!targetAccount"
       state="guest"
-      guest-title="Log in to read your keepsats"
-      guest-text="Keepsats is an optional sats balance held by v4v.app. Reading it needs a short-lived read-only session."
+      :guest-title="$t('widgetKeepsats.guestTitle')"
+      :guest-text="$t('widgetKeepsats.guestText')"
     />
 
     <dashboard-widget-state
@@ -50,13 +50,13 @@
         <q-card-section class="dw-sats__connect">
           <q-icon name="lock_open" size="22px" aria-hidden="true" />
           <div>
-            <strong>No read-only session</strong>
-            <span>{{ expired || sessionExpired ? 'The v4v.app session expired.' : 'Connect from the wallet Lightning panel to read the balance.' }}</span>
+            <strong>{{ $t('widgetKeepsats.noSession') }}</strong>
+            <span>{{ expired || sessionExpired ? $t('widgetKeepsats.sessionExpired') : $t('widgetKeepsats.connectHint') }}</span>
           </div>
         </q-card-section>
         <q-card-section class="home-panel__footer dw-sats__footer">
-          <router-link :to="walletPath">Connect in the wallet</router-link>
-          <span>No active key · no transfers</span>
+          <router-link :to="walletPath">{{ $t('widgetKeepsats.connectInWallet') }}</router-link>
+          <span>{{ $t('widgetKeepsats.noActiveKey') }}</span>
         </q-card-section>
       </template>
 
@@ -66,22 +66,22 @@
           <span v-if="fiatLabel" class="dw-sats__fiat">{{ fiatLabel }}</span>
           <span v-if="data?.inProgressSats" class="dw-sats__pending">
             <q-icon name="pending" size="14px" aria-hidden="true" />
-            {{ formatSats(data.inProgressSats) }} in flight
+            {{ $t('widgetKeepsats.inFlight', { amount: formatSats(data.inProgressSats) }) }}
           </span>
         </q-card-section>
 
         <q-card-section class="dw-sats__meta">
-          <span>Session expires {{ expiresLabel }}</span>
-          <span v-if="lastActivityLabel">Last activity {{ lastActivityLabel }}</span>
+          <span>{{ $t('widgetKeepsats.sessionExpires', { time: expiresLabel }) }}</span>
+          <span v-if="lastActivityLabel">{{ $t('widgetKeepsats.lastActivity', { time: lastActivityLabel }) }}</span>
         </q-card-section>
 
         <p class="dw-sats__note">
-          Held by v4v.app as an IOU, not by banksia.io. This card is read-only and cannot move funds.
+          {{ $t('widgetKeepsats.note') }}
         </p>
 
         <q-card-section class="home-panel__footer dw-sats__footer">
-          <router-link :to="walletPath">Manage in the wallet</router-link>
-          <span>Read-only session</span>
+          <router-link :to="walletPath">{{ $t('widgetKeepsats.manageInWallet') }}</router-link>
+          <span>{{ $t('widgetKeepsats.readOnlySession') }}</span>
         </q-card-section>
       </template>
     </template>
@@ -205,6 +205,7 @@
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { formatSats } from 'src/services/lightning'
 import { getAuthSession, isAuthExpired, loadKeepsats } from 'src/services/v4vappAuth'
+import { formatDate, t } from 'src/i18n'
 
 export default {
   name: 'WidgetKeepsats',
@@ -240,14 +241,14 @@ export default {
     },
     expiresLabel () {
       if (!this.auth?.expiresAt) return '—'
-      return new Date(this.auth.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      return formatDate(this.auth.expiresAt, { hour: '2-digit', minute: '2-digit' })
     },
     lastActivityLabel () {
       if (!this.data?.lastAt) return ''
       const date = new Date(this.data.lastAt)
       return Number.isNaN(date.getTime())
         ? String(this.data.lastAt)
-        : date.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : formatDate(date, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     },
     fiatLabel () {
       if (!this.data) return ''
@@ -362,7 +363,7 @@ export default {
           this.error = ''
           this.sessionExpired = true
         } else {
-          this.error = error?.message || 'Could not read the keepsats balance.'
+          this.error = error?.message || t('widgetKeepsats.loadFailed')
         }
       } finally {
         if (token === this.loadRequest && this.targetAccount === account) this.loading = false

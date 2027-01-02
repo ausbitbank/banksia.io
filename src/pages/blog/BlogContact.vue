@@ -2,48 +2,44 @@
   <div class="blog-page">
     <header class="blog-page__head">
       <p class="blog-page__kicker"><router-link to="/">← {{ blogTitle }}</router-link></p>
-      <h1 class="blog-page__title">Contact</h1>
+      <h1 class="blog-page__title">{{ $t('blogContact.title') }}</h1>
     </header>
 
     <p class="blog-page__lede">
-      The most reliable way to reach <a :href="apexAccountUrl">@{{ accountName }}</a> is on Hive.
-      Comments, replies and transfers are public and portable.
+      {{ $t('blogContact.ledeBefore') }} <a :href="apexAccountUrl">@{{ accountName }}</a> {{ $t('blogContact.ledeAfter') }}
     </p>
 
     <section class="blog-page__section">
-      <h2>On Hive</h2>
+      <h2>{{ $t('blogContact.onHive') }}</h2>
       <ul class="blog-page__links">
-        <li><a :href="apexAccountUrl">Profile and posts on Banksia</a></li>
+        <li><a :href="apexAccountUrl">{{ $t('blogContact.profileOnBanksia') }}</a></li>
         <li><a :href="'https://peakd.com/@' + accountName" target="_blank" rel="noopener noreferrer">PeakD</a></li>
         <li><a :href="'https://ecency.com/@' + accountName" target="_blank" rel="noopener noreferrer">Ecency</a></li>
       </ul>
     </section>
 
     <section v-if="website || tipUrl" class="blog-page__section">
-      <h2>Elsewhere</h2>
+      <h2>{{ $t('blogContact.elsewhere') }}</h2>
       <ul class="blog-page__links">
-        <li v-if="website"><a :href="website" target="_blank" rel="noopener noreferrer">Website</a></li>
-        <li v-if="tipUrl"><a :href="tipUrl">Tip with Lightning or Hive</a></li>
+        <li v-if="website"><a :href="website" target="_blank" rel="noopener noreferrer">{{ $t('blogContact.website') }}</a></li>
+        <li v-if="tipUrl"><a :href="tipUrl">{{ $t('blogContact.tipLink') }}</a></li>
       </ul>
     </section>
 
     <section v-if="blog.vaultEnabled" class="blog-page__section">
-      <h2>Membership help</h2>
+      <h2>{{ $t('blogContact.membershipHelp') }}</h2>
       <p class="blog-page__lede">
-        Manage or cancel a membership, restore access on a new device, or check a
-        payment from your
-        <a :href="blog.apexUrl + '/subscriptions'">Banksia subscriptions</a> page.
+        {{ $t('blogContact.membershipBefore') }}
+        <a :href="blog.apexUrl + '/subscriptions'">{{ $t('blogContact.subscriptionsLink') }}</a> {{ $t('blogContact.membershipAfter') }}
       </p>
       <p class="blog-page__lede">
-        If a payment has not unlocked a post yet, the writer may need to approve
-        it. You can also read
-        <a :href="blog.apexUrl + '/blogs'">how Banksia memberships work</a>.
+        {{ $t('blogContact.paymentBefore') }}
+        <a :href="blog.apexUrl + '/blogs'">{{ $t('blogContact.howMembershipsWork') }}</a>.
       </p>
     </section>
 
     <p class="blog-page__note">
-      This blog is a reading surface. Replies and votes happen on Hive, where the
-      content and its discussion actually live.
+      {{ $t('blogContact.note') }}
     </p>
   </div>
 </template>
@@ -171,8 +167,8 @@ export default {
       if (typeof window === 'undefined') return
       const origin = window.location.origin
       setPageMeta({
-        title: 'Contact — ' + this.blogTitle,
-        description: 'Contact @' + this.accountName + ' on Hive.',
+        title: this.$t('blogContact.metaTitle', { blog: this.blogTitle }),
+        description: this.$t('blogContact.metaDescription', { account: this.accountName }),
         image: this.blog.ogImage || this.blog.avatar,
         url: '/contact',
         type: 'website',

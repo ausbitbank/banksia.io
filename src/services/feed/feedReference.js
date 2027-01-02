@@ -6,6 +6,7 @@
 // showing. Everything here is pure so the parsing and the header copy can be
 // unit tested without touching the network.
 
+import { t } from '../../i18n'
 import { getShortFormat } from '../shortForm/shortForm'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 
@@ -14,25 +15,34 @@ export const DEFAULT_ACCOUNT_SORT = 'blog'
 export const DEFAULT_SHORT_FORMAT = 'threads'
 
 export const RANKED_FEED_SORTS = [
-  { value: 'trending', label: 'Trending' },
-  { value: 'created', label: 'New' },
-  { value: 'hot', label: 'Hot' },
-  { value: 'payout', label: 'Top payout' },
-  { value: 'payout_comments', label: 'Top comments' },
-  { value: 'muted', label: 'Muted' }
+  { value: 'trending', get label () { return t('shortcuts.go.trending') } },
+  { value: 'created', get label () { return t('queryStudio.sortNew') } },
+  { value: 'hot', get label () { return t('browse.sort.hot') } },
+  { value: 'payout', get label () { return t('browse.sort.payout') } },
+  { value: 'payout_comments', get label () { return t('browse.sortOption.topComments') } },
+  { value: 'muted', get label () { return t('skinStudio.optMuted') } }
 ]
 
 export const ACCOUNT_FEED_SORTS = [
-  { value: 'blog', label: 'Blog', hint: 'Posts @account wrote or reblogged.' },
-  { value: 'posts', label: 'Posts', hint: 'Top-level posts only.' },
-  { value: 'feed', label: 'Feed', hint: 'Posts from accounts @account follows.' },
-  { value: 'replies', label: 'Replies', hint: 'Replies @account has written.' },
-  { value: 'comments', label: 'Comments', hint: 'Comments @account has written.' }
+  { value: 'blog', get label () { return t('settings.blog.title') }, get hint () { return t('feedReference.accountHintBlog') } },
+  { value: 'posts', get label () { return t('userLogin.menu.posts') }, get hint () { return t('feedReference.accountHintPosts') } },
+  { value: 'feed', get label () { return t('homeTrendingPosts.feedLabel') }, get hint () { return t('feedReference.accountHintFeed') } },
+  { value: 'replies', get label () { return t('notifications.filter.replies') }, get hint () { return t('feedReference.accountHintReplies') } },
+  { value: 'comments', get label () { return t('browse.sort.comments') }, get hint () { return t('feedReference.accountHintComments') } }
 ]
 
-const RANKED_SORT_LABELS = Object.fromEntries(RANKED_FEED_SORTS.map(entry => [entry.value, entry.label]))
-const ACCOUNT_SORT_LABELS = Object.fromEntries(ACCOUNT_FEED_SORTS.map(entry => [entry.value, entry.label]))
+const RANKED_SORT_VALUES = new Set(RANKED_FEED_SORTS.map(entry => entry.value))
 const ACCOUNT_SORT_VALUES = new Set(ACCOUNT_FEED_SORTS.map(entry => entry.value))
+
+function rankedSortLabel (value) {
+  const entry = RANKED_FEED_SORTS.find(option => option.value === value)
+  return entry ? entry.label : ''
+}
+
+function accountSortLabel (value) {
+  const entry = ACCOUNT_FEED_SORTS.find(option => option.value === value)
+  return entry ? entry.label : ''
+}
 
 export const FEED_REFERENCE_PLACEHOLDER = '/@ausbitbank/feed, /c/hive-dev, /shorts/threads'
 
@@ -79,7 +89,7 @@ export function normaliseTag (value) {
 }
 
 export function normaliseRankedSort (value) {
-  return RANKED_SORT_LABELS[value] ? value : DEFAULT_RANKED_SORT
+  return RANKED_SORT_VALUES.has(value) ? value : DEFAULT_RANKED_SORT
 }
 
 export function normaliseAccountSort (value) {
@@ -87,7 +97,7 @@ export function normaliseAccountSort (value) {
 }
 
 function accountFeed (account, sort) {
-  const label = ACCOUNT_SORT_LABELS[sort] || ACCOUNT_SORT_LABELS[DEFAULT_ACCOUNT_SORT]
+  const label = accountSortLabel(sort) || accountSortLabel(DEFAULT_ACCOUNT_SORT)
   return {
     kind: 'account',
     method: 'account',
@@ -104,7 +114,7 @@ function accountFeed (account, sort) {
 }
 
 function communityFeed (community, sort) {
-  const label = RANKED_SORT_LABELS[sort] || RANKED_SORT_LABELS[DEFAULT_RANKED_SORT]
+  const label = rankedSortLabel(sort) || rankedSortLabel(DEFAULT_RANKED_SORT)
   return {
     kind: 'community',
     method: 'ranked',
@@ -112,42 +122,42 @@ function communityFeed (community, sort) {
     community,
     tag: community,
     key: 'community:' + community + ':' + sort,
-    eyebrow: 'Community · ' + label,
+    eyebrow: t('feedReference.communityEyebrow', { label }),
     heading: '#' + community,
     link: '/c/' + community,
-    linkLabel: 'Community',
+    linkLabel: t('queue.customJson.community'),
     sortable: true
   }
 }
 
 function tagFeed (tag, sort) {
-  const label = RANKED_SORT_LABELS[sort] || RANKED_SORT_LABELS[DEFAULT_RANKED_SORT]
+  const label = rankedSortLabel(sort) || rankedSortLabel(DEFAULT_RANKED_SORT)
   return {
     kind: 'tag',
     method: 'ranked',
     sort,
     tag,
     key: 'tag:' + tag + ':' + sort,
-    eyebrow: 'Tag · ' + label,
+    eyebrow: t('feedReference.tagEyebrow', { label }),
     heading: '#' + tag,
     link: '/' + sort + '/' + tag,
-    linkLabel: 'Tag',
+    linkLabel: t('searchPage.tagEyebrow'),
     sortable: true
   }
 }
 
 function globalFeed (sort) {
-  const label = RANKED_SORT_LABELS[sort] || RANKED_SORT_LABELS[DEFAULT_RANKED_SORT]
+  const label = rankedSortLabel(sort) || rankedSortLabel(DEFAULT_RANKED_SORT)
   return {
     kind: 'global',
     method: 'ranked',
     sort,
     tag: '',
     key: 'global:' + sort,
-    eyebrow: 'Across Hive',
-    heading: label + ' on Hive',
+    eyebrow: t('feedReference.acrossHive'),
+    heading: t('feedReference.headingOnHive', { label }),
     link: '/' + sort,
-    linkLabel: 'Hive',
+    linkLabel: t('feedReference.hiveLink'),
     sortable: true
   }
 }
@@ -161,10 +171,10 @@ function shortFeed (formatId) {
     sort: 'new',
     tag: '',
     key: 'short:' + format.id,
-    eyebrow: 'Short posts · ' + format.app,
+    eyebrow: t('feedReference.shortPostsEyebrow', { app: format.app }),
     heading: format.label,
     link: '/shorts/' + format.id,
-    linkLabel: 'Shorts',
+    linkLabel: t('feedReference.shortsLink'),
     sortable: false
   }
 }
@@ -177,10 +187,10 @@ function myCommunitiesFeed () {
     sort: DEFAULT_RANKED_SORT,
     tag: '',
     key: 'communities:mine',
-    eyebrow: 'My communities',
-    heading: 'My communities',
+    eyebrow: t('palette.personal.communities.label'),
+    heading: t('palette.personal.communities.label'),
     link: '/communities',
-    linkLabel: 'Communities',
+    linkLabel: t('nav.footer.communities'),
     sortable: false,
     requiresAccount: true
   }
@@ -232,12 +242,12 @@ export function parseFeedReference (reference, { sort = DEFAULT_RANKED_SORT } = 
   const community = text.match(/^\/?c\/([a-z0-9][a-z0-9-]*)(?:\/([a-z_]+))?$/i)
   if (community) {
     const requested = community[2] ? community[2].toLowerCase() : normaliseRankedSort(sort)
-    if (community[2] && !RANKED_SORT_LABELS[requested]) return null
+    if (community[2] && !RANKED_SORT_VALUES.has(requested)) return null
     return communityFeed(community[1].toLowerCase(), requested)
   }
 
   const ranked = text.match(/^\/?([a-z_]+)(?:\/([a-z0-9][a-z0-9-]*))?$/i)
-  if (ranked && RANKED_SORT_LABELS[ranked[1].toLowerCase()]) {
+  if (ranked && RANKED_SORT_VALUES.has(ranked[1].toLowerCase())) {
     const rankedSort = ranked[1].toLowerCase()
     return ranked[2] ? tagFeed(ranked[2].toLowerCase(), rankedSort) : globalFeed(rankedSort)
   }
@@ -276,9 +286,9 @@ export function resolveAccountFeed ({ reference = '', account = '', sort = DEFAU
     return {
       ...accountFeed('', accountSort),
       requiresAccount: true,
-      heading: 'Account feed',
+      heading: t('contentBrowserSettings.accountFeed'),
       link: '/browse',
-      linkLabel: 'Browse'
+      linkLabel: t('nav.footer.browse')
     }
   }
   return accountFeed(name, accountSort)

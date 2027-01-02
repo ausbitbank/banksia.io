@@ -2,22 +2,22 @@
   <section class="dhf-insights" aria-labelledby="dhf-insights-title">
     <header class="dhf-insights__head">
       <div>
-        <div class="dhf-eyebrow">DHF ledger</div>
-        <h2 id="dhf-insights-title" class="dhf-insights__title">Where the money went</h2>
+        <div class="dhf-eyebrow">{{ $t('proposalAnalytics.eyebrow') }}</div>
+        <h2 id="dhf-insights-title" class="dhf-insights__title">{{ $t('proposalAnalytics.title') }}</h2>
         <p class="dhf-insights__hint">
-          Actual on-chain payouts from <code>proposal_pay</code> operations, not payment-window projections.
-          <span v-if="dataThroughLabel">Data through {{ dataThroughLabel }}</span>
-          <span v-if="snapshotLabel"> · snapshot generated {{ snapshotLabel }}</span>.
+          {{ $t('proposalAnalytics.hintBeforeCode') }} <code>proposal_pay</code> {{ $t('proposalAnalytics.hintAfterCode') }}
+          <span v-if="dataThroughLabel">{{ $t('proposalAnalytics.dataThrough', { date: dataThroughLabel }) }}</span>
+          <span v-if="snapshotLabel"> {{ $t('proposalAnalytics.snapshotGenerated', { date: snapshotLabel }) }}</span>.
         </p>
         <p class="dhf-credit">
-          Data: <a :href="credit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
-          by <router-link to="/@mahdiyari">@mahdiyari</router-link>.
-          The public HAF database is funded through DHF proposals —
-          <router-link :to="credit.proposals">see @mahdiyari's proposals</router-link>.
+          {{ $t('proposalAnalytics.creditData') }} <a :href="credit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
+          {{ $t('proposalAnalytics.creditBy') }} <router-link to="/@mahdiyari">@mahdiyari</router-link>.
+          {{ $t('proposalAnalytics.creditFunded') }}
+          <router-link :to="credit.proposals">{{ $t('proposalAnalytics.creditSeeProposals') }}</router-link>.
         </p>
       </div>
       <div class="dhf-insights__badges">
-        <q-badge color="blue-grey-9">{{ analytics.totalProposals }} proposals</q-badge>
+        <q-badge color="blue-grey-9">{{ $t('proposalAnalytics.proposalsBadge', { count: analytics.totalProposals }) }}</q-badge>
         <a v-if="ledgerReady" class="dhf-insights__download" :href="ledgerUrl" download>ledger.json</a>
       </div>
     </header>
@@ -25,37 +25,36 @@
     <div v-if="ledgerError" class="dhf-notice" role="status">
       <q-icon name="info_outline" size="16px" aria-hidden="true" />
       <span>
-        The historical ledger snapshot could not be loaded. The current outlook is shown below;
-        lifetime totals and per-proposal paid amounts are unavailable.
+        {{ $t('proposalAnalytics.ledgerErrorNotice') }}
       </span>
     </div>
 
-    <div v-if="ledgerReady" class="dhf-headline" role="group" aria-label="DHF ledger headline">
+    <div v-if="ledgerReady" class="dhf-headline" role="group" :aria-label="$t('proposalAnalytics.headlineAria')">
       <div class="dhf-headline__stat">
-        <span class="dhf-headline__label">Paid to projects</span>
+        <span class="dhf-headline__label">{{ $t('proposalAnalytics.paidToProjects') }}</span>
         <span class="dhf-headline__value">
           {{ formatCompactHbd(totals.grantsHbd) }} <small>HBD</small>
           <template v-if="totals.grantsHive > 0">+ {{ formatCompactHbd(totals.grantsHive) }} <small>HIVE</small></template>
         </span>
         <span class="dhf-headline__hint">
           {{ formatHbd(totals.grantsHbd) }} HBD<template v-if="totals.grantsHive > 0"> + {{ formatHbd(totals.grantsHive) }} HIVE</template>
-          since {{ periodFrom }}
+          {{ $t('proposalAnalytics.paidSince', { date: periodFrom }) }}
         </span>
       </div>
       <div class="dhf-headline__stat">
-        <span class="dhf-headline__label">Funded proposals</span>
+        <span class="dhf-headline__label">{{ $t('proposalAnalytics.fundedProposals') }}</span>
         <span class="dhf-headline__value">{{ formatProposalNumber(totals.fundedProposals, 0) }}</span>
-        <span class="dhf-headline__hint">of {{ formatProposalNumber(totals.proposalsCreated, 0) }} ever created</span>
+        <span class="dhf-headline__hint">{{ $t('proposalAnalytics.ofEverCreated', { count: formatProposalNumber(totals.proposalsCreated, 0) }) }}</span>
       </div>
       <div class="dhf-headline__stat">
-        <span class="dhf-headline__label">Receiving accounts</span>
+        <span class="dhf-headline__label">{{ $t('proposalAnalytics.receivingAccounts') }}</span>
         <span class="dhf-headline__value">{{ formatProposalNumber(totals.receivers, 0) }}</span>
-        <span class="dhf-headline__hint">Distinct grant receivers</span>
+        <span class="dhf-headline__hint">{{ $t('proposalAnalytics.distinctGrantReceivers') }}</span>
       </div>
       <div class="dhf-headline__stat">
-        <span class="dhf-headline__label">Top 10 share</span>
+        <span class="dhf-headline__label">{{ $t('proposalAnalytics.top10Share') }}</span>
         <span class="dhf-headline__value">{{ percent(concentration.top10Share) }}</span>
-        <span class="dhf-headline__hint">Of all grant HBD paid</span>
+        <span class="dhf-headline__hint">{{ $t('proposalAnalytics.top10ShareHint') }}</span>
       </div>
     </div>
 
@@ -64,8 +63,8 @@
         <q-card-section>
           <div class="dhf-card__head">
             <div>
-              <div class="dhf-eyebrow">Grants by year</div>
-              <h3 class="dhf-card__title">Annual spend</h3>
+              <div class="dhf-eyebrow">{{ $t('proposalAnalytics.grantsByYear') }}</div>
+              <h3 class="dhf-card__title">{{ $t('proposalAnalytics.annualSpend') }}</h3>
             </div>
             <span class="dhf-card__meta">HBD</span>
           </div>
@@ -74,7 +73,7 @@
             v-if="ledgerReady"
             class="dhf-year-bars"
             role="group"
-            :aria-label="'Actual grant HBD paid by year from ' + periodFrom + ' to ' + periodTo"
+            :aria-label="$t('proposalAnalytics.yearBarsAria', { from: periodFrom, to: periodTo })"
           >
             <div v-for="row in yearSeries" :key="row.year" class="dhf-year">
               <div class="dhf-year__value">{{ formatCompactHbd(row.paidHbd, 1) }}</div>
@@ -88,14 +87,17 @@
               <div class="dhf-year__label">{{ row.year }}</div>
             </div>
           </div>
-          <div v-else class="dhf-placeholder">Ledger snapshot unavailable.</div>
+          <div v-else class="dhf-placeholder">{{ $t('proposalAnalytics.ledgerUnavailable') }}</div>
 
           <p class="dhf-footnote">
             <template v-if="ledgerReady">
-              2024 was the peak at {{ formatCompactHbd(peakYear.paidHbd) }} HBD.
-              {{ currentYearLabel }} has paid {{ formatCompactHbd(currentYearRow.paidHbd) }} HBD.
+              {{ $t('proposalAnalytics.yearPeakNote', {
+                peak: formatCompactHbd(peakYear.paidHbd),
+                year: currentYearLabel,
+                current: formatCompactHbd(currentYearRow.paidHbd)
+              }) }}
             </template>
-            <template v-else>Actual yearly totals require the ledger snapshot.</template>
+            <template v-else>{{ $t('proposalAnalytics.yearlyTotalsRequireLedger') }}</template>
           </p>
         </q-card-section>
       </q-card>
@@ -104,10 +106,10 @@
         <q-card-section>
           <div class="dhf-card__head">
             <div>
-              <div class="dhf-eyebrow">Largest recipients</div>
-              <h3 class="dhf-card__title">Where the grants landed</h3>
+              <div class="dhf-eyebrow">{{ $t('proposalAnalytics.largestRecipients') }}</div>
+              <h3 class="dhf-card__title">{{ $t('proposalAnalytics.whereGrantsLanded') }}</h3>
             </div>
-            <span class="dhf-card__meta">Actual</span>
+            <span class="dhf-card__meta">{{ $t('proposalAnalytics.metaActual') }}</span>
           </div>
 
           <ol v-if="ledgerReady" class="dhf-recipients">
@@ -115,7 +117,7 @@
               <button
                 type="button"
                 class="dhf-recipient"
-                :aria-label="'Filter proposals paid to @' + row.account + ', ' + formatHbd(row.paidHbd) + ' HBD' + (row.paidHive > 0 ? ' and ' + formatHbd(row.paidHive) + ' HIVE' : '')"
+                :aria-label="recipientAria(row)"
                 @click="$emit('select-receiver', row.account)"
               >
                 <span class="dhf-recipient__rank">{{ index + 1 }}</span>
@@ -135,12 +137,11 @@
               </button>
             </li>
           </ol>
-          <div v-else class="dhf-placeholder">Ledger snapshot unavailable.</div>
+          <div v-else class="dhf-placeholder">{{ $t('proposalAnalytics.ledgerUnavailable') }}</div>
 
           <p class="dhf-footnote">
             <template v-if="ledgerReady">
-              Top 10 recipients received {{ percent(concentration.top10Share) }} of all grant HBD.
-              Click a recipient to filter the proposal list.
+              {{ $t('proposalAnalytics.top10Note', { percent: percent(concentration.top10Share) }) }}
             </template>
           </p>
         </q-card-section>
@@ -148,37 +149,37 @@
 
       <q-card flat bordered class="dhf-card dhf-card--requested">
         <q-card-section>
-          <div class="dhf-eyebrow">Requested vs paid</div>
-          <h3 class="dhf-card__title">Only part of the ask became money</h3>
+          <div class="dhf-eyebrow">{{ $t('proposalAnalytics.requestedVsPaid') }}</div>
+          <h3 class="dhf-card__title">{{ $t('proposalAnalytics.onlyPartOfAsk') }}</h3>
 
           <div class="dhf-paidbar" aria-hidden="true">
             <span class="dhf-paidbar__fill" :style="{ width: paidShareWidth }" />
           </div>
           <div class="dhf-paidbar__labels">
-            <span>{{ percent(paidShare) }} paid</span>
-            <span>{{ formatCompactHbd(requestedTotal) }} requested</span>
+            <span>{{ $t('proposalAnalytics.percentPaid', { percent: percent(paidShare) }) }}</span>
+            <span>{{ $t('proposalAnalytics.amountRequested', { amount: formatCompactHbd(requestedTotal) }) }}</span>
           </div>
 
           <dl class="dhf-pairs">
             <div>
-              <dt>Requested (list)</dt>
+              <dt>{{ $t('proposalAnalytics.requestedList') }}</dt>
               <dd>{{ formatCompactHbd(requestedTotal) }} HBD</dd>
             </div>
             <div>
-              <dt>Paid on-chain</dt>
+              <dt>{{ $t('proposalAnalytics.paidOnchain') }}</dt>
               <dd>{{ formatCompactHbd(totals.grantsHbd) }} HBD</dd>
             </div>
             <div>
-              <dt>Ever created</dt>
+              <dt>{{ $t('proposalAnalytics.everCreated') }}</dt>
               <dd>{{ formatProposalNumber(totals.proposalsCreated, 0) }}</dd>
             </div>
             <div>
-              <dt>Ever funded</dt>
+              <dt>{{ $t('proposalAnalytics.everFunded') }}</dt>
               <dd>{{ formatProposalNumber(totals.fundedProposals, 0) }}</dd>
             </div>
           </dl>
 
-          <ol class="dhf-funnel" aria-label="Proposal funding funnel">
+          <ol class="dhf-funnel" :aria-label="$t('proposalAnalytics.fundingFunnelAria')">
             <li v-for="step in funnel" :key="step.label">
               <span>{{ step.label }}</span>
               <b>{{ step.value }}</b>
@@ -186,8 +187,7 @@
           </ol>
 
           <p class="dhf-footnote">
-            Requested is the nominal daily rate × payment window for grants in the current list.
-            Paid is actual HBD from the ledger. A proposal can be funded for only part of its window.
+            {{ $t('proposalAnalytics.requestedNote') }}
           </p>
         </q-card-section>
       </q-card>
@@ -196,17 +196,17 @@
         <q-card-section>
           <div class="dhf-card__head">
             <div>
-              <div class="dhf-eyebrow">Editorial categories</div>
-              <h3 class="dhf-card__title">Build vs promote</h3>
+              <div class="dhf-eyebrow">{{ $t('proposalAnalytics.editorialCategories') }}</div>
+              <h3 class="dhf-card__title">{{ $t('proposalAnalytics.buildVsPromote') }}</h3>
             </div>
-            <span class="dhf-card__meta">Actual HBD</span>
+            <span class="dhf-card__meta">{{ $t('proposalAnalytics.metaActualHbd') }}</span>
           </div>
 
           <div
             v-if="ledgerReady"
             class="dhf-stack"
             role="img"
-            :aria-label="'Grant HBD by category: ' + categorySummary"
+            :aria-label="$t('proposalAnalytics.categoryAria', { summary: categorySummary })"
           >
             <span
               v-for="(row, index) in categoryRows"
@@ -214,7 +214,7 @@
               class="dhf-stack__segment"
               :class="'dhf-cat--' + (index % 11)"
               :style="{ width: categoryWidth(row.share) }"
-              :title="row.category + ' · ' + percent(row.share)"
+              :title="$t('proposalAnalytics.categoryTooltip', { category: row.category, percent: percent(row.share) })"
             />
           </div>
 
@@ -228,12 +228,10 @@
               <span class="dhf-legend__amount">{{ formatCompactHbd(row.paidHbd) }}</span>
             </li>
           </ul>
-          <div v-else class="dhf-placeholder">Ledger snapshot unavailable.</div>
+          <div v-else class="dhf-placeholder">{{ $t('proposalAnalytics.ledgerUnavailable') }}</div>
 
           <p class="dhf-footnote">
-            Development and infrastructure {{ percent(buildShare) }}, marketing {{ percent(promoteShare) }},
-            charity {{ percent(charityShare) }}. Categories are editorial: known receivers and specific
-            proposals are mapped; everything else is Other. Click a category to filter.
+            {{ $t('proposalAnalytics.categoriesNote', { build: percent(buildShare), promote: percent(promoteShare), charity: percent(charityShare) }) }}
           </p>
         </q-card-section>
       </q-card>
@@ -242,10 +240,10 @@
         <q-card-section>
           <div class="dhf-card__head">
             <div>
-              <div class="dhf-eyebrow">Current outlook</div>
-              <h3 class="dhf-card__title">Daily commitments</h3>
+              <div class="dhf-eyebrow">{{ $t('proposalAnalytics.currentOutlook') }}</div>
+              <h3 class="dhf-card__title">{{ $t('proposalAnalytics.dailyCommitments') }}</h3>
             </div>
-            <span class="dhf-card__meta">Projected</span>
+            <span class="dhf-card__meta">{{ $t('proposalAnalytics.metaProjected') }}</span>
           </div>
 
           <div class="dhf-metric">
@@ -253,24 +251,24 @@
             <span class="dhf-metric__unit">HBD/day</span>
           </div>
           <div class="dhf-metric__hint">
-            Across {{ analytics.fundedCount }} funded grant{{ analytics.fundedCount === 1 ? '' : 's' }}
+            {{ $t('proposalAnalytics.fundedGrantsAcross', { count: analytics.fundedCount }) }}
           </div>
 
           <dl class="dhf-pairs">
             <div>
-              <dt>Next 30 days</dt>
+              <dt>{{ $t('proposalAnalytics.next30Days') }}</dt>
               <dd>{{ formatCompactHbd(analytics.projectedThirtyDays) }} HBD</dd>
             </div>
             <div>
-              <dt>Next 90 days</dt>
+              <dt>{{ $t('proposalAnalytics.next90Days') }}</dt>
               <dd>{{ formatCompactHbd(analytics.projectedNinetyDays) }} HBD</dd>
             </div>
             <div>
-              <dt>Remaining commitments</dt>
+              <dt>{{ $t('proposalAnalytics.remainingCommitments') }}</dt>
               <dd>{{ formatCompactHbd(analytics.remainingCommitted) }} HBD</dd>
             </div>
             <div>
-              <dt>Nominal window value</dt>
+              <dt>{{ $t('proposalAnalytics.nominalWindowValue') }}</dt>
               <dd>{{ formatCompactHbd(analytics.projectedPaid) }} HBD</dd>
             </div>
           </dl>
@@ -278,7 +276,7 @@
           <div
             class="dhf-month-bars"
             role="group"
-            :aria-label="'Projected HBD per month for the next ' + monthlyBars.length + ' months'"
+            :aria-label="$t('proposalAnalytics.monthBarsAria', { count: monthlyBars.length })"
           >
             <div v-for="month in monthlyBars" :key="month.start" class="dhf-month">
               <div class="dhf-month__value">{{ formatCompactHbd(month.total) }}</div>
@@ -291,20 +289,19 @@
 
           <div class="dhf-unfunded">
             <q-icon name="info_outline" size="15px" aria-hidden="true" />
-            <span>{{ formatHbd(analytics.dailyUnfunded) }} HBD/day requested by active grants is below the return threshold.</span>
+            <span>{{ $t('proposalAnalytics.unfundedNote', { amount: formatHbd(analytics.dailyUnfunded) }) }}</span>
           </div>
 
           <p class="dhf-footnote">
-            Forward-looking estimate: funded grants × days in each month. “Nominal window value” is
-            daily pay × elapsed days across all current-list grants; it is a projection, not settled spend.
+            {{ $t('proposalAnalytics.outlookNote') }}
           </p>
         </q-card-section>
       </q-card>
 
       <q-card flat bordered class="dhf-card dhf-card--budget">
         <q-card-section>
-          <div class="dhf-eyebrow">Budget and stabilizer</div>
-          <h3 class="dhf-card__title">Most of the cap returns to the fund</h3>
+          <div class="dhf-eyebrow">{{ $t('proposalAnalytics.budgetAndStabilizer') }}</div>
+          <h3 class="dhf-card__title">{{ $t('proposalAnalytics.mostOfCapReturns') }}</h3>
 
           <div class="dhf-budget" role="img" :aria-label="budgetAria">
             <span class="dhf-budget__grants" :style="{ width: budget.grantsPct + '%' }" />
@@ -315,51 +312,51 @@
           <ul class="dhf-legend dhf-legend--budget">
             <li>
               <span class="dhf-legend__dot dhf-legend__dot--grants" aria-hidden="true" />
-              <span class="dhf-legend__name">Grants</span>
+              <span class="dhf-legend__name">{{ $t('proposalAnalytics.legendGrants') }}</span>
               <b>{{ percent(budget.grantShare) }}</b>
-              <span class="dhf-legend__amount">{{ formatHbd(budget.grantsDaily) }}/day</span>
+              <span class="dhf-legend__amount">{{ $t('proposalAnalytics.perDay', { amount: formatHbd(budget.grantsDaily) }) }}</span>
             </li>
             <li>
               <span class="dhf-legend__dot dhf-legend__dot--stabilizer" aria-hidden="true" />
-              <span class="dhf-legend__name">Stabilizer</span>
+              <span class="dhf-legend__name">{{ $t('proposalAnalytics.legendStabilizer') }}</span>
               <b>{{ percent(budget.stabilizerShare) }}</b>
-              <span class="dhf-legend__amount">{{ formatHbd(budget.stabilizerDaily) }}/day</span>
+              <span class="dhf-legend__amount">{{ $t('proposalAnalytics.perDay', { amount: formatHbd(budget.stabilizerDaily) }) }}</span>
             </li>
             <li>
               <span class="dhf-legend__dot dhf-legend__dot--return" aria-hidden="true" />
-              <span class="dhf-legend__name">Returns to @hive.fund</span>
+              <span class="dhf-legend__name">{{ $t('proposalAnalytics.legendReturnsToFund') }}</span>
               <b>{{ percent(budget.returnShare) }}</b>
-              <span class="dhf-legend__amount">{{ formatHbd(budget.returnDaily) }}/day</span>
+              <span class="dhf-legend__amount">{{ $t('proposalAnalytics.perDay', { amount: formatHbd(budget.returnDaily) }) }}</span>
             </li>
           </ul>
 
           <dl class="dhf-pairs">
             <div>
-              <dt>Daily cap</dt>
+              <dt>{{ $t('proposalAnalytics.dailyCap') }}</dt>
               <dd>{{ budget.maxDaily ? formatHbd(budget.maxDaily) + ' HBD' : '—' }}</dd>
             </div>
             <div>
-              <dt>Governance threshold</dt>
+              <dt>{{ $t('proposalAnalytics.governanceThreshold') }}</dt>
               <dd>{{ formatHp(analytics.returnHp) }} HP</dd>
             </div>
             <div>
-              <dt>Stabilizer lifetime</dt>
-              <dd>{{ formatCompactHbd(totals.stabilizerHbd) }} HBD in</dd>
+              <dt>{{ $t('proposalAnalytics.stabilizerLifetime') }}</dt>
+              <dd>{{ $t('proposalAnalytics.stabilizerIn', { amount: formatCompactHbd(totals.stabilizerHbd) }) }}</dd>
             </div>
             <div>
-              <dt>Returned by stabilizer</dt>
+              <dt>{{ $t('proposalAnalytics.returnedByStabilizer') }}</dt>
               <dd>{{ formatCompactHbd(stabilizer.returnedHbd) }} HBD</dd>
             </div>
             <div>
-              <dt>Returned to fund (lifetime)</dt>
+              <dt>{{ $t('proposalAnalytics.returnedToFundLifetime') }}</dt>
               <dd>{{ formatCompactHbd(totals.returnProposalHbd) }} HBD</dd>
             </div>
           </dl>
 
           <p class="dhf-footnote">
-            The stabilizer also returned {{ formatCompactHbd(stabilizer.returnedHive) }} HIVE to @hive.fund.
-            It is a market operation, not a grant. See <router-link to="/hbdstabilizer">the stabilizer page</router-link>
-            for the net position and recent operations.
+            {{ $t('proposalAnalytics.stabilizerNoteBefore', { amount: formatCompactHbd(stabilizer.returnedHive) }) }}
+            <router-link to="/hbdstabilizer">{{ $t('proposalAnalytics.stabilizerPageLink') }}</router-link>
+            {{ $t('proposalAnalytics.stabilizerNoteAfter') }}
           </p>
         </q-card-section>
       </q-card>
@@ -367,15 +364,15 @@
 
     <footer class="dhf-method">
       <p>
-        <strong>Method.</strong>
-        Source: <a :href="credit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
-        by <router-link to="/@mahdiyari">@mahdiyari</router-link>,
-        <code>proposal_pay</code> virtual operations, {{ periodLabel }}.
-        Grants exclude the return proposal (#0) and @hbdstabilizer; amounts are HBD.
-        “Requested” is daily pay × payment window; “paid” is actual on-chain HBD.
-        Funded days = paid ÷ daily pay. {{ totals.proposalsCreated ? 'The ledger also keeps removed proposals.' : '' }}
-        <span v-if="snapshotLabel">Snapshot generated {{ snapshotLabel }}.</span>
-        <a :href="ledgerUrl" download>Download the ledger</a>.
+        <strong>{{ $t('proposalAnalytics.methodTitle') }}</strong>
+        {{ $t('proposalAnalytics.methodSource') }} <a :href="credit.url" target="_blank" rel="noopener noreferrer">HafSQL</a>
+        {{ $t('proposalAnalytics.creditBy') }} <router-link to="/@mahdiyari">@mahdiyari</router-link>,
+        <code>proposal_pay</code> {{ $t('proposalAnalytics.methodVirtualOps', { period: periodLabel }) }}.
+        {{ $t('proposalAnalytics.methodExclusions') }}
+        {{ $t('proposalAnalytics.methodDefinitions') }}
+        <template v-if="totals.proposalsCreated">{{ $t('proposalAnalytics.methodRemovedProposals') }}</template>
+        <span v-if="snapshotLabel">{{ $t('proposalAnalytics.methodSnapshot', { date: snapshotLabel }) }}</span>
+        <a :href="ledgerUrl" download>{{ $t('proposalAnalytics.downloadLedger') }}</a>.
       </p>
     </footer>
   </section>
@@ -395,6 +392,7 @@ import {
 } from 'src/services/dhfLedger'
 import { proposalFundingAnalytics } from 'src/services/governance/governance'
 import { formatHbd, formatHp, formatProposalNumber } from 'src/services/proposals'
+import { formatNumber } from 'src/i18n'
 
 // Mirrors the community ledger review's "development & infrastructure" bucket:
 // front-ends, wallets, Layer 2, core and infrastructure. Games and anti-abuse
@@ -463,14 +461,14 @@ export default {
       return this.ledger?.period?.to || ''
     },
     periodLabel () {
-      if (!this.ledgerReady) return 'period unavailable'
+      if (!this.ledgerReady) return this.$t('proposalAnalytics.periodUnavailable')
       return this.periodFrom + ' – ' + this.periodTo
     },
     currentYear () {
       return new Date().getUTCFullYear()
     },
     currentYearLabel () {
-      return this.currentYear + ' YTD'
+      return this.$t('proposalAnalytics.ytd', { year: this.currentYear })
     },
     yearSeries () {
       return ledgerYearSeries(this.ledger)
@@ -519,10 +517,10 @@ export default {
     },
     funnel () {
       return [
-        { label: 'Ever created', value: this.formatProposalNumber(this.totals.proposalsCreated, 0) },
-        { label: 'Ever funded', value: this.formatProposalNumber(this.totals.fundedProposals, 0) },
-        { label: 'Active now', value: this.formatProposalNumber(this.analytics.activeGrantCount, 0) },
-        { label: 'Funded now', value: this.formatProposalNumber(this.analytics.fundedCount, 0) }
+        { label: this.$t('proposalAnalytics.everCreated'), value: this.formatProposalNumber(this.totals.proposalsCreated, 0) },
+        { label: this.$t('proposalAnalytics.everFunded'), value: this.formatProposalNumber(this.totals.fundedProposals, 0) },
+        { label: this.$t('proposalAnalytics.activeNow'), value: this.formatProposalNumber(this.analytics.activeGrantCount, 0) },
+        { label: this.$t('proposalAnalytics.fundedNow'), value: this.formatProposalNumber(this.analytics.fundedCount, 0) }
       ]
     },
     budget () {
@@ -545,10 +543,12 @@ export default {
       }
     },
     budgetAria () {
-      if (!this.budget.maxDaily) return 'Daily budget unavailable'
-      return 'Daily budget: grants ' + this.percent(this.budget.grantShare) +
-        ', stabilizer ' + this.percent(this.budget.stabilizerShare) +
-        ', returned to the fund ' + this.percent(this.budget.returnShare)
+      if (!this.budget.maxDaily) return this.$t('proposalAnalytics.budgetUnavailable')
+      return this.$t('proposalAnalytics.budgetAria', {
+        grants: this.percent(this.budget.grantShare),
+        stabilizer: this.percent(this.budget.stabilizerShare),
+        returned: this.percent(this.budget.returnShare)
+      })
     },
     monthlyBars () {
       return this.analytics.monthlyOutlook.slice(0, 6)
@@ -562,12 +562,25 @@ export default {
     formatHp,
     formatProposalNumber,
     formatCompactHbd,
+    recipientAria (row) {
+      if (row.paidHive > 0) {
+        return this.$t('proposalAnalytics.recipientAriaWithHive', {
+          account: row.account,
+          hbd: formatHbd(row.paidHbd),
+          hive: formatHbd(row.paidHive)
+        })
+      }
+      return this.$t('proposalAnalytics.recipientAria', {
+        account: row.account,
+        hbd: formatHbd(row.paidHbd)
+      })
+    },
     percent (value) {
       const number = (Number(value) || 0) * 100
-      return new Intl.NumberFormat('en-US', {
+      return formatNumber(number, {
         minimumFractionDigits: 1,
         maximumFractionDigits: 1
-      }).format(number) + '%'
+      }) + '%'
     },
     barHeight (value, peak) {
       if (!peak) return '2px'

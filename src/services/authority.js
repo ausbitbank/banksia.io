@@ -7,6 +7,7 @@
 import { governanceVoteExpiry } from './governance/governance'
 import dayjs from '../utils/dayjs'
 import { queueOperations } from './queue/queue'
+import { t } from '../i18n'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const PERMISSIONS = ['owner', 'active', 'posting']
@@ -87,16 +88,16 @@ export function authorityRisk (account, options = {}) {
   const usage = keyUsage(account)
 
   if (permissions.owner.keyCount === 0 && permissions.owner.accountCount === 0) {
-    findings.push(finding('owner-missing', 'critical', 'No owner authority',
-      'The owner permission has no keys or accounts, so recovery and authority changes may be impossible.', 'gpp_bad'))
+    findings.push(finding('owner-missing', 'critical', t('authority.finding.ownerMissing.label'),
+      t('authority.finding.ownerMissing.detail'), 'gpp_bad'))
   }
   if (permissions.active.keyCount === 0 && permissions.active.accountCount === 0) {
-    findings.push(finding('active-missing', 'critical', 'No active authority',
-      'The active permission has no keys or accounts, so transfers and other active actions cannot be signed.', 'gpp_bad'))
+    findings.push(finding('active-missing', 'critical', t('authority.finding.activeMissing.label'),
+      t('authority.finding.activeMissing.detail'), 'gpp_bad'))
   }
   if (permissions.posting.keyCount === 0 && permissions.posting.accountCount === 0) {
-    findings.push(finding('posting-missing', 'warning', 'No posting authority',
-      'The posting permission has no keys or accounts, so the account cannot publish or vote.', 'gpp_maybe'))
+    findings.push(finding('posting-missing', 'warning', t('authority.finding.postingMissing.label'),
+      t('authority.finding.postingMissing.detail'), 'gpp_maybe'))
   }
 
   const ownerKeys = new Set(permissions.owner.keys.map(entry => entry.key))
@@ -106,12 +107,12 @@ export function authorityRisk (account, options = {}) {
   const sharedActivePosting = [...activeKeys].filter(key => postingKeys.has(key))
 
   if (sharedOwnerActive.length > 0) {
-    findings.push(finding('owner-active-reuse', 'critical', 'Owner and active keys are the same',
-      'A key with owner authority can also perform active actions. Compromise of one key exposes every permission; use a separate offline owner key.', 'vpn_key'))
+    findings.push(finding('owner-active-reuse', 'critical', t('authority.finding.ownerActiveReuse.label'),
+      t('authority.finding.ownerActiveReuse.detail'), 'vpn_key'))
   }
   if (sharedActivePosting.length > 0) {
-    findings.push(finding('active-posting-reuse', 'warning', 'Active and posting keys are the same',
-      'Apps that request a posting key would receive an active-capable key. Use a dedicated posting key for daily use.', 'vpn_key'))
+    findings.push(finding('active-posting-reuse', 'warning', t('authority.finding.activePostingReuse.label'),
+      t('authority.finding.activePostingReuse.detail'), 'vpn_key'))
   }
 
   const reusedKeys = [...usage.entries()]
@@ -121,8 +122,8 @@ export function authorityRisk (account, options = {}) {
     .filter(row => !(row.permissions.includes('active') && row.permissions.includes('posting')))
 
   if (reusedKeys.length > 0) {
-    findings.push(finding('key-reuse', 'warning', 'A key is reused across permissions',
-      reusedKeys.length + ' key' + (reusedKeys.length === 1 ? ' appears' : 's appear') + ' in more than one permission. Separate keys limit the impact of a leak.', 'content_copy'))
+    findings.push(finding('key-reuse', 'warning', t('authority.finding.keyReuse.label'),
+      t('authority.finding.keyReuse.detail', { count: reusedKeys.length }), 'content_copy'))
   }
 
   for (const permission of PERMISSIONS) {
@@ -131,42 +132,43 @@ export function authorityRisk (account, options = {}) {
     if (otherAccounts.length === 0) continue
     const severity = permission === 'posting' ? 'info' : 'warning'
     const label = permission === 'posting'
-      ? 'Apps can post for this account'
-      : '@' + permission + ' permission is shared with other accounts'
-    const detail = otherAccounts.map(entry => '@' + entry.account + ' (' + entry.weight + ')').join(', ') +
-      '. Shared authority moves the trust boundary beyond a single key; review it periodically.'
+      ? t('authority.finding.postingAccountAuth.label')
+      : t('authority.finding.accountAuthShared.label', { permission })
+    const detail = t('authority.finding.accountAuthShared.detail', {
+      accounts: otherAccounts.map(entry => '@' + entry.account + ' (' + entry.weight + ')').join(', ')
+    })
     findings.push(finding(permission + '-account-auth', severity, label, detail, 'group'))
   }
 
   const activeKeyWeight = permissions.active.keys.reduce((sum, entry) => sum + (Number(entry.weight) || 0), 0)
   if (permissions.active.keyCount === 1 && permissions.active.accountCount === 0 &&
       activeKeyWeight >= permissions.active.weight_threshold && permissions.active.weight_threshold > 0) {
-    findings.push(finding('single-active-key', 'info', 'One key controls the active permission',
-      'This is common, but it means a single leaked active key can move funds. Consider whether a second key or account authority is appropriate.', 'key'))
+    findings.push(finding('single-active-key', 'info', t('authority.finding.singleActiveKey.label'),
+      t('authority.finding.singleActiveKey.detail'), 'key'))
   }
 
   const proxy = String(account.proxy || '').trim()
   if (proxy) {
-    findings.push(finding('voting-proxy', 'info', 'Voting proxy is set',
-      '@' + proxy + ' controls this account\'s witness and proposal votes. Clear the proxy if you want direct control.', 'how_to_vote'))
+    findings.push(finding('voting-proxy', 'info', t('authority.finding.votingProxy.label'),
+      t('authority.finding.votingProxy.detail', { proxy }), 'how_to_vote'))
   }
 
   const expiry = governanceVoteExpiry(account, now)
   if (expiry.expiresAt !== null) {
     if (expiry.daysLeft <= 0) {
-      findings.push(finding('governance-expired', 'warning', 'Governance votes have expired',
-        'Witness and proposal votes are inactive until the account refreshes its governance vote.', 'event_busy'))
+      findings.push(finding('governance-expired', 'warning', t('authority.finding.governanceExpired.label'),
+        t('authority.finding.governanceExpired.detail'), 'event_busy'))
     } else if (expiry.expiring) {
-      findings.push(finding('governance-expiring', 'warning', 'Governance votes expire soon',
-        'Votes expire in about ' + Math.max(1, Math.round(expiry.daysLeft)) + ' days. Refresh them from the witnesses page to keep them active.', 'schedule'))
+      findings.push(finding('governance-expiring', 'warning', t('authority.finding.governanceExpiring.label'),
+        t('authority.finding.governanceExpiring.detail', { days: Math.max(1, Math.round(expiry.daysLeft)) }), 'schedule'))
     }
   }
 
   const lastOwnerUpdate = timeValue(account.last_owner_update)
   const ownerAgeDays = lastOwnerUpdate === null ? null : Math.max(0, (now - lastOwnerUpdate) / DAY_MS)
   if (ownerAgeDays !== null && ownerAgeDays > 365) {
-    findings.push(finding('owner-key-age', 'info', 'Owner authority has not changed recently',
-      'The owner authority was last updated about ' + Math.round(ownerAgeDays / 365 * 10) / 10 + ' years ago. Confirm the owner key is still available offline.', 'history'))
+    findings.push(finding('owner-key-age', 'info', t('authority.finding.ownerKeyAge.label'),
+      t('authority.finding.ownerKeyAge.detail', { years: Math.round(ownerAgeDays / 365 * 10) / 10 }), 'history'))
   }
 
   findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
@@ -272,21 +274,21 @@ export { PERMISSIONS }
 export function accountAuthorityUpdate (account, permission, { add = true, target, weight = 1 } = {}) {
   const name = String(account?.name || '').trim().toLowerCase()
   const perm = String(permission || '').trim().toLowerCase()
-  if (!name) throw new Error('The account is not loaded.')
+  if (!name) throw new Error(t('authority.error.accountNotLoaded'))
   if (perm !== 'active' && perm !== 'posting') {
-    throw new Error('Only active and posting account authorities can be queued here.')
+    throw new Error(t('authority.error.onlyAccountAuthorities'))
   }
   const current = account?.[perm]
-  if (!current || typeof current !== 'object') throw new Error('That permission is not available.')
+  if (!current || typeof current !== 'object') throw new Error(t('authority.error.permissionUnavailable'))
   const targetName = String(target || '').trim().replace(/^@/, '').toLowerCase()
-  if (!targetName) throw new Error('Choose an account.')
-  if (targetName === name) throw new Error('An account cannot delegate authority to itself.')
+  if (!targetName) throw new Error(t('authority.error.chooseAccount'))
+  if (targetName === name) throw new Error(t('authorityEditor.selfDelegation'))
 
   let weightValue = 1
   if (add) {
     weightValue = Number(weight)
     if (!Number.isInteger(weightValue) || weightValue < 1 || weightValue > 65535) {
-      throw new Error('Authority weight must be a whole number between 1 and 65535.')
+      throw new Error(t('authority.error.authorityWeightRange'))
     }
   }
 
@@ -315,21 +317,21 @@ export function accountAuthorityUpdate (account, permission, { add = true, targe
 export function accountAuthorityKeyUpdate (account, permission, { add = true, key, weight = 1 } = {}) {
   const name = String(account?.name || '').trim().toLowerCase()
   const perm = String(permission || '').trim().toLowerCase()
-  if (!name) throw new Error('The account is not loaded.')
+  if (!name) throw new Error(t('authority.error.accountNotLoaded'))
   if (perm !== 'active' && perm !== 'posting') {
-    throw new Error('Only active and posting keys can be queued here.')
+    throw new Error(t('authority.error.onlyKeys'))
   }
   const current = account?.[perm]
-  if (!current || typeof current !== 'object') throw new Error('That permission is not available.')
+  if (!current || typeof current !== 'object') throw new Error(t('authority.error.permissionUnavailable'))
   const publicKey = String(key || '').trim()
   if (!/^STM[1-9A-HJ-NP-Za-km-z]{45,52}$/.test(publicKey)) {
-    throw new Error('Enter a valid Hive public key (STM…).')
+    throw new Error(t('authority.error.invalidPublicKey'))
   }
   let weightValue = 1
   if (add) {
     weightValue = Number(weight)
     if (!Number.isInteger(weightValue) || weightValue < 1 || weightValue > 65535) {
-      throw new Error('Key weight must be a whole number between 1 and 65535.')
+      throw new Error(t('authorityEditor.keyWeightRange'))
     }
   }
   const keyAuths = (Array.isArray(current.key_auths) ? current.key_auths : [])

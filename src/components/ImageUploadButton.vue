@@ -11,8 +11,8 @@
       type="button"
       :loading="busy"
       :disable="disabled || busy"
-      :aria-label="busy ? 'Uploading image' : ariaLabel"
-      :title="busy ? 'Uploading image…' : title"
+      :aria-label="busy ? $t('imageUploadButton.uploading') : ariaLabel"
+      :title="busy ? $t('imageUploadButton.uploadingTitle') : title"
       @click="openPicker"
     />
     <input
@@ -41,6 +41,7 @@
 
 <script>
 import { LocalStorage } from 'quasar'
+import { t } from 'src/i18n'
 import { altFromFileName } from 'src/utils/media'
 import {
   appendUploadHistory,
@@ -61,10 +62,10 @@ export default {
     loginType: { type: String, default: '' },
     disabled: { type: Boolean, default: false },
     label: { type: String, default: '' },
-    title: { type: String, default: 'Upload image' },
-    ariaLabel: { type: String, default: 'Upload image' },
+    title: { type: String, default: () => t('imageUploadButton.uploadImage') },
+    ariaLabel: { type: String, default: () => t('imageUploadButton.uploadImage') },
     successMessage: { type: String, default: '' },
-    successCaption: { type: String, default: 'Inserted into your post.' },
+    successCaption: { type: String, default: () => t('imageUploadButton.insertedCaption') },
     maxFiles: { type: Number, default: 4 },
     color: { type: String, default: '' },
     round: { type: Boolean, default: true },
@@ -97,8 +98,8 @@ export default {
       if (!this.account) {
         this.$q.notify({
           type: 'warning',
-          message: 'Log in to upload images',
-          caption: 'Keychain, SmartLock or HiveAuth signs the upload.'
+          message: t('imageUploadButton.loginRequired'),
+          caption: t('imageUploadButton.signingCaption')
         })
         return
       }
@@ -124,8 +125,8 @@ export default {
       if (!this.account) {
         this.$q.notify({
           type: 'warning',
-          message: 'Log in to upload images',
-          caption: 'Keychain, SmartLock or HiveAuth signs the upload.'
+          message: t('imageUploadButton.loginRequired'),
+          caption: t('imageUploadButton.signingCaption')
         })
         return 0
       }
@@ -150,7 +151,7 @@ export default {
       if (accepted.length > queue.length) {
         this.$q.notify({
           type: 'warning',
-          message: 'Only ' + max + ' images can be uploaded at once.'
+          message: t('imageUploadButton.maxFiles', { max })
         })
       }
 
@@ -161,7 +162,7 @@ export default {
       try {
         dismiss = this.$q.notify({
           spinner: true,
-          message: queue.length > 1 ? 'Uploading ' + queue.length + ' images…' : 'Uploading image…',
+          message: queue.length > 1 ? t('imageUploadButton.uploadingMany', { count: queue.length }) : t('imageUploadButton.uploadingTitle'),
           timeout: 0
         })
       } catch {
@@ -222,7 +223,7 @@ export default {
         this.$emit('insert', uploaded)
         this.$q.notify({
           type: 'positive',
-          message: this.successMessage || (uploaded.length > 1 ? uploaded.length + ' images uploaded' : 'Image uploaded'),
+          message: this.successMessage || (uploaded.length > 1 ? t('imageUploadButton.uploadedMany', { count: uploaded.length }) : t('imageUploadButton.uploadedOne')),
           caption: this.successCaption
         })
       }
@@ -231,9 +232,9 @@ export default {
     promptSmartlockUnlock () {
       return promptSmartlockUnlock(this.$q, {
         username: this.account,
-        title: 'Unlock SmartLock',
-        passwordMessage: 'Enter the SmartLock password to sign the image upload.',
-        prompt: { outlined: true, label: 'Password' }
+        title: t('imageUploadButton.smartlockTitle'),
+        passwordMessage: t('imageUploadButton.smartlockMessage'),
+        prompt: { outlined: true, label: t('imageUploadButton.password') }
       })
     }
   }

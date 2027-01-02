@@ -2,8 +2,8 @@
   <div class="dw-tags">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Discovery</div>
-        <h2 class="home-panel__title">Trending tags</h2>
+        <div class="home-eyebrow">{{ $t('widgetTrendingTags.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('widgetTrendingTags.title') }}</h2>
       </div>
     </q-card-section>
 
@@ -15,20 +15,20 @@
     <dashboard-widget-state
       v-else-if="state === 'error'"
       state="error"
-      :error="loadError || 'Trending tags are unavailable right now.'"
+      :error="loadError || $t('widgetTrendingTags.unavailable')"
       @retry="reload"
     />
 
     <template v-else>
       <q-card-section v-if="state === 'stale'" class="dw-tags__warn" role="status">
         <q-icon name="warning" size="15px" aria-hidden="true" />
-        <span>Showing the last loaded tags.</span>
+        <span>{{ $t('widgetTrendingTags.staleNotice') }}</span>
       </q-card-section>
 
       <q-card-section v-if="!summary.hasData" class="home-panel__state">
         <q-icon name="tag" size="22px" aria-hidden="true" />
-        <span>No trending tags right now.</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="reload" />
+        <span>{{ $t('widgetTrendingTags.empty') }}</span>
+        <q-btn flat dense no-caps color="primary" :label="$t('widgetTrendingTags.retry')" @click="reload" />
       </q-card-section>
 
       <q-card-section v-else class="dw-tags__body">
@@ -37,10 +37,10 @@
             <router-link :to="row.link" class="dw-tags__row">
               <span class="dw-tags__name">#{{ row.name }}</span>
               <span class="dw-tags__stats">
-                <span :title="row.posts + ' posts'" class="dw-tags__stat">
+                <span :title="$t('widgetTrendingTags.postsTitle', { count: row.posts })" class="dw-tags__stat">
                   <q-icon name="article" size="12px" aria-hidden="true" />{{ row.posts }}
                 </span>
-                <span :title="row.comments + ' comments'" class="dw-tags__stat is-comments">
+                <span :title="$t('widgetTrendingTags.commentsTitle', { count: row.comments })" class="dw-tags__stat is-comments">
                   <q-icon name="comment" size="12px" aria-hidden="true" />{{ row.comments }}
                 </span>
               </span>
@@ -51,7 +51,7 @@
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
-        <router-link to="/trending">All trending posts</router-link>
+        <router-link to="/trending">{{ $t('widgetTrendingTags.allTrending') }}</router-link>
         <span class="dw-tags__source">{{ sourceLabel }}</span>
         <q-btn
           flat
@@ -59,8 +59,8 @@
           round
           size="sm"
           icon="refresh"
-          aria-label="Refresh trending tags"
-          title="Refresh trending tags"
+          :aria-label="$t('widgetTrendingTags.refreshAria')"
+          :title="$t('widgetTrendingTags.refreshAria')"
           :loading="loading"
           @click="reload"
         />
@@ -175,6 +175,7 @@ import { fetchRankedPosts } from 'src/services/chain/chainData'
 import { postTags } from 'src/services/post/posts'
 import { trendingTagsSummary } from 'src/services/trendingTagsSummary'
 import { isValidTag } from 'src/utils/hiveTag'
+import { t } from 'src/i18n'
 
 function payoutOf (post) {
   const paid = Number(post && post.payout)
@@ -234,8 +235,8 @@ export default {
       return trendingTagsSummary({ tags, limit: this.limit })
     },
     sourceLabel () {
-      if (this.source === 'feed') return 'From trending posts'
-      return 'Chain tag ranks'
+      if (this.source === 'feed') return t('widgetTrendingTags.sourceFeed')
+      return t('widgetTrendingTags.sourceChain')
     },
     state () {
       if (!this.loaded) return this.loadError ? 'error' : 'loading'
@@ -287,7 +288,7 @@ export default {
       } catch (error) {
         if (token !== this.requestToken) return
         console.error('Failed to load trending tags', error)
-        this.loadError = 'Could not load trending tags right now.'
+        this.loadError = t('widgetTrendingTags.loadError')
       } finally {
         if (token === this.requestToken) this.loading = false
       }

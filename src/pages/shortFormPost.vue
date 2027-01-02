@@ -1,19 +1,19 @@
 <template>
   <q-page class="sfp">
     <div class="sfp-wrap">
-      <nav class="sfp-back" aria-label="Breadcrumb">
+      <nav class="sfp-back" :aria-label="$t('shortFormPost.breadcrumbAria')">
         <router-link :to="{ name: 'short-form', params: { formatId } }">
-          <q-icon name="arrow_back" size="15px" aria-hidden="true" /> {{ format ? format.label : 'Short posts' }}
+          <q-icon name="arrow_back" size="15px" aria-hidden="true" /> {{ format ? format.label : $t('shortFormPost.shortPosts') }}
         </router-link>
       </nav>
 
-      <h1 class="sr-only">{{ post ? (post.title || ('@' + post.author + ' on ' + (format ? format.label : 'Hive'))) : 'Short post' }}</h1>
+      <h1 class="sr-only">{{ post ? (post.title || $t('shortFormPost.headingOn', { author: post.author, format: format ? format.label : 'Hive' })) : $t('shortFormPost.shortPost') }}</h1>
 
       <data-notice
         v-if="error"
         variant="error"
         :message="error"
-        action-label="Retry"
+        :action-label="$t('shortFormPost.retry')"
         @action="load()"
       />
 
@@ -32,7 +32,7 @@
                 <span class="sfp-author__time">
                   <time :datetime="post.created" :title="fullTime">{{ age }}</time>
                   <span v-if="format" aria-hidden="true"> · </span>
-                  <span v-if="format">{{ format.label }} on {{ format.app }}</span>
+                  <span v-if="format">{{ $t('shortFormPost.formatOn', { format: format.label, app: format.app }) }}</span>
                 </span>
               </span>
             </router-link>
@@ -70,19 +70,19 @@
               />
               <reblog :author="post.author" :permlink="post.permlink" :reblogged="alreadyReblogged" />
               <sats-zap-button :account="post.author" :permlink="post.permlink" compact />
-              <span class="sfp-action sfp-action--static" :title="replies.length + (replies.length === 1 ? ' reply' : ' replies')">
-                <q-icon name="mode_comment" size="16px" aria-hidden="true" /> {{ replyCountLabel }} replies
+              <span class="sfp-action sfp-action--static" :title="$t('shortFormPost.replies', { count: replies.length })">
+                <q-icon name="mode_comment" size="16px" aria-hidden="true" /> {{ $t('shortFormPost.replies', { count: replyCountLabel }) }}
               </span>
               <span class="sfp-action sfp-action--static">
                 <q-icon name="paid" size="15px" aria-hidden="true" /> {{ payout }}
               </span>
               <span class="sfp-flex" />
               <bookmark-button :post="post" />
-              <q-btn flat dense no-caps size="sm" icon="code" label="Raw post" :to="{ name: 'post', params: { author: post.author, permlink: post.permlink } }" />
+              <q-btn flat dense no-caps size="sm" icon="code" :label="$t('shortFormPost.rawPost')" :to="{ name: 'post', params: { author: post.author, permlink: post.permlink } }" />
             </footer>
 
             <p v-if="container" class="sfp-container-note">
-              Part of container
+              {{ $t('shortFormPost.partOfContainer') }}
               <router-link :to="{ name: 'post', params: { author: container.author, permlink: container.permlink } }">
                 @{{ container.author }}/{{ container.permlink }}
               </router-link>
@@ -93,16 +93,16 @@
         <section class="sfp-reply home-card" aria-labelledby="sfp-reply-title">
           <div class="home-panel__head">
             <div>
-              <div class="home-eyebrow">Posting key</div>
+              <div class="home-eyebrow">{{ $t('shortFormPost.postingKey') }}</div>
               <h2 id="sfp-reply-title" class="home-panel__title">
-                {{ replyParent ? 'Reply to @' + replyParent.author : 'Reply to @' + post.author }}
+                {{ $t('shortFormPost.replyTo', { author: replyParent ? replyParent.author : post.author }) }}
               </h2>
             </div>
-            <q-btn v-if="replyParent" flat dense no-caps size="sm" label="Cancel" @click="replyParent = null" />
+            <q-btn v-if="replyParent" flat dense no-caps size="sm" :label="$t('common.cancel')" @click="replyParent = null" />
           </div>
           <div v-if="!loggedInUser" class="sfp-reply__locked">
             <q-icon name="lock" size="16px" aria-hidden="true" />
-            Log in with Keychain, SmartLock or HiveAuth to reply.
+            {{ $t('shortFormPost.loginToReply') }}
           </div>
           <form v-else class="sfp-reply__form" @submit.prevent="submitReply()">
             <textarea
@@ -111,8 +111,8 @@
               class="sfp-reply__input"
               rows="3"
               maxlength="1000"
-              :placeholder="replyParent ? '@' + replyParent.author + ' ' : 'Write a reply as @' + loggedInUser + '…'"
-              aria-label="Write a reply"
+              :placeholder="replyParent ? $t('shortFormPost.replyMentionPlaceholder', { author: replyParent.author }) : $t('shortFormPost.replyPlaceholder', { account: loggedInUser })"
+              :aria-label="$t('shortFormPost.replyAria')"
               @paste="onImagePaste"
               @dragover.prevent
               @drop="onImageDrop"
@@ -127,19 +127,19 @@
                 no-caps
                 size="sm"
                 icon="delete_outline"
-                label="Discard draft"
-                aria-label="Discard local reply draft"
+                :label="$t('shortFormPost.discardDraft')"
+                :aria-label="$t('shortFormPost.discardDraftAria')"
                 @click="discardReplyDraft"
               />
               <image-upload-button ref="imageUpload" @before-pick="captureSelection" @insert="insertUploadedImages" />
-              <q-btn unelevated no-caps color="primary" type="submit" icon="send" label="Queue reply" :disable="!replyBody.trim() || replyBody.length > 1000" />
+              <q-btn unelevated no-caps color="primary" type="submit" icon="send" :label="$t('shortFormPost.queueReply')" :disable="!replyBody.trim() || replyBody.length > 1000" />
             </div>
           </form>
         </section>
 
         <section class="sfp-replies" aria-labelledby="sfp-replies-title">
-          <h2 id="sfp-replies-title" class="sfp-replies__title" :aria-label="replies.length + (replies.length === 1 ? ' reply' : ' replies')">
-            Replies ({{ replyCountLabel }})
+          <h2 id="sfp-replies-title" class="sfp-replies__title" :aria-label="$t('shortFormPost.replies', { count: replies.length })">
+            {{ $t('shortFormPost.repliesHeading', { count: replyCountLabel }) }}
           </h2>
           <ol v-if="threadNodes.length" class="sfp-replies__list">
             <li v-for="node in threadNodes" :key="node.key" class="sfp-thread-node">
@@ -150,13 +150,13 @@
               />
             </li>
           </ol>
-          <p v-else class="sfp-empty">No replies yet.</p>
+          <p v-else class="sfp-empty">{{ $t('shortFormPost.noReplies') }}</p>
         </section>
       </template>
 
       <div v-else-if="!error" class="sfp-empty">
         <q-icon name="search_off" size="26px" aria-hidden="true" />
-        <p>That post could not be found on Hive.</p>
+        <p>{{ $t('shortFormPost.notFound') }}</p>
       </div>
     </div>
   </q-page>
@@ -190,6 +190,7 @@ import SatsZapButton from 'components/lightning/SatsZapButton.vue'
 import Reblog from 'components/Reblog.vue'
 import BookmarkButton from 'components/BookmarkButton.vue'
 import moderation from 'src/mixins/moderation'
+import { t } from 'src/i18n'
 
 const Render = defineAsyncComponent(() => import('components/Render.vue'))
 
@@ -265,8 +266,8 @@ export default {
     },
     replyDraftLabel () {
       if (!this.replyBody.trim()) return ''
-      if (this.replyDraftRestored) return 'Draft restored from this device'
-      if (this.replyDraftSaved) return 'Saved locally on this device'
+      if (this.replyDraftRestored) return t('shortFormPost.draftRestored')
+      if (this.replyDraftSaved) return t('shortFormPost.draftSaved')
       return ''
     },
     showReplyDraftControls () {
@@ -419,18 +420,18 @@ export default {
         this.rememberSeen(result.root)
         this.updateMeta()
       } catch (error) {
-        this.error = error?.message || 'Unexpected error'
+        this.error = error?.message || t('shortFormPost.unexpectedError')
       } finally {
         this.loading = false
       }
     },
     updateMeta () {
       if (!this.post) return
-      const label = this.format ? this.format.label : 'Short post'
+      const label = this.format ? this.format.label : t('shortFormPost.shortPost')
       const media = shortMedia(this.post)
       setPageMeta({
-        title: '@' + this.post.author + ' on ' + label + ' — Hive microblog',
-        description: stripHtml(this.post.body, 180) || label + ' post by @' + this.post.author,
+        title: t('shortFormPost.metaTitle', { author: this.post.author, format: label }),
+        description: stripHtml(this.post.body, 180) || t('shortFormPost.metaDescription', { format: label, author: this.post.author }),
         image: media.length ? media[0].url : undefined,
         url: '/shorts/' + this.formatId + '/@' + this.post.author + '/' + this.post.permlink
       })
@@ -530,13 +531,13 @@ export default {
         this.$hiveStore.addToQueue(item)
         this.$q.notify({
           type: 'positive',
-          message: 'Queued: ' + shortFormQueueSummary(item),
-          caption: 'Sign it from the queue to publish on chain.'
+          message: t('shortFormPost.replyQueued', { summary: shortFormQueueSummary(item) }),
+          caption: t('shortFormPost.replyQueuedCaption')
         })
         this.clearReplyDraftAfterQueue(draftScope)
         this.replyParent = null
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the reply' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('shortFormPost.queueError') })
       }
     }
   }

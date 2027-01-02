@@ -7,6 +7,7 @@
 // a creator which account to authorise and how to hand over the bundle.
 
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
+import { t } from '../../i18n'
 import { isValidHiveAccountName } from '../blog/blogHost'
 import { normalizeProduct } from '../hive/hiveMarket'
 import { formatVaultPrice, vaultPriceValue } from './vaultSettings'
@@ -171,7 +172,7 @@ export function relayProviderBilling (provider) {
 
 /** Period label used in the provider body and UI. */
 export function relayProviderPeriod (provider) {
-  return provider ? vaultRecurrenceLabel(provider.recurrenceHours) : 'period'
+  return provider ? vaultRecurrenceLabel(provider.recurrenceHours) : t('subscribePage.recurrencePeriod')
 }
 
 /**
@@ -322,24 +323,24 @@ export function relayHealthSummary (status, { now = Date.now() } = {}) {
   if (!status) {
     return {
       tone: 'warning',
-      label: 'No live status',
-      detail: 'The relay has not published a status document yet, so health cannot be confirmed.'
+      label: t('vaultRelayProvider.noLiveStatus'),
+      detail: t('vaultRelayProvider.noLiveStatusDetail')
     }
   }
   const detail = relayProviderStatusLabel(status, { now })
   if (!status.ok) {
-    return { tone: 'negative', label: 'Relay reports a problem', detail }
+    return { tone: 'negative', label: t('vaultRelayProvider.reportsProblem'), detail }
   }
-  return { tone: 'positive', label: 'Healthy', detail }
+  return { tone: 'positive', label: t('widgetWitnessHealth.healthy'), detail }
 }
 
 function relativeAge (ms) {
   const minutes = Math.round(ms / 60000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return minutes + 'm ago'
+  if (minutes < 1) return t('time.justNow')
+  if (minutes < 60) return t('vaultRelayProvider.age.minutes', { count: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return hours + 'h ago'
-  return Math.round(hours / 24) + 'd ago'
+  if (hours < 24) return t('vaultRelayProvider.age.hours', { count: hours })
+  return t('vaultRelayProvider.age.days', { count: Math.round(hours / 24) })
 }
 
 /** Short human summary for a relay account status. */
@@ -348,8 +349,11 @@ export function relayProviderStatusLabel (status, { now = Date.now(), maxAgeMs =
   const age = relayStatusAge(status, now)
   const tenants = Number(status.tenants) || 0
   const max = Number(status.capacity.maxTenants) || 0
-  const capacity = max > 0 ? tenants + '/' + max + ' tenants' : tenants + ' tenants'
-  if (age > maxAgeMs) return 'Last report ' + relativeAge(age) + ' · ' + capacity
-  if (!status.ok) return 'Reported unhealthy ' + relativeAge(age) + ' · ' + capacity
-  return 'Live · ' + capacity + ' · updated ' + relativeAge(age)
+  const capacity = max > 0
+    ? t('vaultRelayProvider.capacityOfMax', { tenants, max })
+    : t('vaultRelayProvider.capacity', { tenants })
+  const relative = relativeAge(age)
+  if (age > maxAgeMs) return t('vaultRelayProvider.lastReport', { age: relative, capacity })
+  if (!status.ok) return t('vaultRelayProvider.reportedUnhealthy', { age: relative, capacity })
+  return t('vaultRelayProvider.live', { age: relative, capacity })
 }

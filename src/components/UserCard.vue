@@ -1,8 +1,8 @@
 <template>
   <article class="user-card">
-    <router-link :to="'/@' + username" class="user-card__avatar" :aria-label="'Open @' + username">
+    <router-link :to="'/@' + username" class="user-card__avatar" :aria-label="$t('userCard.openAria', { account: username })">
       <q-avatar size="46px">
-        <profile-avatar :account="account" :username="username" :alt="'Avatar of @' + username" />
+        <profile-avatar :account="account" :username="username" :alt="$t('userCard.avatarAlt', { account: username })" />
       </q-avatar>
     </router-link>
 
@@ -15,13 +15,13 @@
       <p v-if="about" class="user-card__about" dir="auto">{{ about }}</p>
 
       <div class="user-card__meta">
-        <span v-if="hpLabel" :title="'Hive Power: ' + hpLabel">
+        <span v-if="hpLabel" :title="$t('userCard.hpTitle', { hp: hpLabel })">
           <q-icon name="bolt" size="12px" aria-hidden="true" /> {{ hpLabel }}
         </span>
-        <span v-if="location" :title="'Location: ' + location">
+        <span v-if="location" :title="$t('userCard.locationTitle', { location })">
           <q-icon name="place" size="12px" aria-hidden="true" /> {{ location }}
         </span>
-        <span v-if="lastActiveLabel" :title="'Last active ' + lastActiveLabel">
+        <span v-if="lastActiveLabel" :title="$t('userCard.lastActiveTitle', { time: lastActiveLabel })">
           <q-icon name="schedule" size="12px" aria-hidden="true" /> {{ lastActiveLabel }}
         </span>
       </div>
@@ -34,9 +34,9 @@
       no-caps
       outline
       :color="isFollowing ? 'grey-6' : 'primary'"
-      :label="isFollowing ? 'Following' : 'Follow'"
+      :label="isFollowing ? $t('userCard.following') : $t('userCard.follow')"
       :loading="followBusy"
-      :aria-label="(isFollowing ? 'Unfollow @' : 'Follow @') + username"
+      :aria-label="isFollowing ? $t('userCard.unfollowAria', { account: username }) : $t('userCard.followAria', { account: username })"
       @click.prevent.stop="toggleFollow"
     />
   </article>
@@ -44,6 +44,7 @@
 
 <script>
 import dayjs from 'src/utils/dayjs'
+import { formatNumber } from 'src/i18n'
 import { stripHtml } from 'src/utils/safeHtml'
 import { fetchFollowingNames, rememberFollowing } from 'src/services/chain/chainData'
 import { followOperation } from 'src/services/followOps'
@@ -94,7 +95,7 @@ export default {
       if (!Number.isFinite(vests)) return ''
       const hp = vestToHive(vests, this.$hiveStore.globalProps)
       if (!Number.isFinite(hp) || hp <= 0) return ''
-      return Math.round(hp).toLocaleString('en-US') + ' HP'
+      return formatNumber(Math.round(hp)) + ' HP'
     },
     lastActiveLabel () {
       const stamp = this.account && (this.account.last_post || this.account.last_vote_time)

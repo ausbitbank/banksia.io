@@ -2,16 +2,16 @@
   <div class="dw-pa">
     <q-card-section class="home-panel__head dw-pa__head">
       <div>
-        <div class="home-eyebrow">Markets</div>
-        <h2 class="home-panel__title">Price alert</h2>
+        <div class="home-eyebrow">{{ $t('widgetPriceAlert.eyebrow') }}</div>
+        <h2 class="home-panel__title">{{ $t('widgetPriceAlert.title') }}</h2>
       </div>
       <q-btn
         flat
         dense
         round
         icon="refresh"
-        aria-label="Refresh HIVE price"
-        title="Refresh HIVE price"
+        :aria-label="$t('widgetPriceAlert.refreshAria')"
+        :title="$t('widgetPriceAlert.refreshAria')"
         :loading="loading"
         @click="refresh"
       />
@@ -22,7 +22,7 @@
     <dashboard-widget-state
       v-else-if="state === 'error'"
       state="error"
-      :error="loadError || 'HIVE market price is unavailable right now.'"
+      :error="loadError || $t('widgetPriceAlert.unavailable')"
       @retry="reload"
     />
 
@@ -44,15 +44,15 @@
 
         <dl v-if="summary.hasTarget" class="dw-pa__facts">
           <div>
-            <dt>Target</dt>
+            <dt>{{ $t('widgetPriceAlert.target') }}</dt>
             <dd>{{ summary.targetLabel }}</dd>
           </div>
           <div>
-            <dt>Direction</dt>
+            <dt>{{ $t('widgetPriceAlert.direction') }}</dt>
             <dd>{{ directionLabel }}</dd>
           </div>
           <div>
-            <dt>Distance</dt>
+            <dt>{{ $t('widgetPriceAlert.distance') }}</dt>
             <dd>
               {{ summary.distanceLabel }}
               <small v-if="percentLabel" class="dw-pa__hint">{{ percentLabel }}</small>
@@ -63,16 +63,16 @@
         <div v-else class="dw-pa__setup">
           <q-icon name="tune" size="20px" aria-hidden="true" />
           <div>
-            <strong>Set a target in widget settings</strong>
-            <span>Choose a USD target and whether HIVE should rise above or fall below it.</span>
+            <strong>{{ $t('widgetPriceAlert.setTargetTitle') }}</strong>
+            <span>{{ $t('widgetPriceAlert.setTargetBody') }}</span>
           </div>
         </div>
       </q-card-section>
 
       <q-card-section class="home-panel__footer dw-pa__footer">
-        <span>Read-only · in-page status only</span>
+        <span>{{ $t('widgetPriceAlert.readOnly') }}</span>
         <div class="dw-pa__links">
-          <router-link to="/markets">Markets</router-link>
+          <router-link to="/markets">{{ $t('widgetPriceAlert.marketsLink') }}</router-link>
           <q-btn
             flat
             dense
@@ -80,7 +80,7 @@
             size="sm"
             color="primary"
             icon="refresh"
-            label="Refresh"
+            :label="$t('widgetPriceAlert.refresh')"
             :loading="loading"
             @click="refresh"
           />
@@ -278,6 +278,7 @@
 <script>
 import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { getHivePrices } from 'src/services/prices'
+import { formatNumber } from 'src/i18n'
 import { priceAlertSummary } from 'src/services/priceAlert'
 import { pollWhileVisible } from 'src/services/polling'
 
@@ -312,7 +313,9 @@ export default {
       return this.loadError ? 'stale' : 'ready'
     },
     directionLabel () {
-      return this.summary.direction === 'below' ? 'Falls to or below' : 'Rises to or above'
+      return this.summary.direction === 'below'
+        ? this.$t('widgetPriceAlert.fallsToOrBelow')
+        : this.$t('widgetPriceAlert.risesToOrAbove')
     },
     badgeClass () {
       if (!this.summary.hasTarget) return 'is-muted'
@@ -320,11 +323,13 @@ export default {
     },
     percentLabel () {
       if (this.summary.distancePercent === null) return ''
-      return this.summary.distancePercent.toFixed(2) + '% of target'
+      return this.$t('widgetPriceAlert.percentOfTarget', {
+        percent: this.summary.distancePercent.toFixed(2)
+      })
     },
     btcLabel () {
       if (this.summary.currentBtc === null) return ''
-      return this.summary.currentBtc.toLocaleString('en-US', { maximumFractionDigits: 8 })
+      return formatNumber(this.summary.currentBtc, { maximumFractionDigits: 8 })
     }
   },
   mounted () {
@@ -352,8 +357,8 @@ export default {
       } catch (error) {
         console.error('Failed to load HIVE prices for the price alert widget', error)
         this.loadError = this.loaded
-          ? 'Prices could not refresh — showing the last known price.'
-          : 'HIVE market price is unavailable right now.'
+          ? this.$t('widgetPriceAlert.refreshStale')
+          : this.$t('widgetPriceAlert.unavailable')
       } finally {
         this.loading = false
       }

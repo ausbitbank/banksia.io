@@ -8,8 +8,8 @@
           dense
           clearable
           debounce="150"
-          label="Search witnesses"
-          aria-label="Search witnesses by name, URL, version or fee"
+          :label="$t('witnessFilters.searchLabel')"
+          :aria-label="$t('witnessFilters.searchAria')"
           @update:model-value="$emit('update:search', $event)"
         >
           <template #prepend>
@@ -26,9 +26,9 @@
           map-options
           outlined
           dense
-          label="Sort witnesses"
+          :label="$t('witnessFilters.sortLabel')"
           options-dense
-          aria-label="Sort witnesses"
+          :aria-label="$t('witnessFilters.sortLabel')"
           @update:model-value="$emit('update:sort', $event)"
         />
       </div>
@@ -37,22 +37,22 @@
         outline
         no-caps
         :icon="direction === 'asc' ? 'arrow_upward' : 'arrow_downward'"
-        :label="direction === 'asc' ? 'Ascending' : 'Descending'"
-        :aria-label="'Change sort direction, currently ' + direction"
+        :label="direction === 'asc' ? $t('witnessFilters.ascending') : $t('witnessFilters.descending')"
+        :aria-label="direction === 'asc' ? $t('witnessFilters.changeDirectionAscAria') : $t('witnessFilters.changeDirectionDescAria')"
         @click="$emit('update:direction', direction === 'asc' ? 'desc' : 'asc')"
       />
 
       <q-toggle
         v-if="loggedIn"
         :model-value="myVotesOnly"
-        label="My votes only"
+        :label="$t('witnessFilters.myVotesOnly')"
         color="orange"
         @update:model-value="$emit('update:myVotesOnly', $event)"
       />
 
       <q-toggle
         :model-value="warningsOnly"
-        label="Warnings only"
+        :label="$t('witnessFilters.warningsOnly')"
         color="orange"
         @update:model-value="$emit('update:warningsOnly', $event)"
       />
@@ -64,15 +64,15 @@
         no-caps
         color="primary"
         icon="clear"
-        label="Clear filters"
+        :label="$t('witnessFilters.clearFilters')"
         @click="$emit('clear')"
       />
     </q-card-section>
 
     <div class="witness-filters__count" aria-live="polite">
-      {{ visibleCount }} of {{ totalCount }} witnesses shown
-      <span v-if="warningCount"> · {{ warningCount }} with health warnings</span>
-      <span v-if="myVotesOnly"> · only witnesses you vote for</span>
+      {{ $t('witnessFilters.countShown', { visible: visibleCount, total: totalCount }) }}
+      <span v-if="warningCount"> · {{ $t('witnessFilters.warningSuffix', { count: warningCount }) }}</span>
+      <span v-if="myVotesOnly"> · {{ $t('witnessFilters.myVotesSuffix') }}</span>
     </div>
   </q-card>
 </template>
@@ -120,6 +120,8 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'WitnessFilters',
   props: {
@@ -144,13 +146,13 @@ export default {
   computed: {
     sortOptions () {
       return [
-        { label: 'Rank', value: 'rank' },
-        { label: 'Votes', value: 'votes' },
-        { label: 'Missed blocks', value: 'missed' },
-        { label: 'Price feed age', value: 'pricefeed' },
-        { label: 'Version', value: 'version' },
-        { label: 'Name', value: 'name' },
-        { label: 'Health warnings', value: 'warnings' }
+        { label: t('witnessFilters.sortRank'), value: 'rank' },
+        { label: t('witnessFilters.sortVotes'), value: 'votes' },
+        { label: t('witnessFilters.sortMissed'), value: 'missed' },
+        { label: t('witnessFilters.sortPriceFeedAge'), value: 'pricefeed' },
+        { label: t('witnessFilters.sortVersion'), value: 'version' },
+        { label: t('witnessFilters.sortName'), value: 'name' },
+        { label: t('witnessFilters.sortWarnings'), value: 'warnings' }
       ]
     }
   }

@@ -6,6 +6,8 @@
 
 import { storageGet, storageRemove, storageSetJson as storageSet } from 'src/utils/storage'
 
+import { t } from '../i18n'
+
 import { normalizeDraft } from './drafts'
 import { ignoreError } from 'src/utils/bestEffort'
 
@@ -162,13 +164,13 @@ export function serializeTemplateExport (templates, { now = Date.now() } = {}) {
 
 export function parseTemplateExport (text, { now = Date.now(), owner = null } = {}) {
   if (typeof text !== 'string' || !text.trim()) {
-    return { templates: [], error: 'The file is empty.' }
+    return { templates: [], error: t('templates.error.emptyFile') }
   }
   let parsed
   try {
     parsed = JSON.parse(text)
   } catch {
-    return { templates: [], error: 'This file is not valid JSON.' }
+    return { templates: [], error: t('templates.error.invalidJson') }
   }
   const list = Array.isArray(parsed)
     ? parsed
@@ -178,7 +180,7 @@ export function parseTemplateExport (text, { now = Date.now(), owner = null } = 
   const templates = list
     .map(item => normalizeTemplate({ ...item, owner: item.owner || owner || null }, now))
     .filter(templateHasContent)
-  if (!templates.length) return { templates: [], error: 'No templates with a name and content were found.' }
+  if (!templates.length) return { templates: [], error: t('templates.error.noTemplates') }
   return { templates, error: '' }
 }
 
@@ -213,10 +215,10 @@ export function mergeTemplates (existing, imported, { owner = null, now = Date.n
 export const STARTER_TEMPLATES = [
   {
     id: 'starter-dev-update',
-    name: 'Development update',
-    summary: 'What changed, why it matters, and what comes next.',
+    get name () { return t('templates.starter.devUpdate.name') },
+    get summary () { return t('templates.starter.devUpdate.summary') },
     draft: {
-      title: 'Building …',
+      get title () { return t('templates.starter.devUpdate.title') },
       body: [
         'A short opening that names the user-visible change.',
         '',
@@ -248,10 +250,10 @@ export const STARTER_TEMPLATES = [
   },
   {
     id: 'starter-photo-post',
-    name: 'Photo story',
-    summary: 'Lead with an image, then tell the story behind it.',
+    get name () { return t('templates.starter.photoPost.name') },
+    get summary () { return t('templates.starter.photoPost.summary') },
     draft: {
-      title: 'A photo story',
+      get title () { return t('templates.starter.photoPost.title') },
       body: [
         '![Describe the image](https://)',
         '',
@@ -276,10 +278,10 @@ export const STARTER_TEMPLATES = [
   },
   {
     id: 'starter-tutorial',
-    name: 'Tutorial',
-    summary: 'A goal, prerequisites, numbered steps and a result.',
+    get name () { return t('templates.starter.tutorial.name') },
+    get summary () { return t('templates.starter.tutorial.summary') },
     draft: {
-      title: 'How to …',
+      get title () { return t('templates.starter.tutorial.title') },
       body: [
         'What the reader will be able to do at the end.',
         '',
@@ -311,10 +313,10 @@ export const STARTER_TEMPLATES = [
   },
   {
     id: 'starter-weekly-roundup',
-    name: 'Weekly roundup',
-    summary: 'A dated list of updates, links and things worth sharing.',
+    get name () { return t('templates.starter.weeklyRoundup.name') },
+    get summary () { return t('templates.starter.weeklyRoundup.summary') },
     draft: {
-      title: 'Weekly roundup: …',
+      get title () { return t('templates.starter.weeklyRoundup.title') },
       body: [
         'A short introduction to the week.',
         '',
@@ -342,10 +344,10 @@ export const STARTER_TEMPLATES = [
   },
   {
     id: 'starter-project-update',
-    name: 'Project update',
-    summary: 'Shipped work, open issues and how people can help.',
+    get name () { return t('templates.starter.projectUpdate.name') },
+    get summary () { return t('templates.starter.projectUpdate.summary') },
     draft: {
-      title: 'Project update: …',
+      get title () { return t('templates.starter.projectUpdate.title') },
       body: [
         'A one-paragraph summary of where the project stands.',
         '',

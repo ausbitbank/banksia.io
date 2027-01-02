@@ -1,10 +1,10 @@
 <template>
   <q-page class="pay-page">
     <div class="pay-shell">
-      <nav class="pay-crumb" aria-label="Breadcrumb">
+      <nav class="pay-crumb" :aria-label="$t('pay.breadcrumbAria')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Pay</span>
+        <span>{{ $t('pay.crumbPay') }}</span>
       </nav>
 
       <q-card v-if="loading" flat bordered class="pay-card">
@@ -17,23 +17,22 @@
 
       <q-card v-else-if="needsProduct" flat bordered class="pay-card">
         <q-card-section>
-          <h1 class="pay-title">Choose a product</h1>
+          <h1 class="pay-title">{{ $t('pay.chooseProductTitle') }}</h1>
           <p class="pay-muted">
-            Open a product from a blog shop to review the price, seller and payment
-            memo before anything is queued.
+            {{ $t('pay.chooseProductCopy') }}
           </p>
           <div class="pay-actions">
-            <q-btn unelevated no-caps color="primary" label="Browse blogs" to="/blogs" />
-            <q-btn flat no-caps label="Your orders" to="/orders" />
+            <q-btn unelevated no-caps color="primary" :label="$t('pay.browseBlogs')" to="/blogs" />
+            <q-btn flat no-caps :label="$t('pay.yourOrders')" to="/orders" />
           </div>
         </q-card-section>
       </q-card>
 
       <q-card v-else-if="error" flat bordered class="pay-card">
         <q-card-section>
-          <h1 class="pay-title">Payment unavailable</h1>
+          <h1 class="pay-title">{{ $t('pay.unavailableTitle') }}</h1>
           <p class="pay-muted">{{ error }}</p>
-          <q-btn outline no-caps color="primary" label="Back to blogs" to="/blogs" />
+          <q-btn outline no-caps color="primary" :label="$t('pay.backToBlogs')" to="/blogs" />
         </q-card-section>
       </q-card>
 
@@ -44,12 +43,12 @@
             <p class="pay-kicker">Hive Open Market</p>
             <h1 class="pay-title">{{ product.title }}</h1>
             <p class="pay-muted">
-              Sold by <router-link :to="'/@' + product.author">@{{ product.author }}</router-link>
+              {{ $t('pay.soldBy') }} <router-link :to="'/@' + product.author">@{{ product.author }}</router-link>
             </p>
             <p class="pay-price">{{ product.priceLabel }}</p>
             <p class="pay-status" :class="'pay-status--' + product.status">{{ product.statusLabel }}</p>
             <p v-if="product.subscription && executions" class="pay-muted">
-              Recurring every {{ recurrenceLabel }}; this queues {{ executions }} payments.
+              {{ $t('pay.recurring', { recurrence: recurrenceLabel, count: executions }) }}
             </p>
           </div>
         </q-card-section>
@@ -65,36 +64,31 @@
               max="99"
               outlined
               dense
-              label="Quantity"
+              :label="$t('pay.quantity')"
               class="pay-quantity__input"
             />
           </div>
 
           <div v-if="!membership" class="pay-total">
-            <span>Total per payment</span>
+            <span>{{ $t('pay.totalPerPayment') }}</span>
             <strong>{{ totalLabel }}</strong>
           </div>
 
           <q-banner rounded class="pay-banner">
             <template #avatar><q-icon name="warning" /></template>
-            This is a direct Hive transfer to the seller. Banksia takes no
-            platform fee and holds no funds, and there is no escrow or buyer
-            protection. Review the amount and memo in your wallet before
-            approving the active-key operation.
+            {{ $t('pay.directTransferNotice') }}
           </q-banner>
 
           <q-banner v-if="membership" rounded class="pay-banner">
             <template #avatar><q-icon name="lock" /></template>
-            This is a Banksia Vault membership. Subscribe on the membership page
-            so your reader key is attached to the payment memo; a plain transfer
-            cannot unlock the content.
+            {{ $t('pay.membershipNotice') }}
           </q-banner>
 
           <q-banner v-if="!loggedInUser" rounded class="pay-banner">
             <template #avatar><q-icon name="login" /></template>
             <div class="pay-banner__body">
-              <span>Sign in with your Hive account to queue this payment.</span>
-              <q-btn unelevated no-caps color="primary" label="Sign in" @click="signIn" />
+              <span>{{ $t('pay.signInNotice') }}</span>
+              <q-btn unelevated no-caps color="primary" :label="$t('pay.signIn')" @click="signIn" />
             </div>
           </q-banner>
 
@@ -106,8 +100,8 @@
           <q-banner v-if="queued" rounded class="pay-banner pay-banner--ok">
             <template #avatar><q-icon name="check_circle" /></template>
             <div class="pay-banner__body">
-              <span>Payment queued. Nothing has been sent yet — review and sign it in the signing queue.</span>
-              <q-btn outline no-caps color="primary" icon="schedule" label="Review in signing queue" @click="reviewQueue" />
+              <span>{{ $t('pay.queuedNotice') }}</span>
+              <q-btn outline no-caps color="primary" icon="schedule" :label="$t('pay.reviewQueue')" @click="reviewQueue" />
             </div>
           </q-banner>
 
@@ -117,7 +111,7 @@
               unelevated
               no-caps
               color="primary"
-              label="Open membership page"
+              :label="$t('pay.openMembership')"
               :to="membershipPath"
             />
             <q-btn
@@ -125,16 +119,16 @@
               unelevated
               no-caps
               color="primary"
-              :label="product.subscription ? 'Queue subscription' : 'Queue payment'"
+              :label="product.subscription ? $t('pay.queueSubscription') : $t('pay.queuePayment')"
               :disable="!canPurchase || queued"
               @click="pay"
             />
-            <q-btn flat no-caps label="Read product post" :href="postUrl" />
-            <q-btn flat no-caps label="Your orders" to="/orders" />
+            <q-btn flat no-caps :label="$t('pay.readProductPost')" :href="postUrl" />
+            <q-btn flat no-caps :label="$t('pay.yourOrders')" to="/orders" />
           </div>
 
           <p v-if="!membership" class="pay-memo">
-            <strong>Memo</strong>
+            <strong>{{ $t('pay.memoLabel') }}</strong>
             <code>{{ memo }}</code>
           </p>
         </q-card-section>
@@ -386,12 +380,12 @@ export default {
     },
     unavailableReason () {
       if (!this.product) return ''
-      if (this.membership) return 'This is a Banksia Vault membership. Use the membership page to subscribe with your reader key.'
-      if (!isSupportedProduct(this.product)) return 'This product uses a currency Banksia does not support yet.'
-      if (this.product.status !== 1) return 'This product is ' + this.product.statusLabel.toLowerCase() + '.'
-      if (this.loggedInUser && this.loggedInUser.toLowerCase() === this.product.author) return 'You cannot buy your own product.'
-      if (this.product.subscription && !this.executions) return 'This subscription does not have a valid recurring payment schedule, so it cannot be purchased.'
-      if (Number(this.quantity) < 1 || Number(this.quantity) > 99) return 'Quantity must be between 1 and 99.'
+      if (this.membership) return this.$t('pay.unavailableMembership')
+      if (!isSupportedProduct(this.product)) return this.$t('pay.unavailableUnsupported')
+      if (this.product.status !== 1) return this.$t('pay.unavailableStatus', { status: this.product.statusLabel.toLowerCase() })
+      if (this.loggedInUser && this.loggedInUser.toLowerCase() === this.product.author) return this.$t('pay.unavailableOwn')
+      if (this.product.subscription && !this.executions) return this.$t('pay.unavailableSchedule')
+      if (Number(this.quantity) < 1 || Number(this.quantity) > 99) return this.$t('pay.unavailableQuantity')
       return ''
     },
     postUrl () {
@@ -422,7 +416,7 @@ export default {
       }
       const [author, permlink] = reference.split('/')
       if (!isValidHiveAccountName(author) || !/^[a-z0-9][a-z0-9._-]{0,255}$/i.test(permlink || '')) {
-        this.error = 'The product reference is missing or invalid.'
+        this.error = this.$t('pay.invalidReference')
         this.loading = false
         return
       }
@@ -433,13 +427,13 @@ export default {
         const post = await fetchPostContent(author, permlink)
         const product = parseProductMetadata(post)
         if (!product) {
-          this.error = 'That post is not a Hive Open Market product.'
+          this.error = this.$t('pay.notProduct')
           return
         }
         this.product = product
         if (product.subscription) this.quantity = 1
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The product could not be loaded.'
+        this.error = error && error.message ? error.message : this.$t('pay.loadError')
       } finally {
         this.loading = false
       }
@@ -452,7 +446,7 @@ export default {
       this.$hiveStore.addToQueue([user, 'active', operation])
       this.queued = true
       this.$q.notify({
-        message: 'Payment queued. Nothing has been sent yet.',
+        message: this.$t('pay.queuedNotify'),
         color: 'primary',
         icon: 'schedule',
         timeout: 5000
@@ -460,8 +454,8 @@ export default {
     },
     updateMeta () {
       setPageMeta({
-        title: 'Pay for a Hive product — banksia.io',
-        description: 'Review a Hive Open Market product and queue a direct Hive payment.',
+        title: this.$t('pay.metaTitle'),
+        description: this.$t('pay.metaDescription'),
         url: '/pay',
         type: 'website',
         noindex: true

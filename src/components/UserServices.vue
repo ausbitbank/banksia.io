@@ -1,6 +1,6 @@
 <template>
   <div v-if="hasServices" class="user-services">
-    <span v-if="profile.pinned " title="Pinned Post"><a v-if="profile.pinned !== 'none'" :href="returnServiceLink('pinned', profile.pinned)" aria-label="Pinned post"><q-avatar><q-icon name="push_pin" class="hvr" aria-hidden="true" /></q-avatar></a></span>
+    <span v-if="profile.pinned " :title="$t('userServices.pinnedPost')"><a v-if="profile.pinned !== 'none'" :href="returnServiceLink('pinned', profile.pinned)" :aria-label="$t('userServices.pinnedPost')"><q-avatar><q-icon name="push_pin" class="hvr" aria-hidden="true" /></q-avatar></a></span>
     <span v-if="profile.email" title="Email"><a :href="returnServiceLink('email', profile.email)" aria-label="Email"><q-avatar><q-icon name="email" class="hvr" aria-hidden="true" /></q-avatar></a></span>
     <span v-if="profile.protonmail" title="Protonmail"><a :href="returnServiceLink('protonmail', profile.protonmail)" aria-label="Protonmail"><q-avatar><q-icon name="img:/statics/protonmail.svg" class="hvr" aria-hidden="true" /></q-avatar></a></span>
     <span v-if="profile.ipfs" title="Inter Planetary File System"><a :href="returnServiceLink('ipfs', profile.ipfs)" aria-label="Inter Planetary File System"><q-avatar><q-icon name="img:/statics/ipfs.svg" class="hvr" aria-hidden="true" /></q-avatar></a></span>

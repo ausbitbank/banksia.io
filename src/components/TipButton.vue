@@ -4,12 +4,12 @@
       flat
       no-caps
       class="tip-button__btn"
-      :aria-label="'Send a tip to @' + account"
-      title="Send a tip with HBD, HIVE or Lightning"
+      :aria-label="$t('tipButton.sendAria', { account })"
+      :title="$t('tipButton.title')"
       @click="dialog = true"
     >
       <q-icon name="volunteer_activism" size="17px" aria-hidden="true" />
-      <span class="tip-button__label">Send a tip</span>
+      <span class="tip-button__label">{{ $t('tipButton.send') }}</span>
       <span class="tip-button__rails" aria-hidden="true">
         <img src="/statics/hive.svg" alt="" />
         <img src="/statics/hbd.svg" alt="" />

@@ -5136,7 +5136,7 @@ import {
   unlockCreatorVault
 } from 'src/services/vault/vaultSession'
 import { readVaultSettings, vaultPlanList } from 'src/services/vault/vaultSettings'
-import { SUPPORTED_LOCALES } from 'src/i18n'
+import { SUPPORTED_LOCALES, formatDate, formatNumber } from 'src/i18n'
 import { normalizeLanguageTag } from 'src/utils/contentLanguage'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { openLogin } from 'src/utils/openLogin'
@@ -5988,7 +5988,7 @@ export default {
           value: '@' + (draft.editing?.author || this.loggedInUser || 'you') + '/' + this.resolvedPermlink
         })
       }
-      if (draft.countdown) rows.push({ label: 'Countdown', value: new Date(draft.countdown).toLocaleString() })
+      if (draft.countdown) rows.push({ label: 'Countdown', value: formatDate(draft.countdown) })
       if (!this.isProduct && this.pollFields.enabled) {
         if (this.pollReadOnly) {
           rows.push({ label: 'Poll', value: 'Published poll · definition unchanged by edits' })
@@ -6499,7 +6499,7 @@ export default {
     formatCommunitySubscribers (value) {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return ''
-      return number.toLocaleString('en-US')
+      return formatNumber(number)
     },
     loadUploadHistory () {
       this.recentUploads = readUploadHistory(LocalStorage, this.loggedInUser)

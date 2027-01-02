@@ -4,25 +4,25 @@
       v-if="visible"
       class="dictation-panel"
       role="region"
-      aria-label="Dictation"
+      :aria-label="$t('dictationPanel.regionAria')"
       aria-live="polite"
       :aria-keyshortcuts="'Control+Shift+D Meta+Shift+D'"
     >
       <header class="dictation-panel__head">
         <span class="dictation-panel__pulse" :class="'is-' + dictationState.status" aria-hidden="true"></span>
         <div class="dictation-panel__heading">
-          <span class="dictation-panel__eyebrow">Dictation · English · local</span>
+          <span class="dictation-panel__eyebrow">{{ $t('dictationPanel.eyebrow') }}</span>
           <span class="dictation-panel__title">{{ statusText }}</span>
         </div>
-        <span class="dictation-panel__meta">{{ clock }} · {{ wordCount }} {{ wordCount === 1 ? 'word' : 'words' }}</span>
+        <span class="dictation-panel__meta">{{ clock }} · {{ $t('dictationPanel.wordCount', { count: wordCount }) }}</span>
         <q-btn
           flat
           dense
           round
           size="sm"
           icon="close"
-          aria-label="Stop dictation"
-          title="Stop dictation (Esc)"
+          :aria-label="$t('dictationPanel.stopDictation')"
+          :title="$t('dictationPanel.stopTitle')"
           @click="stop"
         />
       </header>
@@ -50,7 +50,7 @@
         <p v-else class="dictation-panel__hint">{{ hint }}</p>
       </div>
       <p class="dictation-panel__caption">
-        <span v-if="liveActive" class="dictation-panel__live-badge">LIVE</span>
+        <span v-if="liveActive" class="dictation-panel__live-badge">{{ $t('dictationPanel.liveBadge') }}</span>
         {{ caption }}
       </p>
 
@@ -62,7 +62,7 @@
           no-caps
           color="primary"
           icon="refresh"
-          label="Try again"
+          :label="$t('common.retry')"
           @click="retry"
         />
         <template v-else>
@@ -71,23 +71,24 @@
             dense
             no-caps
             :icon="paused ? 'mic' : 'pause'"
-            :label="paused ? 'Resume' : 'Pause'"
+            :label="paused ? $t('dictationPanel.resume') : $t('dictationPanel.pause')"
             :disable="dictationState.status === 'requesting'"
             @click="togglePause"
           />
-          <q-btn flat dense no-caps icon="content_copy" label="Copy" :disable="!dictationState.transcript" @click="copy" />
-          <q-btn flat dense no-caps color="negative" icon="stop" label="Stop" @click="stop" />
+          <q-btn flat dense no-caps icon="content_copy" :label="$t('dictationPanel.copy')" :disable="!dictationState.transcript" @click="copy" />
+          <q-btn flat dense no-caps color="negative" icon="stop" :label="$t('dictationPanel.stop')" @click="stop" />
         </template>
       </div>
 
       <p class="dictation-panel__foot">
-        <kbd>{{ shortcutLabel }}</kbd> start/stop · <kbd>Esc</kbd> stop · text is inserted when you pause.
+        <kbd>{{ shortcutLabel }}</kbd> {{ $t('dictationPanel.footStartStop') }} · <kbd>Esc</kbd> {{ $t('dictationPanel.footStop') }} · {{ $t('dictationPanel.footInsertHint') }}
       </p>
     </section>
   </transition>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { dictationController, dictationState } from 'src/services/dictation/controller'
 
 const BARS = 28
@@ -119,30 +120,30 @@ export default {
     },
     statusText () {
       if (dictationState.modelLoading && dictationState.status !== 'error' && dictationState.status !== 'paused') {
-        return 'Loading the speech model…'
+        return t('dictationPanel.statusLoadingModel')
       }
       switch (dictationState.status) {
-        case 'requesting': return 'Waiting for the microphone…'
-        case 'listening': return 'Listening live'
-        case 'transcribing': return 'Finishing that phrase…'
-        case 'paused': return 'Paused'
-        case 'error': return 'Dictation stopped'
-        default: return 'Ready'
+        case 'requesting': return t('dictationPanel.statusRequesting')
+        case 'listening': return t('dictationPanel.statusListening')
+        case 'transcribing': return t('dictationPanel.statusTranscribing')
+        case 'paused': return t('dictationPanel.statusPaused')
+        case 'error': return t('dictationPanel.statusStopped')
+        default: return t('dictationPanel.statusReady')
       }
     },
     caption () {
       if (dictationState.error) return ''
-      if (dictationState.modelLoading) return 'One-time load · the model runs in this tab'
-      if (this.liveActive) return 'Previewing as you speak · inserted when you pause'
-      if (dictationState.status === 'transcribing') return 'Final text appears at your cursor'
-      if (this.paused) return 'Microphone off · session and text kept'
-      if (dictationState.transcript) return 'Final text inserted at your cursor'
-      return 'Speak naturally; short pauses never end the session'
+      if (dictationState.modelLoading) return t('dictationPanel.captionModelLoading')
+      if (this.liveActive) return t('dictationPanel.captionLive')
+      if (dictationState.status === 'transcribing') return t('dictationPanel.captionTranscribing')
+      if (this.paused) return t('dictationPanel.captionPaused')
+      if (dictationState.transcript) return t('dictationPanel.captionFinal')
+      return t('dictationPanel.captionIdle')
     },
     hint () {
-      if (dictationState.modelLoading) return 'Loading the speech model — the first load can take a few seconds.'
-      if (this.paused) return 'Resume when you are ready.'
-      return 'Start speaking — your words appear here live.'
+      if (dictationState.modelLoading) return t('dictationPanel.hintLoading')
+      if (this.paused) return t('dictationPanel.hintPaused')
+      return t('dictationPanel.hintIdle')
     },
     clock () {
       const total = Math.max(0, Math.floor(Number(dictationState.elapsedMs) / 1000))
@@ -197,7 +198,7 @@ export default {
         const result = await dictationController.startSession()
         if (result?.needsDownload) dictationController.requestDownload()
       } catch (error) {
-        this.notify(error?.message || 'Dictation could not start.', 'negative')
+        this.notify(error?.message || t('dictationPanel.couldNotStart'), 'negative')
       }
     },
     async togglePause () {
@@ -205,7 +206,7 @@ export default {
         if (this.paused) await dictationController.resume()
         else await dictationController.pause()
       } catch (error) {
-        this.notify(error?.message || 'Dictation could not resume.', 'negative')
+        this.notify(error?.message || t('dictationPanel.couldNotResume'), 'negative')
       }
     },
     async retry () {
@@ -214,7 +215,7 @@ export default {
         const result = await dictationController.startSession()
         if (result?.needsDownload) dictationController.requestDownload()
       } catch (error) {
-        this.notify(error?.message || 'Dictation could not start.', 'negative')
+        this.notify(error?.message || t('dictationPanel.couldNotStart'), 'negative')
       }
     },
     stop () {
@@ -225,9 +226,9 @@ export default {
       if (!text) return
       try {
         await navigator.clipboard.writeText(text)
-        this.notify('Dictation copied.', 'positive')
+        this.notify(t('dictationPanel.copied'), 'positive')
       } catch {
-        this.notify('Could not copy the dictation.', 'negative')
+        this.notify(t('dictationPanel.copyFailed'), 'negative')
       }
     },
     notify (message, type) {

@@ -2,7 +2,7 @@
   <div class="badge-picker">
     <div class="badge-picker__head">
       <div class="badge-picker__summary">
-        <span class="badge-picker__count">{{ selected.length }} / {{ limit }} selected</span>
+        <span class="badge-picker__count">{{ $t('badgePicker.selectedCount', { selected: selected.length, limit }) }}</span>
         <span v-if="updatedLabel" class="badge-picker__updated">{{ updatedLabel }}</span>
       </div>
       <div class="badge-picker__actions">
@@ -11,8 +11,8 @@
           dense
           outlined
           clearable
-          placeholder="Find a badge"
-          aria-label="Find a badge"
+          :placeholder="$t('badgePicker.find')"
+          :aria-label="$t('badgePicker.find')"
           class="badge-picker__search"
         >
           <template #prepend>
@@ -24,8 +24,8 @@
           flat
           dense
           no-caps
-          label="Clear"
-          aria-label="Clear selected badges"
+          :label="$t('badgePicker.clear')"
+          :aria-label="$t('badgePicker.clearAria')"
           @click="$emit('update:selected', [])"
         />
         <q-btn
@@ -33,7 +33,7 @@
           dense
           no-caps
           icon="refresh"
-          label="Refresh"
+          :label="$t('badgePicker.refresh')"
           :loading="loading"
           @click="$emit('refresh')"
         />
@@ -41,7 +41,7 @@
     </div>
 
     <p v-if="isAtLimit" class="badge-picker__limit" role="status">
-      {{ limit }} selected. Clear one before adding another.
+      {{ $t('badgePicker.limitReached', { limit }) }}
     </p>
 
     <section
@@ -56,9 +56,9 @@
           {{ group.label }}
         </h3>
         <span class="badge-picker__group-meta">
-          <template v-if="group.status === 'loading'">Scanning…</template>
-          <template v-else-if="group.total">{{ group.total }} badge{{ group.total === 1 ? '' : 's' }}</template>
-          <template v-else>None found</template>
+          <template v-if="group.status === 'loading'">{{ $t('badgePicker.scanning') }}</template>
+          <template v-else-if="group.total">{{ $t('badgePicker.badges', { count: group.total }) }}</template>
+          <template v-else>{{ $t('badgePicker.noneFound') }}</template>
         </span>
       </div>
       <p class="badge-picker__group-hint">{{ group.hint }}</p>
@@ -69,14 +69,14 @@
           class="badge-pick badge-pick--level"
           :class="{ 'is-selected': showLevel }"
           :aria-pressed="showLevel"
-          :aria-label="'Show HiveBuzz ' + levelBadge.title"
+          :aria-label="$t('badgePicker.showLevelAria', { title: levelBadge.title })"
           @click="$emit('update:showLevel', !showLevel)"
         >
           <img v-if="levelBadge.image" :src="levelBadge.image" alt="" class="badge-pick__image" loading="lazy" />
           <span class="badge-pick__body">
             <span class="badge-pick__title">{{ levelBadge.title }}</span>
             <span class="badge-pick__meta">
-              <span class="badge-pick__issuer">HiveBuzz level</span>
+              <span class="badge-pick__issuer">{{ $t('badgePicker.levelLabel') }}</span>
             </span>
           </span>
           <q-icon
@@ -94,10 +94,10 @@
       </p>
       <p v-else-if="group.status === 'error' && !group.total" class="badge-picker__empty">
         {{ group.errorLabel }}
-        <q-btn flat dense no-caps icon="refresh" label="Try again" class="badge-picker__retry" @click="$emit('refresh')" />
+        <q-btn flat dense no-caps icon="refresh" :label="$t('common.retry')" class="badge-picker__retry" @click="$emit('refresh')" />
       </p>
       <p v-else-if="group.total && !group.badges.length" class="badge-picker__empty">
-        No {{ group.label }} badges match “{{ filter }}”.
+        {{ $t('badgePicker.noMatch', { label: group.label, filter }) }}
       </p>
       <p v-else-if="!group.total" class="badge-picker__empty">{{ group.emptyLabel }}</p>
 
@@ -125,9 +125,9 @@
               </span>
               <span v-if="badge.verified" class="badge-pick__verified">
                 <q-icon name="verified" size="12px" aria-hidden="true" />
-                Verified
+                {{ $t('badgePicker.verified') }}
               </span>
-              <span v-if="badge.placeholder" class="badge-pick__saved">Saved selection; not returned right now</span>
+              <span v-if="badge.placeholder" class="badge-pick__saved">{{ $t('badgePicker.placeholderNote') }}</span>
             </span>
             <q-icon
               :name="isSelected(badge) ? 'check_circle' : 'add_circle_outline'"
@@ -366,6 +366,7 @@
 </style>
 
 <script>
+import { formatDate, t } from 'src/i18n'
 import { formatBadgeValue } from 'src/services/badges'
 
 const SOURCE_META = [
@@ -373,20 +374,20 @@ const SOURCE_META = [
     source: 'peakd',
     label: 'PeakD',
     icon: 'workspace_premium',
-    hint: 'Badge accounts that follow you on Hive. The scan walks your public follower list.',
-    loadingLabel: 'Scanning your PeakD badge follows…',
-    emptyLabel: 'No PeakD badge accounts are following this account.',
-    errorLabel: 'PeakD badges could not be loaded.',
+    hintKey: 'badgePicker.source.peakdHint',
+    loadingKey: 'badgePicker.source.peakdLoading',
+    emptyKey: 'badgePicker.source.peakdEmpty',
+    errorKey: 'badgePicker.source.peakdError',
     sortByTitle: true
   },
   {
     source: 'hivebuzz',
     label: 'HiveBuzz',
     icon: 'emoji_events',
-    hint: 'Activity, challenges and your HiveBuzz level.',
-    loadingLabel: 'Loading your HiveBuzz badges…',
-    emptyLabel: 'No HiveBuzz badges were returned.',
-    errorLabel: 'HiveBuzz badges could not be loaded.',
+    hintKey: 'badgePicker.source.hivebuzzHint',
+    loadingKey: 'badgePicker.source.hivebuzzLoading',
+    emptyKey: 'badgePicker.source.hivebuzzEmpty',
+    errorKey: 'badgePicker.source.hivebuzzError',
     sortByTitle: false
   }
 ]
@@ -418,8 +419,8 @@ export default {
     },
     updatedLabel () {
       if (!this.updatedAt) return ''
-      const time = new Date(this.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-      return 'Updated ' + time
+      const time = formatDate(this.updatedAt, { hour: '2-digit', minute: '2-digit' })
+      return t('badgePicker.updated', { time })
     },
     groups () {
       const byKey = new Map(this.badges.map(badge => [this.badgeKey(badge), badge]))
@@ -452,6 +453,10 @@ export default {
           : all
         return {
           ...meta,
+          hint: t(meta.hintKey),
+          loadingLabel: t(meta.loadingKey),
+          emptyLabel: t(meta.emptyKey),
+          errorLabel: t(meta.errorKey),
           badges: matching,
           total: all.length,
           status: this.status?.[meta.source] || 'idle'
@@ -476,14 +481,14 @@ export default {
     badgeAria (badge) {
       const parts = [badge.title]
       if (badge.placeholder) {
-        parts.push('saved selection')
+        parts.push(t('badgePicker.ariaSaved'))
       } else {
         const value = this.valueText(badge)
         if (value) parts.push(value)
         parts.push(badge.issuer)
-        if (badge.verified) parts.push('verified')
+        if (badge.verified) parts.push(t('badgePicker.ariaVerified'))
       }
-      parts.push(this.isSelected(badge) ? 'selected' : 'not selected')
+      parts.push(this.isSelected(badge) ? t('badgePicker.ariaSelected') : t('badgePicker.ariaNotSelected'))
       return parts.join(', ')
     },
     toggleBadge (badge) {

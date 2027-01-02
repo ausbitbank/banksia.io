@@ -9,16 +9,16 @@
           indicator-color="primary"
           align="left"
           class="customise-tabs"
-          aria-label="Customisation sections"
+          :aria-label="$t('customise.sectionsAria')"
         >
-          <q-route-tab name="appearance" label="Site appearance" icon="palette" to="/customise/appearance" />
-          <q-route-tab name="profile" label="Profile skin" icon="brush" to="/customise/profile" />
-          <q-route-tab name="blog" label="Blog look and settings" icon="web" to="/customise/blog" />
-          <q-route-tab name="library" label="Design library" icon="collections" to="/customise/library" />
+          <q-route-tab name="appearance" :label="$t('customise.tabAppearance')" icon="palette" to="/customise/appearance" />
+          <q-route-tab name="profile" :label="$t('customise.tabProfile')" icon="brush" to="/customise/profile" />
+          <q-route-tab name="blog" :label="$t('customise.tabBlog')" icon="web" to="/customise/blog" />
+          <q-route-tab name="library" :label="$t('customise.tabLibrary')" icon="collections" to="/customise/library" />
         </q-tabs>
         <p class="customise-tabs-hint">
-          <span><strong>Site</strong> is this device.</span>
-          <span><strong>Profile</strong> and <strong>blog</strong> are public designs.</span>
+          <span><strong>{{ $t('customise.hintSiteTerm') }}</strong> {{ $t('customise.hintSiteText') }}</span>
+          <span><strong>{{ $t('customise.hintProfileTerm') }}</strong> {{ $t('customise.hintAnd') }} <strong>{{ $t('customise.hintBlogTerm') }}</strong> {{ $t('customise.hintPublicText') }}</span>
         </p>
       </div>
     </div>
@@ -89,21 +89,21 @@ import { setPageMeta } from 'src/utils/pageMeta'
 
 const PAGES = {
   '/customise/appearance': {
-    title: 'Site appearance — banksia.io',
-    description: 'Choose a site theme for this device, follow your system appearance, and control profile skins, motion and contrast on banksia.io.'
+    titleKey: 'customise.metaAppearanceTitle',
+    descriptionKey: 'customise.metaAppearanceDescription'
   },
   '/customise/profile': {
-    title: 'Skin Studio — design your Hive profile skin',
-    description: 'Design a palette, backdrop, avatar frame, profile shelf and the matching blog skin, with profile and blog previews, then publish with posting authority.'
+    titleKey: 'customise.metaProfileTitle',
+    descriptionKey: 'customise.metaProfileDescription'
   },
   '/customise/blog': {
-    title: 'Blog look and settings — banksia.io',
-    description: 'Design and manage the public reading page at yourname.banksia.io, with a live preview before saving.',
+    titleKey: 'customise.metaBlogTitle',
+    descriptionKey: 'customise.metaBlogDescription',
     noindex: true
   },
   '/customise/library': {
-    title: 'Design library — site themes, profile skins and blog looks',
-    description: 'Site themes for this device, profile skins published by Hive accounts, and reading themes for account blogs.'
+    titleKey: 'customise.metaLibraryTitle',
+    descriptionKey: 'customise.metaLibraryDescription'
   }
 }
 
@@ -122,8 +122,8 @@ export default {
       const path = String(this.$route?.path || '/customise').replace(/\/$/, '')
       const page = PAGES[path] || PAGES['/customise/appearance']
       setPageMeta({
-        title: page.title,
-        description: page.description,
+        title: this.$t(page.titleKey),
+        description: this.$t(page.descriptionKey),
         url: PAGES[path] ? path : '/customise',
         noindex: Boolean(page.noindex)
       })

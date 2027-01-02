@@ -1,12 +1,12 @@
 <template>
   <span>
-  <q-btn flat dense round no-caps :aria-label="loggedInUser ? 'Account menu for ' + loggedInUser : 'Sign in'" :title="loggedInUser ? 'Account menu for ' + loggedInUser : 'Sign in'" class="account-trigger">
+  <q-btn flat dense round no-caps :aria-label="loggedInUser ? t('userLogin.accountMenuFor', { user: loggedInUser }) : t('userLogin.signIn')" :title="loggedInUser ? t('userLogin.accountMenuFor', { user: loggedInUser }) : t('userLogin.signIn')" class="account-trigger">
     <q-avatar class="account-trigger__avatar">
-      <profile-avatar :account="account" :username="loggedInUser" size="medium" :alt="loggedInUser ? 'Avatar of @' + loggedInUser : 'Sign in'" v-if="loggedInUser !== '' && loggedInUser !== null" />
-      <q-icon name="login" color="primary" title="Sign in" v-else />
-      <q-badge v-if="recoveryRequestActive" color="orange" floating label="!" aria-label="Recovery request active" />
+      <profile-avatar :account="account" :username="loggedInUser" size="medium" :alt="loggedInUser ? t('userLogin.avatarAlt', { user: loggedInUser }) : t('userLogin.signIn')" v-if="loggedInUser !== '' && loggedInUser !== null" />
+      <q-icon name="login" color="primary" :title="t('userLogin.signIn')" v-else />
+      <q-badge v-if="recoveryRequestActive" color="orange" floating label="!" :aria-label="t('userLogin.recoveryRequest')" />
     </q-avatar>
-    <span v-if="!loggedInUser" class="account-trigger__name gt-xs">Sign in</span>
+    <span v-if="!loggedInUser" class="account-trigger__name gt-xs">{{ t('userLogin.signIn') }}</span>
     <span v-else class="account-trigger__name gt-xs">{{ loggedInUser }}</span>
     <q-icon name="expand_more" size="16px" class="account-trigger__chevron gt-xs" aria-hidden="true" />
     <q-popup-proxy ref="menu" :breakpoint="0" :offset="[0, 6]" @before-show="onMenuOpen" @hide="onMenuClose" class="account-menu-popup">
@@ -14,17 +14,17 @@
       <template v-if="loggedInUser && !addingAccount">
         <div class="account-menu__head">
           <q-avatar size="44px" class="account-menu__avatar">
-            <profile-avatar :account="account" :username="loggedInUser" size="medium" :alt="'Avatar of @' + loggedInUser" />
+            <profile-avatar :account="account" :username="loggedInUser" size="medium" :alt="t('userLogin.avatarAlt', { user: loggedInUser })" />
           </q-avatar>
           <div class="account-menu__ident">
             <router-link :to="getAccountLink(loggedInUser)" class="account-menu__name" @click="closeMenu">@{{ loggedInUser }}</router-link>
             <span class="account-menu__meta">
               {{ loginTypeLabel }}
-              <q-icon v-if="loginType === 'keychain'" name="info_outline" size="13px" class="account-menu__meta-info" aria-label="How Hive Keychain signing works">
-                <q-tooltip class="account-menu__tooltip">Keys stay in the extension. Approve each posting or active action in Keychain.</q-tooltip>
+              <q-icon v-if="loginType === 'keychain'" name="info_outline" size="13px" class="account-menu__meta-info" :aria-label="t('userLogin.keychainInfoAria')">
+                <q-tooltip class="account-menu__tooltip">{{ t('userLogin.keychainTooltip') }}</q-tooltip>
               </q-icon>
-              <q-icon v-else-if="loginType === 'hiveauth'" name="info_outline" size="13px" class="account-menu__meta-info" aria-label="How HiveAuth signing works">
-                <q-tooltip class="account-menu__tooltip">Keys stay in your phone wallet. Approve each posting or active action there.</q-tooltip>
+              <q-icon v-else-if="loginType === 'hiveauth'" name="info_outline" size="13px" class="account-menu__meta-info" :aria-label="t('userLogin.hiveauthInfoAria')">
+                <q-tooltip class="account-menu__tooltip">{{ t('userLogin.hiveauthTooltip') }}</q-tooltip>
               </q-icon>
             </span>
           </div>
@@ -32,16 +32,16 @@
 
         <div class="account-menu__voting" v-if="votePower !== null">
           <div class="account-menu__voting-row">
-            <span class="account-menu__voting-label"><q-icon name="bolt" size="14px" aria-hidden="true" /> Voting power</span>
+            <span class="account-menu__voting-label"><q-icon name="bolt" size="14px" aria-hidden="true" /> {{ t('userLogin.votingPower') }}</span>
             <span class="account-menu__voting-value">{{ votePower }}%</span>
           </div>
-          <q-linear-progress rounded size="6px" :value="votePower / 100" color="primary" class="account-menu__voting-bar" aria-label="Voting power" />
+          <q-linear-progress rounded size="6px" :value="votePower / 100" color="primary" class="account-menu__voting-bar" :aria-label="t('userLogin.votingPower')" />
           <div class="account-menu__voting-meta">
-            <span title="Estimated value of a 100% vote at your current voting power">
-              <q-icon name="paid" size="13px" aria-hidden="true" /> {{ fullVoteLabel }} full vote
+            <span :title="t('userLogin.votingPowerTitle')">
+              <q-icon name="paid" size="13px" aria-hidden="true" /> {{ t('userLogin.fullVote', { value: fullVoteLabel }) }}
             </span>
-            <span title="Voting power regenerates 20% per day">
-              <q-icon name="schedule" size="13px" aria-hidden="true" /> Full in {{ rechargeLabel }}
+            <span :title="t('userLogin.rechargeTitle')">
+              <q-icon name="schedule" size="13px" aria-hidden="true" /> {{ t('userLogin.recharge', { time: rechargeLabel }) }}
             </span>
           </div>
         </div>
@@ -52,9 +52,9 @@
               <q-icon :name="smartlockUnlocked ? 'lock_open' : 'lock'" :color="smartlockUnlocked ? 'green' : 'orange'" />
             </q-item-section>
             <q-item-section>
-              <q-item-label>{{ smartlockUnlocked ? 'SmartLock unlocked' : 'SmartLock locked' }}</q-item-label>
+              <q-item-label>{{ smartlockUnlocked ? t('userLogin.smartlockUnlocked') : t('userLogin.smartlockLocked') }}</q-item-label>
               <q-item-label caption>
-                Posting key {{ smartlockUnlocked ? 'in memory' : 'not available' }} · auto-locks after {{ smartlockTimeout }} min idle
+                {{ smartlockUnlocked ? t('userLogin.smartlockPostingInMemory', { minutes: smartlockTimeout }) : t('userLogin.smartlockPostingUnavailable', { minutes: smartlockTimeout }) }}
               </q-item-label>
             </q-item-section>
             <q-item-section side>
@@ -64,8 +64,8 @@
                 flat
                 no-caps
                 color="orange"
-                label="Lock"
-                aria-label="Lock SmartLock now"
+                :label="t('userLogin.lock')"
+                :aria-label="t('userLogin.lockNowAria')"
                 @click.stop="lockSmartlock"
               />
               <q-btn
@@ -74,8 +74,8 @@
                 flat
                 no-caps
                 color="green"
-                label="Unlock"
-                aria-label="Unlock SmartLock"
+                :label="t('userLogin.unlock')"
+                :aria-label="t('userLogin.unlockAria')"
                 @click.stop="askUnlock(loggedInUser)"
               />
             </q-item-section>
@@ -84,7 +84,7 @@
           <form v-if="unlockTarget" class="account-menu__unlock" @submit.prevent="submitUnlock">
             <div class="account-menu__unlock-title">
               <q-icon name="lock" size="15px" aria-hidden="true" />
-              <span>Unlock @{{ unlockTarget }}</span>
+              <span>{{ t('userLogin.unlockTarget', { user: unlockTarget }) }}</span>
             </div>
             <q-input
               ref="unlockInput"
@@ -93,26 +93,26 @@
               filled
               dense
               autocomplete="current-password"
-              label="SmartLock password"
+              :label="t('userLogin.smartlockPassword')"
               :error="Boolean(unlockError)"
               :error-message="unlockError"
             />
             <div class="account-menu__unlock-actions">
-              <q-btn flat dense no-caps label="Cancel" @click="cancelUnlock" />
-              <q-btn v-if="unlockPasskeys.length" flat dense no-caps type="button" color="primary" icon="key" label="Use passkey" :disable="unlockBusy" @click="submitUnlockWithPasskey" />
-              <q-btn unelevated dense no-caps color="primary" label="Unlock" :loading="unlockBusy" @click="submitUnlock" />
+              <q-btn flat dense no-caps :label="t('common.cancel')" @click="cancelUnlock" />
+              <q-btn v-if="unlockPasskeys.length" flat dense no-caps type="button" color="primary" icon="key" :label="t('userLogin.usePasskey')" :disable="unlockBusy" @click="submitUnlockWithPasskey" />
+              <q-btn unelevated dense no-caps color="primary" :label="t('userLogin.unlock')" :loading="unlockBusy" @click="submitUnlock" />
             </div>
           </form>
 
-          <nav class="account-menu" aria-label="Account menu">
+          <nav class="account-menu" :aria-label="t('userLogin.accountMenuAria')">
             <div class="account-menu__heading-row">
-              <span class="account-menu__heading">Accounts</span>
-              <q-btn flat dense no-caps size="sm" label="Manage" to="/accounts" @click="closeMenu" />
+              <span class="account-menu__heading">{{ t('userLogin.accountsHeading') }}</span>
+              <q-btn flat dense no-caps size="sm" :label="t('userLogin.manage')" to="/accounts" @click="closeMenu" />
             </div>
             <saved-account-list
               :accounts="visibleAccounts"
               :loading="smartlockLoading"
-              :empty-text="savedAccounts.length <= 1 ? 'Add another Hive account to switch without logging out.' : ''"
+              :empty-text="savedAccounts.length <= 1 ? t('userLogin.emptyAccounts') : ''"
               @select="selectSavedAccount"
               @use-method="switchWithMethod"
               @open-tab="openInNewTab"
@@ -120,15 +120,15 @@
               @remove-keys="removeSmartlockKeys"
             />
             <div v-if="hiddenAccountCount > 0" class="account-menu__more-row">
-              <q-btn flat dense no-caps :label="'View all ' + savedAccounts.length + ' accounts'" to="/accounts" @click="closeMenu" />
+              <q-btn flat dense no-caps :label="t('userLogin.viewAllAccounts', { count: savedAccounts.length })" to="/accounts" @click="closeMenu" />
             </div>
             <q-item clickable class="account-menu__tile account-menu__tile--row account-menu__add" @click="startAddAccount">
               <q-item-section avatar><q-icon name="person_add" aria-hidden="true" /></q-item-section>
-              <q-item-section>Add another account</q-item-section>
+              <q-item-section>{{ t('userLogin.addAnother') }}</q-item-section>
             </q-item>
 
             <div class="account-menu__rule" role="presentation" />
-            <div class="account-menu__heading">Your Hive</div>
+            <div class="account-menu__heading">{{ t('userLogin.yourHive') }}</div>
             <q-item
               v-if="recoveryRequestActive"
               clickable
@@ -138,15 +138,15 @@
             >
               <q-item-section avatar><q-icon name="support_agent" aria-hidden="true" /></q-item-section>
               <q-item-section>
-                <q-item-label>Recovery request active</q-item-label>
+                <q-item-label>{{ t('userLogin.recoveryRequest') }}</q-item-label>
                 <q-item-label caption>{{ recoveryRequestLabel }}</q-item-label>
               </q-item-section>
-              <q-item-section side><q-badge color="orange" label="Review" /></q-item-section>
+              <q-item-section side><q-badge color="orange" :label="t('userLogin.review')" /></q-item-section>
             </q-item>
             <div class="account-menu__grid">
-              <q-item v-for="link in menuLinks" :key="link.title" clickable :to="link.to" class="account-menu__tile" @click="closeMenu">
+              <q-item v-for="link in menuLinks" :key="link.titleKey" clickable :to="link.to" class="account-menu__tile" @click="closeMenu">
                 <q-item-section avatar><q-icon :name="link.icon" aria-hidden="true" /></q-item-section>
-                <q-item-section>{{ link.title }}</q-item-section>
+                <q-item-section>{{ t(link.titleKey) }}</q-item-section>
                 <q-item-section v-if="link.badge" side>
                   <q-badge
                     color="orange"
@@ -158,23 +158,23 @@
               </q-item>
               <q-item v-if="account !== undefined && account.witness_votes && account.witness_votes.includes(loggedInUser)" clickable to="/witness" class="account-menu__tile account-menu__tile--wide" @click="closeMenu">
                 <q-item-section avatar><q-icon name="admin_panel_settings" aria-hidden="true" /></q-item-section>
-                <q-item-section>Witness</q-item-section>
+                <q-item-section>{{ t('userLogin.witness') }}</q-item-section>
               </q-item>
             </div>
 
             <div class="account-menu__rule" role="presentation" />
-            <div class="account-menu__heading">Account</div>
+            <div class="account-menu__heading">{{ t('userLogin.accountHeading') }}</div>
             <q-item clickable to="/accounts" class="account-menu__tile account-menu__tile--row" @click="closeMenu">
               <q-item-section avatar><q-icon name="switch_account" aria-hidden="true" /></q-item-section>
-              <q-item-section>Manage accounts</q-item-section>
+              <q-item-section>{{ t('userLogin.manageAccounts') }}</q-item-section>
             </q-item>
             <q-item clickable class="account-menu__tile account-menu__tile--row" @click="openSettings">
               <q-item-section avatar><q-icon name="settings" aria-hidden="true" /></q-item-section>
-              <q-item-section>Settings</q-item-section>
+              <q-item-section>{{ t('userLogin.settings') }}</q-item-section>
             </q-item>
             <q-item clickable class="account-menu__tile account-menu__tile--row account-menu__tile--danger" @click="logout()">
               <q-item-section avatar><q-icon name="logout" aria-hidden="true" /></q-item-section>
-              <q-item-section>Log out</q-item-section>
+              <q-item-section>{{ t('userLogin.logout') }}</q-item-section>
             </q-item>
           </nav>
         </div>
@@ -184,12 +184,12 @@
         <div class="account-menu--guest">
           <div class="account-menu__head account-menu__head--guest">
             <div class="account-menu__ident">
-              <span class="account-menu__name">Sign in to Hive</span>
-              <span class="account-menu__meta">Choose how you sign in — keys stay yours</span>
+              <span class="account-menu__name">{{ t('userLogin.signInToHive') }}</span>
+              <span class="account-menu__meta">{{ t('userLogin.chooseSignIn') }}</span>
             </div>
           </div>
           <div v-if="savedAccounts.length || smartlockLoading" class="account-menu__saved-list">
-            <div class="account-menu__heading">Accounts on this device</div>
+            <div class="account-menu__heading">{{ t('userLogin.accountsOnDevice') }}</div>
             <saved-account-list
               :accounts="savedAccounts"
               :loading="smartlockLoading"
@@ -203,7 +203,7 @@
           <form v-if="unlockTarget" class="account-menu__unlock" @submit.prevent="submitUnlock">
             <div class="account-menu__unlock-title">
               <q-icon name="lock" size="15px" aria-hidden="true" />
-              <span>Unlock @{{ unlockTarget }}</span>
+              <span>{{ t('userLogin.unlockTarget', { user: unlockTarget }) }}</span>
             </div>
             <q-input
               ref="unlockInput"
@@ -212,14 +212,14 @@
               filled
               dense
               autocomplete="current-password"
-              label="SmartLock password"
+              :label="t('userLogin.smartlockPassword')"
               :error="Boolean(unlockError)"
               :error-message="unlockError"
             />
             <div class="account-menu__unlock-actions">
-              <q-btn flat dense no-caps label="Cancel" @click="cancelUnlock" />
-              <q-btn v-if="unlockPasskeys.length" flat dense no-caps type="button" color="primary" icon="key" label="Use passkey" :disable="unlockBusy" @click="submitUnlockWithPasskey" />
-              <q-btn unelevated dense no-caps color="primary" label="Unlock" :loading="unlockBusy" @click="submitUnlock" />
+              <q-btn flat dense no-caps :label="t('common.cancel')" @click="cancelUnlock" />
+              <q-btn v-if="unlockPasskeys.length" flat dense no-caps type="button" color="primary" icon="key" :label="t('userLogin.usePasskey')" :disable="unlockBusy" @click="submitUnlockWithPasskey" />
+              <q-btn unelevated dense no-caps color="primary" :label="t('userLogin.unlock')" :loading="unlockBusy" @click="submitUnlock" />
             </div>
           </form>
           <account-login-form
@@ -230,14 +230,14 @@
             @open-smartlock="openSmartlockDialog"
           />
           <div class="account-menu__rule" role="presentation" />
-          <nav class="account-menu account-menu__guest-footer" aria-label="Join Hive">
+          <nav class="account-menu account-menu__guest-footer" :aria-label="t('userLogin.joinHiveAria')">
             <q-item clickable to="/start" class="account-menu__tile account-menu__tile--row" @click="closeMenu">
               <q-item-section avatar><q-icon name="school" aria-hidden="true" /></q-item-section>
-              <q-item-section>New to Hive? Start here</q-item-section>
+              <q-item-section>{{ t('userLogin.newToHive') }}</q-item-section>
             </q-item>
             <q-item clickable to="/join" class="account-menu__tile account-menu__tile--row" @click="closeMenu">
               <q-item-section avatar><q-icon name="person_add" aria-hidden="true" /></q-item-section>
-              <q-item-section>Join Hive</q-item-section>
+              <q-item-section>{{ t('userLogin.joinHive') }}</q-item-section>
             </q-item>
           </nav>
         </div>
@@ -272,7 +272,7 @@
       <q-card-section>
         <div class="login-hiveauth-title">HiveAuth</div>
         <div class="login-hiveauth-subtitle">
-          Approve with Hive Keychain Mobile. Your keys never leave your phone.
+          {{ t('userLogin.hiveauthSubtitle') }}
         </div>
       </q-card-section>
       <q-card-section class="login-hiveauth-body">
@@ -287,13 +287,13 @@
         <template v-else-if="!hiveauthQr && !hiveauthQrError">
           <div class="login-hiveauth-wait">
             <q-spinner color="primary" size="32px" />
-            <span>Connecting to the HiveAuth relay…</span>
+            <span>{{ t('userLogin.hiveauthConnecting') }}</span>
           </div>
         </template>
         <template v-else>
-          <img v-if="hiveauthQr" :src="hiveauthQr" :alt="'HiveAuth QR code for @' + hiveauthAccount" class="login-hiveauth-qr" />
+          <img v-if="hiveauthQr" :src="hiveauthQr" :alt="t('userLogin.hiveauthQrAlt', { account: hiveauthAccount })" class="login-hiveauth-qr" />
           <p class="login-hiveauth-copy">
-            {{ hiveauthQr ? 'Scan this QR code with Hive Keychain Mobile, or open the link on this phone.' : 'Open the link on this phone with Hive Keychain Mobile.' }}
+            {{ hiveauthQr ? t('userLogin.hiveauthScan') : t('userLogin.hiveauthOpenLink') }}
           </p>
           <p class="login-hiveauth-expiry">
             <span aria-live="polite">{{ hiveauthStatusAnnouncement }}</span>
@@ -301,14 +301,14 @@
           </p>
           <p v-if="hiveauthQrError" class="login-hiveauth-hint">{{ hiveauthQrError }}</p>
           <div class="login-hiveauth-actions">
-            <a class="login-hiveauth-link" :href="hiveauthUri">Open Hive Keychain</a>
-            <q-btn flat dense no-caps icon="content_copy" label="Copy link" @click="copyHiveAuthLink" />
+            <a class="login-hiveauth-link" :href="hiveauthUri">{{ t('userLogin.openKeychain') }}</a>
+            <q-btn flat dense no-caps icon="content_copy" :label="t('userLogin.copyLink')" @click="copyHiveAuthLink" />
           </div>
         </template>
       </q-card-section>
       <q-card-actions align="right">
-        <q-btn v-if="hiveauthError" flat no-caps color="primary" label="Try again" @click="checkLoginHiveAuth(hiveauthAccount)" />
-        <q-btn flat no-caps label="Cancel" @click="cancelHiveAuth" />
+        <q-btn v-if="hiveauthError" flat no-caps color="primary" :label="t('common.retry')" @click="checkLoginHiveAuth(hiveauthAccount)" />
+        <q-btn flat no-caps :label="t('common.cancel')" @click="cancelHiveAuth" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -817,6 +817,7 @@ import { estimateVoteValueUsd, formatRecharge, formatVoteValue, vpRechargeSecond
 import { accountRouteTarget } from 'src/utils/accountRoute'
 import ProfileAvatar from 'components/ProfileAvatar.vue'
 import { isValidAccountName } from 'src/services/hive/hiveNames'
+import { t } from 'src/i18n'
 
 // Settings is a large dialog and is not needed until the menu opens it.
 const settings = defineAsyncComponent(() => import('components/SettingsPanel.vue'))
@@ -956,10 +957,10 @@ export default {
       return formatRecharge(vpRechargeSeconds(this.votePower))
     },
     loginTypeLabel () {
-      if (this.loginType === 'smartlock') return 'Signed in with SmartLock'
-      if (this.loginType === 'keychain') return 'Signed in with Hive Keychain'
-      if (this.loginType === 'hiveauth') return 'Signed in with HiveAuth'
-      return 'Hive account'
+      if (this.loginType === 'smartlock') return t('userLogin.loginType.smartlock')
+      if (this.loginType === 'keychain') return t('userLogin.loginType.keychain')
+      if (this.loginType === 'hiveauth') return t('userLogin.loginType.hiveauth')
+      return t('userLogin.loginType.account')
     },
     hiveauthSecondsLeft () {
       if (!this.hiveauthExpiresAt) return 0
@@ -967,42 +968,42 @@ export default {
     },
     hiveauthStatusAnnouncement () {
       if (this.hiveauthStatus?.state === 'reconnecting') {
-        const attempt = this.hiveauthStatus.attempt ? ' (attempt ' + this.hiveauthStatus.attempt + ')' : ''
-        return 'Waiting for wallet… reconnecting to the HiveAuth relay' + attempt + '.'
+        const attempt = this.hiveauthStatus.attempt ? t('userLogin.hiveauthAttempt', { attempt: this.hiveauthStatus.attempt }) : ''
+        return t('userLogin.hiveauthReconnecting', { attempt })
       }
       if (this.hiveauthStatus?.state === 'resumed') {
-        return 'Wallet connected. Waiting for approval in your phone wallet.'
+        return t('userLogin.hiveauthConnected')
       }
-      if (this.hiveauthStatus?.state === 'expired') return 'The HiveAuth request expired.'
-      return 'Waiting for wallet… approve on your phone.'
+      if (this.hiveauthStatus?.state === 'expired') return t('userLogin.hiveauthExpired')
+      return t('userLogin.hiveauthWaiting')
     },
     hiveauthCountdown () {
       if (!this.hiveauthExpiresAt || this.hiveauthStatus?.state === 'expired') return ''
-      return ' · expires in ' + this.hiveauthSecondsLeft + 's'
+      return t('userLogin.hiveauthCountdown', { seconds: this.hiveauthSecondsLeft })
     },
     menuLinks () {
       const user = this.loggedInUser
       if (!user) return []
       const pending = Number(this.vaultPending) || 0
       const pendingLabel = pending
-        ? pending + (pending === 1 ? ' subscriber needs a grant' : ' subscribers need a grant')
+        ? t('userLogin.vaultSubscribers', { count: pending })
         : ''
       const recoveryBadge = this.recoveryRequestActive ? '!' : ''
       return [
-        { title: 'Feed', icon: 'rss_feed', to: this.linkFeed(user) },
-        { title: 'Blog', icon: 'menu_book', to: this.linkBlog(user) },
-        { title: 'Blog settings', icon: 'web', to: '/customise/blog?account=' + user },
-        { title: 'Vault dashboard', icon: 'lock', to: '/settings/blog/vault?account=' + user, badge: pending || '', badgeLabel: pendingLabel },
-        { title: 'Posts', icon: 'library_books', to: this.linkPosts(user) },
-        { title: 'Communities', icon: 'forum', to: this.linkCommunities(user) },
-        { title: 'Replies', icon: 'comment', to: this.linkReplies(user) },
-        { title: 'Saved posts', icon: 'bookmark', to: '/saved' },
-        { title: 'Profile', icon: 'perm_identity', to: this.getAccountLink(user) },
-        { title: 'Memberships', icon: 'workspace_premium', to: '/subscriptions?account=' + user },
-        { title: 'Wallet', icon: 'account_balance', to: this.getWalletLink(user) },
-        { title: 'Internal market', icon: 'store', to: '/market' },
-        { title: 'Cross-chain swap', icon: 'currency_exchange', to: '/swap' },
-        { title: 'Recovery check', icon: 'health_and_safety', to: '/recovery', badge: recoveryBadge, badgeLabel: this.recoveryRequestActive ? this.recoveryRequestLabel : '' }
+        { titleKey: 'userLogin.menu.feed', icon: 'rss_feed', to: this.linkFeed(user) },
+        { titleKey: 'userLogin.menu.blog', icon: 'menu_book', to: this.linkBlog(user) },
+        { titleKey: 'userLogin.menu.blogSettings', icon: 'web', to: '/customise/blog?account=' + user },
+        { titleKey: 'userLogin.menu.vaultDashboard', icon: 'lock', to: '/settings/blog/vault?account=' + user, badge: pending || '', badgeLabel: pendingLabel },
+        { titleKey: 'userLogin.menu.posts', icon: 'library_books', to: this.linkPosts(user) },
+        { titleKey: 'userLogin.menu.communities', icon: 'forum', to: this.linkCommunities(user) },
+        { titleKey: 'userLogin.menu.replies', icon: 'comment', to: this.linkReplies(user) },
+        { titleKey: 'userLogin.menu.savedPosts', icon: 'bookmark', to: '/saved' },
+        { titleKey: 'userLogin.menu.profile', icon: 'perm_identity', to: this.getAccountLink(user) },
+        { titleKey: 'userLogin.menu.memberships', icon: 'workspace_premium', to: '/subscriptions?account=' + user },
+        { titleKey: 'userLogin.menu.wallet', icon: 'account_balance', to: this.getWalletLink(user) },
+        { titleKey: 'userLogin.menu.internalMarket', icon: 'store', to: '/market' },
+        { titleKey: 'userLogin.menu.crossChainSwap', icon: 'currency_exchange', to: '/swap' },
+        { titleKey: 'userLogin.menu.recoveryCheck', icon: 'health_and_safety', to: '/recovery', badge: recoveryBadge, badgeLabel: this.recoveryRequestActive ? this.recoveryRequestLabel : '' }
       ]
     },
     recoveryRequestActive () {
@@ -1011,7 +1012,7 @@ export default {
     recoveryRequestLabel () {
       if (!this.recoveryRequestActive) return ''
       const hours = Math.max(1, Math.ceil(this.recoveryRequest.hoursLeft || 0))
-      return 'Recovery request active · expires in about ' + hours + 'h'
+      return t('userLogin.recoveryExpires', { hours })
     },
     account: {
       cache: false,
@@ -1027,6 +1028,7 @@ export default {
     }
   },
   methods: {
+    t,
     openLoginMenu (event) {
       const detail = event?.detail || {}
       if (this.loggedInUser) {
@@ -1202,8 +1204,8 @@ export default {
       this.loadSavedLogins()
       if (!forgot) return
       this.$q.notify({
-        message: 'Removed @' + username + ' from saved accounts.',
-        caption: account.hasSmartlockKeys ? 'SmartLock keys are still on this device.' : undefined,
+        message: t('userLogin.removedAccount', { username }),
+        caption: account.hasSmartlockKeys ? t('userLogin.smartlockKeysRemain') : undefined,
         icon: 'visibility_off',
         position: 'top',
         timeout: 4000
@@ -1212,11 +1214,11 @@ export default {
     removeSmartlockKeys (account) {
       const username = account.username
       this.$q.dialog({
-        title: 'Remove SmartLock keys?',
-        message: 'This deletes the encrypted posting, active and memo keys for @' + username + ' from this device. You will need to import them again to sign with SmartLock.',
+        title: t('userLogin.removeKeysTitle'),
+        message: t('userLogin.removeKeysMessage', { username }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Remove keys', color: 'negative', noCaps: true }
+        ok: { label: t('userLogin.removeKeysOk'), color: 'negative', noCaps: true }
       }).onOk(async () => {
         try {
           const smartlock = await loadSmartlock()
@@ -1226,7 +1228,7 @@ export default {
           if (this.loggedInUser === username && this.loginType === 'smartlock') {
             await this.logout()
             this.$q.notify({
-              message: 'SmartLock keys for @' + username + ' were removed. You are signed out.',
+              message: t('userLogin.smartlockKeysRemovedSignedOut', { username }),
               color: 'orange',
               icon: 'lock',
               position: 'top'
@@ -1236,12 +1238,12 @@ export default {
           removeSavedLoginMethod(username, 'smartlock')
           this.loadSavedLogins()
           this.$q.notify({
-            message: 'Removed SmartLock keys for @' + username + '.',
+            message: t('userLogin.smartlockKeysRemoved', { username }),
             icon: 'delete_forever',
             position: 'top'
           })
         } catch {
-          this.$q.notify({ type: 'negative', message: 'Could not remove the SmartLock keys for @' + username + '.' })
+          this.$q.notify({ type: 'negative', message: t('userLogin.removeKeysError', { username }) })
         }
       })
     },
@@ -1265,7 +1267,7 @@ export default {
       this.smartlockUnlocked = false
       this.refreshSmartlockStates(smartlock)
       this.$q.notify({
-        message: 'SmartLock locked. The posting key was removed from memory.',
+        message: t('userLogin.smartlockLockedToast'),
         color: 'orange',
         icon: 'lock',
         position: 'top'
@@ -1309,7 +1311,7 @@ export default {
       if (!user || this.unlockBusy) return
       const password = this.unlockPassword
       if (!password) {
-        this.unlockError = 'Enter your SmartLock password.'
+        this.unlockError = t('userLogin.enterPassword')
         return
       }
       this.unlockBusy = true
@@ -1319,7 +1321,7 @@ export default {
         await smartlock.unlockAccount(user, password, false)
         await this.completeSmartlockUnlock(user, smartlock)
       } catch {
-        this.unlockError = 'Could not unlock @' + user + '. Check the password.'
+        this.unlockError = t('userLogin.unlockFailed', { username: user })
       } finally {
         this.unlockPassword = ''
         this.unlockBusy = false
@@ -1335,7 +1337,7 @@ export default {
         await smartlock.unlockAccountWithPasskey(user)
         await this.completeSmartlockUnlock(user, smartlock)
       } catch (error) {
-        this.unlockError = error?.message || 'Could not unlock @' + user + ' with a passkey. Use your password instead.'
+        this.unlockError = error?.message || t('userLogin.unlockPasskeyFailed', { username: user })
       } finally {
         this.unlockPassword = ''
         this.unlockBusy = false
@@ -1428,7 +1430,7 @@ export default {
 
       if (switching && !silent) {
         this.$q.notify({
-          message: 'Switched to @' + account,
+          message: t('userLogin.switchedTo', { account }),
           caption: this.loginTypeLabel,
           icon: 'swap_horiz',
           position: 'top',
@@ -1436,7 +1438,7 @@ export default {
         })
       } else if (!switching && !silent) {
         this.$q.notify({
-          message: 'Signed in as @' + account,
+          message: t('userLogin.signedInAs', { account }),
           caption: this.loginTypeLabel,
           icon: 'login',
           position: 'top',
@@ -1474,7 +1476,7 @@ export default {
         )
       } catch (error) {
         console.error('Hive Keychain login failed', error)
-        this.$q.notify({ type: 'negative', message: 'Hive Keychain login failed. Try again.', position: 'top' })
+        this.$q.notify({ type: 'negative', message: t('userLogin.keychainLoginFailed'), position: 'top' })
         return
       } finally {
         if (this.keychainAttempt === attempt) this.keychainBusy = false
@@ -1495,20 +1497,20 @@ export default {
         this.$q.notify({
           type: 'warning',
           message: timedOut
-            ? 'Hive Keychain did not respond. Open the Hive Keychain extension to unlock it, then try signing in again.'
-            : (msg || 'Hive Keychain did not respond. Reload the page, then try again.'),
+            ? t('userLogin.keychainNoRespondUnlock')
+            : (msg || t('userLogin.keychainNoRespondReload')),
           position: 'top',
           timeout: 10000
         })
       } else if (notActive) {
         this.$q.notify({
           type: 'warning',
-          message: 'Allow Hive Keychain to connect to banksia.io, then try again.',
+          message: t('userLogin.keychainAllow'),
           position: 'top',
           timeout: 6000
         })
       } else {
-        this.$q.notify({ type: 'negative', message: msg || 'Hive Keychain did not approve the sign-in.', position: 'top' })
+        this.$q.notify({ type: 'negative', message: msg || t('userLogin.keychainNotApproved'), position: 'top' })
       }
     },
     async checkLoginHiveAuth (user) {
@@ -1519,8 +1521,8 @@ export default {
         await this.completeLogin(account, 'hiveauth')
         this.scheduleHiveAuthExpiry(existing)
         this.$q.notify({
-          message: 'Continuing the HiveAuth session for @' + account + '.',
-          caption: 'Each action still needs approval in your phone wallet.',
+          message: t('userLogin.hiveauthContinuing', { account }),
+          caption: t('userLogin.hiveauthContinuingCaption'),
           icon: 'smartphone',
           position: 'top',
           timeout: 4000
@@ -1542,7 +1544,7 @@ export default {
       try {
         const hiveauth = await loadHiveAuth()
         if (!hiveauth.isAvailable()) {
-          throw new Error('HiveAuth needs WebSocket and Web Crypto support in this browser.')
+          throw new Error(t('userLogin.hiveauthUnsupported'))
         }
         // HAS already validates key ownership during registration. The signed
         // challenge is kept in the response for future local verification
@@ -1560,7 +1562,7 @@ export default {
         if (!wasLoggedIn) {
           this.$q.notify({
             type: 'positive',
-            message: 'Signed in with HiveAuth. Approve each action in your mobile wallet.',
+            message: t('userLogin.hiveauthSignedIn'),
             icon: 'smartphone',
             position: 'top',
             timeout: 6000
@@ -1568,7 +1570,7 @@ export default {
         }
       } catch (error) {
         if (error?.code === 'cancelled') return
-        this.hiveauthError = error?.message || 'HiveAuth login failed.'
+        this.hiveauthError = error?.message || t('userLogin.hiveauthLoginFailed')
         this.$q.notify({
           type: 'negative',
           message: this.hiveauthError,
@@ -1595,13 +1597,13 @@ export default {
           type: 'warning',
           icon: 'smartphone',
           message: isLogin
-            ? 'The pending HiveAuth login expired while the page was closed.'
-            : 'The pending HiveAuth request expired while the page was closed.',
+            ? t('userLogin.pendingLoginExpired')
+            : t('userLogin.pendingRequestExpired'),
           caption: isLogin
-            ? 'Start the login again to get a new approval window.'
+            ? t('userLogin.pendingLoginRestart')
             : pending.kind === 'sign'
-              ? 'Check the chain before retrying.'
-              : 'Retry the action to get a new approval window.',
+              ? t('userLogin.pendingSignCheck')
+              : t('userLogin.pendingRetry'),
           position: 'top',
           timeout: 8000
         })
@@ -1612,10 +1614,10 @@ export default {
         this.$q.notify({
           type: 'warning',
           icon: 'smartphone',
-          message: 'A HiveAuth request was interrupted by the page reload.',
+          message: t('userLogin.requestInterrupted'),
           caption: pending.kind === 'sign'
-            ? 'If your wallet showed an approval, check the chain before retrying.'
-            : 'Retry the action if your wallet did not show an approval.',
+            ? t('userLogin.interruptedSignCheck')
+            : t('userLogin.interruptedRetry'),
           position: 'top',
           timeout: 10000
         })
@@ -1645,7 +1647,7 @@ export default {
           onStatus: status => this.applyHiveAuthStatus(status)
         })
         if (!session) {
-          this.hiveauthError = 'The interrupted HiveAuth login expired. Start again.'
+          this.hiveauthError = t('userLogin.resumeExpired')
           this.hiveauthDialog = false
           this.$q.notify({
             type: 'warning',
@@ -1661,15 +1663,15 @@ export default {
         this.scheduleHiveAuthExpiry(session)
         this.$q.notify({
           type: 'positive',
-          message: 'HiveAuth login resumed.',
-          caption: 'Approved on your phone after the page reloaded.',
+          message: t('userLogin.loginResumed'),
+          caption: t('userLogin.loginResumedCaption'),
           icon: 'smartphone',
           position: 'top',
           timeout: 6000
         })
       } catch (error) {
         if (error?.code === 'cancelled') return
-        this.hiveauthError = error?.message || 'The interrupted HiveAuth login could not be resumed.'
+        this.hiveauthError = error?.message || t('userLogin.resumeFailed')
       } finally {
         if (this.hiveauthController === controller) this.hiveauthController = null
         this.hiveauthResuming = false
@@ -1689,7 +1691,7 @@ export default {
         )
       }).catch(() => {
         if (this.hiveauthDialog) {
-          this.hiveauthQrError = 'Could not render the QR code. Use the link below.'
+          this.hiveauthQrError = t('userLogin.qrFailed')
         }
       })
     },
@@ -1708,7 +1710,7 @@ export default {
       try {
         await copyToClipboard(this.hiveauthUri)
         this.$q.notify({
-          message: 'Copied HiveAuth link',
+          message: t('userLogin.copiedLink'),
           color: 'primary',
           icon: 'content_copy',
           position: 'top',
@@ -1717,7 +1719,7 @@ export default {
       } catch {
         this.$q.notify({
           type: 'negative',
-          message: 'Could not copy the HiveAuth link.',
+          message: t('userLogin.copyLinkFailed'),
           position: 'top'
         })
       }
@@ -1767,7 +1769,7 @@ export default {
       this.refreshHiveAuthSessions()
       this.$q.notify({
         type: 'warning',
-        message: 'HiveAuth session expired for @' + account + '. Sign in again.',
+        message: t('userLogin.sessionExpired', { account }),
         position: 'top',
         timeout: 6000
       })
@@ -1778,10 +1780,10 @@ export default {
       openInstallPage()
       this.$q.notify({
         type: 'info',
-        message: 'Hive Keychain is not installed. Install the extension, then try again.',
+        message: t('userLogin.keychainNotInstalled'),
         position: 'top',
         timeout: 8000,
-        actions: [{ label: 'Open install page', color: 'white', handler: openInstallPage }]
+        actions: [{ label: t('userLogin.openInstallPage'), color: 'white', handler: openInstallPage }]
       })
     },
     linkBlog (username) { return '/@' + username + '/blog' },
@@ -1859,7 +1861,7 @@ export default {
       this.$router?.replace?.({ path: this.$route.path, query: remaining, hash: this.$route.hash }).catch(() => {})
       if (!isValidAccountName(target) || target === this.loggedInUser) return
       this.username = target
-      this.switchHint = 'Sign in as @' + target + ' to use this tab.'
+      this.switchHint = t('userLogin.switchHint', { account: target })
       this.addingAccount = true
       this.$nextTick(() => {
         const open = () => {

@@ -1,6 +1,7 @@
 import sjcl from 'sjcl'
 import base58 from 'bs58'
 import { ignoreError } from 'src/utils/bestEffort'
+import { t } from '../../i18n'
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -22,14 +23,14 @@ const MAX_ITERATIONS = 5000000
 
 function subtle () {
   const api = globalThis.crypto && globalThis.crypto.subtle
-  if (!api) throw new Error('WebCrypto is not available in this browser.')
+  if (!api) throw new Error(t('smartlock.utils.webCryptoUnavailable'))
   return api
 }
 
 function randomBytes (length) {
   const api = globalThis.crypto
   if (!api || typeof api.getRandomValues !== 'function') {
-    throw new Error('A secure random source is not available in this browser.')
+    throw new Error(t('smartlock.utils.randomUnavailable'))
   }
   const bytes = new Uint8Array(length)
   api.getRandomValues(bytes)
@@ -47,7 +48,7 @@ function toBase64Url (bytes) {
 function fromBase64Url (value) {
   const text = String(value || '')
   if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) {
-    throw new Error('The SmartLock key record is not valid.')
+    throw new Error(t('smartlock.utils.recordInvalid'))
   }
   const padded = text.replace(/-/g, '+').replace(/_/g, '/') +
     '='.repeat((4 - (text.length % 4)) % 4)
@@ -55,7 +56,7 @@ function fromBase64Url (value) {
   try {
     binary = atob(padded)
   } catch {
-    throw new Error('The SmartLock key record is not valid.')
+    throw new Error(t('smartlock.utils.recordInvalid'))
   }
   const bytes = new Uint8Array(binary.length)
   for (let index = 0; index < binary.length; index += 1) {
@@ -141,8 +142,8 @@ async function deriveAesKey (password, salt, iterations) {
  * same storage shape used by legacy records.
  */
 export async function encryptKey (key, password, { role = '' } = {}) {
-  if (typeof key !== 'string' || !key) throw new Error('A SmartLock key is required.')
-  if (typeof password !== 'string' || !password) throw new Error('A SmartLock password is required.')
+  if (typeof key !== 'string' || !key) throw new Error(t('smartlock.keyRequired'))
+  if (typeof password !== 'string' || !password) throw new Error(t('smartlock.passwordRequired'))
 
   const salt = randomBytes(SALT_BYTES)
   const iv = randomBytes(IV_BYTES)
@@ -175,26 +176,26 @@ export async function encryptKey (key, password, { role = '' } = {}) {
  * accepted so an upgrade never locks a reader out.
  */
 export async function decryptKey (secured, password, { role = '' } = {}) {
-  if (typeof password !== 'string' || !password) throw new Error('A SmartLock password is required.')
+  if (typeof password !== 'string' || !password) throw new Error(t('smartlock.passwordRequired'))
 
   const record = parseStoredRecord(secured)
-  if (!record.parsed) throw new Error('The SmartLock key record is not valid.')
+  if (!record.parsed) throw new Error(t('smartlock.utils.recordInvalid'))
   if (record.legacy) return sjcl.decrypt(password, record.text)
 
   if (!isWebCryptoEnvelope(record.parsed)) {
-    throw new Error('The SmartLock key record uses an unsupported format.')
+    throw new Error(t('smartlock.utils.recordUnsupported'))
   }
 
   const iterations = Number(record.parsed.kdf.iterations)
   if (!Number.isInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) {
-    throw new Error('The SmartLock key record has invalid KDF parameters.')
+    throw new Error(t('smartlock.utils.kdfInvalid'))
   }
 
   const salt = fromBase64Url(record.parsed.kdf.salt)
   const iv = fromBase64Url(record.parsed.iv)
   const ciphertext = fromBase64Url(record.parsed.ct)
   if (salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ciphertext.length < GCM_TAG_BYTES) {
-    throw new Error('The SmartLock key record is not valid.')
+    throw new Error(t('smartlock.utils.recordInvalid'))
   }
 
   const aesKey = await deriveAesKey(password, salt, iterations)
@@ -206,7 +207,7 @@ export async function decryptKey (secured, password, { role = '' } = {}) {
       ciphertext
     )
   } catch (error) {
-    throw new Error('The SmartLock password is incorrect or the key record is damaged.', { cause: error })
+    throw new Error(t('smartlock.utils.passwordIncorrect'), { cause: error })
   }
 
   return decoder.decode(plaintext)

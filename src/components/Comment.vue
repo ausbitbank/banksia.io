@@ -5,19 +5,19 @@
     :style="{ '--indent': indentLevel }"
   >
     <header class="comment__header">
-      <router-link :to="linkAccount(comment.author)" class="comment__avatar" :aria-label="'View @' + comment.author + ' profile'">
+      <router-link :to="linkAccount(comment.author)" class="comment__avatar" :aria-label="$t('comment.viewProfileAria', { account: comment.author })">
         <q-avatar size="26px">
-          <profile-avatar :account="authorAccount" :username="comment.author" :alt="'Avatar of @' + comment.author" />
+          <profile-avatar :account="authorAccount" :username="comment.author" :alt="$t('comment.avatarAlt', { account: comment.author })" />
         </q-avatar>
       </router-link>
       <router-link :to="linkAccount(comment.author)" class="comment__author">@{{ comment.author }}</router-link>
-      <span class="comment__rep" :title="'Reputation ' + reputation">{{ reputation }}</span>
+      <span class="comment__rep" :title="$t('comment.reputationTitle', { reputation })">{{ reputation }}</span>
       <span class="comment__dot">·</span>
       <router-link
         :to="linkPost(comment.author, comment.permlink)"
         class="comment__time-link"
-        :title="'View this comment - ' + comment.created"
-        :aria-label="'View comment by @' + comment.author"
+        :title="$t('comment.viewCreatedTitle', { created: comment.created })"
+        :aria-label="$t('comment.viewAria', { account: comment.author })"
       >
         <time class="comment__time" :datetime="comment.created">{{ timeDelta(comment.created) }}</time>
       </router-link>
@@ -26,28 +26,28 @@
         <router-link
           :to="revisionLink"
           class="comment__edited-link"
-          :title="'Edited ' + revisionTime + ' - view revision history'"
-          :aria-label="'View revision history for this comment, edited ' + revisionTime"
+          :title="$t('comment.editedTitle', { time: revisionTime })"
+          :aria-label="$t('comment.revisionAria', { time: revisionTime })"
         >
-          edited
+          {{ $t('comment.edited') }}
         </router-link>
       </template>
       <span v-if="comment.children" class="comment__reply-count">
-        {{ comment.children }} {{ comment.children === 1 ? 'reply' : 'replies' }}
+        {{ $t('comment.replies', { count: comment.children }) }}
       </span>
       <button
         v-if="comment.children"
         type="button"
         class="comment__collapse"
         :aria-expanded="collapsed ? 'false' : 'true'"
-        :aria-label="(collapsed ? 'Expand' : 'Collapse') + ' this thread'"
-        :title="(collapsed ? 'Expand' : 'Collapse') + ' this thread'"
+        :aria-label="collapsed ? $t('comment.expandThread') : $t('comment.collapseThread')"
+        :title="collapsed ? $t('comment.expandThread') : $t('comment.collapseThread')"
         @click="$emit('toggle-collapse')"
       >
         <q-icon :name="collapsed ? 'expand_more' : 'expand_less'" size="14px" aria-hidden="true" />
       </button>
-      <q-badge v-if="comment.stats && comment.stats.hide" color="grey-9" class="comment__flag">hidden</q-badge>
-      <q-badge v-else-if="comment.stats && comment.stats.gray" color="grey-9" class="comment__flag">gray</q-badge>
+      <q-badge v-if="comment.stats && comment.stats.hide" color="grey-9" class="comment__flag">{{ $t('comment.flagHidden') }}</q-badge>
+      <q-badge v-else-if="comment.stats && comment.stats.gray" color="grey-9" class="comment__flag">{{ $t('comment.flagGray') }}</q-badge>
     </header>
 
     <moderation-notice
@@ -69,7 +69,7 @@
       @click="$emit('toggle-collapse')"
     >
       <q-icon name="expand_more" size="15px" aria-hidden="true" />
-      Show {{ hiddenReplies || comment.children }} {{ (hiddenReplies || comment.children) === 1 ? 'reply' : 'replies' }} in this thread
+      {{ $t('comment.showReplies', { count: hiddenReplies || comment.children }) }}
     </button>
 
     <render

@@ -433,6 +433,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate } from 'src/i18n'
 import { fetchAccount, fetchPostContent } from 'src/services/chain/chainData'
 import { blogBaseUrl } from 'src/services/blog/blogHost'
 import { readBlogSettings, updateBlog } from 'src/services/blog/blogSettings'
@@ -1231,17 +1232,17 @@ export default {
     formatDate (value) {
       const time = typeof value === 'number' ? value : Date.parse(value)
       if (!Number.isFinite(time)) return '—'
-      return new Intl.DateTimeFormat('en', {
+      return formatDate(time, {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
         timeZone: 'UTC'
-      }).format(new Date(time))
+      })
     },
     formatDateTime (value) {
       const time = typeof value === 'number' ? value : Date.parse(value)
       if (!Number.isFinite(time)) return '—'
-      return new Intl.DateTimeFormat('en', {
+      return formatDate(time, {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -1249,7 +1250,7 @@ export default {
         minute: '2-digit',
         timeZone: 'UTC',
         timeZoneName: 'short'
-      }).format(new Date(time))
+      })
     },
     async copy (value) {
       try {

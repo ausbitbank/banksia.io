@@ -4,6 +4,7 @@
 // quote is HIVE. A feed of `0.034 HBD per 1.000 HIVE` means one HIVE is worth
 // 0.034 HBD. The chain accepts three decimal places for HBD and HIVE.
 
+import { t } from '../../i18n'
 import { relativeTime, ageHours } from './witnesses'
 
 export const FEED_BASE_RE = /^\d+(\.\d{1,3})? HBD$/
@@ -40,7 +41,7 @@ export function formatFeedBase (value) {
 
 export function feedRateLabel (value) {
   const number = finitePositive(value)
-  return number ? formatFeedBase(number) + ' per 1.000 HIVE' : '—'
+  return number ? t('witnessFeed.ratePerHive', { rate: formatFeedBase(number) }) : '—'
 }
 
 /** Percentage deviation from the median. Positive means above the median. */
@@ -54,15 +55,15 @@ export function feedDeviationPercent (feed, median) {
 export function validateFeedHbdPerHive (value) {
   const number = Number(value)
   if (!Number.isFinite(number) || number <= 0) {
-    return { valid: false, value: 0, error: 'Enter a positive HBD price for one HIVE.' }
+    return { valid: false, value: 0, error: t('witnessFeed.errorPositive') }
   }
   if (number < 0.001 || number > 1000) {
-    return { valid: false, value: number, error: 'Use a price between 0.001 and 1000 HBD per HIVE.' }
+    return { valid: false, value: number, error: t('witnessFeed.errorRange') }
   }
   // HBD is stored with three decimals. Reject a value that cannot be represented
   // exactly enough to avoid silently changing what the user typed.
   if (Math.abs(number * 1000 - Math.round(number * 1000)) > 1e-6) {
-    return { valid: false, value: number, error: 'Use at most three decimal places.' }
+    return { valid: false, value: number, error: t('witnessFeed.errorDecimals') }
   }
   return { valid: true, value: number, error: '' }
 }
@@ -116,19 +117,19 @@ export function feedStatus ({
   const missing = rate <= 0
   const countsForMedian = Number(rank) > 0 && Number(rank) <= 21
 
-  let label = 'No feed'
+  let label = t('witnessFeed.noFeed')
   let color = 'grey'
   if (rate > 0) {
     if (missing) {
-      label = 'No feed'
+      label = t('witnessFeed.noFeed')
     } else if (stale) {
-      label = 'Stale'
+      label = t('healthPage.stale')
       color = 'orange'
     } else if (Math.abs(deviation || 0) > FEED_DEVIATION_WARN_PERCENT) {
-      label = 'Off median'
+      label = t('witnessFeed.offMedian')
       color = 'orange'
     } else {
-      label = 'Fresh'
+      label = t('witnessFeed.fresh')
       color = 'green'
     }
   }

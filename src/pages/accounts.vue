@@ -2,31 +2,31 @@
   <q-page class="accounts-page">
     <div class="accounts-shell">
       <page-header
-        eyebrow="Accounts"
-        title="Your Hive identities"
-        intro="Saved accounts on this device. Switch without logging out; each browser tab can stay signed in to a different account."
+        :eyebrow="$t('nav.links.accounts.title')"
+        :title="$t('accounts.title')"
+        :intro="$t('accounts.intro')"
       >
         <template #actions>
-          <q-btn no-caps unelevated color="primary" icon="person_add" label="Add account" @click="addAccount" />
-          <q-btn v-if="loggedInUser" no-caps flat color="negative" icon="logout" label="Sign out" @click="signOut" />
+          <q-btn no-caps unelevated color="primary" icon="person_add" :label="$t('accounts.addAccount')" @click="addAccount" />
+          <q-btn v-if="loggedInUser" no-caps flat color="negative" icon="logout" :label="$t('accounts.signOut')" @click="signOut" />
         </template>
       </page-header>
 
       <section v-if="loading" class="accounts-state" aria-live="polite">
         <q-spinner color="primary" size="28px" />
-        <span>Loading saved accounts…</span>
+        <span>{{ $t('accounts.loading') }}</span>
       </section>
 
       <section v-else-if="accounts.length === 0" class="accounts-state accounts-state--empty">
         <q-icon name="switch_account" size="34px" aria-hidden="true" />
         <div>
-          <h2>No saved accounts yet</h2>
-          <p>Sign in with Hive Keychain, SmartLock or HiveAuth. The username is kept on this device so the next switch is one click.</p>
+          <h2>{{ $t('accounts.emptyTitle') }}</h2>
+          <p>{{ $t('accounts.emptyBody') }}</p>
         </div>
-        <q-btn no-caps unelevated color="primary" icon="login" label="Sign in" @click="addAccount" />
+        <q-btn no-caps unelevated color="primary" icon="login" :label="$t('userLogin.signIn')" @click="addAccount" />
       </section>
 
-      <section v-else class="accounts-list" aria-label="Saved accounts">
+      <section v-else class="accounts-list" :aria-label="$t('accounts.listAria')">
         <article
           v-for="account in accounts"
           :key="account.username"
@@ -34,13 +34,13 @@
           :class="{ 'accounts-row--current': account.isCurrent }"
         >
           <q-avatar size="44px" class="accounts-row__avatar">
-            <q-img :src="avatarUrl(account.username)" :alt="'Avatar of @' + account.username" />
+            <q-img :src="avatarUrl(account.username)" :alt="$t('settings.beneficiaries.avatarAlt', { account: account.username })" />
           </q-avatar>
 
           <div class="accounts-row__ident">
             <div class="accounts-row__name-line">
               <router-link :to="'/@' + account.username" class="accounts-row__name">@{{ account.username }}</router-link>
-              <q-badge v-if="account.isCurrent" color="primary" label="Current" class="accounts-row__current" />
+              <q-badge v-if="account.isCurrent" color="primary" :label="$t('savedAccountList.statusCurrent')" class="accounts-row__current" />
             </div>
             <div class="accounts-row__methods">
               <span
@@ -63,7 +63,7 @@
               unelevated
               dense
               color="primary"
-              :label="'Switch to @' + account.username"
+              :label="$t('accounts.switchTo', { username: account.username })"
               :loading="busyUser === account.username"
               @click="switchTo(account)"
             />
@@ -72,7 +72,7 @@
               flat
               round
               icon="more_vert"
-              :aria-label="'Account options for @' + account.username"
+              :aria-label="$t('accounts.optionsAria', { username: account.username })"
             >
               <q-menu anchor="bottom right" self="top right">
                 <q-list dense class="accounts-row__menu">
@@ -84,15 +84,15 @@
                     @click="useMethod(account, method)"
                   >
                     <q-item-section avatar><q-icon :name="methodIcon(method)" size="18px" /></q-item-section>
-                    <q-item-section>Switch with {{ methodLabel(method) }}</q-item-section>
+                    <q-item-section>{{ $t('savedAccountList.switchWith', { method: methodLabel(method) }) }}</q-item-section>
                   </q-item>
                   <q-item v-if="!account.isCurrent" clickable v-close-popup @click="openInNewTab(account)">
                     <q-item-section avatar><q-icon name="open_in_new" size="18px" /></q-item-section>
-                    <q-item-section>Open in new tab</q-item-section>
+                    <q-item-section>{{ $t('savedAccountList.openNewTab') }}</q-item-section>
                   </q-item>
                   <q-item v-if="canForget(account)" clickable v-close-popup @click="forget(account)">
                     <q-item-section avatar><q-icon name="visibility_off" size="18px" /></q-item-section>
-                    <q-item-section>Forget on this device</q-item-section>
+                    <q-item-section>{{ $t('savedAccountList.forget') }}</q-item-section>
                   </q-item>
                   <q-item
                     v-if="account.hasSmartlockKeys"
@@ -102,7 +102,7 @@
                     @click="removeKeys(account)"
                   >
                     <q-item-section avatar><q-icon name="delete_forever" size="18px" /></q-item-section>
-                    <q-item-section>Remove SmartLock keys</q-item-section>
+                    <q-item-section>{{ $t('savedAccountList.removeSmartlockKeys') }}</q-item-section>
                   </q-item>
                 </q-list>
               </q-menu>
@@ -119,8 +119,7 @@
       <footer class="accounts-note">
         <q-icon name="info" size="16px" aria-hidden="true" />
         <p>
-          Switching keeps the signing method you chose. SmartLock asks for its password only when the account is locked;
-          HiveAuth reuses an in-memory phone session when one is still valid. Keys never move into this saved list.
+          {{ $t('accounts.footerNote') }}
         </p>
       </footer>
     </div>
@@ -141,6 +140,7 @@ import {
   savedAccountsFor
 } from 'src/services/savedLogins'
 import { loadSession as loadHiveAuthSession } from 'src/services/hiveauth/session'
+import { t } from 'src/i18n'
 
 let smartlockPromise = null
 function loadSmartlock () {
@@ -187,8 +187,8 @@ export default {
   },
   async mounted () {
     setPageMeta({
-      title: 'Accounts — switch saved Hive identities',
-      description: 'Saved Hive accounts on this device. Switch between Keychain, SmartLock and HiveAuth identities without logging out, and keep a different account signed in to each browser tab.',
+      title: t('accounts.metaTitle'),
+      description: t('accounts.metaDescription'),
       url: '/accounts'
     })
     await this.refresh()
@@ -210,8 +210,12 @@ export default {
       return 'smartphone'
     },
     methodStatus (account, method) {
-      if (method === 'smartlock') return account.smartlockUnlocked ? 'SmartLock · unlocked' : 'SmartLock · locked'
-      if (method === 'hiveauth') return account.hiveauthReady ? 'HiveAuth · phone session' : 'HiveAuth · phone approval'
+      if (method === 'smartlock') {
+        return account.smartlockUnlocked ? t('accounts.smartlockUnlocked') : t('accounts.smartlockLocked')
+      }
+      if (method === 'hiveauth') {
+        return account.hiveauthReady ? t('accounts.hiveauthPhoneSession') : t('accounts.hiveauthPhoneApproval')
+      }
       return 'Hive Keychain'
     },
     preferredMethod (account) {
@@ -225,16 +229,16 @@ export default {
       return Boolean(account.methods.some(method => method !== 'smartlock'))
     },
     usedLabel (account) {
-      if (account.isCurrent) return 'Signed in to this tab'
+      if (account.isCurrent) return t('accounts.usedCurrent')
       const used = Number(account.lastUsedAt) || 0
-      if (!used) return 'Available through SmartLock on this device'
+      if (!used) return t('accounts.usedSmartlockAvailable')
       const minutes = Math.floor(Math.max(0, Date.now() - used) / 60000)
-      if (minutes < 1) return 'Used just now'
-      if (minutes < 60) return 'Used ' + minutes + ' min ago'
+      if (minutes < 1) return t('accounts.usedJustNow')
+      if (minutes < 60) return t('accounts.usedMinutesAgo', { count: minutes })
       const hours = Math.floor(minutes / 60)
-      if (hours < 24) return 'Used ' + hours + 'h ago'
+      if (hours < 24) return t('accounts.usedHoursAgo', { count: hours })
       const days = Math.floor(hours / 24)
-      return 'Used ' + days + 'd ago'
+      return t('accounts.usedDaysAgo', { count: days })
     },
     async refresh () {
       this.loading = true
@@ -303,8 +307,8 @@ export default {
       this.refreshSessions()
       if (!removed) return
       this.$q.notify({
-        message: 'Removed @' + account.username + ' from saved accounts.',
-        caption: account.hasSmartlockKeys ? 'SmartLock keys are still on this device.' : undefined,
+        message: t('userLogin.removedAccount', { username: account.username }),
+        caption: account.hasSmartlockKeys ? t('userLogin.smartlockKeysRemain') : undefined,
         icon: 'visibility_off',
         position: 'top',
         timeout: 4000
@@ -312,11 +316,11 @@ export default {
     },
     removeKeys (account) {
       this.$q.dialog({
-        title: 'Remove SmartLock keys?',
-        message: 'This deletes the encrypted posting, active and memo keys for @' + account.username + ' from this device. You will need to import them again to sign with SmartLock.',
+        title: t('userLogin.removeKeysTitle'),
+        message: t('userLogin.removeKeysMessage', { username: account.username }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Remove keys', color: 'negative', noCaps: true }
+        ok: { label: t('userLogin.removeKeysOk'), color: 'negative', noCaps: true }
       }).onOk(async () => {
         try {
           const smartlock = await loadSmartlock()
@@ -328,7 +332,7 @@ export default {
           if (account.username === this.loggedInUser && this.loginType === 'smartlock') {
             this.signOut()
             this.$q.notify({
-              message: 'SmartLock keys for @' + account.username + ' were removed. You are signed out.',
+              message: t('userLogin.smartlockKeysRemovedSignedOut', { username: account.username }),
               color: 'orange',
               icon: 'lock',
               position: 'top'
@@ -336,12 +340,12 @@ export default {
             return
           }
           this.$q.notify({
-            message: 'Removed SmartLock keys for @' + account.username + '.',
+            message: t('userLogin.smartlockKeysRemoved', { username: account.username }),
             icon: 'delete_forever',
             position: 'top'
           })
         } catch {
-          this.$q.notify({ type: 'negative', message: 'Could not remove the SmartLock keys for @' + account.username + '.' })
+          this.$q.notify({ type: 'negative', message: t('userLogin.removeKeysError', { username: account.username }) })
         }
       })
     }

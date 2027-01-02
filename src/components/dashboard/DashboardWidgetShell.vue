@@ -31,27 +31,27 @@
             round
             icon="more_vert"
             size="sm"
-            :aria-label="'Options for ' + meta.label"
-            :title="'Options for ' + meta.label"
+            :aria-label="$t('dashboardWidgetShell.optionsAria', { label: meta.label })"
+            :title="$t('dashboardWidgetShell.optionsAria', { label: meta.label })"
           >
             <q-menu auto-close anchor="bottom right" self="top right">
-              <q-list style="min-width: 200px" role="group" aria-label="Widget options">
+              <q-list style="min-width: 200px" role="group" :aria-label="$t('dashboardWidgetShell.widgetOptions')">
                 <q-item v-if="configurable" clickable @click="$emit('configure', widget)">
                   <q-item-section avatar><q-icon name="tune" /></q-item-section>
-                  <q-item-section>Configure</q-item-section>
+                  <q-item-section>{{ $t('dashboardWidgetShell.configure') }}</q-item-section>
                 </q-item>
                 <q-item :disable="moveUpDisabled" clickable @click="$emit('nudge', { widget, direction: -1 })">
                   <q-item-section avatar><q-icon name="arrow_upward" /></q-item-section>
-                  <q-item-section>Move earlier</q-item-section>
+                  <q-item-section>{{ $t('dashboardWidgetShell.moveEarlier') }}</q-item-section>
                 </q-item>
                 <q-item :disable="moveDownDisabled" clickable @click="$emit('nudge', { widget, direction: 1 })">
                   <q-item-section avatar><q-icon name="arrow_downward" /></q-item-section>
-                  <q-item-section>Move later</q-item-section>
+                  <q-item-section>{{ $t('dashboardWidgetShell.moveLater') }}</q-item-section>
                 </q-item>
                 <q-separator />
                 <q-item clickable @click="$emit('remove', widget)">
                   <q-item-section avatar><q-icon name="visibility_off" /></q-item-section>
-                  <q-item-section>Remove widget</q-item-section>
+                  <q-item-section>{{ $t('dashboardWidgetShell.removeWidget') }}</q-item-section>
                 </q-item>
               </q-list>
             </q-menu>
@@ -63,9 +63,9 @@
     <q-card-section v-if="guestBlocked" class="dw-widget__guest">
       <q-icon name="lock_person" size="26px" aria-hidden="true" />
       <div>
-        <div class="dw-widget__guest-title">{{ meta.label }} needs an account</div>
+        <div class="dw-widget__guest-title">{{ $t('dashboardWidgetShell.needsAccount', { label: meta.label }) }}</div>
         <p class="dw-widget__guest-text">
-          Log in to see your own numbers here. The dashboard stays saved to this browser until then.
+          {{ $t('dashboardWidgetShell.guestText') }}
         </p>
         <q-btn
           flat
@@ -73,7 +73,7 @@
           no-caps
           color="primary"
           icon="login"
-          label="Sign in"
+          :label="$t('userLogin.signIn')"
           to="/start#signing-in"
           class="q-mt-sm"
         />
@@ -83,9 +83,9 @@
     <q-card-section v-else-if="unavailable" class="dw-widget__guest">
       <q-icon name="info" size="26px" aria-hidden="true" />
       <div>
-        <div class="dw-widget__guest-title">{{ meta.label }} is not available yet</div>
+        <div class="dw-widget__guest-title">{{ $t('dashboardWidgetShell.unavailable', { label: meta.label }) }}</div>
         <p class="dw-widget__guest-text">
-          This widget ships shortly. Your layout and settings stay saved on this browser.
+          {{ $t('dashboardWidgetShell.unavailableText') }}
         </p>
       </div>
     </q-card-section>
@@ -98,22 +98,22 @@
       <button
         type="button"
         class="dw-widget__drag-handle"
-        :aria-label="'Move ' + meta.label + ' — drag, or press Enter then use the arrow keys'"
-        :title="'Drag to reorder ' + meta.label"
+        :aria-label="$t('dashboardWidgetShell.moveAria', { label: meta.label })"
+        :title="$t('dashboardWidgetShell.dragTitle', { label: meta.label })"
         @pointerdown.prevent="$emit('drag-start', { widget, event: $event })"
         @keydown.enter.prevent="$emit('pick-up', widget)"
       >
         <q-icon name="drag_indicator" size="18px" aria-hidden="true" />
-        <span>Drag to reorder</span>
+        <span>{{ $t('dashboardWidgetShell.dragLabel') }}</span>
       </button>
 
-      <div class="dw-widget__width" role="group" :aria-label="'Width of ' + meta.label + (narrow ? ' — full width on narrow screens' : '')">
+      <div class="dw-widget__width" role="group" :aria-label="narrow ? $t('dashboardWidgetShell.widthAriaNarrow', { label: meta.label }) : $t('dashboardWidgetShell.widthAria', { label: meta.label })">
         <button
           type="button"
           class="dw-widget__width-btn"
           :disabled="!canNarrow"
-          :aria-label="'Make ' + meta.label + ' narrower'"
-          :title="narrow ? 'Widgets are full width on narrow screens' : 'Narrower than ' + widthLabel"
+          :aria-label="$t('dashboardWidgetShell.narrowerAria', { label: meta.label })"
+          :title="narrow ? $t('dashboardWidgetShell.narrowFullWidthTitle') : $t('dashboardWidgetShell.narrowerTitle', { width: widthLabel })"
           @click="$emit('width-step', { widget, direction: -1 })"
         >
           <q-icon name="remove" size="15px" aria-hidden="true" />
@@ -123,8 +123,8 @@
           type="button"
           class="dw-widget__width-btn"
           :disabled="!canWiden"
-          :aria-label="'Make ' + meta.label + ' wider'"
-          :title="narrow ? 'Widgets are full width on narrow screens' : 'Wider than ' + widthLabel"
+          :aria-label="$t('dashboardWidgetShell.widerAria', { label: meta.label })"
+          :title="narrow ? $t('dashboardWidgetShell.widerFullWidthTitle') : $t('dashboardWidgetShell.widerTitle', { width: widthLabel })"
           @click="$emit('width-step', { widget, direction: 1 })"
         >
           <q-icon name="add" size="15px" aria-hidden="true" />
@@ -274,6 +274,7 @@
 
 <script>
 import { WIDGET_WIDTHS, widthChoicesFor } from 'src/services/dashboard/dashboardLayout'
+import { t } from 'src/i18n'
 
 export default {
   name: 'DashboardWidgetShell',
@@ -298,7 +299,7 @@ export default {
   emits: ['configure', 'width-step', 'nudge', 'remove', 'drag-start', 'pick-up'],
   computed: {
     widthLabel () {
-      if (this.narrow) return 'Full width'
+      if (this.narrow) return t('dashboardWidgetShell.fullWidth')
       const match = WIDGET_WIDTHS.find(entry => entry.value === this.widget.width)
       return match ? match.label : this.widget.width
     },

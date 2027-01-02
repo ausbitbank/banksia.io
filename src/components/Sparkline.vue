@@ -15,7 +15,7 @@
     >
       <title>{{ chartLabel }}</title>
       <desc v-if="hasNavigableData">
-        Use the Left and Right arrow keys to inspect points. The chart data table lists every value.
+        {{ $t('sparkline.description') }}
       </desc>
       <defs v-if="hasFill">
         <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
@@ -74,14 +74,14 @@
     </svg>
     <span class="sr-only" role="status" aria-live="polite">{{ announcement }}</span>
     <details v-if="tableRows.length" class="sparkline-data">
-      <summary>Chart data table</summary>
+      <summary>{{ $t('sparkline.dataTable') }}</summary>
       <div class="sparkline-data__panel">
         <table>
-          <caption>{{ label || 'Sparkline values' }}</caption>
+          <caption>{{ label || $t('sparkline.values') }}</caption>
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th v-for="(line, index) in normalizedSeries" :key="'head-' + index" scope="col">{{ line.name || 'Series ' + (index + 1) }}</th>
+              <th v-for="(line, index) in normalizedSeries" :key="'head-' + index" scope="col">{{ line.name || $t('sparkline.seriesName', { number: index + 1 }) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,6 +97,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import {
   isChartNavigationKey,
   nearestIndexFromClientX,
@@ -239,17 +240,29 @@ export default {
       }
     },
     chartLabel () {
-      const base = this.label || 'Sparkline chart'
+      const base = this.label || t('sparkline.defaultLabel')
       const values = this.normalizedSeries[0]?.values || []
-      if (!values.length) return base + ', no data.'
+      if (!values.length) return t('sparkline.noData', { label: base })
       const min = Math.min(...this.allValues)
       const max = Math.max(...this.allValues)
       const latest = values[values.length - 1]
-      let text = `${base}, ${this.hasNavigableData ? 'interactive ' : ''}sparkline with ${values.length} points, latest ${this.formatValue(latest)}, range ${this.formatValue(min)} to ${this.formatValue(max)}.`
+      const params = {
+        label: base,
+        count: values.length,
+        latest: this.formatValue(latest),
+        min: this.formatValue(min),
+        max: this.formatValue(max)
+      }
+      let text = this.hasNavigableData
+        ? t('sparkline.interactiveLabel', params)
+        : t('sparkline.label', params)
       if (this.selectedPoint) {
-        text += ` Selected ${pointPositionLabel(this.selectedIndex, this.pointCount)}: ${this.formatValue(this.selectedPoint.value)}.`
+        text += ' ' + t('sparkline.selectedSuffix', {
+          position: pointPositionLabel(this.selectedIndex, this.pointCount),
+          value: this.formatValue(this.selectedPoint.value)
+        })
       } else if (this.hasNavigableData) {
-        text += ' Use the arrow keys to inspect points.'
+        text += ' ' + t('sparkline.hintSuffix')
       }
       return text
     },

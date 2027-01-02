@@ -5,20 +5,20 @@
     <div class="delegations-wrap">
       <header class="delegations-head">
         <div>
-          <h1 class="delegations-title">@{{ username }} delegations</h1>
+          <h1 class="delegations-title">{{ $t('delegationsPage.title', { username }) }}</h1>
           <p class="delegations-intro">
-            Outgoing and incoming Hive Power delegations, the current effective balance and recent delegation changes.
+            {{ $t('delegationsPage.intro') }}
           </p>
         </div>
         <div class="delegations-actions">
-          <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" :loading="loading" @click="load" />
+          <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('delegationsPage.refresh')" :loading="loading" @click="load" />
         </div>
       </header>
 
       <q-card v-if="error" flat bordered class="delegations-state delegations-state--error">
         <q-icon name="error_outline" size="2em" aria-hidden="true" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="load" />
       </q-card>
 
       <div v-else-if="loading && !outgoing.length && !inbound.length" class="delegations-loading">
@@ -28,26 +28,26 @@
       </div>
 
       <template v-else>
-        <section class="delegations-stats" aria-label="Delegation summary">
+        <section class="delegations-stats" :aria-label="$t('delegationsPage.summaryAria')">
           <div class="delegation-stat">
-            <span class="delegation-stat__label">Delegated out</span>
+            <span class="delegation-stat__label">{{ $t('delegationsPage.delegatedOut') }}</span>
             <strong class="delegation-stat__value">{{ formatHp(summary.outgoingHp) }}</strong>
-            <small>{{ summary.outgoingCount }} delegation{{ summary.outgoingCount === 1 ? '' : 's' }} · {{ formatPercent(summary.outgoingShare * 100) }} of owned HP</small>
+            <small>{{ $t('delegationsPage.delegationsShare', { count: summary.outgoingCount, percent: formatPercent(summary.outgoingShare * 100) }) }}</small>
           </div>
           <div class="delegation-stat">
-            <span class="delegation-stat__label">Received in</span>
+            <span class="delegation-stat__label">{{ $t('delegationsPage.receivedIn') }}</span>
             <strong class="delegation-stat__value">{{ formatHp(summary.inboundHp) }}</strong>
-            <small>{{ summary.inboundCount }} delegator{{ summary.inboundCount === 1 ? '' : 's' }} · {{ formatPercent(summary.inboundShare * 100) }} of effective HP</small>
+            <small>{{ $t('delegationsPage.delegatorsShare', { count: summary.inboundCount, percent: formatPercent(summary.inboundShare * 100) }) }}</small>
           </div>
           <div class="delegation-stat">
-            <span class="delegation-stat__label">Net delegation</span>
+            <span class="delegation-stat__label">{{ $t('delegationsPage.netDelegation') }}</span>
             <strong class="delegation-stat__value" :class="summary.netHp < 0 ? 'delegation-stat__value--negative' : ''">{{ formatSignedHp(summary.netHp) }}</strong>
-            <small>Incoming minus outgoing</small>
+            <small>{{ $t('delegationsPage.incomingMinusOutgoing') }}</small>
           </div>
           <div class="delegation-stat">
-            <span class="delegation-stat__label">Effective HP</span>
+            <span class="delegation-stat__label">{{ $t('delegationsPage.effectiveHp') }}</span>
             <strong class="delegation-stat__value">{{ formatHp(effectiveHp) }}</strong>
-            <small>Owned, received, delegated and powering down</small>
+            <small>{{ $t('delegationsPage.effectiveHpHint') }}</small>
           </div>
         </section>
 
@@ -55,25 +55,25 @@
           <section class="delegations-card" aria-labelledby="outgoing-title">
             <div class="delegations-card__head">
               <div>
-                <div class="delegations-card__eyebrow">Outgoing</div>
-                <h2 id="outgoing-title" class="delegations-card__title">Delegated to others</h2>
+                <div class="delegations-card__eyebrow">{{ $t('delegationsPage.outgoing') }}</div>
+                <h2 id="outgoing-title" class="delegations-card__title">{{ $t('delegationsPage.delegatedToOthers') }}</h2>
               </div>
               <q-badge color="blue-grey-9">{{ summary.outgoingCount }}</q-badge>
             </div>
 
             <div v-if="outgoing.length === 0" class="delegations-empty">
               <q-icon name="link_off" size="1.6em" color="grey" aria-hidden="true" />
-              <span>No outgoing delegations. Hive Power stays in this account until it delegates.</span>
+              <span>{{ $t('delegationsPage.noOutgoing') }}</span>
             </div>
 
             <div v-else class="delegations-table-wrap">
               <table class="delegations-table">
-                <caption class="sr-only">Outgoing delegations ordered by amount</caption>
+                <caption class="sr-only">{{ $t('delegationsPage.outgoingCaption') }}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Delegatee</th>
-                    <th scope="col" class="delegations-table__num">Amount</th>
-                    <th scope="col">Since</th>
+                    <th scope="col">{{ $t('delegationsPage.delegatee') }}</th>
+                    <th scope="col" class="delegations-table__num">{{ $t('delegationsPage.amount') }}</th>
+                    <th scope="col">{{ $t('delegationsPage.since') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -93,25 +93,25 @@
           <section class="delegations-card" aria-labelledby="inbound-title">
             <div class="delegations-card__head">
               <div>
-                <div class="delegations-card__eyebrow">Incoming</div>
-                <h2 id="inbound-title" class="delegations-card__title">Delegated to this account</h2>
+                <div class="delegations-card__eyebrow">{{ $t('delegationsPage.incoming') }}</div>
+                <h2 id="inbound-title" class="delegations-card__title">{{ $t('delegationsPage.delegatedToThisAccount') }}</h2>
               </div>
               <q-badge color="blue-grey-9">{{ summary.inboundCount }}</q-badge>
             </div>
 
             <div v-if="inbound.length === 0" class="delegations-empty">
               <q-icon name="link" size="1.6em" color="grey" aria-hidden="true" />
-              <span>No current inbound delegations were found in the recent account history.</span>
+              <span>{{ $t('delegationsPage.noInbound') }}</span>
             </div>
 
             <div v-else class="delegations-table-wrap">
               <table class="delegations-table">
-                <caption class="sr-only">Incoming delegations ordered by amount</caption>
+                <caption class="sr-only">{{ $t('delegationsPage.incomingCaption') }}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Delegator</th>
-                    <th scope="col" class="delegations-table__num">Amount</th>
-                    <th scope="col">Since</th>
+                    <th scope="col">{{ $t('delegationsPage.delegator') }}</th>
+                    <th scope="col" class="delegations-table__num">{{ $t('delegationsPage.amount') }}</th>
+                    <th scope="col">{{ $t('delegationsPage.since') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -128,8 +128,7 @@
             </div>
 
             <p class="delegations-note">
-              Hive has no delegatee index, so incoming delegations are reconstructed from the last
-              {{ historyLimit.toLocaleString('en-US') }} account operations and verified against the most recent delegators' current lists.
+              {{ $t('delegationsPage.inboundNote', { limit: $formatNumber(historyLimit) }) }}
             </p>
           </section>
         </div>
@@ -137,32 +136,32 @@
         <section v-if="resilience.available" class="delegations-card delegations-resilience" aria-labelledby="resilience-title">
           <div class="delegations-card__head">
             <div>
-              <div class="delegations-card__eyebrow">Resilience</div>
-              <h2 id="resilience-title" class="delegations-card__title">Delegation stress test</h2>
+              <div class="delegations-card__eyebrow">{{ $t('delegationsPage.resilience') }}</div>
+              <h2 id="resilience-title" class="delegations-card__title">{{ $t('delegationsPage.stressTest') }}</h2>
             </div>
             <q-badge :color="resilienceBadgeColor" text-color="white">{{ resilienceLevelLabel }}</q-badge>
           </div>
           <p class="delegations-resilience__lead">{{ resilience.summary }}</p>
           <div class="delegations-resilience__grid">
             <div class="delegations-resilience__stat">
-              <span>Current effective HP</span>
+              <span>{{ $t('delegationsPage.currentEffectiveHp') }}</span>
               <strong>{{ formatHp(resilience.effectiveHp) }}</strong>
-              <small>{{ formatPercent(resilience.inboundShare * 100) }} from {{ resilience.inboundCount }} inbound delegation{{ resilience.inboundCount === 1 ? '' : 's' }}</small>
+              <small>{{ $t('delegationsPage.inboundDelegationsShare', { percent: formatPercent(resilience.inboundShare * 100), count: resilience.inboundCount }) }}</small>
             </div>
             <div class="delegations-resilience__stat">
-              <span>If top delegator leaves</span>
+              <span>{{ $t('delegationsPage.ifTopDelegatorLeaves') }}</span>
               <strong>{{ formatHp(resilience.withoutTop1Hp) }}</strong>
-              <small v-if="resilience.top1">@{{ resilience.top1.delegator }} holds {{ formatPercent(resilience.top1Share * 100) }} of effective HP</small>
+              <small v-if="resilience.top1">{{ $t('delegationsPage.topDelegatorHolds', { delegator: resilience.top1.delegator, percent: formatPercent(resilience.top1Share * 100) }) }}</small>
             </div>
             <div class="delegations-resilience__stat">
-              <span>If top 3 leave</span>
+              <span>{{ $t('delegationsPage.ifTop3Leave') }}</span>
               <strong>{{ formatHp(resilience.withoutTop3Hp) }}</strong>
-              <small>{{ formatPercent(resilience.top3Share * 100) }} of effective HP across {{ resilience.top3.length }} delegator{{ resilience.top3.length === 1 ? '' : 's' }}</small>
+              <small>{{ $t('delegationsPage.top3Share', { percent: formatPercent(resilience.top3Share * 100), count: resilience.top3.length }) }}</small>
             </div>
             <div class="delegations-resilience__stat">
-              <span>Voting weight now</span>
+              <span>{{ $t('delegationsPage.votingWeightNow') }}</span>
               <strong>{{ formatHp(resilience.votingWeight.current.hp) }}</strong>
-              <small>{{ formatHp(resilience.votingWeight.withoutTop1.hp) }} without the top delegator</small>
+              <small>{{ $t('delegationsPage.votingWeightWithoutTop1', { hp: formatHp(resilience.votingWeight.withoutTop1.hp) }) }}</small>
             </div>
           </div>
           <ul v-if="resilience.warnings.length" class="delegations-resilience__warnings">
@@ -171,7 +170,7 @@
             </li>
           </ul>
           <p v-if="resilience.top3.length" class="delegations-note">
-            Top inbound delegators:
+            {{ $t('delegationsPage.topInboundDelegators') }}
             <template v-for="(row, index) in resilience.top3" :key="row.delegator">
               <template v-if="index">, </template>
               <router-link :to="'/@' + row.delegator">@{{ row.delegator }}</router-link> ({{ formatHp(row.hp) }})
@@ -182,8 +181,8 @@
         <section v-if="rcEvents.length" class="delegations-card delegations-changes" aria-labelledby="rc-title">
           <div class="delegations-card__head">
             <div>
-              <div class="delegations-card__eyebrow">Resource Credits</div>
-              <h2 id="rc-title" class="delegations-card__title">Recent RC delegation changes</h2>
+              <div class="delegations-card__eyebrow">{{ $t('delegationsPage.resourceCredits') }}</div>
+              <h2 id="rc-title" class="delegations-card__title">{{ $t('delegationsPage.recentRcChanges') }}</h2>
             </div>
             <q-badge color="blue-grey-9">{{ rcEvents.length }}</q-badge>
           </div>
@@ -196,17 +195,17 @@
               <div class="delegations-timeline__body">
                 <div class="delegations-timeline__title">
                   <template v-if="event.direction === 'in'">
-                    From <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
+                    {{ $t('delegationsPage.from') }} <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
                   </template>
                   <template v-else>
-                    To <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
+                    {{ $t('delegationsPage.to') }} <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
                   </template>
                   <span class="delegations-timeline__amount">{{ formatRc(event.rc) }}</span>
                 </div>
                 <div class="delegations-timeline__meta">
                   {{ relativeTime(event.timestamp) }}
                   <template v-if="event.trxId">
-                    · <router-link :to="'/tx/' + event.trxId">transaction</router-link>
+                    · <router-link :to="'/tx/' + event.trxId">{{ $t('delegationsPage.transaction') }}</router-link>
                   </template>
                 </div>
               </div>
@@ -217,15 +216,15 @@
         <section class="delegations-card delegations-changes" aria-labelledby="changes-title">
           <div class="delegations-card__head">
             <div>
-              <div class="delegations-card__eyebrow">History</div>
-              <h2 id="changes-title" class="delegations-card__title">Recent delegation changes</h2>
+              <div class="delegations-card__eyebrow">{{ $t('delegationsPage.history') }}</div>
+              <h2 id="changes-title" class="delegations-card__title">{{ $t('delegationsPage.recentChanges') }}</h2>
             </div>
             <q-badge color="blue-grey-9">{{ events.length }}</q-badge>
           </div>
 
           <div v-if="events.length === 0" class="delegations-empty">
             <q-icon name="history" size="1.6em" color="grey" aria-hidden="true" />
-            <span>No delegation operations were found in the recent history window.</span>
+            <span>{{ $t('delegationsPage.noChanges') }}</span>
           </div>
 
           <ul v-else class="delegations-timeline">
@@ -236,20 +235,20 @@
               <div class="delegations-timeline__body">
                 <div class="delegations-timeline__title">
                   <template v-if="event.direction === 'in'">
-                    From <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
+                    {{ $t('delegationsPage.from') }} <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
                   </template>
                   <template v-else-if="event.direction === 'out'">
-                    To <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
+                    {{ $t('delegationsPage.to') }} <router-link :to="'/@' + event.counterparty">@{{ event.counterparty }}</router-link>
                   </template>
                   <template v-else>
-                    Returned to this account
+                    {{ $t('delegationsPage.returned') }}
                   </template>
                   <span class="delegations-timeline__amount">{{ formatHp(vestsToHp(event.vests)) }}</span>
                 </div>
                 <div class="delegations-timeline__meta">
                   {{ relativeTime(event.timestamp) }}
                   <template v-if="event.trxId">
-                    · <router-link :to="'/tx/' + event.trxId">transaction</router-link>
+                    · <router-link :to="'/tx/' + event.trxId">{{ $t('delegationsPage.transaction') }}</router-link>
                   </template>
                 </div>
               </div>
@@ -262,6 +261,7 @@
 </template>
 
 <script>
+import { formatNumber, t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import {
   fetchDelegationData,
@@ -317,10 +317,10 @@ export default {
       })
     },
     resilienceLevelLabel () {
-      if (this.resilience.level === 'high') return 'High dependency'
-      if (this.resilience.level === 'medium') return 'Concentrated'
-      if (this.resilience.level === 'low') return 'Diversified'
-      return 'No inbound'
+      if (this.resilience.level === 'high') return t('delegationsPage.levelHigh')
+      if (this.resilience.level === 'medium') return t('delegationsPage.levelMedium')
+      if (this.resilience.level === 'low') return t('delegationsPage.levelLow')
+      return t('delegationsPage.levelNone')
     },
     resilienceBadgeColor () {
       if (this.resilience.level === 'high') return 'orange-10'
@@ -344,12 +344,12 @@ export default {
       return vestsToHpValue(vests, this.globalProps)
     },
     formatVests (vests) {
-      return Number(vests || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' VESTS'
+      return formatNumber(Number(vests || 0), { maximumFractionDigits: 0 }) + ' VESTS'
     },
     formatRc (value) {
       const amount = Number(value)
       if (!Number.isFinite(amount) || amount <= 0) return 'RC'
-      return amount.toLocaleString('en-US') + ' RC'
+      return formatNumber(amount) + ' RC'
     },
     formatPercent (value) {
       const number = Number(value)
@@ -361,14 +361,14 @@ export default {
       return (number >= 0 ? '+' : '−') + formatHp(Math.abs(number))
     },
     directionLabel (direction) {
-      if (direction === 'in') return 'in'
-      if (direction === 'out') return 'out'
-      return 'return'
+      if (direction === 'in') return t('delegationsPage.directionIn')
+      if (direction === 'out') return t('delegationsPage.directionOut')
+      return t('delegationsPage.directionReturn')
     },
     updateMeta () {
       setPageMeta({
-        title: '@' + this.username + ' delegations — Hive Power in and out',
-        description: 'Explore incoming and outgoing Hive Power delegations for @' + this.username + ', including effective HP and recent delegation changes.',
+        title: t('delegationsPage.metaTitle', { username: this.username }),
+        description: t('delegationsPage.metaDescription', { username: this.username }),
         url: '/@' + this.username + '/delegations'
       })
     },
@@ -399,8 +399,8 @@ export default {
 
         this.inbound = await resolveInboundDelegations(this.username, events, { concurrency: 4 })
       } catch {
-        this.error = 'Could not load delegations for @' + this.username + '. Please try again.'
-        this.$q.notify({ type: 'negative', message: 'Failed to load delegations' })
+        this.error = t('delegationsPage.loadError', { username: this.username })
+        this.$q.notify({ type: 'negative', message: t('delegationsPage.loadFailed') })
       } finally {
         this.loading = false
       }

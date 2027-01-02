@@ -6,6 +6,7 @@
 // pages, abort support and deterministic ordering so pages and cards stay
 // responsive and never crawl an unbounded number of requests.
 
+import { t } from '../../i18n'
 import { fetchNftInstances, fetchNftTypes } from './nftTracker'
 
 export const NFT_TYPE_PAGE_SIZE = 1000
@@ -28,7 +29,7 @@ export async function fetchAllNftTypes ({
   let pages = 0
   let complete = false
   while (pages < maxPages) {
-    if (options.signal?.aborted) return { ok: false, error: 'Aborted', aborted: true, types, complete: false }
+    if (options.signal?.aborted) return { ok: false, error: t('nftHoldings.error.aborted'), aborted: true, types, complete: false }
     const result = await fetchNftTypes({ count: pageSize, lastId, force: force && pages === 0, ...options })
     if (!result.ok) {
       if (!types.length) return { ok: false, error: result.error, aborted: result.aborted, types: [], complete: false }
@@ -109,14 +110,14 @@ export async function collectNftHoldings (account, {
   ...options
 } = {}) {
   const username = String(account ?? '').trim()
-  if (!username) return { ok: false, error: 'Missing account', collections: [] }
-  if (signal?.aborted) return { ok: false, error: 'Aborted', aborted: true, collections: [] }
+  if (!username) return { ok: false, error: t('nftHoldings.error.missingAccount'), collections: [] }
+  if (signal?.aborted) return { ok: false, error: t('nftHoldings.error.aborted'), aborted: true, collections: [] }
 
   const typesResult = await fetchAllNftTypes({ force, signal, ...options })
   if (!typesResult.ok) {
     return {
       ok: false,
-      error: typesResult.error || 'Unreachable',
+      error: typesResult.error || t('nodesPage.unreachable'),
       aborted: Boolean(typesResult.aborted),
       collections: []
     }
@@ -162,7 +163,7 @@ export async function collectNftHoldings (account, {
   if (aborted || signal?.aborted) {
     return {
       ok: false,
-      error: 'Aborted',
+      error: t('nftHoldings.error.aborted'),
       aborted: true,
       collections,
       checked,

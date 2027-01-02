@@ -5,20 +5,20 @@
     dense
     no-caps
     icon="format_size"
-    :aria-label="'Reading settings and listen'"
-    title="Reading settings and listen"
+    :aria-label="$t('readerTools.settingsAria')"
+    :title="$t('readerTools.settingsAria')"
   >
-    <span class="reader-tools__label gt-xs">Reading</span>
+    <span class="reader-tools__label gt-xs">{{ $t('readerTools.title') }}</span>
     <q-menu anchor="bottom right" self="top right" :offset="[0, 6]">
       <q-card class="reader-menu">
         <div class="reader-menu__head">
           <q-icon name="format_size" size="18px" aria-hidden="true" />
-          <span>Reading</span>
+          <span>{{ $t('readerTools.title') }}</span>
         </div>
 
         <section class="reader-menu__section">
-          <div class="reader-menu__label">Text size</div>
-          <div class="reader-menu__choices" role="group" aria-label="Text size">
+          <div class="reader-menu__label">{{ $t('readerTools.textSize') }}</div>
+          <div class="reader-menu__choices" role="group" :aria-label="$t('readerTools.textSize')">
             <button
               v-for="option in fontSizes"
               :key="option.value"
@@ -32,8 +32,8 @@
         </section>
 
         <section class="reader-menu__section">
-          <div class="reader-menu__label">Line spacing</div>
-          <div class="reader-menu__choices" role="group" aria-label="Line spacing">
+          <div class="reader-menu__label">{{ $t('readerTools.lineSpacing') }}</div>
+          <div class="reader-menu__choices" role="group" :aria-label="$t('readerTools.lineSpacing')">
             <button
               v-for="option in lineHeights"
               :key="option.value"
@@ -47,8 +47,8 @@
         </section>
 
         <section class="reader-menu__section">
-          <div class="reader-menu__label">Reading width</div>
-          <div class="reader-menu__choices" role="group" aria-label="Reading width">
+          <div class="reader-menu__label">{{ $t('readerTools.readingWidth') }}</div>
+          <div class="reader-menu__choices" role="group" :aria-label="$t('readerTools.readingWidth')">
             <button
               v-for="option in measures"
               :key="option.value"
@@ -60,14 +60,14 @@
               @click="setPref('measure', option.value)"
             >{{ option.label }}</button>
           </div>
-          <p v-if="isMobile" class="reader-menu__hint">Width follows the screen on phones.</p>
+          <p v-if="isMobile" class="reader-menu__hint">{{ $t('readerTools.widthMobileHint') }}</p>
         </section>
 
         <reader-listen :text="text" :post-key="postKey" :language="language" />
 
         <section v-if="highlightItems.length" class="reader-menu__section reader-menu__highlights">
           <div class="reader-menu__label">
-            Highlights
+            {{ $t('readerTools.highlights') }}
             <span class="reader-menu__count">{{ highlightItems.length }}</span>
           </div>
           <ul class="reader-menu__highlight-list">
@@ -81,8 +81,8 @@
                 round
                 size="sm"
                 icon="delete_outline"
-                aria-label="Remove highlight"
-                title="Remove highlight"
+                :aria-label="$t('readerTools.removeHighlight')"
+                :title="$t('readerTools.removeHighlight')"
                 @click="removeHighlight(item.id)"
               />
             </li>
@@ -90,7 +90,7 @@
         </section>
 
         <div class="reader-menu__foot">
-          <q-btn flat dense no-caps label="Reset reading settings" @click="reset" />
+          <q-btn flat dense no-caps :label="$t('readerTools.resetSettings')" @click="reset" />
         </div>
       </q-card>
     </q-menu>

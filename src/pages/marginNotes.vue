@@ -46,7 +46,7 @@
               @{{ activePost.author }}/{{ activePost.permlink }}
             </router-link>
             <span class="mn-dot">·</span>
-            {{ postBody.length.toLocaleString() }} characters
+            {{ $formatNumber(postBody.length) }} characters
           </p>
 
           <q-banner v-if="postError" class="mn-banner mn-banner--error" rounded>
@@ -387,6 +387,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate, formatNumber } from 'src/i18n'
 import { openLogin } from 'src/utils/openLogin'
 import { isPlainObject, normalizeAccountName } from 'src/utils/primitives'
 import { isValidHiveAccountName } from 'src/services/blog/blogHost'
@@ -615,7 +616,7 @@ export default {
           throw new Error('The post was not found, or it has no readable text body.')
         }
         if (body.length > MAX_LOCATE_BODY) {
-          throw new Error('This post body is too large for margin notes (maximum ' + MAX_LOCATE_BODY.toLocaleString() + ' characters).')
+          throw new Error('This post body is too large for margin notes (maximum ' + formatNumber(MAX_LOCATE_BODY) + ' characters).')
         }
         this.showPaste = false
         this.setActivePost({ author: ref.author, permlink: ref.permlink, body })
@@ -639,7 +640,7 @@ export default {
         return
       }
       if (body.length > MAX_LOCATE_BODY) {
-        this.postError = 'This post body is too large for margin notes (maximum ' + MAX_LOCATE_BODY.toLocaleString() + ' characters).'
+        this.postError = 'This post body is too large for margin notes (maximum ' + formatNumber(MAX_LOCATE_BODY) + ' characters).'
         return
       }
       this.authorInput = ref.author
@@ -1092,7 +1093,7 @@ export default {
     },
     formatDate (value) {
       try {
-        return new Date(value).toLocaleString()
+        return formatDate(value) || value
       } catch {
         return value
       }

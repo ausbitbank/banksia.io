@@ -5,11 +5,11 @@
     no-caps
     dense
     flat
-    :aria-label="isReblogged ? 'Remove your reblog' : 'Reblog this post'"
-    :title="isReblogged ? 'Remove your reblog' : 'Reblog this post'"
+    :aria-label="isReblogged ? $t('reblog.removeAria') : $t('reblog.reblogAria')"
+    :title="isReblogged ? $t('reblog.removeAria') : $t('reblog.reblogAria')"
   >
     <q-icon name="repeat" size="17px" aria-hidden="true" />
-    <span class="reblog-btn__label">{{ isReblogged ? 'Reblogged' : (label || 'Reblog') }}</span>
+    <span class="reblog-btn__label">{{ isReblogged ? $t('reblog.reblogged') : (label || $t('reblog.reblog')) }}</span>
     <!-- A reblog is public on the chain, so both sharing and removing it are
          only sent after this explicit confirmation step. -->
     <q-popup-proxy v-if="loggedInUser" @show="confirming = false">
@@ -17,26 +17,25 @@
         <div class="reblog-card__head">
           <q-icon name="repeat" size="20px" class="reblog-card__icon" aria-hidden="true" />
           <div>
-            <div class="reblog-card__eyebrow">{{ isReblogged ? 'Remove from your blog' : 'Share to your followers' }}</div>
-            <h3 class="reblog-card__title">{{ isReblogged ? 'Remove this reblog?' : 'Reblog this post?' }}</h3>
+            <div class="reblog-card__eyebrow">{{ isReblogged ? $t('reblog.removeEyebrow') : $t('reblog.shareEyebrow') }}</div>
+            <h3 class="reblog-card__title">{{ isReblogged ? $t('reblog.removeTitle') : $t('reblog.reblogTitle') }}</h3>
           </div>
         </div>
         <p class="reblog-card__text">
           <template v-if="isReblogged">
-            @{{ author }}'s post will disappear from your blog and feed. The post itself is not deleted.
+            {{ $t('reblog.removeBody', { author }) }}
           </template>
           <template v-else>
-            @{{ author }}'s post will appear on your blog and feed. It shows publicly on your account, so reblog
-            only posts you are happy to share.
+            {{ $t('reblog.shareBody', { author }) }}
           </template>
         </p>
         <div class="reblog-card__actions">
-          <q-btn flat dense no-caps label="Cancel" color="grey" v-close-popup />
+          <q-btn flat dense no-caps :label="$t('common.cancel')" color="grey" v-close-popup />
           <q-btn
             dense
             no-caps
             :color="isReblogged ? 'red' : 'primary'"
-            :label="isReblogged ? 'Yes, remove' : 'Yes, reblog'"
+            :label="isReblogged ? $t('reblog.yesRemove') : $t('reblog.yesReblog')"
             :loading="busy"
             @click="submit"
           />
@@ -46,6 +45,7 @@
   </q-btn>
 </template>
 <script>
+import { t } from 'src/i18n'
 import { shortFormReblogQueueItem } from 'src/services/shortForm/shortForm'
 
 export default {
@@ -90,7 +90,7 @@ export default {
     async submit () {
       if (this.busy) return
       if (!this.loggedInUser) {
-        this.$q.notify({ type: 'info', message: 'Log in to reblog.' })
+        this.$q.notify({ type: 'info', message: t('reblog.loginRequired') })
         return
       }
       const remove = this.isReblogged
@@ -106,14 +106,14 @@ export default {
         this.$q.notify({
           type: remove ? 'info' : 'positive',
           message: remove
-            ? 'Reblog removal queued for @' + this.author
-            : 'Reblog queued for @' + this.author,
+            ? t('reblog.removalQueued', { author: this.author })
+            : t('reblog.queued', { author: this.author }),
           position: 'top',
           timeout: 2500
         })
         this.$emit('queued', { author: this.author, permlink: this.permlink, reblogged: !remove })
       } catch (error) {
-        this.$q.notify({ type: 'negative', message: error?.message || 'Could not queue the reblog change' })
+        this.$q.notify({ type: 'negative', message: error?.message || t('reblog.queueFailed') })
       } finally {
         this.busy = false
       }

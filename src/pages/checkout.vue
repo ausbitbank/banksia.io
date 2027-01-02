@@ -1,23 +1,20 @@
 <template>
   <q-page class="checkout-page">
     <div class="checkout-shell">
-      <nav class="checkout-crumb" aria-label="Breadcrumb">
+      <nav class="checkout-crumb" :aria-label="$t('checkout.breadcrumbAria')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <router-link to="/cart">Cart</router-link>
+        <router-link to="/cart">{{ $t('checkout.crumbCart') }}</router-link>
         <span aria-hidden="true">/</span>
-        <span>Checkout</span>
+        <span>{{ $t('checkout.crumbCheckout') }}</span>
       </nav>
 
       <header class="checkout-head">
-        <h1 class="checkout-title">Checkout</h1>
-        <p class="checkout-note">
-          Every product and price is read again from Hive before you pay. Your cart
-          link selects the products; it cannot change a price, seller or memo.
-        </p>
+        <h1 class="checkout-title">{{ $t('checkout.title') }}</h1>
+        <p class="checkout-note">{{ $t('checkout.note') }}</p>
       </header>
 
-      <div role="status" v-if="loading" aria-busy="true" aria-label="Loading checkout">
+      <div role="status" v-if="loading" aria-busy="true" :aria-label="$t('checkout.loadingAria')">
         <q-card v-for="n in 3" :key="n" flat bordered class="checkout-card">
           <q-card-section>
             <q-skeleton type="rect" height="22px" width="45%" />
@@ -28,39 +25,36 @@
       </div>
 
       <div v-else-if="error" class="checkout-state" role="alert">
-        <h2>Checkout unavailable</h2>
+        <h2>{{ $t('checkout.unavailableTitle') }}</h2>
         <p>{{ error }}</p>
         <div class="checkout-state__actions">
-          <q-btn outline no-caps color="primary" label="Try again" @click="load" />
-          <q-btn flat no-caps label="Back to cart" to="/cart" />
-          <q-btn flat no-caps label="Your orders" to="/orders" />
+          <q-btn outline no-caps color="primary" :label="$t('checkout.tryAgain')" @click="load" />
+          <q-btn flat no-caps :label="$t('checkout.backToCart')" to="/cart" />
+          <q-btn flat no-caps :label="$t('checkout.yourOrders')" to="/orders" />
         </div>
       </div>
 
       <div v-else-if="!items.length" class="checkout-state">
-        <h2>Nothing to check out</h2>
-        <p>Add a Hive Open Market product to your cart first.</p>
+        <h2>{{ $t('checkout.emptyTitle') }}</h2>
+        <p>{{ $t('checkout.emptyCopy') }}</p>
         <div class="checkout-state__actions">
-          <q-btn outline no-caps color="primary" label="Back to cart" to="/cart" />
-          <q-btn flat no-caps label="Browse blogs" to="/blogs" />
-          <q-btn flat no-caps label="Your orders" to="/orders" />
+          <q-btn outline no-caps color="primary" :label="$t('checkout.backToCart')" to="/cart" />
+          <q-btn flat no-caps :label="$t('checkout.browseBlogs')" to="/blogs" />
+          <q-btn flat no-caps :label="$t('checkout.yourOrders')" to="/orders" />
         </div>
       </div>
 
       <template v-else>
         <q-banner rounded class="checkout-banner checkout-banner--warning">
           <template #avatar><q-icon name="warning" /></template>
-          Each line is a direct Hive transfer to its seller. Banksia takes no
-          platform fee and holds no funds, and there is no escrow or buyer
-          protection. Review every amount and memo in your wallet before
-          approving the active-key operation.
+          {{ $t('checkout.warningBanner') }}
         </q-banner>
 
         <q-banner v-if="!signedIn" rounded class="checkout-banner">
           <template #avatar><q-icon name="login" /></template>
           <div class="checkout-banner__body">
-            <span>Sign in with your Hive account to queue these payments.</span>
-            <q-btn unelevated no-caps color="primary" label="Sign in" @click="signIn" />
+            <span>{{ $t('checkout.signInToQueue') }}</span>
+            <q-btn unelevated no-caps color="primary" :label="$t('checkout.signIn')" @click="signIn" />
           </div>
         </q-banner>
 
@@ -89,19 +83,17 @@
         <q-banner v-if="queued" rounded class="checkout-banner checkout-banner--ok" role="status">
           <template #avatar><q-icon name="check_circle" /></template>
           <div class="checkout-banner__body">
-            <span>
-              {{ queued }} {{ queued === 1 ? 'payment' : 'payments' }} queued, not sent.
-            </span>
+            <span>{{ $t('checkout.queuedPayments', { count: queued }) }}</span>
             <div class="checkout-banner__actions">
               <q-btn
                 outline
                 no-caps
                 color="primary"
                 icon="schedule"
-                label="Review in signing queue"
+                :label="$t('checkout.reviewInQueue')"
                 @click="reviewQueue"
               />
-              <q-btn flat no-caps label="Your orders" to="/orders" />
+              <q-btn flat no-caps :label="$t('checkout.yourOrders')" to="/orders" />
             </div>
           </div>
         </q-banner>
@@ -117,11 +109,11 @@
               <div class="checkout-line__head">
                 <div>
                   <p class="checkout-kicker">
-                    Sold by
+                    {{ $t('checkout.soldBy') }}
                     <router-link :to="'/@' + line.product.author">@{{ line.product.author }}</router-link>
                     <span v-if="line.seller" class="checkout-seller">
-                      <template v-if="line.seller.ageLabel"> · on Hive {{ line.seller.ageLabel }}</template>
-                      <template v-if="line.seller.reputationLabel"> · reputation {{ line.seller.reputationLabel }}</template>
+                      <template v-if="line.seller.ageLabel"> {{ $t('checkout.sellerOnHive', { age: line.seller.ageLabel }) }}</template>
+                      <template v-if="line.seller.reputationLabel"> {{ $t('checkout.sellerReputation', { reputation: line.seller.reputationLabel }) }}</template>
                     </span>
                   </p>
                   <h2 :id="'checkout-line-' + line.key" class="checkout-line__title">
@@ -132,7 +124,7 @@
                       {{ line.product.statusLabel }}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>{{ line.product.priceLabel }} each · quantity {{ line.quantity }}</span>
+                    <span>{{ $t('checkout.eachAndQuantity', { price: line.product.priceLabel, quantity: line.quantity }) }}</span>
                   </p>
                 </div>
                 <p class="checkout-line__amount">{{ line.totalLabel }}</p>
@@ -140,19 +132,19 @@
 
               <div class="checkout-line__details">
                 <p class="checkout-detail">
-                  <span class="checkout-detail__label">Memo</span>
+                  <span class="checkout-detail__label">{{ $t('checkout.memoLabel') }}</span>
                   <code>{{ line.memo }}</code>
                 </p>
                 <p class="checkout-detail">
-                  <span class="checkout-detail__label">Operation</span>
-                  <code>{{ line.operation ? line.operation[0] : 'unavailable' }}</code>
+                  <span class="checkout-detail__label">{{ $t('checkout.operationLabel') }}</span>
+                  <code>{{ line.operation ? line.operation[0] : $t('checkout.unavailable') }}</code>
                 </p>
                 <p v-if="line.product.subscription" class="checkout-detail">
-                  <span class="checkout-detail__label">Recurrence</span>
+                  <span class="checkout-detail__label">{{ $t('checkout.recurrenceLabel') }}</span>
                   <span>
-                    Every {{ line.recurrenceHours }} hours ×
-                    {{ line.executions }} {{ line.executions === 1 ? 'payment' : 'payments' }}
-                    = {{ line.commitmentLabel }} total
+                    {{ $t('checkout.recurrenceEvery', { hours: line.recurrenceHours }) }}
+                    {{ line.executions }} {{ line.executions === 1 ? $t('checkout.paymentOne') : $t('checkout.paymentMany') }}
+                    {{ $t('checkout.recurrenceTotal', { total: line.commitmentLabel }) }}
                   </span>
                 </p>
               </div>
@@ -161,24 +153,18 @@
                 <q-select
                   :model-value="line.executions"
                   :options="executionOptionsFor(line)"
-                  :label="'Payments for ' + line.product.title"
-                  :aria-label="'Number of recurring payments for ' + line.product.title"
+                  :label="$t('checkout.paymentsFor', { title: line.product.title })"
+                  :aria-label="$t('checkout.paymentsForAria', { title: line.product.title })"
                   outlined
                   dense
                   class="checkout-executions__input"
                   @update:model-value="setExecutions(line, $event)"
                 />
-                <p class="checkout-line__meta">
-                  Subscriptions are limited to one per line. Choosing fewer payments
-                  sends a shorter recurrent transfer.
-                </p>
-                <p class="checkout-line__meta">
-                  The first recurring payment executes immediately; Hive requires at
-                  least 2 payments and a total lifetime of at most 730 days.
-                </p>
+                <p class="checkout-line__meta">{{ $t('checkout.subscriptionLimitNote') }}</p>
+                <p class="checkout-line__meta">{{ $t('checkout.subscriptionTermsNote') }}</p>
               </div>
 
-              <p class="checkout-op-label">Exact operation queued</p>
+              <p class="checkout-op-label">{{ $t('checkout.exactOperationQueued') }}</p>
               <pre class="checkout-op">{{ operationJson(line) }}</pre>
             </q-card-section>
           </q-card>
@@ -186,23 +172,18 @@
 
         <div class="checkout-footer">
           <div class="checkout-totals">
-            <p class="checkout-totals__label">Per-payment subtotal</p>
+            <p class="checkout-totals__label">{{ $t('checkout.perPaymentSubtotal') }}</p>
             <p v-for="total in totals" :key="total.ticker" class="checkout-totals__value">
               {{ total.label }}
             </p>
-            <p v-if="totals.length > 1" class="checkout-muted">
-              Currencies are listed separately and are never added together.
-            </p>
-            <p class="checkout-muted">
-              One operation per item. There is no combined payment and HOM memos
-              stay per product.
-            </p>
+            <p v-if="totals.length > 1" class="checkout-muted">{{ $t('checkout.currenciesSeparate') }}</p>
+            <p class="checkout-muted">{{ $t('checkout.oneOperationPerItem') }}</p>
           </div>
 
           <div class="checkout-action">
             <q-banner rounded class="checkout-banner checkout-banner--warning checkout-banner--compact">
               <template #avatar><q-icon name="warning" /></template>
-              No escrow, no buyer protection. The queue is not a broadcast.
+              {{ $t('checkout.noEscrowCompact') }}
             </q-banner>
 
             <q-btn
@@ -219,8 +200,7 @@
             </p>
 
             <p class="checkout-muted">
-              After queueing, review each transfer in the signing queue and approve it
-              with your active key. <router-link to="/cart">Back to cart</router-link>
+              {{ $t('checkout.afterQueueNote') }} <router-link to="/cart">{{ $t('checkout.backToCart') }}</router-link>
             </p>
             <q-btn
               v-if="queued"
@@ -228,7 +208,7 @@
               no-caps
               color="primary"
               icon="schedule"
-              label="Review in signing queue"
+              :label="$t('checkout.reviewInQueue')"
               @click="reviewQueue"
             />
           </div>
@@ -545,6 +525,7 @@ import {
   validateCheckout
 } from 'src/services/shop/shopCart'
 import { useCartStore } from 'src/stores/cart'
+import { t } from 'src/i18n'
 
 export default {
   name: 'CheckoutPage',
@@ -598,22 +579,22 @@ export default {
     removeLabel () {
       const count = this.removable.length
       return count === 1
-        ? 'Remove 1 unavailable item'
-        : 'Remove ' + count + ' unavailable items'
+        ? t('checkout.removeOne')
+        : t('checkout.removeMany', { count })
     },
     canQueue () {
       return Boolean(this.signedIn && this.checkout.ok && this.lines.length && !this.queued)
     },
     queueLabel () {
-      if (this.queued) return 'Payments queued'
+      if (this.queued) return t('checkout.paymentsQueued')
       const count = this.lines.length
-      return count === 1 ? 'Queue 1 payment' : 'Queue ' + count + ' payments'
+      return count === 1 ? t('checkout.queueOne') : t('checkout.queueMany', { count })
     },
     disabledReason () {
-      if (this.queued) return 'Payments are already queued for signing.'
-      if (!this.signedIn) return 'Sign in above to queue payments.'
-      if (!this.checkout.ok) return 'Resolve the issues above before queueing.'
-      if (!this.lines.length) return 'There are no payable items.'
+      if (this.queued) return t('checkout.alreadyQueued')
+      if (!this.signedIn) return t('checkout.signInAbove')
+      if (!this.checkout.ok) return t('checkout.resolveIssues')
+      if (!this.lines.length) return t('checkout.noPayable')
       return ''
     }
   },
@@ -673,12 +654,12 @@ export default {
         }
         this.executions = executions
         if (products.length === 0) {
-          this.error = 'None of the products in this checkout could be loaded from Hive.'
+          this.error = t('checkout.noneLoaded')
         } else {
           this.loadSellers(products).catch(() => {})
         }
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The checkout could not be loaded.'
+        this.error = error && error.message ? error.message : t('checkout.loadFailed')
       } finally {
         this.loading = false
       }
@@ -746,7 +727,7 @@ export default {
       // including the chosen execution count and namespaced entitlement memo.
       const operations = lines.map(line => line.operation)
       if (operations.some(operation => !operation)) {
-        this.queueError = 'One product could not be prepared for payment. Reload and try again.'
+        this.queueError = t('checkout.prepareFailed')
         return
       }
 
@@ -763,7 +744,7 @@ export default {
         const navigation = this.$router.replace({ path: '/checkout' })
         if (navigation && typeof navigation.catch === 'function') navigation.catch(() => {})
         this.$q.notify({
-          message: operations.length + (operations.length === 1 ? ' payment' : ' payments') + ' queued. Nothing has been sent yet.',
+          message: t('checkout.queuedToast', { count: operations.length }),
           color: 'primary',
           icon: 'schedule',
           timeout: 5000
@@ -771,13 +752,13 @@ export default {
       } catch (error) {
         this.queueError = error && error.message
           ? error.message
-          : 'The payments could not be queued.'
+          : t('checkout.queueFailed')
       }
     },
     updateMeta () {
       setPageMeta({
-        title: 'Checkout — banksia.io',
-        description: 'Review Hive Open Market products and queue direct Hive payments.',
+        title: t('checkout.metaTitle'),
+        description: t('checkout.metaDescription'),
         url: '/checkout',
         type: 'website',
         noindex: true

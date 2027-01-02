@@ -133,8 +133,8 @@
           <q-item clickable to="/saved">
             <q-item-section avatar><q-icon name="bookmark" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>Saved posts</q-item-label>
-              <q-item-label caption>reading list on this device</q-item-label>
+              <q-item-label>{{ t('nav.savedPosts') }}</q-item-label>
+              <q-item-label caption>{{ t('nav.savedPostsCaption') }}</q-item-label>
             </q-item-section>
           </q-item>
           <q-item
@@ -164,7 +164,7 @@
               <q-item-label caption :title="t(link.captionKey)">{{ t(link.captionKey) }}</q-item-label>
             </q-item-section>
           </q-item>
-          <q-item-label header class="site-nav__heading">Studio &amp; security</q-item-label>
+          <q-item-label header class="site-nav__heading">{{ t('nav.studioSecurity') }}</q-item-label>
           <q-item
             v-for="link in studioLinks"
             :key="link.key"
@@ -174,18 +174,18 @@
           >
             <q-item-section avatar><q-icon :name="link.icon" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>{{ link.title }}</q-item-label>
-              <q-item-label caption>{{ link.caption }}</q-item-label>
+              <q-item-label>{{ t(link.titleKey) }}</q-item-label>
+              <q-item-label caption :title="t(link.captionKey)">{{ t(link.captionKey) }}</q-item-label>
             </q-item-section>
           </q-item>
           <q-item v-if="loggedInUser" clickable :to="'/@' + loggedInUser + '/till'" :active="isActiveLink({ to: '/@' + loggedInUser + '/till' })">
             <q-item-section avatar><q-icon name="point_of_sale" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>Till</q-item-label>
-              <q-item-label caption>Persistent merchant ledger</q-item-label>
+              <q-item-label>{{ t('nav.till') }}</q-item-label>
+              <q-item-label caption>{{ t('nav.tillCaption') }}</q-item-label>
             </q-item-section>
           </q-item>
-          <q-item-label header class="site-nav__heading">Developers</q-item-label>
+          <q-item-label header class="site-nav__heading">{{ t('nav.developers') }}</q-item-label>
           <q-item
             v-for="link in developerLinks"
             :key="link.key"
@@ -195,8 +195,8 @@
           >
             <q-item-section avatar><q-icon :name="link.icon" aria-hidden="true" /></q-item-section>
             <q-item-section>
-              <q-item-label>{{ link.title }}</q-item-label>
-              <q-item-label caption>{{ link.caption }}</q-item-label>
+              <q-item-label>{{ t(link.titleKey) }}</q-item-label>
+              <q-item-label caption :title="t(link.captionKey)">{{ t(link.captionKey) }}</q-item-label>
             </q-item-section>
           </q-item>
           <q-item v-if="loggedInUser" clickable :to="'/customise/blog?account=' + loggedInUser">
@@ -216,8 +216,8 @@
           <q-item-label header class="site-nav__heading">{{ t('nav.communityLinks') }}</q-item-label>
           <EssentialLink
             v-for="link in externalLinks"
-            :key="link.title"
-            v-bind="link"
+            :key="link.titleKey"
+            v-bind="localizedExternalLink(link)"
           />
           <q-item clickable to="/about">
             <q-item-section avatar><q-icon name="help_outline" aria-hidden="true" /></q-item-section>
@@ -247,8 +247,8 @@
           <router-link to="/created">{{ t('nav.footer.browse') }}</router-link>
           <router-link to="/communities">{{ t('nav.footer.communities') }}</router-link>
           <router-link to="/blogs">{{ t('nav.footer.blogs') }}</router-link>
-          <router-link to="/showcase">Showcase</router-link>
-          <router-link to="/import">Import</router-link>
+          <router-link to="/showcase">{{ t('nav.footer.showcase') }}</router-link>
+          <router-link to="/import">{{ t('nav.footer.import') }}</router-link>
           <router-link to="/blocks">{{ t('nav.footer.blocks') }}</router-link>
           <router-link to="/proposals">{{ t('nav.footer.proposals') }}</router-link>
           <router-link to="/nodes">{{ t('nav.footer.nodes') }}</router-link>
@@ -739,6 +739,13 @@ export default {
         window.setTimeout(load, 1500)
       }
     },
+    localizedExternalLink (link) {
+      return {
+        ...link,
+        title: t(link.titleKey),
+        caption: link.captionKey ? t(link.captionKey) : link.caption
+      }
+    },
     closePerfPanel () {
       const query = { ...this.$route.query }
       delete query.perf
@@ -952,95 +959,95 @@ export default {
         }
       ],
       studioLinks: [
-        { key: 'guard', title: 'Banksia Guard', caption: 'Local signing firewall', icon: 'shield', to: '/guard' },
-        { key: 'passkey-approvals', title: 'Passkey approvals', caption: 'Digest-bound grants', icon: 'key', to: '/security/approvals' },
-        { key: 'device-trust', title: 'Device trust', caption: 'Revocable device keys', icon: 'devices', to: '/devices' },
-        { key: 'kit', title: 'Banksia Kit', caption: 'Encrypted local capsule', icon: 'inventory_2', to: '/kit' },
-        { key: 'draft-rooms', title: 'Draft rooms', caption: 'Encrypted editorial handoff', icon: 'meeting_room', to: '/drafts/rooms' },
-        { key: 'media-vault', title: 'Media vault', caption: 'Originals, rights and usages', icon: 'perm_media', to: '/studio/media' },
-        { key: 'basis', title: 'Basis', caption: 'Cost basis and realized P&L', icon: 'calculate', to: '/portfolio/ledger' },
-        { key: 'treasury', title: 'Treasury Desk', caption: 'Multisig co-signing', icon: 'account_balance_wallet', to: '/treasury' },
-        { key: 'payout-studio', title: 'Payout Studio', caption: 'Splits and settlements', icon: 'payments', to: '/payout-studio' },
-        { key: 'wire', title: 'Banksia Wire', caption: 'Provenance-linked syndication', icon: 'hub', to: '/wire' },
-        { key: 'margin-notes', title: 'Margin notes', caption: 'Anchored discussions', icon: 'sticky_note_2', to: '/margin-notes' },
-        { key: 'recipes', title: 'Banksia Recipes', caption: 'Local rules; never auto-sign', icon: 'rule', to: '/recipes' }
+        { key: 'guard', titleKey: 'nav.links.guard.title', captionKey: 'nav.links.guard.caption', icon: 'shield', to: '/guard' },
+        { key: 'passkey-approvals', titleKey: 'nav.links.passkeyApprovals.title', captionKey: 'nav.links.passkeyApprovals.caption', icon: 'key', to: '/security/approvals' },
+        { key: 'device-trust', titleKey: 'nav.links.deviceTrust.title', captionKey: 'nav.links.deviceTrust.caption', icon: 'devices', to: '/devices' },
+        { key: 'kit', titleKey: 'nav.links.kit.title', captionKey: 'nav.links.kit.caption', icon: 'inventory_2', to: '/kit' },
+        { key: 'draft-rooms', titleKey: 'nav.links.draftRooms.title', captionKey: 'nav.links.draftRooms.caption', icon: 'meeting_room', to: '/drafts/rooms' },
+        { key: 'media-vault', titleKey: 'nav.links.mediaVault.title', captionKey: 'nav.links.mediaVault.caption', icon: 'perm_media', to: '/studio/media' },
+        { key: 'basis', titleKey: 'nav.links.basis.title', captionKey: 'nav.links.basis.caption', icon: 'calculate', to: '/portfolio/ledger' },
+        { key: 'treasury', titleKey: 'nav.links.treasury.title', captionKey: 'nav.links.treasury.caption', icon: 'account_balance_wallet', to: '/treasury' },
+        { key: 'payout-studio', titleKey: 'nav.links.payoutStudio.title', captionKey: 'nav.links.payoutStudio.caption', icon: 'payments', to: '/payout-studio' },
+        { key: 'wire', titleKey: 'nav.links.wire.title', captionKey: 'nav.links.wire.caption', icon: 'hub', to: '/wire' },
+        { key: 'margin-notes', titleKey: 'nav.links.marginNotes.title', captionKey: 'nav.links.marginNotes.caption', icon: 'sticky_note_2', to: '/margin-notes' },
+        { key: 'recipes', titleKey: 'nav.links.recipes.title', captionKey: 'nav.links.recipes.caption', icon: 'rule', to: '/recipes' }
       ],
       developerLinks: [
-        { key: 'action-builder', title: 'Action links', caption: 'Build unsigned handoff links', icon: 'link', to: '/developers/actions' },
-        { key: 'action-review', title: 'Review action link', caption: 'Explicit queue handoff', icon: 'fact_check', to: '/actions/review' },
-        { key: 'embed-builder', title: 'Embeds', caption: 'Read-only cards and oEmbed', icon: 'code', to: '/developers/embed' },
-        { key: 'query-studio', title: 'Query Studio', caption: 'Read-only chain queries', icon: 'manage_search', to: '/developers/query' }
+        { key: 'action-builder', titleKey: 'nav.links.actionBuilder.title', captionKey: 'nav.links.actionBuilder.caption', icon: 'link', to: '/developers/actions' },
+        { key: 'action-review', titleKey: 'nav.links.actionReview.title', captionKey: 'nav.links.actionReview.caption', icon: 'fact_check', to: '/actions/review' },
+        { key: 'embed-builder', titleKey: 'nav.links.embedBuilder.title', captionKey: 'nav.links.embedBuilder.caption', icon: 'code', to: '/developers/embed' },
+        { key: 'query-studio', titleKey: 'nav.links.queryStudio.title', captionKey: 'nav.links.queryStudio.caption', icon: 'manage_search', to: '/developers/query' }
       ],
       externalLinks: [
         {
-          title: 'Developer Docs',
-          caption: 'developers.hive.io',
+          titleKey: 'nav.community.developerDocs.title',
+          captionKey: 'nav.community.developerDocs.caption',
           icon: 'code',
           link: 'https://developers.hive.io'
         },
         {
-          title: 'Hive Source',
-          caption: 'gitlab.syncad.com/hive',
+          titleKey: 'nav.community.hiveSource.title',
+          captionKey: 'nav.community.hiveSource.caption',
           icon: 'code',
           link: 'https://gitlab.syncad.com/hive/'
         },
         {
-          title: 'Site Source',
-          caption: 'github.com/ausbitbank/banksia.io',
+          titleKey: 'nav.community.siteSource.title',
+          captionKey: 'nav.community.siteSource.caption',
           icon: 'code',
           link: 'https://github.com/ausbitbank/banksia.io'
         },
         {
-          title: 'Banksia Discord',
-          caption: 'discord.gg/wBVFKaGEuk',
+          titleKey: 'nav.community.banksiaDiscord.title',
+          captionKey: 'nav.community.banksiaDiscord.caption',
           icon: 'img:/statics/discord.svg',
           link: 'https://discord.gg/wBVFKaGEuk'
         },
         {
-          title: 'Hive Discord',
-          caption: 'myhive.li/discord',
+          titleKey: 'nav.community.hiveDiscord.title',
+          captionKey: 'nav.community.hiveDiscord.caption',
           icon: 'chat',
           link: 'https://myhive.li/discord'
         },
         {
-          title: 'Hive Telegram',
-          caption: 't.me/hiveblockchain',
+          titleKey: 'nav.community.hiveTelegram.title',
+          captionKey: 'nav.community.hiveTelegram.caption',
           icon: 'chat',
           link: 'https://t.me/hiveblockchain'
         },
         {
-          title: 'OpenHive.chat',
-          caption: 'openhive.chat',
+          titleKey: 'nav.community.openHiveChat.title',
+          captionKey: 'nav.community.openHiveChat.caption',
           icon: 'chat',
           link: 'https://openhive.chat'
         },
         {
-          title: 'Browse with peakD',
-          caption: 'peakD.com',
+          titleKey: 'nav.community.peakd.title',
+          captionKey: 'nav.community.peakd.caption',
           icon: 'web',
           link: 'https://peakd.com/@ausbitbank'
         },
         {
-          title: 'Browse with Hive.blog',
-          caption: 'Hive.blog/@ausbitbank',
+          titleKey: 'nav.community.hiveBlog.title',
+          captionKey: 'nav.community.hiveBlog.caption',
           icon: 'web_asset',
           link: 'https://hive.blog/@ausbitbank'
         },
         {
-          title: 'Trade HIVE on Binance',
-          caption: 'Binance.com affiliate link',
+          titleKey: 'nav.community.binance.title',
+          captionKey: 'nav.community.binance.caption',
           icon: 'monetization_on',
           link: 'https://www.binance.com/en/register?ref=WOL9Y5F6'
         },
         {
-          title: 'Buy gift cards & pay bills with Bitrefill',
-          caption: 'Bitrefill.com affiliate link',
+          titleKey: 'nav.community.bitrefill.title',
+          captionKey: 'nav.community.bitrefill.caption',
           icon: 'monetization_on',
           link: 'https://www.bitrefill.com/invite/cs7elmlq'
         },
         {
-          title: 'Anonymous Servers for Crypto',
-          caption: 'Privex.io affiliate link',
+          titleKey: 'nav.community.privex.title',
+          captionKey: 'nav.community.privex.caption',
           icon: 'monetization_on',
           link: 'https://www.privex.io/?r=ausbitbank'
         }

@@ -24,10 +24,12 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
+
 export default {
   name: 'WalletActionDialog',
   props: {
-    eyebrow: { type: String, default: 'Wallet' },
+    eyebrow: { type: String, default: () => t('walletActionDialog.eyebrow') },
     title: { type: String, required: true },
     icon: { type: String, default: 'account_balance_wallet' },
     tone: {
@@ -35,7 +37,7 @@ export default {
       default: 'primary',
       validator: value => ['primary', 'positive', 'warning', 'negative', 'info'].includes(value)
     },
-    closeLabel: { type: String, default: 'Close dialog' },
+    closeLabel: { type: String, default: () => t('walletActionDialog.close') },
     width: { type: String, default: '460px' }
   },
   computed: {

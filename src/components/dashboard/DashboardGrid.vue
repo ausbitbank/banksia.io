@@ -191,7 +191,7 @@
       @keydown.enter.prevent="moveToEndFromKeyboard"
     >
       <q-icon name="arrow_downward" size="16px" aria-hidden="true" />
-      <span>End of layout</span>
+      <span>{{ $t('dashboardGrid.endOfLayout') }}</span>
     </button>
   </div>
 </template>

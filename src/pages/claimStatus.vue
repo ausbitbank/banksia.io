@@ -2,19 +2,19 @@
   <q-page class="claim-status-page">
     <div class="claim-status-shell">
       <page-header
-        eyebrow="Join Hive"
-        title="Claim status"
-        intro="Check whether a sponsor has created a Hive account from your public-key-only claim link. This page only reads public chain data."
+        :eyebrow="$t('claimStatus.eyebrow')"
+        :title="$t('claimStatus.title')"
+        :intro="$t('claimStatus.intro')"
       >
         <template #actions>
-          <q-btn no-caps flat color="primary" icon="arrow_back" label="Back to join" to="/join" />
+          <q-btn no-caps flat color="primary" icon="arrow_back" :label="$t('claimStatus.backToJoin')" to="/join" />
         </template>
       </page-header>
 
       <q-banner v-if="payloadError" class="claim-status-banner claim-status-banner--error" rounded role="alert">
         <template #avatar><q-icon name="info" color="warning" aria-hidden="true" /></template>
-        <strong>We could not read that claim link.</strong>
-        <div class="claim-status-banner__copy">{{ payloadError }} Paste a full claim link below to check its status.</div>
+        <strong>{{ $t('claimStatus.unreadableTitle') }}</strong>
+        <div class="claim-status-banner__copy">{{ payloadError }} {{ $t('claimStatus.pastePrompt') }}</div>
       </q-banner>
 
       <template v-if="payload">
@@ -22,10 +22,10 @@
           <q-card-section>
             <div class="claim-status-summary">
               <div class="claim-status-summary__main">
-                <div class="claim-status-eyebrow">Claim for new account</div>
+                <div class="claim-status-eyebrow">{{ $t('claimStatus.claimForNewAccount') }}</div>
                 <h2 class="claim-status-username">@{{ payload.u }}</h2>
                 <div class="claim-status-meta">
-                  <span>Key fingerprint <code>{{ fingerprint || '…' }}</code></span>
+                  <span>{{ $t('claimStatus.keyFingerprint') }} <code>{{ fingerprint || '…' }}</code></span>
                   <span v-if="ageLabel">{{ ageLabel }}</span>
                 </div>
               </div>
@@ -39,7 +39,7 @@
             <div v-if="checkError" class="claim-status-result claim-status-result--error" role="alert">
               <q-icon name="cloud_off" size="22px" aria-hidden="true" />
               <div>
-                <strong>Could not check the public chain</strong>
+                <strong>{{ $t('claimStatus.checkFailedTitle') }}</strong>
                 <p>{{ checkError }}</p>
               </div>
             </div>
@@ -47,46 +47,34 @@
             <div v-else-if="status === 'created'" class="claim-status-result claim-status-result--ok">
               <q-icon name="check_circle" size="22px" aria-hidden="true" />
               <div>
-                <strong>Account created with matching keys</strong>
-                <p>
-                  The public chain shows @{{ payload.u }} exists and its owner, active, posting and
-                  memo authorities match this claim link. Import your saved keys into SmartLock or
-                  Hive Keychain to sign in. Banksia never needs your password or private keys.
-                </p>
-                <q-btn no-caps outline color="primary" :to="'/@' + payload.u" :label="'View @' + payload.u" />
+                <strong>{{ $t('claimStatus.createdTitle') }}</strong>
+                <p>{{ $t('claimStatus.createdBody', { account: payload.u }) }}</p>
+                <q-btn no-caps outline color="primary" :to="'/@' + payload.u" :label="$t('claimStatus.viewAccount', { account: payload.u })" />
               </div>
             </div>
 
             <div v-else-if="status === 'mismatch'" class="claim-status-result claim-status-result--bad" role="alert">
               <q-icon name="report" size="22px" aria-hidden="true" />
               <div>
-                <strong>Account exists with different keys — do not import these keys</strong>
-                <p>
-                  @{{ payload.u }} already exists on the public chain, but its keys do not match this
-                  claim link. Do not import the keys from this claim. Contact your sponsor before
-                  using the account, and never share your password or private keys with anyone.
-                </p>
-                <q-btn no-caps outline color="primary" :to="'/@' + payload.u" :label="'View @' + payload.u" />
+                <strong>{{ $t('claimStatus.mismatchTitle') }}</strong>
+                <p>{{ $t('claimStatus.mismatchBody', { account: payload.u }) }}</p>
+                <q-btn no-caps outline color="primary" :to="'/@' + payload.u" :label="$t('claimStatus.viewAccount', { account: payload.u })" />
               </div>
             </div>
 
             <div v-else-if="status === 'waiting'" class="claim-status-result claim-status-result--waiting">
               <q-icon name="schedule" size="22px" aria-hidden="true" />
               <div>
-                <strong>Waiting for a sponsor</strong>
-                <p>
-                  The public chain does not show @{{ payload.u }} yet. Send your claim link to a
-                  sponsor, or post it in the Banksia Discord #{{ discordChannel }} channel for free
-                  sponsor-pool review, then check again later.
-                </p>
+                <strong>{{ $t('claimStatus.waitingTitle') }}</strong>
+                <p>{{ $t('claimStatus.waitingBody', { account: payload.u, channel: discordChannel }) }}</p>
               </div>
             </div>
 
             <div v-else class="claim-status-result claim-status-result--waiting">
               <q-icon name="hourglass_top" size="22px" aria-hidden="true" />
               <div>
-                <strong>Checking the public chain…</strong>
-                <p>Reading the account authorities for @{{ payload.u }}.</p>
+                <strong>{{ $t('claimStatus.checkingTitle') }}</strong>
+                <p>{{ $t('claimStatus.checkingBody', { account: payload.u }) }}</p>
               </div>
             </div>
           </q-card-section>
@@ -100,7 +88,7 @@
                 unelevated
                 color="primary"
                 icon="refresh"
-                label="Check again"
+                :label="$t('claimStatus.checkAgain')"
                 :loading="checking"
                 :disable="checking"
                 @click="checkChain()"
@@ -110,16 +98,14 @@
                 outline
                 color="primary"
                 icon="content_copy"
-                label="Copy claim link"
+                :label="$t('claimStatus.copyClaimLink')"
                 @click="copyClaimLink()"
               />
-              <q-btn no-caps flat color="primary" icon="key" label="Create your own keys" to="/join/keys" />
-              <q-btn no-caps flat color="primary" icon="security" label="Recovery policy" to="/join#recovery" />
+              <q-btn no-caps flat color="primary" icon="key" :label="$t('claimStatus.createKeys')" to="/join/keys" />
+              <q-btn no-caps flat color="primary" icon="security" :label="$t('claimStatus.recoveryPolicy')" to="/join#recovery" />
             </div>
             <p class="claim-status-note">
-              This page only reads public chain data. It does not sign or broadcast anything, does not
-              store keys, and the claim link contains public keys only. Never post passwords or
-              private keys.
+              {{ $t('claimStatus.note') }}
             </p>
           </q-card-section>
         </q-card>
@@ -127,18 +113,17 @@
 
       <q-card flat bordered class="claim-status-card">
         <q-card-section>
-          <div class="claim-status-eyebrow">{{ payload ? 'Check another link' : 'No claim loaded' }}</div>
-          <h2 class="claim-status-title">{{ payload ? 'Paste a different claim link' : 'Paste your claim link' }}</h2>
+          <div class="claim-status-eyebrow">{{ payload ? $t('claimStatus.checkAnotherLink') : $t('claimStatus.noClaimLoaded') }}</div>
+          <h2 class="claim-status-title">{{ payload ? $t('claimStatus.pasteDifferentTitle') : $t('claimStatus.pasteTitle') }}</h2>
           <p class="claim-status-copy">
-            A claim link looks like <code>/join/claim-status#claim=…</code> or the
-            <code>/create/claim#claim=…</code> link from the “Create your keys” page. It contains
-            public keys only.
+            {{ $t('claimStatus.linkLooksLike') }} <code>/join/claim-status#claim=…</code> {{ $t('claimStatus.linkOrThe') }}
+            <code>/create/claim#claim=…</code> {{ $t('claimStatus.linkFromPage') }}
           </p>
           <q-input
             v-model="pastedLink"
             outlined
             dense
-            label="Claim link"
+            :label="$t('claimStatus.claimLinkLabel')"
             placeholder="https://banksia.io/join/claim-status#claim=..."
             @keyup.enter="applyPastedLink()"
           />
@@ -152,12 +137,12 @@
               unelevated
               color="primary"
               icon="search"
-              label="Check status"
+              :label="$t('claimStatus.checkStatus')"
               :disable="!pastedLink.trim()"
               @click="applyPastedLink()"
             />
-            <router-link to="/join/keys">Create keys and a claim link</router-link>
-            <router-link to="/join#recovery">Recovery policy</router-link>
+            <router-link to="/join/keys">{{ $t('claimStatus.createKeysAndLink') }}</router-link>
+            <router-link to="/join#recovery">{{ $t('claimStatus.recoveryPolicy') }}</router-link>
           </div>
         </q-card-section>
       </q-card>
@@ -167,6 +152,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { BRAND } from 'src/config/brand'
 import {
@@ -203,8 +189,8 @@ export default {
       if (!this.payload) return ''
       const days = claimAgeDays(this.payload)
       if (days === null) return ''
-      if (days < 1) return 'Created today'
-      return 'Created ' + Math.floor(days) + ' day' + (days < 2 ? '' : 's') + ' ago'
+      if (days < 1) return t('claimStatus.createdToday')
+      return t('claimStatus.createdDaysAgo', { count: Math.floor(days) })
     },
     status () {
       if (this.checkError) return 'error'
@@ -213,11 +199,11 @@ export default {
       return 'waiting'
     },
     statusLabel () {
-      if (this.status === 'created') return 'Account created'
-      if (this.status === 'mismatch') return 'Key mismatch'
-      if (this.status === 'waiting') return 'Waiting for sponsor'
-      if (this.status === 'error') return 'Check failed'
-      return 'Checking'
+      if (this.status === 'created') return t('claimStatus.statusCreated')
+      if (this.status === 'mismatch') return t('claimStatus.statusMismatch')
+      if (this.status === 'waiting') return t('claimStatus.statusWaiting')
+      if (this.status === 'error') return t('claimStatus.statusError')
+      return t('claimStatus.statusChecking')
     },
     statusColor () {
       if (this.status === 'created') return 'green'
@@ -228,8 +214,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Claim status — join Hive',
-      description: 'Check whether a sponsor has created a Hive account from your public-key-only claim link.',
+      title: t('claimStatus.metaTitle'),
+      description: t('claimStatus.metaDescription'),
       url: '/join/claim-status',
       noindex: true
     })
@@ -255,7 +241,7 @@ export default {
         this.applyPayload(payload)
       } catch (error) {
         this.resetPayload()
-        this.payloadError = error?.message || 'This claim link is not valid.'
+        this.payloadError = error?.message || t('claimStatus.invalidLink')
       }
     },
     resetPayload () {
@@ -310,11 +296,11 @@ export default {
       try {
         payload = claimFromLink(raw)
       } catch (error) {
-        this.pasteError = error?.message || 'This claim link is not valid.'
+        this.pasteError = error?.message || t('claimStatus.invalidLink')
         return
       }
       if (!payload) {
-        this.pasteError = 'That does not look like a Banksia claim link. It should contain #claim=…'
+        this.pasteError = t('claimStatus.notClaimLink')
         return
       }
       this.pasteError = ''
@@ -336,7 +322,7 @@ export default {
         this.hasChecked = true
       } catch {
         if (token !== this.checkToken) return
-        this.checkError = 'Could not check @' + payload.u + ' on the public Hive chain. Try again.'
+        this.checkError = t('claimStatus.checkError', { account: payload.u })
       } finally {
         if (token === this.checkToken) this.checking = false
       }
@@ -347,7 +333,7 @@ export default {
       try {
         await copyToClipboard(buildClaimLink(this.payload, origin))
         this.$q.notify({
-          message: 'Claim link copied.',
+          message: t('claimStatus.copied'),
           color: 'primary',
           icon: 'content_copy',
           position: 'top',
@@ -355,7 +341,7 @@ export default {
         })
       } catch {
         this.$q.notify({
-          message: 'Could not copy the claim link. Select it and copy it manually.',
+          message: t('claimStatus.copyFailed'),
           color: 'negative',
           icon: 'error',
           position: 'top'

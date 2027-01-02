@@ -6,6 +6,7 @@
 
 import { storageGet, storageRemove, storageSetJson as storageSet } from 'src/utils/storage'
 
+import { t } from '../i18n'
 import { safeExternalUrl } from '../utils/safeUrl'
 import { ignoreError } from 'src/utils/bestEffort'
 
@@ -39,25 +40,25 @@ function fileExtension (file) {
 }
 
 export function validateImageFile (file, { maxBytes = MAX_IMAGE_BYTES } = {}) {
-  if (!file) return { ok: false, error: 'Choose an image first.' }
+  if (!file) return { ok: false, error: t('imageHost.error.chooseImage') }
   const name = String(file.name || 'image')
   const type = String(file.type || '').toLowerCase()
   const size = Number(file.size || 0)
 
   if (REJECTED_EXTENSIONS.test(name) || /hei[cf]/i.test(type)) {
-    return { ok: false, error: 'HEIC/HEIF photos need converting to JPEG before upload.' }
+    return { ok: false, error: t('imageHost.error.heic') }
   }
   if (type && !ALLOWED_TYPES.has(type) && !type.startsWith('image/')) {
-    return { ok: false, error: 'That file is not an image.' }
+    return { ok: false, error: t('imageHost.error.notImage') }
   }
   if (!type && !ALLOWED_EXTENSIONS.test(name)) {
-    return { ok: false, error: 'Use a JPEG, PNG, GIF, WebP, AVIF, BMP or SVG image.' }
+    return { ok: false, error: t('imageHost.error.formats') }
   }
-  if (size <= 0) return { ok: false, error: 'That file is empty.' }
+  if (size <= 0) return { ok: false, error: t('imageHost.error.empty') }
   if (size > maxBytes) {
     return {
       ok: false,
-      error: 'Images are limited to ' + Math.round(maxBytes / (1024 * 1024)) + ' MB.'
+      error: t('imageHost.error.sizeLimit', { max: Math.round(maxBytes / (1024 * 1024)) })
     }
   }
   return { ok: true, type: type || 'image', extension: fileExtension(file) }
@@ -81,7 +82,7 @@ export function buildImageSigningPayload (bytes) {
  */
 export async function buildImageChecksumSigningPayload (bytes) {
   if (!globalThis.crypto?.subtle) {
-    throw new Error('SHA-256 is not available in this environment.')
+    throw new Error(t('imageHost.error.checksumUnavailable'))
   }
   const source = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
   const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', source))
@@ -93,22 +94,22 @@ export async function buildImageChecksumSigningPayload (bytes) {
 }
 
 export async function readImageBytes (file) {
-  if (!file) throw new Error('Choose an image first.')
+  if (!file) throw new Error(t('imageHost.error.chooseImage'))
   if (typeof file.arrayBuffer === 'function') {
     return new Uint8Array(await file.arrayBuffer())
   }
   return new Promise((resolve, reject) => {
     if (typeof FileReader === 'undefined') {
-      reject(new Error('This browser cannot read the selected image.'))
+      reject(new Error(t('imageHost.error.readUnavailable')))
       return
     }
     const reader = new FileReader()
     reader.onload = () => {
       const result = reader.result
       if (result instanceof ArrayBuffer) resolve(new Uint8Array(result))
-      else reject(new Error('This browser cannot read the selected image.'))
+      else reject(new Error(t('imageHost.error.readUnavailable')))
     }
-    reader.onerror = () => reject(new Error('Could not read the selected image.'))
+    reader.onerror = () => reject(new Error(t('imageHost.error.readFailed')))
     reader.readAsArrayBuffer(file)
   })
 }
@@ -116,8 +117,8 @@ export async function readImageBytes (file) {
 function uploadPathParts (username, signature) {
   const account = String(username || '').trim().toLowerCase()
   const sig = String(signature || '').trim()
-  if (!ACCOUNT_RE.test(account)) throw new Error('A valid Hive account is required to upload.')
-  if (!sig) throw new Error('The upload signature is missing.')
+  if (!ACCOUNT_RE.test(account)) throw new Error(t('imageHost.error.accountRequired'))
+  if (!sig) throw new Error(t('imageHost.error.signatureMissing'))
   return { account: encodeURIComponent(account), signature: encodeURIComponent(sig) }
 }
 
@@ -151,16 +152,16 @@ export function formatUploadAge (uploadedAt, now = Date.now()) {
   const time = Number(uploadedAt)
   if (!Number.isFinite(time) || time <= 0) return ''
   const minutes = Math.floor(Math.max(0, Number(now) - time) / 60000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return minutes + ' min ago'
+  if (minutes < 1) return t('imageHost.age.justNow')
+  if (minutes < 60) return t('imageHost.age.minutes', { count: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago')
+  if (hours < 24) return t('imageHost.age.hours', { count: hours })
   const days = Math.floor(hours / 24)
-  if (days < 30) return days + (days === 1 ? ' day ago' : ' days ago')
+  if (days < 30) return t('imageHost.age.days', { count: days })
   const months = Math.floor(days / 30)
-  if (months < 12) return months + (months === 1 ? ' month ago' : ' months ago')
+  if (months < 12) return t('imageHost.age.months', { count: months })
   const years = Math.floor(days / 365)
-  return years + (years === 1 ? ' year ago' : ' years ago')
+  return t('imageHost.age.years', { count: years })
 }
 
 /**
@@ -217,7 +218,7 @@ function errorFromResponse (status, data) {
   const error = new Error(
     data?.error?.name ||
     data?.message ||
-    'The image host rejected the upload (HTTP ' + status + ').'
+    t('imageHost.error.http', { status })
   )
   error.code = data?.error?.name || 'upload_failed'
   error.info = data?.error?.info || null
@@ -227,12 +228,12 @@ function errorFromResponse (status, data) {
 
 export function imageHostErrorMessage (error) {
   const code = String(error?.code || '').toLowerCase()
-  if (code.includes('signature')) return 'The image host rejected the signature. Try signing in again and retry.'
-  if (code.includes('rate') || code.includes('limit')) return 'The image host rate limit was reached. Try again later.'
-  if (code.includes('size') || code.includes('large')) return 'That image is too large for the image host.'
-  if (code.includes('type') || code.includes('format')) return 'The image host does not support that image format.'
-  if (code.includes('reputation')) return 'This account does not meet the image host reputation requirement.'
-  return error?.message || 'The upload failed. Try again.'
+  if (code.includes('signature')) return t('imageHost.error.rejectedSignature')
+  if (code.includes('rate') || code.includes('limit')) return t('imageHost.error.rateLimited')
+  if (code.includes('size') || code.includes('large')) return t('imageHost.error.tooLarge')
+  if (code.includes('type') || code.includes('format')) return t('imageHost.error.unsupportedFormat')
+  if (code.includes('reputation')) return t('imageHost.error.reputation')
+  return error?.message || t('imageHost.error.uploadFailed')
 }
 
 function parseResponseJson (text) {
@@ -249,11 +250,11 @@ function uploadWithXhr ({ url, file, onProgress, signal, xhrFactory }) {
     try {
       xhr = xhrFactory ? xhrFactory() : new XMLHttpRequest()
     } catch {
-      reject(new Error('Uploads are not available in this browser.'))
+      reject(new Error(t('imageHost.error.uploadsUnavailable')))
       return
     }
     if (!xhr || typeof xhr.open !== 'function') {
-      reject(new Error('Uploads are not available in this browser.'))
+      reject(new Error(t('imageHost.error.uploadsUnavailable')))
       return
     }
 
@@ -265,7 +266,7 @@ function uploadWithXhr ({ url, file, onProgress, signal, xhrFactory }) {
       callback(value)
     }
     const abortError = () => {
-      const error = new Error('Upload cancelled.')
+      const error = new Error(t('imageHost.error.cancelled'))
       error.code = 'aborted'
       error.name = 'AbortError'
       return error
@@ -288,8 +289,8 @@ function uploadWithXhr ({ url, file, onProgress, signal, xhrFactory }) {
         onProgress(Math.min(100, Math.max(0, Math.round((event.loaded / event.total) * 100))))
       }
     }
-    xhr.onerror = () => settle(reject, new Error('Could not reach the image host. Check your connection and retry.'))
-    xhr.ontimeout = () => settle(reject, new Error('The image host timed out. Check your connection and retry.'))
+    xhr.onerror = () => settle(reject, new Error(t('imageHost.error.network')))
+    xhr.ontimeout = () => settle(reject, new Error(t('imageHost.error.timeout')))
     xhr.onabort = () => settle(reject, abortError())
     xhr.onload = () => {
       const data = parseResponseJson(xhr.responseText)
@@ -299,7 +300,7 @@ function uploadWithXhr ({ url, file, onProgress, signal, xhrFactory }) {
       }
       const uploaded = safeExternalUrl(data?.url)
       if (!uploaded) {
-        settle(reject, new Error('The image host returned an invalid URL.'))
+        settle(reject, new Error(t('imageHost.error.invalidUrl')))
         return
       }
       if (typeof onProgress === 'function') onProgress(100)
@@ -311,7 +312,7 @@ function uploadWithXhr ({ url, file, onProgress, signal, xhrFactory }) {
     try {
       xhr.send(form)
     } catch (error) {
-      const wrapped = new Error('Could not reach the image host. Check your connection and retry.')
+      const wrapped = new Error(t('imageHost.error.network'))
       wrapped.cause = error
       settle(reject, wrapped)
     }
@@ -339,7 +340,7 @@ export async function uploadImage ({
   const validation = validateImageFile(file)
   if (!validation.ok) throw new Error(validation.error)
   if (signal?.aborted) {
-    const error = new Error('Upload cancelled.')
+    const error = new Error(t('imageHost.error.cancelled'))
     error.code = 'aborted'
     error.name = 'AbortError'
     throw error
@@ -362,12 +363,12 @@ export async function uploadImage ({
     response = await fetchImpl(url, { method: 'POST', body: form, signal })
   } catch (error) {
     if (error?.name === 'AbortError' || signal?.aborted) {
-      const aborted = new Error('Upload cancelled.')
+      const aborted = new Error(t('imageHost.error.cancelled'))
       aborted.code = 'aborted'
       aborted.name = 'AbortError'
       throw aborted
     }
-    const wrapped = new Error('Could not reach the image host. Check your connection and retry.')
+    const wrapped = new Error(t('imageHost.error.network'))
     wrapped.cause = error
     throw wrapped
   }
@@ -382,7 +383,7 @@ export async function uploadImage ({
 
   if (!response.ok) throw errorFromResponse(response.status, data)
   const uploaded = safeExternalUrl(data?.url)
-  if (!uploaded) throw new Error('The image host returned an invalid URL.')
+  if (!uploaded) throw new Error(t('imageHost.error.invalidUrl'))
   if (typeof onProgress === 'function') onProgress(100)
   return uploaded
 }

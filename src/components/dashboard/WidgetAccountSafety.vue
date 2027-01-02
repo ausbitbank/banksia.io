@@ -2,10 +2,10 @@
   <div class="dw-safety">
     <q-card-section class="home-panel__head dw-safety__head">
       <div>
-        <div class="home-eyebrow">Warning only</div>
+        <div class="home-eyebrow">{{ $t('widgetAccountSafety.eyebrow') }}</div>
         <h2 class="home-panel__title">
           <template v-if="targetAccount">@{{ targetAccount }}</template>
-          <template v-else>Account safety</template>
+          <template v-else>{{ $t('widgetAccountSafety.title') }}</template>
         </h2>
       </div>
       <q-btn
@@ -13,8 +13,8 @@
         dense
         round
         icon="refresh"
-        aria-label="Recheck the warning lists"
-        title="Recheck the warning lists"
+        :aria-label="$t('widgetAccountSafety.recheckAria')"
+        :title="$t('widgetAccountSafety.recheckAria')"
         :loading="loading"
         :disable="!targetAccount"
         @click="load(true)"
@@ -24,8 +24,8 @@
     <dashboard-widget-state
       v-if="!targetAccount"
       state="guest"
-      guest-title="Log in to check this account"
-      guest-text="The check compares one public account name against curated warning lists. Nothing is hidden or blocked."
+      :guest-title="$t('widgetAccountSafety.guestTitle')"
+      :guest-text="$t('widgetAccountSafety.guestText')"
     />
 
     <dashboard-widget-state
@@ -49,8 +49,8 @@
       <div v-if="!selectedSources.length" class="dw-safety__state">
         <q-icon name="tune" size="22px" aria-hidden="true" />
         <div>
-          <strong>No lists selected.</strong>
-          <span>Choose at least one warning list in widget settings.</span>
+          <strong>{{ $t('widgetAccountSafety.noListsSelected') }}</strong>
+          <span>{{ $t('widgetAccountSafety.noListsSelectedHint') }}</span>
         </div>
       </div>
 
@@ -64,13 +64,13 @@
           <div class="dw-safety__verdict-copy">
             <strong>{{ summary.levelLabel }}</strong>
             <span v-if="summary.level === 'listed'">
-              {{ summary.matches.length }} warning list{{ summary.matches.length === 1 ? '' : 's' }} names this account.
+              {{ $t('widgetAccountSafety.warningListMatch', { count: summary.matches.length }) }}
             </span>
             <span v-else-if="summary.level === 'clear'">
-              No match in {{ summary.checked }} checked list{{ summary.checked === 1 ? '' : 's' }}.
+              {{ $t('widgetAccountSafety.clearMatch', { count: summary.checked }) }}
             </span>
             <span v-else-if="summary.level === 'partial'">
-              {{ summary.checked }} of {{ summary.total }} lists checked. A missing list could still contain this account.
+              {{ $t('widgetAccountSafety.partialMatch', { checked: summary.checked, total: summary.total }) }}
             </span>
           </div>
         </q-card-section>
@@ -79,17 +79,17 @@
           <li v-for="match in summary.matches" :key="match.id">
             <div class="dw-safety__match-main">
               <span class="dw-safety__match-title">{{ match.title }}</span>
-              <span class="dw-safety__match-meta">List by @{{ match.owner }} · as of {{ match.asOf }}</span>
+              <span class="dw-safety__match-meta">{{ $t('widgetAccountSafety.matchMeta', { owner: match.owner, asOf: match.asOf }) }}</span>
               <span v-if="showCaution" class="dw-safety__match-caution">{{ match.caution }}</span>
             </div>
-            <router-link :to="'/@' + match.owner" class="dw-safety__link">Source</router-link>
+            <router-link :to="'/@' + match.owner" class="dw-safety__link">{{ $t('widgetAccountSafety.source') }}</router-link>
           </li>
         </ul>
 
         <ul v-if="summary.failures.length" class="dw-safety__failures">
           <li v-for="failure in summary.failures" :key="'fail-' + failure.id">
             <q-icon name="report_problem" size="14px" aria-hidden="true" />
-            <span>{{ failure.title }} could not be read.</span>
+            <span>{{ $t('widgetAccountSafety.failureUnread', { title: failure.title }) }}</span>
           </li>
         </ul>
 
@@ -99,8 +99,8 @@
         </p>
 
         <q-card-section class="home-panel__footer dw-safety__footer">
-          <router-link to="/settings/moderation">Moderation lists</router-link>
-          <router-link :to="'/@' + targetAccount">Open @{{ targetAccount }}</router-link>
+          <router-link to="/settings/moderation">{{ $t('widgetAccountSafety.moderationLists') }}</router-link>
+          <router-link :to="'/@' + targetAccount">{{ $t('widgetAccountSafety.openAccount', { account: targetAccount }) }}</router-link>
           <span>{{ checkedLabel }}</span>
         </q-card-section>
       </template>
@@ -316,6 +316,7 @@ import {
   safetySummary
 } from 'src/services/account/accountSafety'
 import { fetchModerationListNames } from 'src/services/moderation/moderationData'
+import { formatDate, t } from 'src/i18n'
 
 export default {
   name: 'WidgetAccountSafety',
@@ -354,10 +355,12 @@ export default {
       return 'search'
     },
     checkedLabel () {
-      if (!this.checkedAt) return 'Not checked'
-      return 'Checked ' + new Date(this.checkedAt).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit'
+      if (!this.checkedAt) return t('widgetAccountSafety.notChecked')
+      return t('widgetAccountSafety.checkedAt', {
+        time: formatDate(this.checkedAt, {
+          hour: '2-digit',
+          minute: '2-digit'
+        })
       })
     }
   },
@@ -422,12 +425,12 @@ export default {
           return {
             id: ids[index],
             error: result.status === 'rejected'
-              ? (result.reason?.message || 'List read failed')
-              : 'List unavailable'
+              ? (result.reason?.message || t('widgetAccountSafety.listReadFailed'))
+              : t('widgetAccountSafety.listUnavailable')
           }
         })
         const allFailed = this.reads.length > 0 && this.reads.every(read => read.error)
-        if (allFailed) this.error = 'The warning lists could not be read. Nothing was checked.'
+        if (allFailed) this.error = t('widgetAccountSafety.loadFailed')
         this.loaded = true
         this.checkedAccount = name
         this.checkedAt = Date.now()

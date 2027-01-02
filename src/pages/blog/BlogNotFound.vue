@@ -1,13 +1,13 @@
 <template>
   <div class="blog-not-found">
     <p class="blog-not-found__code">404</p>
-    <h1 class="blog-not-found__title">Page not found</h1>
+    <h1 class="blog-not-found__title">{{ $t('blogNotFound.title') }}</h1>
     <p class="blog-not-found__text">
-      That address is not part of @{{ accountName }}'s blog.
+      {{ $t('blogNotFound.text', { account: accountName }) }}
     </p>
     <div class="blog-not-found__actions">
-      <router-link to="/" class="blog-not-found__link">Back to the blog</router-link>
-      <a :href="blog.apexUrl + '/search'" class="blog-not-found__link">Search Banksia</a>
+      <router-link to="/" class="blog-not-found__link">{{ $t('blogNotFound.backToBlog') }}</router-link>
+      <a :href="blog.apexUrl + '/search'" class="blog-not-found__link">{{ $t('blogNotFound.searchBanksia') }}</a>
     </div>
   </div>
 </template>
@@ -54,6 +54,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import { setPageMeta } from 'src/utils/pageMeta'
 import { useBlogStore } from 'src/stores/blog'
 
@@ -70,8 +71,8 @@ export default {
   mounted () {
     if (typeof window === 'undefined') return
     setPageMeta({
-      title: 'Page not found — ' + useBlogStore().title,
-      description: 'The requested page could not be found.',
+      title: t('blogNotFound.metaTitle', { blog: useBlogStore().title }),
+      description: t('blogNotFound.metaDescription'),
       url: window.location.pathname,
       baseUrl: window.location.origin,
       noindex: true

@@ -4,6 +4,8 @@
 // be malformed, truncated or carry unexpected types. Callers get plain strings
 // and arrays only, rendered with text interpolation (never v-html).
 
+import { t } from '../../i18n'
+
 export const NFT_CUSTOM_JSON_ID = 'NFT'
 export const NFT_TRX_ID_PATTERN = /^[0-9a-fA-F]{40}$/
 
@@ -106,9 +108,9 @@ export function normalizeNftAction (raw) {
  * single object or an array of actions; malformed JSON yields `ok: false`.
  */
 export function decodeNftCustomJson (opData) {
-  if (!isNftCustomJson(opData)) return { ok: false, error: 'Not an NFT operation', actions: [] }
+  if (!isNftCustomJson(opData)) return { ok: false, error: t('nftProtocol.error.notOperation'), actions: [] }
   const parsed = parseJsonField(opData.json)
-  if (!parsed.ok) return { ok: false, error: 'Invalid NFT JSON', actions: [] }
+  if (!parsed.ok) return { ok: false, error: t('nftProtocol.error.invalidJson'), actions: [] }
   const list = Array.isArray(parsed.value) ? parsed.value : [parsed.value]
   const actions = list.map(normalizeNftAction).filter(Boolean)
   return { ok: true, error: '', actions }
@@ -117,7 +119,9 @@ export function decodeNftCustomJson (opData) {
 function shortList (values, max = MAX_SUMMARY_ITEMS) {
   if (!values.length) return ''
   const shown = values.slice(0, max).join(', ')
-  return values.length > max ? shown + ' +' + (values.length - max) + ' more' : shown
+  return values.length > max
+    ? t('nftProtocol.description.more', { shown, more: values.length - max })
+    : shown
 }
 
 /**
@@ -125,33 +129,52 @@ function shortList (values, max = MAX_SUMMARY_ITEMS) {
  * returned as plain text; callers must interpolate, never inject as HTML.
  */
 export function describeNftAction (action) {
-  if (!action) return 'NFT action'
-  const symbol = action.symbol || [action.creator, action.tokenSymbol].filter(Boolean).join('/') || 'unknown token'
+  if (!action) return t('nftProtocol.description.fallback')
+  const symbol = action.symbol || [action.creator, action.tokenSymbol].filter(Boolean).join('/') || t('nftProtocol.description.unknownToken')
   const ids = action.ids.length
-  const idLabel = ids ? ids + ' token' + (ids === 1 ? '' : 's') : ''
+  const idLabel = ids
+    ? t('nftProtocol.description.tokens', { count: ids })
+    : ''
+  const tokenList = idLabel || t('nftProtocol.description.tokensFallback')
   switch (action.action) {
     case 'register':
-      return 'registered ' + symbol + (action.name ? ' (' + action.name + ')' : '')
+      return action.name
+        ? t('nftProtocol.description.registeredNamed', { symbol, name: action.name })
+        : t('nftProtocol.description.registered', { symbol })
     case 'modify':
-      return 'modified ' + symbol
+      return t('nftProtocol.description.modified', { symbol })
     case 'issue': {
       const recipient = action.to || action.holder
-      return 'issued ' + symbol + (recipient ? ' to @' + recipient : '') +
-        (action.soulbound ? ' · soulbound' : '')
+      return t('nftProtocol.description.issued', {
+        symbol,
+        recipient: recipient ? t('nftProtocol.description.issuedTo', { recipient }) : '',
+        soulbound: action.soulbound ? t('nftProtocol.description.soulboundSuffix') : ''
+      })
     }
     case 'soulbind':
-      return 'soulbound ' + (idLabel || 'tokens') + ' of ' + symbol
+      return t('nftProtocol.description.soulbound', { tokens: tokenList, symbol })
     case 'set_data':
-      return 'updated data on ' + (idLabel || 'tokens') + ' of ' + symbol
+      return t('nftProtocol.description.setData', { tokens: tokenList, symbol })
     case 'update_tags':
-      return 'updated tags on ' + (idLabel || 'tokens') + ' of ' + symbol +
-        (action.tags.length ? ' · ' + shortList(action.tags) : '')
+      return t('nftProtocol.description.updateTags', {
+        tokens: tokenList,
+        symbol,
+        tags: action.tags.length ? t('nftProtocol.description.tagsSuffix', { tags: shortList(action.tags) }) : ''
+      })
     case 'transfer': {
-      const destination = action.to === 'null' ? 'burn' : 'to @' + (action.to || 'unknown')
-      return 'transferred ' + (idLabel || 'tokens') + ' of ' + symbol + ' ' + destination
+      const destination = action.to === 'null'
+        ? t('nftProtocol.description.burn')
+        : t('nftProtocol.description.toRecipient', {
+            recipient: action.to || t('nftProtocol.description.unknownRecipient')
+          })
+      return t('nftProtocol.description.transferred', {
+        tokens: tokenList,
+        symbol,
+        destination
+      })
     }
     default:
-      return action.action + ' on ' + symbol
+      return t('nftProtocol.description.other', { action: action.action, symbol })
   }
 }
 

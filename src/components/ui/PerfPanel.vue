@@ -1,62 +1,62 @@
 <template>
-  <aside class="perf-panel" role="complementary" aria-label="Performance diagnostics">
+  <aside class="perf-panel" role="complementary" :aria-label="$t('perfPanel.diagnosticsAria')">
     <q-card flat bordered class="home-card home-panel">
       <q-card-section class="home-panel__head perf-panel__head">
         <div>
-          <div class="home-eyebrow">Developer</div>
-          <h2 class="home-panel__title">Runtime status</h2>
+          <div class="home-eyebrow">{{ $t('perfPanel.eyebrow') }}</div>
+          <h2 class="home-panel__title">{{ $t('perfPanel.title') }}</h2>
           <div class="perf-panel__route">{{ routePath }}</div>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close performance panel" title="Close performance panel" @click="$emit('close')" />
+        <q-btn flat dense round icon="close" :aria-label="$t('perfPanel.closeAria')" :title="$t('perfPanel.closeAria')" @click="$emit('close')" />
       </q-card-section>
 
       <div class="perf-panel__body">
         <section class="perf-panel__section" aria-labelledby="perf-assets-title">
-          <h3 id="perf-assets-title" class="perf-panel__title">Loaded assets</h3>
+          <h3 id="perf-assets-title" class="perf-panel__title">{{ $t('perfPanel.loadedAssets') }}</h3>
           <dl class="perf-panel__facts">
             <div><dt>JavaScript</dt><dd>{{ chunkSummary.js }}</dd></div>
             <div><dt>CSS</dt><dd>{{ chunkSummary.css }}</dd></div>
-            <div><dt>Initial JS budget</dt><dd>{{ chunkSummary.initial }}</dd></div>
+            <div><dt>{{ $t('perfPanel.initialJsBudget') }}</dt><dd>{{ chunkSummary.initial }}</dd></div>
           </dl>
         </section>
 
         <section class="perf-panel__section" aria-labelledby="perf-cache-title">
-          <h3 id="perf-cache-title" class="perf-panel__title">Read cache</h3>
+          <h3 id="perf-cache-title" class="perf-panel__title">{{ $t('perfPanel.readCache') }}</h3>
           <dl class="perf-panel__facts">
-            <div><dt>Hit rate</dt><dd>{{ cache.hitRate === null ? '—' : cache.hitRate + '%' }}</dd></div>
-            <div><dt>Hits / misses</dt><dd>{{ cache.hits }} / {{ cache.misses }}</dd></div>
-            <div><dt>Stale hits</dt><dd>{{ cache.staleHits }}</dd></div>
+            <div><dt>{{ $t('perfPanel.hitRate') }}</dt><dd>{{ cache.hitRate === null ? '—' : cache.hitRate + '%' }}</dd></div>
+            <div><dt>{{ $t('perfPanel.hitsMisses') }}</dt><dd>{{ cache.hits }} / {{ cache.misses }}</dd></div>
+            <div><dt>{{ $t('perfPanel.staleHits') }}</dt><dd>{{ cache.staleHits }}</dd></div>
           </dl>
         </section>
 
         <section class="perf-panel__section" aria-labelledby="perf-api-title">
-          <h3 id="perf-api-title" class="perf-panel__title">API client</h3>
+          <h3 id="perf-api-title" class="perf-panel__title">{{ $t('perfPanel.apiClient') }}</h3>
           <dl class="perf-panel__facts">
-            <div><dt>Requests</dt><dd>{{ requests.total }} · {{ requests.successRate === null ? '—' : requests.successRate + '%' }} ok</dd></div>
-            <div><dt>Latency p50 / p95</dt><dd>{{ latency.p50 === null ? '—' : latency.p50 + ' / ' + latency.p95 + ' ms' }}</dd></div>
-            <div><dt>Retries / failovers</dt><dd>{{ attempts.retries }} / {{ attempts.failovers }}</dd></div>
-            <div><dt>Timeouts / aborts</dt><dd>{{ attempts.timeouts }} / {{ requests.aborted }}</dd></div>
+            <div><dt>{{ $t('perfPanel.requests') }}</dt><dd>{{ $t('perfPanel.requestsValue', { total: requests.total, rate: requests.successRate === null ? '—' : requests.successRate + '%' }) }}</dd></div>
+            <div><dt>{{ $t('perfPanel.latency') }}</dt><dd>{{ latency.p50 === null ? '—' : latency.p50 + ' / ' + latency.p95 + ' ms' }}</dd></div>
+            <div><dt>{{ $t('perfPanel.retriesFailovers') }}</dt><dd>{{ attempts.retries }} / {{ attempts.failovers }}</dd></div>
+            <div><dt>{{ $t('perfPanel.timeoutsAborts') }}</dt><dd>{{ attempts.timeouts }} / {{ requests.aborted }}</dd></div>
           </dl>
         </section>
 
         <section class="perf-panel__section" aria-labelledby="perf-nodes-title">
-          <h3 id="perf-nodes-title" class="perf-panel__title">API nodes</h3>
+          <h3 id="perf-nodes-title" class="perf-panel__title">{{ $t('perfPanel.apiNodes') }}</h3>
           <ul class="perf-panel__nodes">
             <li v-for="node in nodes" :key="node.url" :class="{ 'is-active': node.active, 'is-cooling': node.coolingDown }">
               <span class="perf-panel__node-url">{{ prettyUrl(node.url) }}</span>
               <span class="perf-panel__node-meta">
-                <span v-if="node.active" class="perf-panel__chip">active</span>
-                <span v-if="node.coolingDown" class="perf-panel__chip perf-panel__chip--warn">cooling</span>
+                <span v-if="node.active" class="perf-panel__chip">{{ $t('perfPanel.nodeActive') }}</span>
+                <span v-if="node.coolingDown" class="perf-panel__chip perf-panel__chip--warn">{{ $t('perfPanel.nodeCooling') }}</span>
                 <span v-if="node.lastLatency !== null">{{ Math.round(node.lastLatency) }} ms</span>
                 <span v-else>—</span>
-                <span v-if="node.consecutiveFailures">{{ node.consecutiveFailures }} fail</span>
+                <span v-if="node.consecutiveFailures">{{ $t('perfPanel.failCount', { count: node.consecutiveFailures }) }}</span>
               </span>
             </li>
           </ul>
         </section>
 
         <details class="perf-panel__chunks">
-          <summary>Largest loaded chunks</summary>
+          <summary>{{ $t('perfPanel.largestChunks') }}</summary>
           <ol>
             <li v-for="chunk in chunks" :key="chunk.url">
               <span>{{ chunk.name }}</span>
@@ -66,7 +66,7 @@
         </details>
 
         <div class="perf-panel__foot">
-          <span>Updates every 2s · <code>?perf=1</code></span>
+          <span>{{ $t('perfPanel.updatesEvery') }} · <code>?perf=1</code></span>
           <span v-if="updatedAt">{{ updatedLabel }}</span>
         </div>
       </div>
@@ -129,9 +129,9 @@ export default {
       const jsBytes = js.reduce((sum, entry) => sum + entry.bytes, 0)
       const cssBytes = css.reduce((sum, entry) => sum + entry.bytes, 0)
       return {
-        js: js.length + ' chunks · ' + bytesToKb(jsBytes).toFixed(1) + ' KB',
-        css: css.length + ' files · ' + bytesToKb(cssBytes).toFixed(1) + ' KB',
-        initial: '≤ 345 KB (encoded)'
+        js: this.$t('perfPanel.jsChunks', { count: js.length, kb: bytesToKb(jsBytes).toFixed(1) }),
+        css: this.$t('perfPanel.cssFiles', { count: css.length, kb: bytesToKb(cssBytes).toFixed(1) }),
+        initial: this.$t('perfPanel.initialBudget')
       }
     },
     updatedLabel () {

@@ -6,6 +6,8 @@
 // waited, and describe auto-issue honestly. Nothing here touches the chain,
 // signing or the vault keys.
 
+import { t } from '../../i18n'
+
 /** A pending payment older than this is worth flagging to the creator. */
 export const STALE_PENDING_MS = 2 * 60 * 60 * 1000
 
@@ -16,21 +18,17 @@ function toMs (value) {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-function plural (count, one, many) {
-  return count === 1 ? one : many
-}
-
 /** Human duration such as "less than a minute", "3 hours" or "2 days". */
 export function formatWait (ms) {
   const value = Number(ms)
   if (!Number.isFinite(value) || value <= 0) return ''
   const minutes = Math.floor(value / 60000)
-  if (minutes < 1) return 'less than a minute'
-  if (minutes < 60) return minutes + ' ' + plural(minutes, 'minute', 'minutes')
+  if (minutes < 1) return t('vaultDashboard.wait.lessMinute')
+  if (minutes < 60) return t('vaultDashboard.wait.minutes', { count: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return hours + ' ' + plural(hours, 'hour', 'hours')
+  if (hours < 24) return t('vaultDashboard.wait.hours', { count: hours })
   const days = Math.floor(hours / 24)
-  return days + ' ' + plural(days, 'day', 'days')
+  return t('vaultDashboard.wait.days', { count: days })
 }
 
 /**
@@ -139,15 +137,15 @@ export function nextStepFor ({
   const pending = Math.max(0, Number(pendingCount) || 0)
   const waiting = formatWait(oldestPendingMs)
   const seconds = Math.max(1, Number(batchSeconds) || 30)
-  const members = pending + ' ' + plural(pending, 'member', 'members')
+  const members = t('vaultDashboard.members', { count: pending })
 
   if (!configured) {
     return step(
       'setup',
       'warning',
-      'Finish Vault setup',
-      'Enable Vault and publish the membership product before readers can join.',
-      'Open blog settings',
+      t('vaultDashboard.next.setupTitle'),
+      t('vaultDashboard.next.setupDetail'),
+      t('settings.blog.open'),
       'settings'
     )
   }
@@ -156,8 +154,8 @@ export function nextStepFor ({
     return step(
       'readonly',
       'info',
-      'This dashboard is read-only',
-      'Sign in as the blog account to unlock the vault and give members access.',
+      t('vaultDashboard.next.readonlyTitle'),
+      t('vaultDashboard.next.readonlyDetail'),
       '',
       ''
     )
@@ -167,28 +165,28 @@ export function nextStepFor ({
     return step(
       'unlock',
       pending ? 'warning' : 'action',
-      'Unlock or import your vault',
+      t('vaultDashboard.next.unlockTitle'),
       pending
-        ? members + ' ' + plural(pending, 'is', 'are') + ' already waiting for access. Unlock the vault on this device, or import your encrypted backup, to give it to them.'
-        : 'The vault key lives on this device. Unlock it here, or import your encrypted backup, before you can give members access.',
-      'Go to unlock',
+        ? t('vaultDashboard.next.unlockPendingDetail', { count: pending, members })
+        : t('vaultDashboard.next.unlockDetail'),
+      t('vaultDashboard.next.unlockAction'),
       'unlock'
     )
   }
 
   if (pending > 0) {
     const autoDetail = relayActive
-      ? 'Your relay is set up to give access automatically, even while this tab is closed.'
+      ? t('vaultDashboard.next.pendingAutoRelay')
       : autoIssue
-        ? 'Automatic access checks every ' + seconds + ' seconds only while this tab stays open and the vault is unlocked. Closing the tab pauses it.'
-        : 'Automatic access is off, so nobody will issue these grants until you do.'
-    const waitDetail = waiting ? ' The oldest waiting payment has been waiting ' + waiting + '.' : ''
+        ? t('vaultDashboard.next.pendingAutoIssue', { seconds })
+        : t('vaultDashboard.next.pendingAutoOff')
+    const waitDetail = waiting ? ' ' + t('vaultDashboard.next.oldestWait', { waiting }) : ''
     return step(
       'pending',
       waiting && oldestPendingMs >= STALE_PENDING_MS ? 'warning' : 'action',
-      members + ' ' + plural(pending, 'is', 'are') + ' waiting for access',
-      autoDetail + waitDetail + ' You can give access now instead of waiting.',
-      'Give access now',
+      t('vaultDashboard.next.pendingTitle', { count: pending, members }),
+      autoDetail + waitDetail + ' ' + t('vaultDashboard.next.giveAccessPrompt'),
+      t('blogVault.giveAccessNow'),
       'issue'
     )
   }
@@ -197,8 +195,8 @@ export function nextStepFor ({
     return step(
       'plan',
       'warning',
-      'The membership plan could not be loaded',
-      'Readers cannot join and grants cannot be issued until the product post loads. Refresh the dashboard or check the Vault settings.',
+      t('vaultDashboard.next.planTitle'),
+      t('vaultDashboard.next.planDetail'),
       '',
       ''
     )
@@ -208,9 +206,9 @@ export function nextStepFor ({
     return step(
       'share',
       'action',
-      'Share your membership page to get your first member',
-      'No payments yet. Share your membership page or subscribe link so readers can join.',
-      'Copy membership page link',
+      t('vaultDashboard.next.shareTitle'),
+      t('vaultDashboard.next.shareDetail'),
+      t('vaultDashboard.next.shareAction'),
       'share'
     )
   }
@@ -218,12 +216,12 @@ export function nextStepFor ({
   return step(
     'ready',
     'ok',
-    'You’re up to date',
+    t('vaultDashboard.next.readyTitle'),
     relayActive
-      ? 'Every active member has access. Your relay watches for new payments, even while this tab is closed.'
+      ? t('vaultDashboard.next.readyRelay')
       : autoIssue
-        ? 'Every active member has access. Auto-issue is watching for new payments while this tab and the vault stay open.'
-        : 'Every active member has access. Automatic access is off, so refresh or give access again when a new payment arrives.',
+        ? t('vaultDashboard.next.readyAuto')
+        : t('vaultDashboard.next.readyManual'),
     '',
     ''
   )
@@ -246,46 +244,45 @@ export function deliveryStatusFor ({
   if (relayConfigured) {
     const state = service && service.state ? service.state : 'on'
     let tone = service && service.tone ? service.tone : 'positive'
-    let label = 'Automatic access via relay'
-    let detail = 'New members get access through @' + (relayAccount || 'your relay') +
-      ', even when this tab is closed.'
+    let label = t('vaultDashboard.delivery.relayLabel')
+    let detail = t('vaultDashboard.delivery.relayDetail', { account: relayAccount || t('vaultDashboard.delivery.yourRelay') })
     if (state === 'refresh') {
       tone = 'warning'
-      label = 'Automatic access — refresh needed'
-      detail = 'The relay is connected. This period’s access bundle has not reached it yet.'
+      label = t('vaultDashboard.delivery.refreshLabel')
+      detail = t('vaultDashboard.delivery.refreshDetail')
     } else if (state === 'payment') {
-      label = 'Relay payment needed'
-      detail = service && service.detail ? service.detail : 'The relay needs a current subscription payment.'
+      label = t('vaultDashboard.delivery.paymentLabel')
+      detail = service && service.detail ? service.detail : t('vaultDashboard.delivery.paymentDetail')
     } else if (state === 'fix') {
-      label = 'Relay needs attention'
-      detail = service && service.detail ? service.detail : 'The relay certificate or setup needs attention.'
+      label = t('vaultDashboard.delivery.fixLabel')
+      detail = service && service.detail ? service.detail : t('vaultDashboard.delivery.fixDetail')
     } else if (state === 'self') {
-      label = 'Self-hosted automatic access'
-      detail = 'Your relay runs where you host it. Refresh its bundle after each key rotation.'
+      label = t('vaultDashboard.delivery.selfLabel')
+      detail = t('vaultDashboard.delivery.selfDetail')
     }
     if (health && health.tone !== 'positive') {
       tone = health.tone === 'negative' ? 'negative' : 'warning'
-      detail += ' Live status: ' + String(health.label || '').toLowerCase() + '.'
+      detail += ' ' + t('vaultDashboard.delivery.liveStatus', { status: String(health.label || '').toLowerCase() })
     }
-    return { relay: true, tone, label, detail, actionLabel: 'View relay details' }
+    return { relay: true, tone, label, detail, actionLabel: t('vaultDashboard.delivery.relayAction') }
   }
   if (autoIssue) {
     return {
       relay: false,
       tone: hasVault ? 'info' : 'warning',
-      label: hasVault ? 'Access is watched by this tab' : 'This tab will watch after you unlock',
+      label: hasVault ? t('vaultDashboard.delivery.tabLabel') : t('vaultDashboard.delivery.tabLockedLabel'),
       detail: hasVault
-        ? 'New members get access while this tab stays open. Closing it makes them wait. A relay is the set-and-forget option.'
-        : 'Unlock the vault and keep this tab open to give access automatically. A relay is the set-and-forget option.',
-      actionLabel: 'Set up automatic access'
+        ? t('vaultDashboard.delivery.tabDetail')
+        : t('vaultDashboard.delivery.tabLockedDetail'),
+      actionLabel: t('vaultDashboard.delivery.setupAction')
     }
   }
   return {
     relay: false,
     tone: 'neutral',
-    label: 'Access is manual',
-    detail: 'New members wait until you press Give access. Set up a relay to make it automatic.',
-    actionLabel: 'Set up automatic access'
+    label: t('vaultDashboard.delivery.manualLabel'),
+    detail: t('vaultDashboard.delivery.manualDetail'),
+    actionLabel: t('vaultDashboard.delivery.setupAction')
   }
 }
 
@@ -311,56 +308,56 @@ export function autoIssueStatus ({
     return {
       running: false,
       tone: 'info',
-      label: 'Read-only view',
-      detail: 'Sign in as the blog account to run automatic access.'
+      label: t('vaultDashboard.autoIssue.readonlyLabel'),
+      detail: t('vaultDashboard.autoIssue.readonlyDetail')
     }
   }
   if (!enabled) {
     return {
       running: false,
       tone: 'off',
-      label: relayActive ? 'Backup watcher is off' : 'Automatic access is off',
+      label: relayActive ? t('vaultDashboard.autoIssue.offBackupLabel') : t('vaultDashboard.autoIssue.offLabel'),
       detail: relayActive
-        ? 'Your relay already handles new members. Turn this on only if you want this tab to check as a backup.'
-        : 'New members will wait until you press Give access now. Nothing is issued in the background.'
+        ? t('vaultDashboard.autoIssue.offBackupDetail')
+        : t('vaultDashboard.autoIssue.offDetail')
     }
   }
   if (!hasVault) {
     return {
       running: false,
       tone: 'paused',
-      label: relayActive ? 'Backup watcher paused — vault locked' : 'On, but paused — vault locked',
-      detail: 'Unlock the vault below. The watcher resumes while this tab stays open.'
+      label: relayActive ? t('vaultDashboard.autoIssue.pausedBackupLabel') : t('vaultDashboard.autoIssue.pausedLabel'),
+      detail: t('vaultDashboard.autoIssue.pausedDetail')
     }
   }
   if (!hasPlan) {
     return {
       running: false,
       tone: 'paused',
-      label: 'On, but paused — plan unavailable',
-      detail: 'The membership plan could not be loaded, so automatic access cannot issue grants.'
+      label: t('vaultDashboard.autoIssue.planLabel'),
+      detail: t('vaultDashboard.autoIssue.planDetail')
     }
   }
   if (!visible) {
     return {
       running: true,
       tone: 'on',
-      label: 'On — running in a background tab',
-      detail: 'Browsers slow background tabs, so access may take longer. Keep this tab open and visible for the fastest result.'
+      label: t('vaultDashboard.autoIssue.backgroundLabel'),
+      detail: t('vaultDashboard.autoIssue.backgroundDetail')
     }
   }
   if (Number(pendingCount) > 0) {
     return {
       running: true,
       tone: 'on',
-      label: 'On — queueing access now',
-      detail: 'Checking every ' + seconds + ' seconds while this tab stays open. Closing the tab stops automatic access.'
+      label: t('vaultDashboard.autoIssue.queueingLabel'),
+      detail: t('vaultDashboard.autoIssue.queueingDetail', { seconds })
     }
   }
   return {
     running: true,
     tone: 'on',
-    label: relayActive ? 'Backup watcher on — also checking this tab' : 'On — watching for new payments',
-    detail: 'Checking every ' + seconds + ' seconds while this tab and the vault stay open. Closing the tab stops this watcher.'
+    label: relayActive ? t('vaultDashboard.autoIssue.onBackupLabel') : t('vaultDashboard.autoIssue.onLabel'),
+    detail: t('vaultDashboard.autoIssue.onDetail', { seconds })
   }
 }

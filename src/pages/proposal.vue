@@ -409,7 +409,7 @@
                     @click="loadMoreVotes"
                   />
                   <div v-else-if="votes.length > 1000" class="proposal-detail-muted">
-                    All {{ votes.length.toLocaleString('en-US') }} voters loaded.
+                    All {{ $formatNumber(votes.length) }} voters loaded.
                   </div>
                 </template>
               </q-card-section>

@@ -27,6 +27,7 @@ import {
 } from './post/posts'
 import { voteDirection } from '../utils/vote'
 import { parseAmount, vestsToHp } from './witness/witnesses'
+import { t } from '../i18n'
 
 export const WRAPPED_POSTS_PAGE_SIZE = 20
 export const WRAPPED_POSTS_MAX_PAGES = 60
@@ -54,47 +55,60 @@ const MIN_YEAR = 2016
 const MAX_YEAR = 2100
 const DAY_MS = 24 * 60 * 60 * 1000
 const CURATOR_PAYOUT_SHARE = 0.5
-const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTH_LABELS = [
+  { get label () { return t('wrapped.month.jan') } },
+  { get label () { return t('wrapped.month.feb') } },
+  { get label () { return t('wrapped.month.mar') } },
+  { get label () { return t('wrapped.month.apr') } },
+  { get label () { return t('wrapped.month.may') } },
+  { get label () { return t('wrapped.month.jun') } },
+  { get label () { return t('wrapped.month.jul') } },
+  { get label () { return t('wrapped.month.aug') } },
+  { get label () { return t('wrapped.month.sep') } },
+  { get label () { return t('wrapped.month.oct') } },
+  { get label () { return t('wrapped.month.nov') } },
+  { get label () { return t('wrapped.month.dec') } }
+]
 
 // Time-of-day buckets, in tie-break order. UTC keeps results identical
 // wherever the page is opened.
 const TIME_PERIODS = Object.freeze([
-  { id: 'early', label: 'Early bird', from: 5, to: 12 },
-  { id: 'afternoon', label: 'Afternoon regular', from: 12, to: 18 },
-  { id: 'evening', label: 'Evening poster', from: 18, to: 24 },
-  { id: 'night', label: 'Night owl', from: 0, to: 5 }
+  { id: 'early', get label () { return t('wrapped.period.early') }, from: 5, to: 12 },
+  { id: 'afternoon', get label () { return t('wrapped.period.afternoon') }, from: 12, to: 18 },
+  { id: 'evening', get label () { return t('wrapped.period.evening') }, from: 18, to: 24 },
+  { id: 'night', get label () { return t('wrapped.period.night') }, from: 0, to: 5 }
 ])
 
 const ARCHETYPE_DEFINITIONS = Object.freeze([
   {
     id: 'newcomer',
-    label: 'Newcomer',
-    title: 'The Newcomer',
-    tagline: 'Your first year on Hive is already on record.'
+    get label () { return t('wrapped.archetype.newcomer.label') },
+    get title () { return t('wrapped.archetype.newcomer.title') },
+    get tagline () { return t('wrapped.archetype.newcomer.tagline') }
   },
   {
     id: 'storyteller',
-    label: 'Storytelling',
-    title: 'The Storyteller',
-    tagline: 'You turn a thought into a post people settle in for.'
+    get label () { return t('wrapped.archetype.storyteller.label') },
+    get title () { return t('wrapped.archetype.storyteller.title') },
+    get tagline () { return t('wrapped.archetype.storyteller.tagline') }
   },
   {
     id: 'conversationalist',
-    label: 'Conversation',
-    title: 'The Conversationalist',
-    tagline: 'The reply is where you do your best work.'
+    get label () { return t('wrapped.archetype.conversationalist.label') },
+    get title () { return t('wrapped.archetype.conversationalist.title') },
+    get tagline () { return t('wrapped.archetype.conversationalist.tagline') }
   },
   {
     id: 'curator',
-    label: 'Curation',
-    title: 'The Curator',
-    tagline: 'You find good posts early and lift them up.'
+    get label () { return t('walletCuration.eyebrow') },
+    get title () { return t('wrapped.archetype.curator.title') },
+    get tagline () { return t('wrapped.archetype.curator.tagline') }
   },
   {
     id: 'community',
-    label: 'Community',
-    title: 'The Community Pillar',
-    tagline: 'A steady presence in the places you call home on Hive.'
+    get label () { return t('searchPage.communityEyebrow') },
+    get title () { return t('wrapped.archetype.community.title') },
+    get tagline () { return t('wrapped.archetype.community.tagline') }
   }
 ])
 
@@ -538,9 +552,9 @@ function dayKey (timestamp) {
 }
 
 function rhythmSummary ({ yearPosts, authoredComments, voteOps }) {
-  const monthly = MONTH_LABELS.map((label, index) => ({
+  const monthly = MONTH_LABELS.map((month, index) => ({
     month: index + 1,
-    label,
+    label: month.label,
     posts: 0,
     comments: 0,
     votes: 0

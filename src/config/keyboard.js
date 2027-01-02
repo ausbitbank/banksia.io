@@ -3,23 +3,25 @@
 // The shortcut dialog, the global `g` chords and the focus helpers all read
 // from this module so a new destination only has to be added once.
 
+import { t } from '../i18n/index.js'
+
 export const GO_TARGETS = Object.freeze({
-  h: { label: 'Home', path: '/' },
-  e: { label: 'Explore posts', path: '/created' },
-  t: { label: 'Trending', path: '/trending' },
-  b: { label: 'Blocks', path: '/blocks' },
-  o: { label: 'Communities', path: '/communities' },
-  w: { label: 'Witnesses', path: '/witnesses' },
-  p: { label: 'Proposals', path: '/proposals' },
-  m: { label: 'Markets', path: '/markets' },
-  n: { label: 'API nodes', path: '/nodes' },
-  s: { label: 'Network health', path: '/health' },
-  c: { label: 'Write a post', path: '/compose' },
-  l: { label: 'Lightning', path: '/lightning' },
-  x: { label: 'Cross-chain swap', path: '/swap' },
-  a: { label: 'Accounts', path: '/accounts' },
-  r: { label: 'Account recovery', path: '/recovery' },
-  j: { label: 'Join Hive', path: '/join' }
+  h: { get label () { return t('keyboard.home') }, path: '/' },
+  e: { get label () { return t('keyboard.explorePosts') }, path: '/created' },
+  t: { get label () { return t('keyboard.trending') }, path: '/trending' },
+  b: { get label () { return t('keyboard.blocks') }, path: '/blocks' },
+  o: { get label () { return t('keyboard.communities') }, path: '/communities' },
+  w: { get label () { return t('keyboard.witnesses') }, path: '/witnesses' },
+  p: { get label () { return t('keyboard.proposals') }, path: '/proposals' },
+  m: { get label () { return t('keyboard.markets') }, path: '/markets' },
+  n: { get label () { return t('keyboard.apiNodes') }, path: '/nodes' },
+  s: { get label () { return t('keyboard.networkHealth') }, path: '/health' },
+  c: { get label () { return t('keyboard.writePost') }, path: '/compose' },
+  l: { get label () { return t('keyboard.lightning') }, path: '/lightning' },
+  x: { get label () { return t('keyboard.crossChainSwap') }, path: '/swap' },
+  a: { get label () { return t('keyboard.accounts') }, path: '/accounts' },
+  r: { get label () { return t('keyboard.accountRecovery') }, path: '/recovery' },
+  j: { get label () { return t('keyboard.joinHive') }, path: '/join' }
 })
 
 const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])

@@ -145,7 +145,7 @@
                   </div>
                   <div>
                     <span>Missed blocks</span>
-                    <strong :class="sinceLastVisit.missedDelta ? 'is-warn' : ''">+{{ sinceLastVisit.missedDelta.toLocaleString('en-US') }}</strong>
+                    <strong :class="sinceLastVisit.missedDelta ? 'is-warn' : ''">+{{ $formatNumber(sinceLastVisit.missedDelta) }}</strong>
                   </div>
                   <div>
                     <span>Feed</span>
@@ -242,7 +242,7 @@
                   </div>
                   <div>
                     <dt>Producer rewards 24h</dt>
-                    <dd>{{ production.rewardCount24h.toLocaleString('en-US') }}</dd>
+                    <dd>{{ $formatNumber(production.rewardCount24h) }}</dd>
                   </div>
                   <div>
                     <dt>HP from rewards 24h</dt>
@@ -451,7 +451,7 @@
                     />
                   </div>
                   <div class="witness-rank__voters">
-                    <strong>{{ voterCount === null ? '—' : voterCount.toLocaleString('en-US') }}{{ voterCountTruncated ? '+' : '' }}</strong>
+                    <strong>{{ voterCount === null ? '—' : $formatNumber(voterCount) }}{{ voterCountTruncated ? '+' : '' }}</strong>
                     <span>accounts vote for @{{ username }} directly</span>
                     <span v-if="sinceLastVisit.available && sinceLastVisit.voterDelta" :class="deltaClass(sinceLastVisit.voterDelta)">
                       {{ signedNumber(sinceLastVisit.voterDelta) }} since your last visit
@@ -515,7 +515,7 @@
                     <div>
                       <span>Last 7 days</span>
                       <strong>{{ formatHp(earningsSummary.hp) }}</strong>
-                      <small>{{ formatUsd(earningsSummary.usd) }} · {{ earningsSummary.count.toLocaleString('en-US') }} rewards</small>
+                      <small>{{ formatUsd(earningsSummary.usd) }} · {{ $formatNumber(earningsSummary.count) }} rewards</small>
                     </div>
                     <div>
                       <span>Per day</span>
@@ -635,9 +635,9 @@
                     <q-badge color="blue-grey-9" text-color="white">{{ rcStats ? 'Live' : 'Unavailable' }}</q-badge>
                   </div>
                   <dl class="witness-security__rc">
-                    <div><dt>Feed publish</dt><dd>{{ rcBudget.feedAffordable === null ? '—' : rcBudget.feedAffordable.toLocaleString('en-US') + ' left' }}</dd></div>
-                    <div><dt>Witness update</dt><dd>{{ rcBudget.updateAffordable === null ? '—' : rcBudget.updateAffordable.toLocaleString('en-US') + ' left' }}</dd></div>
-                    <div><dt>Witness vote</dt><dd>{{ rcBudget.voteAffordable === null ? '—' : rcBudget.voteAffordable.toLocaleString('en-US') + ' left' }}</dd></div>
+                    <div><dt>Feed publish</dt><dd>{{ rcBudget.feedAffordable === null ? '—' : $formatNumber(rcBudget.feedAffordable) + ' left' }}</dd></div>
+                    <div><dt>Witness update</dt><dd>{{ rcBudget.updateAffordable === null ? '—' : $formatNumber(rcBudget.updateAffordable) + ' left' }}</dd></div>
+                    <div><dt>Witness vote</dt><dd>{{ rcBudget.voteAffordable === null ? '—' : $formatNumber(rcBudget.voteAffordable) + ' left' }}</dd></div>
                   </dl>
                   <p class="witness-edit__field-note">
                     Approximate counts from the current RC pool and per-operation average costs. Actual
@@ -893,7 +893,7 @@
                     <q-btn v-if="nodeProbe" flat dense no-caps color="primary" icon="open_in_new" label="Open" :href="preferences.rpcUrl" target="_blank" rel="noopener noreferrer" />
                   </div>
                   <dl v-if="nodeProbe" class="witness-operations__facts witness-operations__facts--probe">
-                    <div><dt>Head</dt><dd>{{ nodeProbe.head ? nodeProbe.head.toLocaleString('en-US') : '—' }}</dd></div>
+                    <div><dt>Head</dt><dd>{{ nodeProbe.head ? $formatNumber(nodeProbe.head) : '—' }}</dd></div>
                     <div><dt>Latency</dt><dd>{{ Number.isFinite(nodeProbe.latency) ? Math.round(nodeProbe.latency) + ' ms' : '—' }}</dd></div>
                     <div><dt>Version</dt><dd>{{ nodeProbe.version || '—' }}</dd></div>
                     <div><dt>Chain</dt><dd>{{ nodeProbe.chainId ? shortKey(nodeProbe.chainId) : '—' }}</dd></div>
@@ -1012,11 +1012,11 @@
               <div class="witness-subsidies">
                 <div>
                   <span>Witness subsidy pool</span>
-                  <strong>{{ Number(witness?.available_witness_account_subsidies || 0).toLocaleString('en-US') }}</strong>
+                  <strong>{{ $formatNumber(Number(witness?.available_witness_account_subsidies || 0)) }}</strong>
                 </div>
                 <div>
                   <span>Chain subsidy pool</span>
-                  <strong>{{ Number(globalProps?.available_account_subsidies || 0).toLocaleString('en-US') }}</strong>
+                  <strong>{{ $formatNumber(Number(globalProps?.available_account_subsidies || 0)) }}</strong>
                 </div>
                 <p>
                   Subsidies are a separate budget for creating accounts at a reduced or zero HIVE fee.
@@ -2616,6 +2616,7 @@ import WitnessBallotCompare from 'components/governance/WitnessBallotCompare.vue
 import GovernanceJournal from 'components/governance/GovernanceJournal.vue'
 import { recordJournalEntry, recordQueuedAction } from 'src/services/governance/governanceJournal'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate, formatNumber } from 'src/i18n'
 import {
   fetchAccount,
   fetchAccountRewardHistory,
@@ -2711,7 +2712,7 @@ function cloneForm (form) {
 
 function signedNumber (value) {
   const number = Number(value) || 0
-  return number > 0 ? '+' + number.toLocaleString('en-US') : number.toLocaleString('en-US')
+  return number > 0 ? '+' + formatNumber(number) : formatNumber(number)
 }
 
 export default {
@@ -3153,7 +3154,7 @@ export default {
     shortSigningKey,
     formatDate (value) {
       if (!value) return '—'
-      return new Date(Number(value)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      return formatDate(Number(value), { month: 'short', day: 'numeric', year: 'numeric' })
     },
     signedNumber,
     signedHp (value) {
@@ -3420,7 +3421,7 @@ export default {
       if (accountMetadataSize(next) > MAX_ACCOUNT_METADATA_BYTES && accountMetadataSize(next) > accountMetadataSize(parsed.value)) {
         this.$q.notify({
           type: 'negative',
-          message: 'The posting metadata would exceed ' + MAX_ACCOUNT_METADATA_BYTES.toLocaleString('en-US') + ' bytes. Shorten the description.'
+          message: 'The posting metadata would exceed ' + formatNumber(MAX_ACCOUNT_METADATA_BYTES) + ' bytes. Shorten the description.'
         })
         return
       }

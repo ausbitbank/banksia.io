@@ -1,33 +1,31 @@
 <template>
   <q-page class="vault-page">
     <div class="vault-shell">
-      <nav class="vault-crumb" aria-label="Breadcrumb">
-        <router-link to="/customise/blog">Blog settings</router-link>
+      <nav class="vault-crumb" :aria-label="$t('blogVault.breadcrumbAria')">
+        <router-link to="/customise/blog">{{ $t('blogVault.blogSettingsLink') }}</router-link>
         <span aria-hidden="true">/</span>
         <span>Vault</span>
       </nav>
 
       <header class="vault-head">
         <p class="vault-kicker">Banksia Vault</p>
-        <h1 class="vault-title">Creator dashboard{{ accountName ? ' — @' + accountName : '' }}</h1>
+        <h1 class="vault-title">{{ $t('blogVault.title') }}{{ accountName ? ' — @' + accountName : '' }}</h1>
         <p class="vault-muted">
-          See who supports your blog, give members access, and share your
-          membership page. Payments go straight to you; Banksia never holds your
-          funds, plaintext or private keys.
+          {{ $t('blogVault.intro') }}
         </p>
       </header>
 
       <div v-if="!loggedInUser" class="vault-state">
         <q-icon name="login" size="28px" />
-        <h2>Sign in to open your dashboard</h2>
-        <p>Sign in to see your members, approve access and share your membership page.</p>
+        <h2>{{ $t('blogVault.signInTitle') }}</h2>
+        <p>{{ $t('blogVault.signInBody') }}</p>
         <div class="vault-state__actions">
-          <q-btn unelevated no-caps color="primary" icon="login" label="Sign in" @click="signIn" />
-          <q-btn outline no-caps color="primary" label="Set up a blog" to="/customise/blog" />
+          <q-btn unelevated no-caps color="primary" icon="login" :label="$t('userLogin.signIn')" @click="signIn" />
+          <q-btn outline no-caps color="primary" :label="$t('blogVault.setUpBlog')" to="/customise/blog" />
         </div>
       </div>
 
-      <div role="status" v-else-if="loading" class="vault-grid" aria-busy="true" aria-label="Loading Vault dashboard">
+      <div role="status" v-else-if="loading" class="vault-grid" aria-busy="true" :aria-label="$t('blogVault.loadingAria')">
         <q-card v-for="n in 4" :key="n" flat bordered class="vault-card">
           <q-card-section>
             <q-skeleton type="rect" height="18px" width="45%" />
@@ -37,22 +35,22 @@
       </div>
 
       <div v-else-if="error" class="vault-state" role="alert">
-        <h2>Dashboard unavailable</h2>
+        <h2>{{ $t('blogVault.unavailableTitle') }}</h2>
         <p>{{ error }}</p>
-        <q-btn outline no-caps color="primary" label="Try again" @click="load" />
+        <q-btn outline no-caps color="primary" :label="$t('common.retry')" @click="load" />
       </div>
 
       <div v-else-if="!configured" class="vault-state">
         <q-icon name="lock_open" size="28px" />
-        <h2>Memberships are not enabled yet</h2>
-        <p>Turn on memberships in your blog settings, then come back here to manage members.</p>
-        <q-btn unelevated no-caps color="primary" label="Open blog settings" :to="setupPath" />
+        <h2>{{ $t('blogVault.notConfiguredTitle') }}</h2>
+        <p>{{ $t('blogVault.notConfiguredBody') }}</p>
+        <q-btn unelevated no-caps color="primary" :label="$t('blogVault.openBlogSettings')" :to="setupPath" />
       </div>
 
       <template v-else>
         <q-banner v-if="!isOwner" rounded class="vault-banner">
           <template #avatar><q-icon name="visibility" /></template>
-          You are viewing @{{ accountName }} read-only. Sign in as that account to unlock the vault or issue grants.
+          {{ $t('blogVault.readOnlyBanner', { account: accountName }) }}
         </q-banner>
 
         <section aria-labelledby="vault-delivery-title" class="vault-delivery">
@@ -63,7 +61,7 @@
                   <q-icon :name="deliverySummary.relay ? 'autorenew' : 'touch_app'" size="22px" />
                 </div>
                 <div class="vault-delivery__copy">
-                  <p class="vault-delivery__kicker">Member access</p>
+                  <p class="vault-delivery__kicker">{{ $t('blogVault.memberAccess') }}</p>
                   <h2 id="vault-delivery-title" class="vault-delivery__title">{{ deliverySummary.label }}</h2>
                   <p class="vault-muted">{{ deliverySummary.detail }}</p>
                 </div>
@@ -76,42 +74,41 @@
                   @click="openRelayDetails"
                 />
               </div>
-              <div role="group" v-if="deliverySummary.relay" class="vault-delivery__chips" aria-label="Relay status">
-                <span class="vault-chip">@{{ relayAccount || 'relay' }}</span>
+              <div role="group" v-if="deliverySummary.relay" class="vault-delivery__chips" :aria-label="$t('blogVault.relayStatusAria')">
+                <span class="vault-chip">@{{ relayAccount || $t('blogVault.relayWord') }}</span>
                 <span class="vault-chip" :class="'vault-chip--' + relayService.tone">{{ relayService.label }}</span>
                 <span v-if="relayHealth" class="vault-chip" :class="'vault-chip--' + relayHealth.tone">
                   {{ relayHealth.label }}
                 </span>
-                <span v-if="relayCertStatus.state === 'valid'" class="vault-chip vault-chip--positive">Certificate valid</span>
+                <span v-if="relayCertStatus.state === 'valid'" class="vault-chip vault-chip--positive">{{ $t('blogVault.certificateValid') }}</span>
                 <span v-if="waitingCount" class="vault-chip vault-chip--warning">
-                  {{ waitingCount }} waiting
+                  {{ $t('blogVault.waitingChip', { count: waitingCount }) }}
                 </span>
                 <span v-if="expiringCount" class="vault-chip">
-                  {{ expiringCount }} renewing soon
+                  {{ $t('blogVault.expiringChip', { count: expiringCount }) }}
                 </span>
               </div>
             </q-card-section>
           </q-card>
         </section>
 
-        <nav class="vault-jump" aria-label="Dashboard sections">
-          <a href="#vault-overview-title">Overview</a>
-          <a href="#vault-subscribers-title">Members</a>
-          <a href="#vault-content-title">Posts</a>
-          <a href="#vault-revenue-title">Earnings</a>
-          <a href="#vault-settings-title">Settings</a>
+        <nav class="vault-jump" :aria-label="$t('blogVault.dashboardSectionsAria')">
+          <a href="#vault-overview-title">{{ $t('blogVault.navOverview') }}</a>
+          <a href="#vault-subscribers-title">{{ $t('blogVault.navMembers') }}</a>
+          <a href="#vault-content-title">{{ $t('blogVault.navPosts') }}</a>
+          <a href="#vault-revenue-title">{{ $t('blogVault.navEarnings') }}</a>
+          <a href="#vault-settings-title">{{ $t('blogVault.navSettings') }}</a>
         </nav>
 
         <section aria-labelledby="vault-next-step-title" class="vault-next">
           <q-card flat bordered class="vault-card vault-next__card" :class="'vault-next__card--' + nextStep.tone">
             <q-card-section>
-              <p class="vault-next__kicker">Next step</p>
+              <p class="vault-next__kicker">{{ $t('blogVault.nextStep') }}</p>
               <h2 id="vault-next-step-title" class="vault-next__title">{{ nextStep.title }}</h2>
               <p class="vault-muted vault-next__detail">{{ nextStep.detail }}</p>
               <p v-if="pendingStale" class="vault-next__stale" role="alert">
                 <q-icon name="schedule" size="16px" />
-                This wait is longer than usual. Act on the step above so the paying
-                member is not left locked out.
+                {{ $t('blogVault.pendingStale') }}
               </p>
               <div v-if="nextStep.action" class="vault-actions vault-next__actions">
                 <q-btn
@@ -142,23 +139,19 @@
             <div class="vault-auto__head">
               <div>
                 <h2 class="vault-section-title vault-section-title--flush">
-                  {{ relayActive ? 'Watch for payments in this tab too' : 'Automatic access while this tab is open' }}
+                  {{ relayActive ? $t('blogVault.watchPaymentsTitle') : $t('blogVault.autoAccessTitle') }}
                 </h2>
                 <p v-if="relayActive" class="vault-muted">
-                  Your relay already gives members access automatically, even when this
-                  tab is closed. Turn this on only if you also want this tab to check as a
-                  backup while it stays open and the vault is unlocked.
+                  {{ $t('blogVault.autoRelayHint') }}
                 </p>
                 <p v-else class="vault-muted">
-                  Turn this on to check payments every {{ autoIssueBatch }} seconds and
-                  queue access for new members. It runs only while this tab stays open and
-                  the vault is unlocked. For hands-off access, set up a relay instead.
+                  {{ $t('blogVault.autoHint', { seconds: autoIssueBatch }) }}
                 </p>
               </div>
               <q-toggle
                 v-model="autoIssue"
                 color="primary"
-                :label="relayActive ? 'Watch in this tab too' : 'Keep this tab watching'"
+                :label="relayActive ? $t('blogVault.watchTabToo') : $t('blogVault.keepWatching')"
               />
             </div>
             <p class="vault-auto__status" :class="'vault-auto__status--' + autoIssueState.tone" role="status">
@@ -167,22 +160,22 @@
             </p>
             <p class="vault-muted vault-muted--small vault-auto__detail">{{ autoIssueState.detail }}</p>
             <p class="vault-muted vault-muted--small vault-auto__detail">
-              Last payment check: {{ paymentCheckLabel }}.
+              {{ $t('blogVault.lastPaymentCheck', { label: paymentCheckLabel }) }}
               <q-btn
                 flat
                 dense
                 no-caps
                 color="primary"
-                label="Check now"
+                :label="$t('blogVault.checkNow')"
                 :loading="paymentChecking"
                 :disable="busy === 'issue'"
                 @click="checkPaymentsNow"
               />
             </p>
             <p v-if="notificationsSupported" class="vault-muted vault-muted--small">
-              <template v-if="notificationPermission === 'granted'">Desktop alerts are on for this browser.</template>
+              <template v-if="notificationPermission === 'granted'">{{ $t('blogVault.desktopAlertsOn') }}</template>
               <template v-else>
-                <q-btn flat dense no-caps color="primary" label="Enable desktop alerts" @click="enableVaultAlerts" />
+                <q-btn flat dense no-caps color="primary" :label="$t('blogVault.enableDesktopAlerts')" @click="enableVaultAlerts" />
               </template>
             </p>
             <q-select
@@ -193,7 +186,7 @@
               map-options
               dense
               outlined
-              label="Check for new payments every"
+              :label="$t('blogVault.checkEvery')"
               class="vault-auto__batch"
             />
             <p v-if="autoIssueNotice" class="vault-muted vault-auto__ok" role="status">{{ autoIssueNotice }}</p>
@@ -202,20 +195,19 @@
         </q-card>
 
         <section v-if="activity.length" aria-labelledby="vault-activity-title">
-          <h2 id="vault-activity-title" class="vault-section-title">Activity</h2>
+          <h2 id="vault-activity-title" class="vault-section-title">{{ $t('blogVault.activity') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <div class="vault-toolbar">
                 <p class="vault-muted vault-muted--flush">
-                  {{ activity.filter(event => !event.read).length }} unread ·
-                  {{ activity.length }} recent
+                  {{ $t('blogVault.activitySummary', { unread: activity.filter(event => !event.read).length, total: activity.length }) }}
                 </p>
                 <q-btn
                   flat
                   dense
                   no-caps
                   icon="done_all"
-                  label="Mark all read"
+                  :label="$t('blogVault.markAllRead')"
                   :disable="!activity.some(event => !event.read)"
                   @click="markActivityRead"
                 />
@@ -239,48 +231,48 @@
         </section>
 
         <section aria-labelledby="vault-overview-title">
-          <h2 id="vault-overview-title" class="vault-section-title">Overview</h2>
+          <h2 id="vault-overview-title" class="vault-section-title">{{ $t('blogVault.overviewTitle') }}</h2>
           <q-banner v-if="planError" rounded class="vault-banner vault-banner--warning" role="alert">
             <template #avatar><q-icon name="error_outline" /></template>
-            Members and revenue cannot be shown until the membership plan loads. {{ planError }}
+            {{ $t('blogVault.membersPlanWarning', { error: planError }) }}
           </q-banner>
           <div v-else class="vault-grid">
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Active members</p>
+                <p class="vault-metric-label">{{ $t('blogVault.activeMembers') }}</p>
                 <p class="vault-metric">{{ summary.active }}</p>
               </q-card-section>
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Recurring revenue</p>
+                <p class="vault-metric-label">{{ $t('blogVault.recurringRevenue') }}</p>
                 <p class="vault-metric">{{ summary.mrr.toFixed(3) }} HBD</p>
                 <p class="vault-muted vault-muted--small">{{ recurrencePhrase }}</p>
               </q-card-section>
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Payments this period</p>
+                <p class="vault-metric-label">{{ $t('blogVault.paymentsThisPeriod') }}</p>
                 <p class="vault-metric">{{ paymentsThisPeriod }}</p>
               </q-card-section>
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">New members this period</p>
+                <p class="vault-metric-label">{{ $t('blogVault.newMembersThisPeriod') }}</p>
                 <p class="vault-metric">{{ newMembers }}</p>
-                <p class="vault-muted vault-muted--small">First payment in {{ period }}</p>
+                <p class="vault-muted vault-muted--small">{{ $t('blogVault.firstPaymentIn', { period }) }}</p>
               </q-card-section>
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Renewals due in 7 days</p>
+                <p class="vault-metric-label">{{ $t('blogVault.renewalsDue7') }}</p>
                 <p class="vault-metric">{{ summary.expiring }}</p>
               </q-card-section>
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Next renewal</p>
-                <p class="vault-metric vault-metric--small">{{ nextRenewal ? shortDate(nextRenewal.at) : 'None scheduled' }}</p>
+                <p class="vault-metric-label">{{ $t('blogVault.nextRenewal') }}</p>
+                <p class="vault-metric vault-metric--small">{{ nextRenewal ? shortDate(nextRenewal.at) : $t('blogVault.noneScheduled') }}</p>
                 <p v-if="nextRenewal" class="vault-muted vault-muted--small">
                   @{{ nextRenewal.account }} · {{ nextRenewal.title }}
                 </p>
@@ -288,30 +280,30 @@
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Expired access</p>
+                <p class="vault-metric-label">{{ $t('blogVault.expiredAccess') }}</p>
                 <p class="vault-metric">{{ summary.expired }}</p>
               </q-card-section>
             </q-card>
             <q-card flat bordered class="vault-card">
               <q-card-section>
-                <p class="vault-metric-label">Last access update</p>
+                <p class="vault-metric-label">{{ $t('blogVault.lastAccessUpdate') }}</p>
                 <p class="vault-metric vault-metric--small">{{ lastBulletinLabel }}</p>
               </q-card-section>
             </q-card>
           </div>
           <div v-if="!planError && membershipLevels.length" class="vault-subsection vault-levels">
-            <h3 id="vault-levels-title" class="vault-subtitle">Membership levels</h3>
-            <div class="vault-table-wrap" role="region" aria-label="Membership levels" tabindex="0">
+            <h3 id="vault-levels-title" class="vault-subtitle">{{ $t('blogVault.membershipLevels') }}</h3>
+            <div class="vault-table-wrap" role="region" :aria-label="$t('blogVault.membershipLevelsAria')" tabindex="0">
               <table class="vault-level-table" aria-labelledby="vault-levels-title">
                 <caption class="vault-visually-hidden">
-                  Active members, recurring revenue and next renewal by membership level
+                  {{ $t('blogVault.levelsCaption') }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Level</th>
-                    <th scope="col">Active members</th>
-                    <th scope="col">Recurring revenue</th>
-                    <th scope="col">Next renewal</th>
+                    <th scope="col">{{ $t('blogVault.levelCol') }}</th>
+                    <th scope="col">{{ $t('blogVault.activeMembers') }}</th>
+                    <th scope="col">{{ $t('blogVault.recurringRevenue') }}</th>
+                    <th scope="col">{{ $t('blogVault.nextRenewal') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -322,7 +314,7 @@
                     </th>
                     <td>
                       {{ level.active }}
-                      <span v-if="level.expiring" class="vault-level-note">· {{ level.expiring }} renewing soon</span>
+                      <span v-if="level.expiring" class="vault-level-note">· {{ $t('blogVault.renewingSoon', { count: level.expiring }) }}</span>
                     </td>
                     <td>{{ level.mrr.toFixed(3) }} HBD</td>
                     <td>
@@ -342,13 +334,11 @@
         </section>
 
         <section v-if="!vault && isOwner" aria-labelledby="vault-unlock-title">
-          <h2 id="vault-unlock-title" class="vault-section-title">Unlock the vault</h2>
+          <h2 id="vault-unlock-title" class="vault-section-title">{{ $t('blogVault.unlockTitle') }}</h2>
           <q-card flat bordered class="vault-card vault-card--pad">
             <q-card-section>
               <p class="vault-muted">
-                The vault is encrypted on this device. Enter the passphrase to
-                decrypt it into memory for this session. It is never stored by
-                this page.
+                {{ $t('blogVault.unlockBody') }}
               </p>
               <form class="vault-inline-form" @submit.prevent="unlock">
                 <q-input
@@ -357,23 +347,22 @@
                   type="password"
                   outlined
                   dense
-                  label="Vault passphrase"
+                  :label="$t('blogVault.vaultPassphrase')"
                   autocomplete="current-password"
                   class="vault-input"
                 />
-                <q-btn type="submit" unelevated no-caps color="primary" label="Unlock vault" :loading="busy === 'unlock'" />
+                <q-btn type="submit" unelevated no-caps color="primary" :label="$t('blogVault.unlockVault')" :loading="busy === 'unlock'" />
               </form>
               <p v-if="unlockError" class="vault-error" role="alert">{{ unlockError }}</p>
               <p class="vault-muted vault-muted--small">
-                No vault on this device? Import your encrypted backup. Do not create a
-                new vault for a blog that already sells memberships.
+                {{ $t('blogVault.importBackupHint') }}
               </p>
               <q-btn
                 flat
                 no-caps
                 color="primary"
                 icon="upload"
-                label="Import encrypted backup"
+                :label="$t('blogVault.importEncryptedBackup')"
                 @click="openAdvancedSection('vault-keys-title')"
               />
             </q-card-section>
@@ -383,13 +372,13 @@
         <q-banner v-if="waitingCount && nextStep.id !== 'pending'" rounded class="vault-banner vault-banner--pending">
           <template #avatar><q-icon name="notifications_active" /></template>
           <strong>{{ waitingCount }}</strong>
-          {{ waitingCount === 1 ? 'new member needs' : 'new members need' }} access.
-          <span v-if="pendingWaitLabel" class="vault-banner__wait">The oldest has been waiting {{ pendingWaitLabel }}.</span>
+          {{ waitingCount === 1 ? $t('blogVault.newMemberNeeds') : $t('blogVault.newMembersNeed') }} access.
+          <span v-if="pendingWaitLabel" class="vault-banner__wait">{{ $t('blogVault.oldestWaiting', { duration: pendingWaitLabel }) }}</span>
           <q-btn
             flat
             no-caps
             color="primary"
-            label="Give access now"
+            :label="$t('blogVault.giveAccessNow')"
             :disable="!vault || !isOwner || !plan || busy === 'issue'"
             :loading="busy === 'issue'"
             @click="issuePending"
@@ -397,38 +386,41 @@
         </q-banner>
 
         <section aria-labelledby="vault-share-title">
-          <h2 id="vault-share-title" class="vault-section-title">Share your membership</h2>
+          <h2 id="vault-share-title" class="vault-section-title">{{ $t('blogVault.shareMembershipTitle') }}</h2>
           <q-card flat bordered class="vault-card vault-share">
             <q-card-section>
               <p class="vault-muted">
-                Send readers to your membership page, or share the subscribe link
-                directly. Both open the page that collects the payment and issues access.
+                {{ $t('blogVault.shareMembershipBody') }}
               </p>
               <div class="vault-share__row">
                 <code>{{ membershipPageUrl }}</code>
-                <q-btn dense no-caps outline color="primary" label="Copy page link" @click="copyText(membershipPageUrl)" />
-                <q-btn dense no-caps flat color="primary" label="Open page" :to="membershipPagePath" />
+                <q-btn dense no-caps outline color="primary" :label="$t('blogVault.copyPageLink')" @click="copyText(membershipPageUrl)" />
+                <q-btn dense no-caps flat color="primary" :label="$t('blogVault.openPage')" :to="membershipPagePath" />
               </div>
               <div v-if="subscribeShareUrl" class="vault-share__row">
                 <code>{{ subscribeShareUrl }}</code>
-                <q-btn dense no-caps outline color="primary" label="Copy subscribe link" @click="copyText(subscribeShareUrl)" />
+                <q-btn dense no-caps outline color="primary" :label="$t('blogVault.copySubscribeLink')" @click="copyText(subscribeShareUrl)" />
               </div>
             </q-card-section>
           </q-card>
         </section>
 
         <section aria-labelledby="vault-subscribers-title">
-          <h2 id="vault-subscribers-title" class="vault-section-title">Subscribers</h2>
+          <h2 id="vault-subscribers-title" class="vault-section-title">{{ $t('blogVault.subscribersTitle') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <div class="vault-toolbar">
                 <div>
                   <p v-if="!planError" class="vault-muted vault-muted--flush">
-                    {{ filteredRows.length }}<template v-if="filteredRows.length !== rows.length"> of {{ rows.length }}</template>
-                    subscriber{{ rows.length === 1 ? '' : 's'}} · {{ selected.length }} selected
+                    <template v-if="filteredRows.length !== rows.length">
+                      {{ $t('blogVault.subscriberSummaryFiltered', { shown: filteredRows.length, total: rows.length, selected: selected.length, count: rows.length }) }}
+                    </template>
+                    <template v-else>
+                      {{ $t('blogVault.subscriberSummary', { shown: filteredRows.length, selected: selected.length, count: rows.length }) }}
+                    </template>
                   </p>
                   <p v-if="historyTruncated" class="vault-error" role="alert">
-                    Scanned {{ historyScanned }} history rows and hit the page cap. Older payments may be missing.
+                    {{ $t('blogVault.scannedCapWarning', { count: historyScanned }) }}
                   </p>
                   <q-btn
                     v-if="historyTruncated"
@@ -437,7 +429,7 @@
                     no-caps
                     color="primary"
                     icon="history"
-                    label="Load older members"
+                    :label="$t('blogVault.loadOlderMembers')"
                     :loading="busy === 'history'"
                     @click="loadOlderMembers"
                   />
@@ -447,7 +439,7 @@
                   dense
                   no-caps
                   icon="download"
-                  label="Members CSV"
+                  :label="$t('blogVault.membersCsv')"
                   :disable="!rows.length"
                   @click="downloadMembersCsv"
                 />
@@ -456,14 +448,14 @@
                   dense
                   no-caps
                   icon="refresh"
-                  label="Refresh"
+                  :label="$t('blogVault.refresh')"
                   :loading="busy === 'refresh'"
                   @click="load"
                 />
               </div>
               <q-banner v-if="planError" rounded class="vault-banner vault-banner--warning" role="alert">
                 <template #avatar><q-icon name="error_outline" /></template>
-                Members cannot be shown until the membership plan loads. {{ planError }}
+                {{ $t('blogVault.membersOnlyPlanWarning', { error: planError }) }}
               </q-banner>
               <div v-else class="vault-filters">
                 <q-input
@@ -471,8 +463,8 @@
                   dense
                   outlined
                   clearable
-                  label="Search members"
-                  placeholder="Account or reader key"
+                  :label="$t('blogVault.searchMembers')"
+                  :placeholder="$t('blogVault.memberSearchPlaceholder')"
                   class="vault-filters__search"
                 >
                   <template #prepend><q-icon name="search" /></template>
@@ -484,21 +476,21 @@
                   outlined
                   emit-value
                   map-options
-                  label="Show"
+                  :label="$t('blogVault.showLabel')"
                   class="vault-filters__select"
                 />
               </div>
               <div v-if="!planError" class="vault-table-wrap vault-table-wrap--members">
                 <table class="vault-table">
-                  <caption class="vault-visually-hidden">Subscribers derived from verified payments</caption>
+                  <caption class="vault-visually-hidden">{{ $t('blogVault.subscribersCaption') }}</caption>
                   <thead>
                     <tr>
-                      <th scope="col"><span class="vault-visually-hidden">Select</span></th>
-                      <th scope="col">Account</th>
-                      <th scope="col">Last payment</th>
-                      <th scope="col">Next payment</th>
-                      <th scope="col">Grant</th>
-                      <th scope="col">Actions</th>
+                      <th scope="col"><span class="vault-visually-hidden">{{ $t('blogVault.selectCol') }}</span></th>
+                      <th scope="col">{{ $t('blogVault.accountCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.lastPaymentCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.nextPaymentCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.grantCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.actionsCol') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -508,20 +500,20 @@
                           v-model="selected"
                           :val="row.readerKey"
                           color="primary"
-                          :aria-label="'Select @' + row.account"
+                          :aria-label="$t('blogVault.selectAccountAria', { account: row.account })"
                         />
                       </td>
                       <td>
                         @{{ row.account }}
                         <span v-if="row.devices && row.devices.length > 1" class="vault-muted">
-                          · {{ row.devices.length }} devices
+                          · {{ $t('blogVault.devicesCount', { count: row.devices.length }) }}
                         </span>
                       </td>
                       <td>{{ shortDate(row.lastPayment) }}</td>
-                      <td>{{ row.nextPayment ? shortDate(row.nextPayment) : 'one-off' }}</td>
+                      <td>{{ row.nextPayment ? shortDate(row.nextPayment) : $t('blogVault.oneOff') }}</td>
                       <td>
                         <span class="vault-pill" :class="'vault-pill--' + (row.blocked ? 'negative' : row.grantStatus)">
-                          {{ row.blocked ? 'Blocked' : grantLabel(row) }}
+                          {{ row.blocked ? $t('blogVault.blocked') : grantLabel(row) }}
                         </span>
                       </td>
                       <td>
@@ -531,12 +523,12 @@
                             dense
                             round
                             icon="more_horiz"
-                            :aria-label="'Actions for @' + row.account"
+                            :aria-label="$t('blogVault.actionsForAria', { account: row.account })"
                           >
                             <q-menu>
-                              <q-list dense style="min-width: 12rem" role="group" aria-label="Member actions">
+                              <q-list dense style="min-width: 12rem" role="group" :aria-label="$t('blogVault.memberActionsAria')">
                                 <q-item clickable v-close-popup @click="openMemberDetail(row)">
-                                  <q-item-section>Details</q-item-section>
+                                  <q-item-section>{{ $t('blogVault.details') }}</q-item-section>
                                 </q-item>
                                 <template v-if="isOwner">
                                   <q-item
@@ -545,7 +537,7 @@
                                     v-close-popup
                                     @click="restoreMember(row)"
                                   >
-                                    <q-item-section>Restore access</q-item-section>
+                                    <q-item-section>{{ $t('blogVault.restoreAccess') }}</q-item-section>
                                   </q-item>
                                   <template v-else>
                                     <q-item
@@ -554,7 +546,7 @@
                                       :disable="busy === 'issue'"
                                       @click="reissueGrant(row)"
                                     >
-                                      <q-item-section>Re-issue access</q-item-section>
+                                      <q-item-section>{{ $t('blogVault.reissueAccess') }}</q-item-section>
                                     </q-item>
                                     <q-item
                                       v-if="row.amount"
@@ -562,16 +554,16 @@
                                       v-close-popup
                                       @click="refundMember(row)"
                                     >
-                                      <q-item-section>Refund</q-item-section>
+                                      <q-item-section>{{ $t('blogVault.refund') }}</q-item-section>
                                     </q-item>
                                     <q-item clickable v-close-popup @click="copyCancelLink(row)">
-                                      <q-item-section>Copy cancel link</q-item-section>
+                                      <q-item-section>{{ $t('blogVault.copyCancelLink') }}</q-item-section>
                                     </q-item>
                                     <q-item clickable v-close-popup @click="copyText(row.readerKey)">
-                                      <q-item-section>Copy reader key</q-item-section>
+                                      <q-item-section>{{ $t('blogVault.copyReaderKey') }}</q-item-section>
                                     </q-item>
                                     <q-item clickable v-close-popup @click="revokeMember(row)">
-                                      <q-item-section class="text-negative">Revoke access</q-item-section>
+                                      <q-item-section class="text-negative">{{ $t('blogVault.revokeAccess') }}</q-item-section>
                                     </q-item>
                                   </template>
                                 </template>
@@ -584,11 +576,10 @@
                     <tr v-if="!filteredRows.length">
                       <td colspan="6" class="vault-empty">
                         <template v-if="!rows.length">
-                          No members yet. Share your membership page above; a row
-                          appears here after a reader’s first verified payment.
+                          {{ $t('blogVault.noMembersYet') }}
                         </template>
                         <template v-else>
-                          No members match this search or filter.
+                          {{ $t('blogVault.noMembersMatch') }}
                         </template>
                       </td>
                     </tr>
@@ -602,16 +593,16 @@
                       <div>
                         <p class="vault-member-card__account">@{{ row.account }}</p>
                         <p class="vault-muted vault-muted--small">
-                          {{ row.devices && row.devices.length > 1 ? row.devices.length + ' devices' : '1 device' }}
+                          {{ $t('blogVault.devicesCount', { count: row.devices && row.devices.length ? row.devices.length : 1 }) }}
                         </p>
                       </div>
                       <span class="vault-pill" :class="'vault-pill--' + (row.blocked ? 'negative' : row.grantStatus)">
-                        {{ row.blocked ? 'Blocked' : grantLabel(row) }}
+                        {{ row.blocked ? $t('blogVault.blocked') : grantLabel(row) }}
                       </span>
                     </div>
                     <dl class="vault-facts">
-                      <div><dt>Last payment</dt><dd>{{ shortDate(row.lastPayment) }}</dd></div>
-                      <div><dt>Next payment</dt><dd>{{ row.nextPayment ? shortDate(row.nextPayment) : 'one-off' }}</dd></div>
+                      <div><dt>{{ $t('blogVault.lastPaymentCol') }}</dt><dd>{{ shortDate(row.lastPayment) }}</dd></div>
+                      <div><dt>{{ $t('blogVault.nextPaymentCol') }}</dt><dd>{{ row.nextPayment ? shortDate(row.nextPayment) : $t('blogVault.oneOff') }}</dd></div>
                     </dl>
                     <div class="vault-row-actions">
                       <q-btn
@@ -619,8 +610,8 @@
                         dense
                         no-caps
                         size="sm"
-                        label="Details"
-                        :aria-label="'Member details for @' + row.account"
+                        :label="$t('blogVault.details')"
+                        :aria-label="$t('blogVault.memberDetailsForAria', { account: row.account })"
                         @click="openMemberDetail(row)"
                       />
                       <q-btn
@@ -630,8 +621,8 @@
                         no-caps
                         size="sm"
                         color="primary"
-                        label="Restore"
-                        :aria-label="'Restore access for @' + row.account"
+                        :label="$t('blogVault.restore')"
+                        :aria-label="$t('blogVault.restoreAria', { account: row.account })"
                         @click="restoreMember(row)"
                       />
                       <q-btn
@@ -640,8 +631,8 @@
                         dense
                         no-caps
                         size="sm"
-                        label="Re-issue"
-                        :aria-label="'Re-issue access for @' + row.account"
+                        :label="$t('blogVault.reissue')"
+                        :aria-label="$t('blogVault.reissueAria', { account: row.account })"
                         :disable="busy === 'issue'"
                         @click="reissueGrant(row)"
                       />
@@ -651,8 +642,8 @@
                         dense
                         no-caps
                         size="sm"
-                        label="Refund"
-                        :aria-label="'Refund @' + row.account"
+                        :label="$t('blogVault.refund')"
+                        :aria-label="$t('blogVault.refundAria', { account: row.account })"
                         @click="refundMember(row)"
                       />
                       <q-btn
@@ -662,8 +653,8 @@
                         no-caps
                         size="sm"
                         color="negative"
-                        label="Revoke"
-                        :aria-label="'Revoke access for @' + row.account"
+                        :label="$t('blogVault.revoke')"
+                        :aria-label="$t('blogVault.revokeAria', { account: row.account })"
                         @click="revokeMember(row)"
                       />
                     </div>
@@ -671,17 +662,16 @@
                 </q-card>
                 <div v-if="!filteredRows.length" class="vault-empty">
                   <template v-if="!rows.length">
-                    No members yet. Share your membership page above; a card
-                    appears here after a reader’s first verified payment.
+                    {{ $t('blogVault.noMembersYetCard') }}
                   </template>
                   <template v-else>
-                    No members match this search or filter.
+                    {{ $t('blogVault.noMembersMatch') }}
                   </template>
                 </div>
               </div>
               <div v-if="hiddenMemberCount" class="vault-toolbar">
                 <p class="vault-muted vault-muted--flush">
-                  Showing {{ visibleMemberRows.length }} of {{ filteredRows.length }} members.
+                  {{ $t('blogVault.showingMembers', { shown: visibleMemberRows.length, total: filteredRows.length }) }}
                 </p>
                 <q-btn
                   flat
@@ -689,7 +679,7 @@
                   no-caps
                   color="primary"
                   icon="expand_more"
-                  :label="'Show ' + nextMemberBatch + ' more'"
+                  :label="$t('blogVault.showMore', { count: nextMemberBatch })"
                   @click="showMoreMembers"
                 />
               </div>
@@ -701,18 +691,16 @@
           v-if="visibleAttentionPayments.length || dismissedAttentionCount"
           aria-labelledby="vault-attention-title"
         >
-          <h2 id="vault-attention-title" class="vault-section-title">Payments needing attention</h2>
+          <h2 id="vault-attention-title" class="vault-section-title">{{ $t('blogVault.attentionTitle') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <div class="vault-toolbar">
                 <p class="vault-muted vault-muted--flush">
                   <template v-if="visibleAttentionPayments.length">
-                    {{ visibleAttentionPayments.length }} payment{{ visibleAttentionPayments.length === 1 ? '' : 's' }}
-                    could not be applied. Duplicates were already used for a grant; an invalid
-                    or failed renewal needs a manual grant or refund.
+                    {{ $t('blogVault.attentionSummary', { count: visibleAttentionPayments.length }) }}
                   </template>
                   <template v-else>
-                    All {{ dismissedAttentionCount }} dismissed payment{{ dismissedAttentionCount === 1 ? '' : 's' }} are hidden.
+                    {{ $t('blogVault.allDismissed', { count: dismissedAttentionCount }) }}
                   </template>
                 </p>
                 <div class="vault-row-actions">
@@ -722,7 +710,7 @@
                     dense
                     no-caps
                     icon="done_all"
-                    label="Dismiss all shown"
+                    :label="$t('blogVault.dismissAllShown')"
                     @click="dismissAllAttention"
                   />
                   <q-btn
@@ -731,22 +719,22 @@
                     dense
                     no-caps
                     icon="restore"
-                    label="Restore dismissed"
+                    :label="$t('blogVault.restoreDismissed')"
                     @click="restoreDismissals"
                   />
                 </div>
               </div>
               <div v-if="visibleAttentionPayments.length" class="vault-table-wrap">
                 <table class="vault-table">
-                  <caption class="vault-visually-hidden">Payments that could not be applied</caption>
+                  <caption class="vault-visually-hidden">{{ $t('blogVault.attentionCaption') }}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Date</th>
-                      <th scope="col">From</th>
-                      <th scope="col">Amount</th>
-                      <th scope="col">Why</th>
-                      <th scope="col">Transaction</th>
-                      <th scope="col">Actions</th>
+                      <th scope="col">{{ $t('blogVault.dateCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.fromCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.amountCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.whyCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.transactionCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.actionsCol') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -754,7 +742,7 @@
                       <td>{{ shortDate(payment.timestamp) }}</td>
                       <td>{{ payment.from ? '@' + payment.from : '—' }}</td>
                       <td>{{ payment.amount || '—' }}</td>
-                      <td>{{ payment.code === 'duplicate' ? 'Already used for a grant' : payment.reason }}</td>
+                      <td>{{ payment.code === 'duplicate' ? $t('blogVault.alreadyUsed') : payment.reason }}</td>
                       <td>
                         <router-link v-if="payment.txid" :to="'/tx/' + payment.txid">
                           {{ payment.txid.slice(0, 8) }}…
@@ -767,8 +755,8 @@
                           dense
                           no-caps
                           size="sm"
-                          label="Dismiss"
-                          :aria-label="'Dismiss payment ' + (payment.txid || payment.timestamp)"
+                          :label="$t('blogVault.dismiss')"
+                          :aria-label="$t('blogVault.dismissPaymentAria', { id: payment.txid || payment.timestamp })"
                           @click="dismissAttention(payment)"
                         />
                       </td>
@@ -777,62 +765,60 @@
                 </table>
               </div>
               <p class="vault-muted vault-muted--small">
-                Dismissals are stored in this browser. Outgoing refunds and unrelated dust
-                transfers are ignored automatically.
+                {{ $t('blogVault.dismissalsNote') }}
               </p>
             </q-card-section>
           </q-card>
         </section>
 
         <section aria-labelledby="vault-bulletins-title">
-          <h2 id="vault-bulletins-title" class="vault-section-title">Member access</h2>
+          <h2 id="vault-bulletins-title" class="vault-section-title">{{ $t('blogVault.memberAccess') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <dl class="vault-facts">
-                <div><dt>Active members</dt><dd>{{ summary.active }}</dd></div>
-                <div><dt>Waiting for access</dt><dd>{{ waitingCount }}</dd></div>
-                <div><dt>Renewing soon</dt><dd>{{ expiringCount }}</dd></div>
-                <div><dt>Last access update</dt><dd>{{ lastBulletinLabel }}</dd></div>
-                <div><dt>Handled by</dt><dd>{{ relayActive ? '@' + (relayAccount || 'relay') : 'You' }}</dd></div>
+                <div><dt>{{ $t('blogVault.activeMembers') }}</dt><dd>{{ summary.active }}</dd></div>
+                <div><dt>{{ $t('blogVault.waitingForAccess') }}</dt><dd>{{ waitingCount }}</dd></div>
+                <div><dt>{{ $t('blogVault.renewingSoonFact') }}</dt><dd>{{ expiringCount }}</dd></div>
+                <div><dt>{{ $t('blogVault.lastAccessUpdate') }}</dt><dd>{{ lastBulletinLabel }}</dd></div>
+                <div><dt>{{ $t('blogVault.handledBy') }}</dt><dd>{{ relayActive ? '@' + (relayAccount || $t('blogVault.relayFallback')) : $t('blogVault.youWord') }}</dd></div>
               </dl>
               <p v-if="bulletinWarning" class="vault-error" role="alert">{{ bulletinWarning }}</p>
               <p v-if="!bulletinShardCount && grantTargetCount > 250" class="vault-error" role="alert">
-                This issue targets {{ grantTargetCount }} entries. A single bulletin is capped at
-                300 entries and about 60 KB; larger issuances switch to signed shards automatically.
+                {{ $t('blogVault.bulletinTargetsWarning', { count: grantTargetCount }) }}
               </p>
-              <p v-if="bulletinTooLarge" class="vault-error" role="alert">This bulletin is too large for one comment. Split it into parts before publishing.</p>
-              <p v-if="!vault && isOwner" class="vault-muted">Unlock the vault to wrap the ring key and update member access.</p>
+              <p v-if="bulletinTooLarge" class="vault-error" role="alert">{{ $t('blogVault.bulletinTooLargeError') }}</p>
+              <p v-if="!vault && isOwner" class="vault-muted">{{ $t('blogVault.unlockToUpdateMembers') }}</p>
               <div v-if="isOwner" class="vault-actions">
                 <q-btn
                   unelevated
                   no-caps
                   color="primary"
-                  label="Update member access"
+                  :label="$t('blogVault.updateMemberAccess')"
                   :disable="!vault || !isOwner || !plan || busy === 'issue'"
                   :loading="busy === 'issue'"
                   @click="issueGrants"
                 />
-                <q-btn flat no-caps label="Refresh" :loading="busy === 'refresh'" @click="load" />
+                <q-btn flat no-caps :label="$t('blogVault.refresh')" :loading="busy === 'refresh'" @click="load" />
               </div>
               <details class="vault-advanced-details">
-                <summary>Technical details</summary>
+                <summary>{{ $t('blogVault.technicalDetails') }}</summary>
                 <dl class="vault-facts">
-                  <div><dt>Current period</dt><dd>{{ period || '—' }}</dd></div>
-                  <div><dt>Current sequence</dt><dd>{{ currentSequence }}</dd></div>
-                  <div><dt>Next sequence</dt><dd>{{ nextSequence }}</dd></div>
-                  <div><dt>Entries</dt><dd>{{ bulletinEntries.length }}</dd></div>
-                  <div><dt>Strategy</dt><dd>{{ bulletinStrategy }}</dd></div>
-                  <div v-if="bulletinShardCount"><dt>Shards</dt><dd>{{ bulletinShardCount }}</dd></div>
-                  <div><dt>Est. per change</dt><dd>{{ estimatedIssueLabel }}</dd></div>
-                  <div><dt>Size</dt><dd>{{ bulletinBytes }} bytes</dd></div>
-                  <div><dt>Signer</dt><dd>@{{ accountName }}</dd></div>
+                  <div><dt>{{ $t('blogVault.currentPeriod') }}</dt><dd>{{ period || '—' }}</dd></div>
+                  <div><dt>{{ $t('blogVault.currentSequence') }}</dt><dd>{{ currentSequence }}</dd></div>
+                  <div><dt>{{ $t('blogVault.nextSequence') }}</dt><dd>{{ nextSequence }}</dd></div>
+                  <div><dt>{{ $t('blogVault.entries') }}</dt><dd>{{ bulletinEntries.length }}</dd></div>
+                  <div><dt>{{ $t('blogVault.strategy') }}</dt><dd>{{ bulletinStrategy }}</dd></div>
+                  <div v-if="bulletinShardCount"><dt>{{ $t('blogVault.shards') }}</dt><dd>{{ bulletinShardCount }}</dd></div>
+                  <div><dt>{{ $t('blogVault.estPerChange') }}</dt><dd>{{ estimatedIssueLabel }}</dd></div>
+                  <div><dt>{{ $t('blogVault.size') }}</dt><dd>{{ $t('blogVault.bytesCount', { count: bulletinBytes }) }}</dd></div>
+                  <div><dt>{{ $t('blogVault.signer') }}</dt><dd>@{{ accountName }}</dd></div>
                 </dl>
                 <div v-if="isOwner" class="vault-actions">
                   <q-btn
                     flat
                     no-caps
                     color="primary"
-                    label="Clean up old access updates"
+                    :label="$t('blogVault.cleanupOld')"
                     :disable="!isOwner || cleanupBusy === 'cleanup'"
                     :loading="cleanupBusy === 'cleanup'"
                     @click="cleanupBulletins"
@@ -841,10 +827,9 @@
                 <p v-if="cleanupNotice" class="vault-muted vault-muted--small" role="status">{{ cleanupNotice }}</p>
                 <p v-if="cleanupError" class="vault-error" role="alert">{{ cleanupError }}</p>
                 <p class="vault-muted vault-muted--small">
-                  An access update reuses the current comment when this account authored it, so
-                  the sequence advances by editing it instead of posting another one. A new
-                  comment and an <code>account_update2</code> pointer write are used only when the
-                  current update belongs to another signer (for example a relay).
+                  {{ $t('blogVault.accessUpdateNoteLead') }}
+                  <code>account_update2</code>
+                  {{ $t('blogVault.accessUpdateNoteTail') }}
                 </p>
               </details>
             </q-card-section>
@@ -852,19 +837,17 @@
         </section>
 
         <details class="vault-advanced-tools" :open="advancedOpen" @toggle="advancedOpen = $event.target.open">
-          <summary>Relay, keys and backups</summary>
+          <summary>{{ $t('blogVault.relayKeysBackups') }}</summary>
           <p class="vault-muted vault-muted--small">
-            Set up a relay for hands-off access, rotate keys, or export an encrypted
-            backup. You do not need any of these to start selling memberships.
+            {{ $t('blogVault.relayKeysBackupsHint') }}
           </p>
 
           <div v-if="isOwner && relayActive" class="vault-subsection">
-            <h3 class="vault-subtitle">Backup watcher</h3>
+            <h3 class="vault-subtitle">{{ $t('blogVault.backupWatcher') }}</h3>
             <p class="vault-muted vault-muted--small">
-              The relay already gives access automatically. This tab can also check
-              while it stays open and the vault is unlocked.
+              {{ $t('blogVault.backupWatcherHint') }}
             </p>
-            <q-toggle v-model="autoIssue" color="primary" label="Watch in this tab too" />
+            <q-toggle v-model="autoIssue" color="primary" :label="$t('blogVault.watchTabToo')" />
             <p class="vault-auto__status" :class="'vault-auto__status--' + autoIssueState.tone" role="status">
               <q-icon :name="autoIssueState.running ? 'autorenew' : 'pause_circle'" size="16px" />
               {{ autoIssueState.label }}
@@ -873,13 +856,11 @@
           </div>
 
         <section aria-labelledby="vault-relay-title">
-          <h2 id="vault-relay-title" class="vault-section-title">Relay setup</h2>
+          <h2 id="vault-relay-title" class="vault-section-title">{{ $t('blogVault.relaySetupTitle') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <p class="vault-muted">
-                A relay gives new members access while this dashboard is closed. It never
-                receives your posting or active key and cannot move funds. It is optional; turning
-                it off leaves the normal paywall.
+                {{ $t('blogVault.relaySetupIntro') }}
               </p>
 
               <div class="vault-relay-status" role="status">
@@ -898,14 +879,13 @@
               >
                 <template #avatar><q-icon name="warning" /></template>
                 <strong>{{ waitingCount }}</strong>
-                {{ waitingCount === 1 ? 'member is' : 'members are' }} waiting for access,
-                and the relay is not reporting healthy ({{ relayHealth.label }}). Check the
-                relay before relying on automatic access.
+                {{ waitingCount === 1 ? $t('blogVault.memberIsWaiting') : $t('blogVault.membersAreWaiting') }}
+                {{ $t('blogVault.relayUnhealthyTail', { status: relayHealth.label }) }}
               </q-banner>
 
               <p v-if="relayPaidLabel" class="vault-muted vault-muted--small">
                 {{ relayPaidLabel }}
-                <router-link v-if="relayProviderPath" :to="relayProviderPath" class="vault-relay-link">Open relay plan</router-link>
+                <router-link v-if="relayProviderPath" :to="relayProviderPath" class="vault-relay-link">{{ $t('blogVault.openRelayPlan') }}</router-link>
               </p>
 
               <template v-if="!relaySettings">
@@ -914,60 +894,60 @@
                     v-model="relayAccount"
                     outlined
                     dense
-                    label="Relay account"
-                    hint="Your provider names this account. Never enter a private key here."
+                    :label="$t('blogVault.relayAccountLabel')"
+                    :hint="$t('blogVault.relayAccountHint')"
                     class="vault-input"
                   />
                   <q-input
                     v-model="relayUploadUrl"
                     outlined
                     dense
-                    label="Relay upload URL"
-                    hint="Prefilled by your provider listing."
+                    :label="$t('blogVault.relayUploadUrlLabel')"
+                    :hint="$t('blogVault.relayUploadUrlHint')"
                     class="vault-input"
                   />
                 </div>
                 <div class="vault-actions">
-                  <q-btn unelevated no-caps color="primary" label="Turn on" :disable="!vault || !isOwner" :loading="busy === 'relay' || relaySyncBusy" @click="connectRelay" />
-                  <q-btn flat no-caps label="I run my own relay" :disable="!isOwner" :loading="busy === 'relay'" @click="generateRelayCertificate(true)" />
-                  <router-link to="/relays" class="vault-relay-link">Compare relay providers</router-link>
+                  <q-btn unelevated no-caps color="primary" :label="$t('blogVault.turnOn')" :disable="!vault || !isOwner" :loading="busy === 'relay' || relaySyncBusy" @click="connectRelay" />
+                  <q-btn flat no-caps :label="$t('blogVault.runOwnRelay')" :disable="!isOwner" :loading="busy === 'relay'" @click="generateRelayCertificate(true)" />
+                  <router-link to="/relays" class="vault-relay-link">{{ $t('blogVault.compareRelayProviders') }}</router-link>
                 </div>
                 <p v-if="!vault" class="vault-muted vault-muted--small">
-                  Unlock the vault above first; the bundle is encrypted in this browser.
+                  {{ $t('blogVault.unlockRelayFirst') }}
                 </p>
               </template>
 
               <template v-else>
                 <div class="vault-actions">
                   <q-btn v-if="relayService.state !== 'on'" unelevated no-caps color="primary" :label="relayActionLabel" :disable="!vault || !isOwner" :loading="relaySyncBusy" @click="connectRelay" />
-                  <q-btn v-else flat no-caps label="Refresh now" :disable="!vault || !isOwner" :loading="relaySyncBusy" @click="syncRelay()" />
-                  <q-btn flat no-caps color="negative" label="Turn off" :disable="!isOwner || busy === 'relay'" @click="revokeRelayCertificate" />
+                  <q-btn v-else flat no-caps :label="$t('blogVault.refreshNow')" :disable="!vault || !isOwner" :loading="relaySyncBusy" @click="syncRelay()" />
+                  <q-btn flat no-caps color="negative" :label="$t('blogVault.turnOff')" :disable="!isOwner || busy === 'relay'" @click="revokeRelayCertificate" />
                 </div>
                 <p v-if="!vault" class="vault-muted vault-muted--small">
-                  Unlock the vault above to refresh automatic access.
+                  {{ $t('blogVault.unlockRelayRefresh') }}
                 </p>
               </template>
 
               <p v-if="relayNotice" class="vault-muted vault-auto__ok" role="status">{{ relayNotice }}</p>
               <p v-if="relayError" class="vault-error" role="alert">
                 {{ relayError }}
-                <router-link v-if="relayProviderPath" :to="relayProviderPath" class="vault-relay-link">Open relay plan</router-link>
+                <router-link v-if="relayProviderPath" :to="relayProviderPath" class="vault-relay-link">{{ $t('blogVault.openRelayPlan') }}</router-link>
               </p>
 
               <details class="vault-relay-details">
-                <summary>Relay details</summary>
+                <summary>{{ $t('blogVault.relayDetails') }}</summary>
                 <dl class="vault-facts">
-                  <div><dt>Certificate</dt><dd>{{ relayCertStatus.state }}</dd></div>
-                  <div><dt>Relay account</dt><dd>{{ relayAccount ? '@' + relayAccount : 'not configured' }}</dd></div>
-                  <div><dt>Posting key</dt><dd><code>{{ relayPublicKey || '—' }}</code></dd></div>
-                  <div><dt>Certificate expires</dt><dd>{{ relayCertStatus.expiresAt ? shortDate(relayCertStatus.expiresAt) : '—' }}</dd></div>
-                  <div><dt>Last bundle period</dt><dd>{{ relayState && relayState.uploadedPeriod ? relayState.uploadedPeriod : 'none' }}</dd></div>
-                  <div><dt>Latest delegated bulletin</dt><dd>{{ relayLatestLabel }}</dd></div>
-                  <div v-if="relayHealth"><dt>Live status</dt><dd>{{ relayHealth.detail }}</dd></div>
-                  <div v-if="relayState && relayState.lastError"><dt>Last relay error</dt><dd>{{ relayState.lastError }}</dd></div>
+                  <div><dt>{{ $t('blogVault.certificate') }}</dt><dd>{{ relayCertStatus.state }}</dd></div>
+                  <div><dt>{{ $t('blogVault.relayAccountFact') }}</dt><dd>{{ relayAccount ? '@' + relayAccount : $t('blogVault.notConfigured') }}</dd></div>
+                  <div><dt>{{ $t('blogVault.postingKey') }}</dt><dd><code>{{ relayPublicKey || '—' }}</code></dd></div>
+                  <div><dt>{{ $t('blogVault.certificateExpires') }}</dt><dd>{{ relayCertStatus.expiresAt ? shortDate(relayCertStatus.expiresAt) : '—' }}</dd></div>
+                  <div><dt>{{ $t('blogVault.lastBundlePeriod') }}</dt><dd>{{ relayState && relayState.uploadedPeriod ? relayState.uploadedPeriod : $t('blogVault.none') }}</dd></div>
+                  <div><dt>{{ $t('blogVault.latestDelegatedBulletin') }}</dt><dd>{{ relayLatestLabel }}</dd></div>
+                  <div v-if="relayHealth"><dt>{{ $t('blogVault.liveStatus') }}</dt><dd>{{ relayHealth.detail }}</dd></div>
+                  <div v-if="relayState && relayState.lastError"><dt>{{ $t('blogVault.lastRelayError') }}</dt><dd>{{ relayState.lastError }}</dd></div>
                 </dl>
                 <p v-if="relayCertStatus.reason" class="vault-muted vault-muted--small">
-                  Delegated bulletins are ignored in this state ({{ relayCertStatus.reason }}).
+                  {{ $t('blogVault.delegatedIgnored', { reason: relayCertStatus.reason }) }}
                 </p>
 
                 <div class="vault-inline-form">
@@ -976,30 +956,29 @@
                     type="password"
                     outlined
                     dense
-                    label="Bundle passphrase for self-hosting"
-                    hint="At least 12 characters; never the same as your vault passphrase."
+                    :label="$t('blogVault.bundlePassphraseSelfHost')"
+                    :hint="$t('blogVault.bundlePassphraseHint')"
                     autocomplete="new-password"
                     class="vault-input"
                   />
-                  <q-btn flat no-caps label="Download bundle instead" :disable="!vault || !isOwner" @click="exportRelayBundle" />
-                  <q-btn flat no-caps label="Re-issue certificate" :disable="!isOwner || busy === 'relay'" @click="generateRelayCertificate" />
+                  <q-btn flat no-caps :label="$t('blogVault.downloadBundleInstead')" :disable="!vault || !isOwner" @click="exportRelayBundle" />
+                  <q-btn flat no-caps :label="$t('blogVault.reissueCertificate')" :disable="!isOwner || busy === 'relay'" @click="generateRelayCertificate" />
                 </div>
 
                 <div class="vault-relay-handoff">
-                  <h3 class="vault-subtitle">Self-hosted relay</h3>
+                  <h3 class="vault-subtitle">{{ $t('blogVault.selfHostedRelay') }}</h3>
                   <p class="vault-muted">
-                    The same relay is open source. Download the bundle, send it and
-                    its passphrase to your operator over a secure channel, and they
-                    run the relay on a host they control. The relay also needs its
-                    own public upload portal; <code>init</code> asks for that URL, or
-                    pass <code>--portal-url</code>.
+                    {{ $t('blogVault.selfHostedRelayLead') }}
+                    <code>init</code>
+                    {{ $t('blogVault.selfHostedRelayMid') }}
+                    <code>--portal-url</code>.
                   </p>
                   <pre class="vault-relay-commands"><code>{{ relayOperatorText }}</code></pre>
                   <div class="vault-actions">
-                    <q-btn flat no-caps color="primary" label="Copy setup commands" @click="copyText(relayOperatorText)" />
-                    <a :href="relayRepoUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Repository</a>
-                    <a :href="relayOpsUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Operations guide</a>
-                    <a :href="relayIntegrationUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">Integration spec</a>
+                    <q-btn flat no-caps color="primary" :label="$t('blogVault.copySetupCommands')" @click="copyText(relayOperatorText)" />
+                    <a :href="relayRepoUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">{{ $t('blogVault.repository') }}</a>
+                    <a :href="relayOpsUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">{{ $t('blogVault.operationsGuide') }}</a>
+                    <a :href="relayIntegrationUrl" target="_blank" rel="noopener noreferrer" class="vault-relay-link">{{ $t('blogVault.integrationSpec') }}</a>
                   </div>
                 </div>
               </details>
@@ -1008,28 +987,28 @@
         </section>
 
         <section aria-labelledby="vault-keys-title">
-          <h2 id="vault-keys-title" class="vault-section-title">Keys</h2>
+          <h2 id="vault-keys-title" class="vault-section-title">{{ $t('blogVault.keysTitle') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <dl class="vault-facts">
-                <div><dt>Ring key</dt><dd><code>{{ maskedRingKey }}</code></dd></div>
-                <div><dt>Ring period</dt><dd>{{ vault ? vault.ringKid : 'locked' }}</dd></div>
-                <div><dt>Content keys</dt><dd>{{ kids.length ? kids.join(', ') : 'locked' }}</dd></div>
+                <div><dt>{{ $t('blogVault.ringKey') }}</dt><dd><code>{{ maskedRingKey }}</code></dd></div>
+                <div><dt>{{ $t('blogVault.ringPeriod') }}</dt><dd>{{ vault ? vault.ringKid : $t('blogVault.locked') }}</dd></div>
+                <div><dt>{{ $t('blogVault.contentKeys') }}</dt><dd>{{ kids.length ? kids.join(', ') : $t('blogVault.locked') }}</dd></div>
               </dl>
               <div v-if="vault && isOwner" class="vault-actions">
-                <q-btn flat no-caps color="warning" icon="lock" label="Lock vault now" @click="lockVault" />
+                <q-btn flat no-caps color="warning" icon="lock" :label="$t('blogVault.lockVaultNow')" @click="lockVault" />
               </div>
 
               <div class="vault-subsection">
-                <h3 class="vault-subtitle">Rotate period</h3>
-                <p class="vault-muted">A new content key and ring key for the next period. Old keys stay in the keyring for the archive.</p>
+                <h3 class="vault-subtitle">{{ $t('blogVault.rotatePeriod') }}</h3>
+                <p class="vault-muted">{{ $t('blogVault.rotateBody') }}</p>
                 <form class="vault-inline-form" @submit.prevent="rotate">
                   <q-input
                     v-model="rotatePassphrase"
                     type="password"
                     outlined
                     dense
-                    label="Passphrase to save the rotated vault"
+                    :label="$t('blogVault.rotatePassphraseLabel')"
                     autocomplete="current-password"
                     class="vault-input"
                   />
@@ -1038,27 +1017,26 @@
                     type="password"
                     outlined
                     dense
-                    label="Confirm passphrase"
+                    :label="$t('blogVault.confirmPassphrase')"
                     autocomplete="current-password"
                     class="vault-input"
                   />
-                  <q-btn type="submit" unelevated no-caps color="primary" label="Rotate period" :disable="!vault || !isOwner" :loading="busy === 'rotate'" />
+                  <q-btn type="submit" unelevated no-caps color="primary" :label="$t('blogVault.rotatePeriod')" :disable="!vault || !isOwner" :loading="busy === 'rotate'" />
                 </form>
                 <p class="vault-muted vault-muted--small">
-                  A typo here re-encrypts the vault with a passphrase you did not
-                  mean to set. Confirm it, and export a backup afterwards.
+                  {{ $t('blogVault.rotateWarning') }}
                 </p>
               </div>
 
               <div class="vault-subsection">
-                <h3 class="vault-subtitle">Backup</h3>
+                <h3 class="vault-subtitle">{{ $t('blogVault.backupTitle') }}</h3>
                 <form class="vault-inline-form" @submit.prevent="exportVault">
                   <q-input
                     v-model="exportPassphrase"
                     type="password"
                     outlined
                     dense
-                    label="Passphrase for the export"
+                    :label="$t('blogVault.exportPassphraseLabel')"
                     autocomplete="current-password"
                     class="vault-input"
                   />
@@ -1067,25 +1045,25 @@
                     type="password"
                     outlined
                     dense
-                    label="Confirm export passphrase"
+                    :label="$t('blogVault.confirmExportPassphrase')"
                     autocomplete="current-password"
                     class="vault-input"
                   />
-                  <q-btn type="submit" outline no-caps color="primary" label="Export encrypted vault" :disable="!vault || !isOwner" :loading="busy === 'export'" />
+                  <q-btn type="submit" outline no-caps color="primary" :label="$t('blogVault.exportEncryptedVault')" :disable="!vault || !isOwner" :loading="busy === 'export'" />
                 </form>
                 <div class="vault-import">
-                  <label class="vault-import-label" for="vault-import-file">Import vault</label>
+                  <label class="vault-import-label" for="vault-import-file">{{ $t('blogVault.importVaultLabel') }}</label>
                   <input id="vault-import-file" type="file" accept="application/json,.json" @change="pickImportFile" />
                   <q-input
                     v-model="importPassphrase"
                     type="password"
                     outlined
                     dense
-                    label="Passphrase for the import"
+                    :label="$t('blogVault.importPassphraseLabel')"
                     autocomplete="current-password"
                     class="vault-input"
                   />
-                  <q-btn outline no-caps color="primary" label="Import vault" :disable="!importFile || !isOwner" :loading="busy === 'import'" @click="importVault" />
+                  <q-btn outline no-caps color="primary" :label="$t('blogVault.importVaultButton')" :disable="!importFile || !isOwner" :loading="busy === 'import'" @click="importVault" />
                 </div>
                 <p v-if="keyError" class="vault-error" role="alert">{{ keyError }}</p>
               </div>
@@ -1096,26 +1074,26 @@
         </details>
 
         <section aria-labelledby="vault-content-title">
-          <h2 id="vault-content-title" class="vault-section-title">Premium content</h2>
+          <h2 id="vault-content-title" class="vault-section-title">{{ $t('blogVault.premiumContentTitle') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <div v-if="contentError" class="vault-error" role="alert">{{ contentError }}</div>
-              <div v-else-if="contentLoading" class="vault-muted">Loading premium posts…</div>
-              <div v-else-if="!premiumPosts.length" class="vault-muted">No premium posts found in the latest posts.</div>
+              <div v-else-if="contentLoading" class="vault-muted">{{ $t('blogVault.loadingPremiumPosts') }}</div>
+              <div v-else-if="!premiumPosts.length" class="vault-muted">{{ $t('blogVault.noPremiumPosts') }}</div>
               <div v-else class="vault-table-wrap">
                 <table class="vault-table">
-                  <caption class="vault-visually-hidden">Members-only posts</caption>
+                  <caption class="vault-visually-hidden">{{ $t('blogVault.premiumPostsCaption') }}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Post</th>
-                      <th scope="col">Access</th>
-                      <th scope="col">Actions</th>
+                      <th scope="col">{{ $t('blogVault.postCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.accessCol') }}</th>
+                      <th scope="col">{{ $t('blogVault.actionsCol') }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="post in premiumPosts" :key="post.permlink">
                       <td><router-link :to="'/@' + accountName + '/' + post.permlink">{{ post.title || post.permlink }}</router-link></td>
-                      <td>{{ post.meta.mode === 'post' ? 'Whole post' : 'Section' }}</td>
+                      <td>{{ post.meta.mode === 'post' ? $t('blogVault.wholePost') : $t('blogVault.sectionOnly') }}</td>
                       <td>
                         <div v-if="isOwner" class="vault-row-actions">
                           <q-btn
@@ -1123,7 +1101,7 @@
                             dense
                             no-caps
                             size="sm"
-                            label="Edit"
+                            :label="$t('blogVault.edit')"
                             :to="'/compose?edit=@' + accountName + '/' + post.permlink"
                           />
                           <q-btn
@@ -1131,7 +1109,7 @@
                             dense
                             no-caps
                             size="sm"
-                            label="View"
+                            :label="$t('blogVault.view')"
                             :to="'/@' + accountName + '/' + post.permlink"
                           />
                         </div>
@@ -1142,78 +1120,74 @@
                 </table>
               </div>
               <div v-if="isOwner" class="vault-actions">
-                <q-btn outline no-caps color="primary" icon="edit" label="Write a members-only post" to="/compose" />
+                <q-btn outline no-caps color="primary" icon="edit" :label="$t('blogVault.writeMembersOnlyPost')" to="/compose" />
               </div>
               <p v-if="!contentError" class="vault-muted vault-muted--small">
-                Editing a post loads the decrypted members-only text when this
-                device has the content key; publishing the edit re-encrypts it with
-                the current period key. The list covers the latest 100 posts.
+                {{ $t('blogVault.premiumContentNote') }}
               </p>
             </q-card-section>
           </q-card>
         </section>
 
         <section aria-labelledby="vault-revenue-title">
-          <h2 id="vault-revenue-title" class="vault-section-title">Earnings</h2>
+          <h2 id="vault-revenue-title" class="vault-section-title">{{ $t('blogVault.earningsTitle') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <q-banner v-if="planError" rounded class="vault-banner vault-banner--warning" role="alert">
                 <template #avatar><q-icon name="error_outline" /></template>
-                Earnings cannot be shown until the membership plan loads. {{ planError }}
+                {{ $t('blogVault.earningsPlanWarning', { error: planError }) }}
               </q-banner>
               <template v-else>
                 <div class="vault-grid vault-grid--compact">
                   <q-card flat bordered class="vault-card">
                     <q-card-section>
-                      <p class="vault-metric-label">This period</p>
+                      <p class="vault-metric-label">{{ $t('blogVault.thisPeriod') }}</p>
                       <p class="vault-metric">{{ revenueSummary.thisPeriod.toFixed(3) }} HBD</p>
                     </q-card-section>
                   </q-card>
                   <q-card flat bordered class="vault-card">
                     <q-card-section>
-                      <p class="vault-metric-label">All time</p>
+                      <p class="vault-metric-label">{{ $t('blogVault.allTime') }}</p>
                       <p class="vault-metric">{{ revenueSummary.allTime.toFixed(3) }} HBD</p>
                     </q-card-section>
                   </q-card>
                   <q-card flat bordered class="vault-card">
                     <q-card-section>
-                      <p class="vault-metric-label">Active recurring</p>
+                      <p class="vault-metric-label">{{ $t('blogVault.activeRecurring') }}</p>
                       <p class="vault-metric">{{ revenueSummary.recurring.toFixed(3) }} HBD</p>
                       <p class="vault-muted vault-muted--small">{{ recurrencePhrase }}</p>
                     </q-card-section>
                   </q-card>
                 </div>
                 <p class="vault-muted vault-muted--small">
-                  {{ payments.length }} verified {{ payments.length === 1 ? 'payment' : 'payments' }}
-                  from the scanned payment history. The CSV is built in this browser.
+                  {{ $t('blogVault.verifiedPaymentsNote', { count: payments.length }) }}
                 </p>
-                <q-btn outline no-caps color="primary" label="Download payments CSV" :disable="!payments.length" @click="downloadCsv" />
+                <q-btn outline no-caps color="primary" :label="$t('blogVault.downloadPaymentsCsv')" :disable="!payments.length" @click="downloadCsv" />
               </template>
             </q-card-section>
           </q-card>
         </section>
 
         <section aria-labelledby="vault-settings-title">
-          <h2 id="vault-settings-title" class="vault-section-title">Plan &amp; settings</h2>
+          <h2 id="vault-settings-title" class="vault-section-title">{{ $t('blogVault.planSettingsTitle') }}</h2>
           <q-card flat bordered class="vault-card">
             <q-card-section>
               <dl class="vault-facts">
-                <div><dt>Price</dt><dd>{{ plan ? plan.priceLabel : vaultSettings.price }}</dd></div>
-                <div><dt>Billing</dt><dd>{{ recurrencePhrase }}</dd></div>
-                <div v-if="vaultSettings.productTitle"><dt>Name</dt><dd>{{ vaultSettings.productTitle }}</dd></div>
-                <div v-if="plan"><dt>Payments</dt><dd>{{ plan.executions }} in total</dd></div>
+                <div><dt>{{ $t('blogVault.price') }}</dt><dd>{{ plan ? plan.priceLabel : vaultSettings.price }}</dd></div>
+                <div><dt>{{ $t('blogVault.billing') }}</dt><dd>{{ recurrencePhrase }}</dd></div>
+                <div v-if="vaultSettings.productTitle"><dt>{{ $t('blogVault.nameLabel') }}</dt><dd>{{ vaultSettings.productTitle }}</dd></div>
+                <div v-if="plan"><dt>{{ $t('blogVault.paymentsFact') }}</dt><dd>{{ $t('blogVault.paymentsInTotal', { count: plan.executions }) }}</dd></div>
               </dl>
               <p class="vault-muted">
-                A new price applies to new subscriptions. Existing recurring payments
-                keep their original amount until the reader cancels and creates a new one.
+                {{ $t('blogVault.priceChangeNote') }}
               </p>
-              <q-btn outline no-caps color="primary" label="Edit plan and membership page" :to="setupPath" />
+              <q-btn outline no-caps color="primary" :label="$t('blogVault.editPlanPage')" :to="setupPath" />
               <details class="vault-advanced-details">
-                <summary>Technical details</summary>
+                <summary>{{ $t('blogVault.technicalDetails') }}</summary>
                 <dl class="vault-facts">
-                  <div><dt>Product</dt><dd>{{ vaultSettings.product }}</dd></div>
-                  <div><dt>Container</dt><dd>@{{ accountName }}/{{ vaultSettings.container }}</dd></div>
-                  <div><dt>Recurrence</dt><dd>{{ plan ? plan.recurrence + ' hours' : vaultSettings.recurrence + ' hours' }}</dd></div>
+                  <div><dt>{{ $t('blogVault.product') }}</dt><dd>{{ vaultSettings.product }}</dd></div>
+                  <div><dt>{{ $t('blogVault.container') }}</dt><dd>@{{ accountName }}/{{ vaultSettings.container }}</dd></div>
+                  <div><dt>{{ $t('blogVault.recurrence') }}</dt><dd>{{ $t('blogVault.hoursCount', { count: plan ? plan.recurrence : vaultSettings.recurrence }) }}</dd></div>
                 </dl>
               </details>
             </q-card-section>
@@ -1225,33 +1199,33 @@
         <q-card v-if="memberDetail" class="vault-member-dialog">
           <q-card-section class="vault-member-dialog__head">
             <div>
-              <p class="vault-kicker">Member</p>
+              <p class="vault-kicker">{{ $t('blogVault.memberKicker') }}</p>
               <h2 class="vault-member-dialog__title">@{{ memberDetail.account }}</h2>
               <p class="vault-muted vault-muted--small">
-                {{ memberDetail.plan }} · {{ memberDetail.devices && memberDetail.devices.length > 1 ? memberDetail.devices.length + ' devices' : '1 device' }}
+                {{ memberDetail.plan }} · {{ $t('blogVault.devicesCount', { count: memberDetail.devices && memberDetail.devices.length ? memberDetail.devices.length : 1 }) }}
               </p>
             </div>
-            <q-btn flat round dense icon="close" aria-label="Close member details" v-close-popup />
+            <q-btn flat round dense icon="close" :aria-label="$t('blogVault.closeMemberDetailsAria')" v-close-popup />
           </q-card-section>
           <q-card-section>
             <dl class="vault-facts">
-              <div><dt>Access</dt><dd>{{ memberDetail.blocked ? 'Blocked' : grantLabel(memberDetail) }}</dd></div>
-              <div><dt>Status</dt><dd>{{ memberDetail.active ? 'Active' : 'Expired' }}</dd></div>
-              <div><dt>Reader key</dt><dd><code class="vault-break">{{ memberDetail.readerKey }}</code></dd></div>
-              <div><dt>Thumbprint</dt><dd><code>{{ memberDetail.rkt }}</code></dd></div>
-              <div><dt>Last payment</dt><dd>{{ shortDate(memberDetail.lastPayment) }}</dd></div>
-              <div><dt>Next payment</dt><dd>{{ memberDetail.nextPayment ? shortDate(memberDetail.nextPayment) : 'one-off' }}</dd></div>
+              <div><dt>{{ $t('blogVault.access') }}</dt><dd>{{ memberDetail.blocked ? $t('blogVault.blocked') : grantLabel(memberDetail) }}</dd></div>
+              <div><dt>{{ $t('blogVault.status') }}</dt><dd>{{ memberDetail.active ? $t('blogVault.active') : $t('blogVault.expired') }}</dd></div>
+              <div><dt>{{ $t('blogVault.readerKey') }}</dt><dd><code class="vault-break">{{ memberDetail.readerKey }}</code></dd></div>
+              <div><dt>{{ $t('blogVault.thumbprint') }}</dt><dd><code>{{ memberDetail.rkt }}</code></dd></div>
+              <div><dt>{{ $t('blogVault.lastPaymentCol') }}</dt><dd>{{ shortDate(memberDetail.lastPayment) }}</dd></div>
+              <div><dt>{{ $t('blogVault.nextPaymentCol') }}</dt><dd>{{ memberDetail.nextPayment ? shortDate(memberDetail.nextPayment) : $t('blogVault.oneOff') }}</dd></div>
             </dl>
 
-            <h3 class="vault-subtitle">Payment history</h3>
+            <h3 class="vault-subtitle">{{ $t('blogVault.paymentHistory') }}</h3>
             <div v-if="memberDetailPayments.length" class="vault-table-wrap">
               <table class="vault-table">
-                <caption class="vault-visually-hidden">Verified payments for @{{ memberDetail.account }}</caption>
+                <caption class="vault-visually-hidden">{{ $t('blogVault.paymentsCaption', { account: memberDetail.account }) }}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Amount</th>
-                    <th scope="col">Transaction</th>
+                    <th scope="col">{{ $t('blogVault.dateCol') }}</th>
+                    <th scope="col">{{ $t('blogVault.amountCol') }}</th>
+                    <th scope="col">{{ $t('blogVault.transactionCol') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1269,7 +1243,7 @@
               </table>
             </div>
             <p v-else class="vault-muted vault-muted--small">
-              No verified payments for this member in the current history window.
+              {{ $t('blogVault.noVerifiedPayments') }}
             </p>
 
             <div class="vault-actions">
@@ -1278,7 +1252,7 @@
                 flat
                 no-caps
                 color="primary"
-                label="Restore access"
+                :label="$t('blogVault.restoreAccess')"
                 @click="restoreMember(memberDetail)"
               />
               <q-btn
@@ -1286,7 +1260,7 @@
                 unelevated
                 no-caps
                 color="primary"
-                label="Re-issue access"
+                :label="$t('blogVault.reissueAccess')"
                 :disable="busy === 'issue'"
                 :loading="busy === 'issue'"
                 @click="reissueFromDetail"
@@ -1295,7 +1269,7 @@
                 v-if="isOwner && !memberDetail.blocked && memberDetail.amount"
                 flat
                 no-caps
-                label="Refund"
+                :label="$t('blogVault.refund')"
                 @click="refundMember(memberDetail)"
               />
               <q-btn
@@ -1303,13 +1277,13 @@
                 flat
                 no-caps
                 color="negative"
-                label="Revoke access"
+                :label="$t('blogVault.revokeAccess')"
                 @click="revokeMember(memberDetail)"
               />
               <q-btn
                 flat
                 no-caps
-                label="Manage subscriptions"
+                :label="$t('blogVault.manageSubscriptions')"
                 :to="'/subscriptions?account=' + memberDetail.account"
               />
             </div>
@@ -2159,6 +2133,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatDate, t } from 'src/i18n'
 import { openLogin } from 'src/utils/openLogin'
 import { csvCell } from 'src/utils/csv'
 import { fetchAccount, fetchAccountHistoryFiltered, fetchAccountPosts, fetchAccounts, fetchPostContent } from 'src/services/chain/chainData'
@@ -2396,7 +2371,7 @@ export default {
     },
     maskedRingKey () {
       const key = this.vault && this.vault.ringKey
-      if (typeof key !== 'string' || key.length < 8) return 'locked'
+      if (typeof key !== 'string' || key.length < 8) return t('blogVault.locked')
       return key.slice(0, 4) + '…' + key.slice(-4)
     },
     bulletinEntries () {
@@ -2405,20 +2380,20 @@ export default {
     },
     currentSequence () {
       const bulletin = this.currentBulletin || this.latestBulletin
-      return bulletin ? bulletin.seq : 'none'
+      return bulletin ? bulletin.seq : t('blogVault.none')
     },
     autoIssueBatchOptions () {
       return AUTO_ISSUE_BATCH_OPTIONS.map(seconds => ({
-        label: seconds + ' seconds',
+        label: t('blogVault.secondsOption', { count: seconds }),
         value: seconds
       }))
     },
     bulletinStrategy () {
       const bulletin = this.currentBulletin || this.latestBulletin
-      if (!bulletin) return 'none'
-      if (bulletin.v === 2) return 'sharded (v2)'
-      if (Array.isArray(bulletin.parts) && bulletin.parts.length) return 'split parts (v1)'
-      return 'single comment (v1)'
+      if (!bulletin) return t('blogVault.none')
+      if (bulletin.v === 2) return t('blogVault.strategySharded')
+      if (Array.isArray(bulletin.parts) && bulletin.parts.length) return t('blogVault.strategySplit')
+      return t('blogVault.strategySingle')
     },
     bulletinShardCount () {
       const bulletin = this.currentBulletin || this.latestBulletin
@@ -2464,12 +2439,12 @@ export default {
     },
     memberFilterOptions () {
       return [
-        { label: 'All members', value: 'all' },
-        { label: 'Needs access', value: 'pending' },
-        { label: 'Active', value: 'active' },
-        { label: 'Expiring soon', value: 'expiring' },
-        { label: 'Expired', value: 'expired' },
-        { label: 'Blocked', value: 'blocked' }
+        { label: t('blogVault.filterAll'), value: 'all' },
+        { label: t('blogVault.filterPending'), value: 'pending' },
+        { label: t('blogVault.active'), value: 'active' },
+        { label: t('blogVault.filterExpiring'), value: 'expiring' },
+        { label: t('blogVault.expired'), value: 'expired' },
+        { label: t('blogVault.blocked'), value: 'blocked' }
       ]
     },
     filteredRows () {
@@ -2618,15 +2593,15 @@ export default {
       })
     },
     paymentCheckLabel () {
-      if (!this.lastPaymentCheckAt) return 'not yet'
+      if (!this.lastPaymentCheckAt) return t('blogVault.paymentCheckNotYet')
       try {
-        return new Date(this.lastPaymentCheckAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        return formatDate(this.lastPaymentCheckAt, { hour: '2-digit', minute: '2-digit' })
       } catch {
-        return 'recently'
+        return t('blogVault.paymentCheckRecently')
       }
     },
     recurrencePhrase () {
-      return this.plan ? vaultRecurrencePhrase(this.plan.recurrence) : 'each period'
+      return this.plan ? vaultRecurrencePhrase(this.plan.recurrence) : t('blogVault.recurrenceEachPeriod')
     },
     grantTargetCount () {
       const selected = new Set(this.selected)
@@ -2659,7 +2634,7 @@ export default {
       if (this.vaultSettings && this.vaultSettings.bulletin && this.vaultSettings.bulletin.permlink) {
         return this.vaultSettings.bulletin.permlink
       }
-      return 'none yet'
+      return t('blogVault.lastBulletinNone')
     },
     relaySettings () {
       return this.vaultSettings && this.vaultSettings.relay ? this.vaultSettings.relay : null
@@ -2670,7 +2645,7 @@ export default {
     },
     relayLatestLabel () {
       const bulletin = this.relayLatest
-      if (!bulletin) return 'none seen'
+      if (!bulletin) return t('blogVault.relayLatestNone')
       return 'vault-' + bulletin.period + '-' + bulletin.seq
     },
     relayService () {
@@ -2726,22 +2701,24 @@ export default {
       const payment = this.relayPayment
       if (payment && payment.found) {
         if (payment.amountShort) {
-          return 'Last relay payment ' + payment.amountLabel + ' · provider plan ' + payment.expectedLabel + '.'
+          return t('blogVault.relayPaidShort', { amount: payment.amountLabel, expected: payment.expectedLabel })
         }
         if (payment.paidUntil) {
-          return (payment.overdue ? 'Relay payment was due ' : 'Relay paid until ') +
-            this.shortDate(new Date(payment.paidUntil).toISOString()) + '.'
+          const date = this.shortDate(new Date(payment.paidUntil).toISOString())
+          return payment.overdue
+            ? t('blogVault.relayOverdue', { date })
+            : t('blogVault.relayPaidUntil', { date })
         }
-        return 'Last relay payment ' + payment.amountLabel + '.'
+        return t('blogVault.relayLastPayment', { amount: payment.amountLabel })
       }
-      if (this.relayProviderRef) return 'Relay plan: @' + this.relayProviderRef.split('/')[0]
+      if (this.relayProviderRef) return t('blogVault.relayPlanFor', { provider: this.relayProviderRef.split('/')[0] })
       return ''
     },
     relayActionLabel () {
       const state = this.relayService.state
-      if (state === 'off') return 'Turn on'
-      if (state === 'payment') return 'Retry'
-      return 'Fix now'
+      if (state === 'off') return t('blogVault.turnOn')
+      if (state === 'payment') return t('blogVault.relayActionRetry')
+      return t('blogVault.relayActionFix')
     },
     relayRepoUrl () {
       return VAULT_RELAY_REPO_URL
@@ -2859,7 +2836,7 @@ export default {
     },
     async load () {
       if (!this.accountName) {
-        this.error = 'A Hive account is required.'
+        this.error = t('blogVault.accountRequired')
         this.loading = false
         return
       }
@@ -2868,7 +2845,7 @@ export default {
       this.actionError = ''
       try {
         const account = await fetchAccount(this.accountName, { force: true })
-        if (!account) throw new Error('@' + this.accountName + ' could not be loaded.')
+        if (!account) throw new Error(t('blogVault.accountLoadFailed', { account: this.accountName }))
         this.account = account
         const blog = readBlogSettings(account)
         const vault = readVaultSettings(account)
@@ -2882,7 +2859,7 @@ export default {
         await this.detectRelayProvider()
         this.loadContent()
       } catch (error) {
-        this.error = error && error.message ? error.message : 'The dashboard could not be loaded.'
+        this.error = error && error.message ? error.message : t('blogVault.dashboardLoadFailed')
       } finally {
         this.loading = false
         this.startAutoIssue()
@@ -2965,7 +2942,7 @@ export default {
         configured.push({ id: 'member', product: this.vaultSettings.product })
       }
       if (!configured.length) {
-        this.planError = 'The Vault product pointer is missing or invalid.'
+        this.planError = t('blogVault.productPointerMissing')
         return
       }
       const loaded = []
@@ -2973,14 +2950,14 @@ export default {
       for (const plan of configured) {
         const ref = parseProductRef(plan.product)
         if (!ref) {
-          lastError = 'A Vault product pointer is missing or invalid.'
+          lastError = t('blogVault.productPointerMissing')
           continue
         }
         try {
           const post = await fetchPostContent(ref.author, ref.permlink)
           const product = parseVaultProduct(post)
           if (!product || product.status !== 1 || product.author !== this.accountName) {
-            lastError = 'A membership product is missing, inactive or does not belong to this blog.'
+            lastError = t('blogVault.productInvalid')
             continue
           }
           const derived = deriveVaultPlan(post, {
@@ -2991,7 +2968,7 @@ export default {
             }
           })
           if (!derived || derived.author !== this.accountName) {
-            lastError = 'A membership product is missing, inactive or does not belong to this blog.'
+            lastError = t('blogVault.productInvalid')
             continue
           }
           loaded.push({
@@ -3005,11 +2982,11 @@ export default {
             inherits: Array.isArray(derived.inherits) ? derived.inherits : []
           })
         } catch {
-          lastError = 'A membership product could not be loaded.'
+          lastError = t('blogVault.productLoadFailed')
         }
       }
       if (!loaded.length) {
-        this.planError = lastError || 'The product post could not be loaded.'
+        this.planError = lastError || t('blogVault.productPostLoadFailed')
         return
       }
       this.plans = loaded
@@ -3038,7 +3015,7 @@ export default {
           // action or make the dashboard skip its own current grant.
           const verified = await verifyBulletin({ bulletin: current, allowDelegation: true })
           if (!verified.ok) {
-            this.bulletinError = 'The current bulletin could not be verified.'
+            this.bulletinError = t('blogVault.bulletinUnverified')
             current = null
           } else if (current.v === 2 || (Array.isArray(current.parts) && current.parts.length)) {
             // The manifest carries the signed part/shard hashes; merge them so
@@ -3046,7 +3023,7 @@ export default {
             // bulletin as empty.
             const merged = await loadBulletinEntries({ bulletin: current, all: true })
             if (merged) current = merged
-            else this.bulletinError = 'The bulletin parts or shards could not be verified.'
+            else this.bulletinError = t('blogVault.bulletinPartsUnverified')
           }
         }
         this.nextSequence = Math.max(
@@ -3069,7 +3046,7 @@ export default {
           relayAccount: this.relayAccount
         })
       } catch {
-        this.bulletinError = 'The bulletin container could not be loaded. Grants cannot be issued until it is available.'
+        this.bulletinError = t('blogVault.bulletinContainerFailed')
       }
     },
     /**
@@ -3125,7 +3102,7 @@ export default {
         this.lastPaymentCheckAt = Date.now()
         await this.rebuildRows(history, { withDevices: true, initial: true })
       } catch {
-        this.actionError = 'Subscriber history could not be loaded.'
+        this.actionError = t('blogVault.subscriberHistoryFailed')
       }
     },
     /**
@@ -3175,8 +3152,8 @@ export default {
           this.recordActivity({
             id: 'pay:' + payment.txid,
             type: 'payment',
-            title: 'New member payment',
-            detail: '@' + payment.from + ' paid ' + payment.amount,
+            title: t('blogVault.newPaymentActivityTitle'),
+            detail: t('blogVault.newPaymentActivityDetail', { account: payment.from, amount: payment.amount }),
             href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
           })
         }
@@ -3199,7 +3176,7 @@ export default {
       if (!payment) return
       if (payment.txid) this.dismissals = dismissVaultPayment(this.accountName, payment)
       else this.dismissals = dismissVaultPaymentsBefore(this.accountName, payment.timestamp)
-      this.actionNotice = 'Payment dismissed from this browser.'
+      this.actionNotice = t('blogVault.paymentDismissedNotice')
     },
     dismissAllAttention () {
       const newest = this.visibleAttentionPayments.reduce((latest, payment) => {
@@ -3208,17 +3185,17 @@ export default {
       }, 0)
       if (!newest) return
       this.dismissals = dismissVaultPaymentsBefore(this.accountName, new Date(newest).toISOString())
-      this.actionNotice = 'Dismissed payments up to ' + this.shortDate(new Date(newest).toISOString()) + '.'
+      this.actionNotice = t('blogVault.dismissedUpToNotice', { date: this.shortDate(new Date(newest).toISOString()) })
     },
     restoreDismissals () {
       this.dismissals = clearVaultDismissals(this.accountName)
-      this.actionNotice = 'Dismissed payments restored.'
+      this.actionNotice = t('blogVault.dismissedRestoredNotice')
     },
     async enableVaultAlerts () {
       const granted = await requestVaultNotificationPermission()
       this.notificationPermission = vaultNotificationPermission()
-      if (granted) this.actionNotice = 'Desktop alerts are on for this browser.'
-      else if (this.notificationPermission === 'denied') this.actionNotice = 'Desktop alerts were blocked in the browser settings.'
+      if (granted) this.actionNotice = t('blogVault.desktopAlertsOnNotice')
+      else if (this.notificationPermission === 'denied') this.actionNotice = t('blogVault.desktopAlertsBlockedNotice')
     },
     reuseDevices (rows) {
       const previous = new Map()
@@ -3265,7 +3242,7 @@ export default {
         await this.rebuildRows(history, { withDevices: true })
         return true
       } catch {
-        if (force) this.actionError = 'New payments could not be checked.'
+        if (force) this.actionError = t('blogVault.newPaymentsCheckFailed')
         return false
       } finally {
         this.paymentChecking = false
@@ -3299,7 +3276,7 @@ export default {
         const history = this.mergeHistoryRows(collected.rows)
         await this.rebuildRows(history, { withDevices: true })
       } catch {
-        this.actionError = 'Older subscriber history could not be loaded.'
+        this.actionError = t('blogVault.olderHistoryFailed')
       } finally {
         this.busy = ''
       }
@@ -3443,7 +3420,7 @@ export default {
           })
           .filter(Boolean)
       } catch {
-        this.contentError = 'Premium posts could not be loaded.'
+        this.contentError = t('blogVault.premiumPostsFailed')
       } finally {
         this.contentLoading = false
       }
@@ -3451,18 +3428,18 @@ export default {
     async unlock () {
       this.unlockError = ''
       if (!this.passphrase) {
-        this.unlockError = 'Enter the vault passphrase.'
+        this.unlockError = t('blogVault.enterVaultPassphrase')
         return
       }
       this.busy = 'unlock'
       try {
         this.vault = await unlockCreatorVault(this.accountName, this.passphrase)
         this.passphrase = ''
-        this.actionNotice = 'Vault unlocked for this session.'
+        this.actionNotice = t('blogVault.vaultUnlockedNotice')
         this.startAutoIssue()
         this.catchUpRelay()
       } catch (error) {
-        this.unlockError = error && error.message ? error.message : 'The vault could not be unlocked.'
+        this.unlockError = error && error.message ? error.message : t('blogVault.vaultUnlockFailed')
       } finally {
         this.busy = ''
       }
@@ -3471,7 +3448,7 @@ export default {
       lockCreatorVault()
       this.vault = null
       this.passphrase = ''
-      this.actionNotice = 'Vault locked on this device.'
+      this.actionNotice = t('blogVault.vaultLockedNotice')
       this.stopAutoIssue()
     },
     autoIssueInterval () {
@@ -3534,8 +3511,8 @@ export default {
         this.autoIssueError = ''
         const count = this.pendingCount
         const ok = await this.issuePending({ auto: true })
-        if (ok) this.autoIssueNotice = 'Queued grants for ' + count + ' pending reader' + (count === 1 ? '' : 's') + '.'
-        else this.autoIssueError = this.actionError || 'Auto-issue could not queue the grants.'
+        if (ok) this.autoIssueNotice = t('blogVault.autoIssueQueued', { count })
+        else this.autoIssueError = this.actionError || t('blogVault.autoIssueFailed')
       } finally {
         this.autoIssueRunning = false
       }
@@ -3548,7 +3525,7 @@ export default {
         this.autoIssueError = this.actionError
         return
       }
-      this.autoIssueNotice = added ? 'New payments found.' : 'No new payments since the last check.'
+      this.autoIssueNotice = added ? t('blogVault.newPaymentsFound') : t('blogVault.noNewPayments')
       if (added) this.autoIssueTick()
     },
     async issuePending (options = {}) {
@@ -3592,13 +3569,13 @@ export default {
       this.actionError = ''
       this.actionNotice = ''
       if (!this.vault) {
-        this.actionError = 'Unlock the vault before re-issuing access for @' + row.account + '.'
+        this.actionError = t('blogVault.unlockBeforeReissue', { account: row.account })
         this.runNextStep('unlock')
         this.$q.notify({ type: 'warning', message: this.actionError, timeout: 4000 })
         return
       }
       if (!this.plan) {
-        this.actionError = this.planError || 'The product plan is not available.'
+        this.actionError = this.planError || t('blogVault.planUnavailable')
         this.$q.notify({ type: 'warning', message: this.actionError, timeout: 4000 })
         return
       }
@@ -3608,8 +3585,8 @@ export default {
         if (this.actionError) this.$q.notify({ type: 'warning', message: this.actionError, timeout: 4000 })
         return
       }
-      this.actionNotice = 'Re-issued @' + row.account + '. ' + this.actionNotice
-      this.$q.notify({ type: 'positive', message: 'Re-issue queued for @' + row.account + '.', timeout: 3000 })
+      this.actionNotice = t('blogVault.reissuedNotice', { account: row.account }) + ' ' + this.actionNotice
+      this.$q.notify({ type: 'positive', message: t('blogVault.reissueQueuedToast', { account: row.account }), timeout: 3000 })
     },
     openMemberDetail (row) {
       if (!row) return
@@ -3657,7 +3634,7 @@ export default {
       else delete next.revoked
       const update = updateBlog(this.account, { ...this.blogSettings, vault: next })
       if (!update.ok || !update.operation) {
-        return { ok: false, error: update.error || 'The public revocation list could not be updated.' }
+        return { ok: false, error: update.error || t('blogVault.publicRevocationFailed') }
       }
       this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
       this.vaultSettings = next
@@ -3668,14 +3645,11 @@ export default {
       this.actionNotice = ''
       if (!row || !this.isOwner) return
       this.$q.dialog({
-        title: 'Revoke access for @' + row.account + '?',
-        message: 'This blocks @' + row.account + ' and saves the account in your public ' +
-          'revocation list, then queues an access update without their keys. Your relay ' +
-          'honours the list. Their recurring payment is not cancelled. Access ends when ' +
-          'the update is approved and broadcast.',
+        title: t('blogVault.revokeDialogTitle', { account: row.account }),
+        message: t('blogVault.revokeDialogMessage', { account: row.account }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Revoke access', color: 'negative', unelevated: true, noCaps: true }
+        ok: { label: t('blogVault.revokeAccess'), color: 'negative', unelevated: true, noCaps: true }
       }).onOk(async () => {
         blockVaultAccount(this.accountName, row.account)
         const saved = this.persistRevoked([
@@ -3683,34 +3657,30 @@ export default {
           row.account
         ])
         this.applyBlocks()
-        this.actionNotice = 'Blocked @' + row.account + '.'
+        this.actionNotice = t('blogVault.blockedNotice', { account: row.account })
         this.recordActivity({
           id: 'revoke:' + row.account + ':' + Date.now(),
           type: 'revoke',
-          title: 'Member access revoked',
+          title: t('blogVault.revokeActivityTitle'),
           detail: '@' + row.account,
           href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
         })
         if (!saved.ok) {
-          this.actionError = 'Blocked on this device, but the public revocation list ' +
-            'could not be updated, so a relay may still grant a renewal. ' + saved.error
+          this.actionError = t('blogVault.blockedRelayWarning', { error: saved.error })
           return
         }
-        this.actionNotice += ' The public revocation list is queued as a posting update.'
+        this.actionNotice += ' ' + t('blogVault.revocationQueued')
         if (!this.vault) {
-          this.actionError = 'Vault is locked, so the access update was not queued. ' +
-            'Unlock the vault to publish it; until then their current grant remains.'
+          this.actionError = t('blogVault.vaultLockedPublicUpdate')
           return
         }
         const ok = await this.issueGrants({ excludeAccounts: [row.account] })
         if (ok) {
-          this.actionNotice = 'Access update queued without @' + row.account +
-            '. Approve it in your signing queue.'
+          this.actionNotice = t('blogVault.accessUpdateWithout', { account: row.account })
           return
         }
         if (!this.rows.some(item => item.active && !item.blocked)) {
-          this.actionError = 'No other active members to publish. @' + row.account +
-            ' keeps their current grant until it expires; rotate the period to cut access immediately.'
+          this.actionError = t('blogVault.noOtherActiveMembers', { account: row.account })
         }
       })
     },
@@ -3719,12 +3689,11 @@ export default {
       this.actionNotice = ''
       if (!row || !this.isOwner) return
       this.$q.dialog({
-        title: 'Restore access for @' + row.account + '?',
-        message: 'Remove the block and queue an access update. Their grant returns only ' +
-          'if they still have an active payment.',
+        title: t('blogVault.restoreDialogTitle', { account: row.account }),
+        message: t('blogVault.restoreDialogMessage'),
         cancel: true,
         persistent: true,
-        ok: { label: 'Restore access', color: 'primary', unelevated: true, noCaps: true }
+        ok: { label: t('blogVault.restoreAccess'), color: 'primary', unelevated: true, noCaps: true }
       }).onOk(async () => {
         unblockVaultAccount(this.accountName, row.account)
         const saved = this.persistRevoked(
@@ -3732,30 +3701,28 @@ export default {
             .filter(name => normalizeAccount(name) !== normalizeAccount(row.account))
         )
         this.applyBlocks()
-        this.actionNotice = 'Restored @' + row.account + '.'
+        this.actionNotice = t('blogVault.restoredNotice', { account: row.account })
         this.recordActivity({
           id: 'restore:' + row.account + ':' + Date.now(),
           type: 'restore',
-          title: 'Member access restored',
+          title: t('blogVault.restoreActivityTitle'),
           detail: '@' + row.account,
           href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
         })
         if (!saved.ok) {
-          this.actionError = 'Restored on this device, but the public revocation list ' +
-            'could not be updated, so a relay may still omit this member. ' + saved.error
+          this.actionError = t('blogVault.restoredRelayWarning', { error: saved.error })
           return
         }
         if (!this.vault) {
-          this.actionError = 'Vault is locked, so the access update was not queued. ' +
-            'Unlock the vault to publish it.'
+          this.actionError = t('blogVault.vaultLockedRestoreUpdate')
           return
         }
         if (!this.rows.some(item => normalizeAccount(item.account) === normalizeAccount(row.account) && item.active)) {
-          this.actionNotice += ' They have no active payment, so no grant was added.'
+          this.actionNotice += ' ' + t('blogVault.noActivePaymentRestore')
           return
         }
         const ok = await this.issueGrants({ excludeAccounts: [] })
-        if (ok) this.actionNotice = 'Access update queued for @' + row.account + '.'
+        if (ok) this.actionNotice = t('blogVault.accessUpdateQueuedFor', { account: row.account })
       })
     },
     refundMember (row) {
@@ -3763,16 +3730,15 @@ export default {
       this.actionNotice = ''
       if (!row || !this.isOwner) return
       if (!row.amount) {
-        this.actionError = 'No payment amount is available to refund @' + row.account + '.'
+        this.actionError = t('blogVault.refundNoAmount', { account: row.account })
         return
       }
       this.$q.dialog({
-        title: 'Refund @' + row.account + '?',
-        message: 'Queue a ' + row.amount + ' HBD refund to @' + row.account +
-          '? This uses your active key. Access is not revoked: their membership continues until it expires.',
+        title: t('blogVault.refundDialogTitle', { account: row.account }),
+        message: t('blogVault.refundDialogMessage', { amount: row.amount, account: row.account }),
         cancel: true,
         persistent: true,
-        ok: { label: 'Queue refund', color: 'primary', unelevated: true, noCaps: true }
+        ok: { label: t('blogVault.refundOk'), color: 'primary', unelevated: true, noCaps: true }
       }).onOk(() => {
         const operation = buildOneTimeTransferOperation({
           from: this.accountName,
@@ -3781,17 +3747,16 @@ export default {
           memo: 'Banksia Vault refund'
         })
         if (!operation) {
-          this.actionError = 'The refund could not be prepared.'
+          this.actionError = t('blogVault.refundPrepareFailed')
           return
         }
         this.$hiveStore.addToQueue([this.accountName, 'active', operation])
-        this.actionNotice = 'Refund of ' + row.amount + ' to @' + row.account +
-          ' queued. Approve it in your signing queue.'
+        this.actionNotice = t('blogVault.refundQueuedNotice', { amount: row.amount, account: row.account })
         this.recordActivity({
           id: 'refund:' + row.account + ':' + Date.now(),
           type: 'refund',
-          title: 'Refund queued',
-          detail: '@' + row.account + ' · ' + row.amount,
+          title: t('blogVault.refundActivityTitle'),
+          detail: t('blogVault.refundActivityDetail', { account: row.account, amount: row.amount }),
           href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
         })
       })
@@ -3803,9 +3768,9 @@ export default {
     async copyText (text) {
       try {
         await navigator.clipboard.writeText(text)
-        this.actionNotice = 'Copied to the clipboard.'
+        this.actionNotice = t('blogVault.copiedNotice')
       } catch {
-        this.actionNotice = 'Copy failed; select the value and copy it manually.'
+        this.actionNotice = t('blogVault.copyFailedNotice')
       }
     },
     async vaultRingId () {
@@ -3836,7 +3801,7 @@ export default {
         const wrapper = { app: 'banksia.io', banksia_vault_shard: shard.object }
         const bytes = new TextEncoder().encode(JSON.stringify(wrapper)).length
         if (bytes > BULLETIN_MAX_BYTES) {
-          throw new Error('Shard ' + shard.index + ' is ' + bytes + ' bytes; the limit is ' + BULLETIN_MAX_BYTES + '.')
+          throw new Error(t('blogVault.shardTooLarge', { index: shard.index, bytes, limit: BULLETIN_MAX_BYTES }))
         }
         const operation = buildVaultShardOperation({
           shard: shard.object,
@@ -3844,7 +3809,7 @@ export default {
           containerAuthor: this.accountName,
           containerPermlink: this.vaultSettings.container
         })
-        if (!operation) throw new Error('A shard operation could not be built.')
+        if (!operation) throw new Error(t('blogVault.shardBuildFailed'))
         operations.push(operation)
       }
       const signAdapter = {
@@ -3881,15 +3846,15 @@ export default {
       this.actionError = ''
       this.actionNotice = ''
       if (!this.vault) {
-        this.actionError = 'Unlock the vault before issuing grants.'
+        this.actionError = t('blogVault.unlockBeforeIssuing')
         return false
       }
       if (!this.isOwner) {
-        this.actionError = 'Sign in as @' + this.accountName + ' to issue grants.'
+        this.actionError = t('blogVault.signInToIssue', { account: this.accountName })
         return false
       }
       if (!this.plan) {
-        this.actionError = this.planError || 'The product plan is not available.'
+        this.actionError = this.planError || t('blogVault.planUnavailable')
         return false
       }
       const selected = new Set(this.selected)
@@ -3909,7 +3874,7 @@ export default {
         ...chosen
       ]
       if (!targets.length) {
-        this.actionError = 'No active subscribers or selected readers to grant.'
+        this.actionError = t('blogVault.noTargets')
         return false
       }
       const plansById = new Map((this.plans || []).map(plan => [String(plan.id || plan.plan || 'member'), plan]))
@@ -3956,7 +3921,7 @@ export default {
             ? this.vault
             : (this.vault.tierKeys && this.vault.tierKeys[tier])
           if (!keySet || !keySet.ringKey) {
-            throw new Error('The unlocked vault has no ' + tier + ' key set. Create level keys in Vault settings before issuing this tier.')
+            throw new Error(t('blogVault.missingTierKeys', { tier }))
           }
           const tierEntries = await buildBulletinEntries({
             blog: this.accountName,
@@ -4069,7 +4034,7 @@ export default {
           signature: bulletin.sig,
           account: this.account
         })
-        if (!verified) throw new Error('The bulletin signature could not be verified against the posting key.')
+        if (!verified) throw new Error(t('blogVault.bulletinSigFailed'))
 
         const size = isBulletinTooLarge(bulletin)
         if (size.tooLarge) throw new Error(size.reason)
@@ -4083,7 +4048,7 @@ export default {
             containerAuthor: this.accountName,
             containerPermlink: this.vaultSettings.container
           })
-          if (!partOperation) throw new Error('A bulletin part operation could not be built.')
+          if (!partOperation) throw new Error(t('blogVault.bulletinPartBuildFailed'))
           this.$hiveStore.addToQueue([this.accountName, 'posting', partOperation])
         }
         for (const shardOperation of shardOperations) {
@@ -4095,7 +4060,7 @@ export default {
           containerPermlink: this.vaultSettings.container,
           permlink: reusePermlink
         })
-        if (!operation) throw new Error('The bulletin operation could not be built.')
+        if (!operation) throw new Error(t('blogVault.bulletinBuildFailed'))
         this.$hiveStore.addToQueue([this.accountName, 'posting', operation])
 
         const permlink = reusePermlink || bulletinPermlink(this.period, seq)
@@ -4110,7 +4075,7 @@ export default {
           if (update.ok && update.operation) {
             this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
           } else {
-            this.actionError = update.error || 'The bulletin was queued but the blog pointer could not be updated.'
+            this.actionError = update.error || t('blogVault.bulletinPointerFailed')
           }
         }
 
@@ -4125,13 +4090,16 @@ export default {
         this.rows = await this.enrichRows(this.rows, Date.now())
         this.autoIssueHoldUntil = Date.now() + Math.max(60000, this.autoIssueInterval() * 2)
         const shardNote = finalUseShards
-          ? ' across ' + currentShards.length + ' shard' + (currentShards.length === 1 ? '' : 's') +
-            ' (' + shardOperations.length + ' updated)'
-          : (partOperations.length ? ' across ' + partOperations.length + ' parts' : '')
-        this.actionNotice = (reusePermlink ? 'Updated bulletin ' : 'Bulletin ') + permlink +
-          ' queued with ' + entriesForIssue.length + ' grant' +
-          (entriesForIssue.length === 1 ? '' : 's') + shardNote +
-          '. Approve all posting operations in your signing queue.'
+          ? t('blogVault.shardNoteAcross', { count: currentShards.length, updated: shardOperations.length })
+          : (partOperations.length ? t('blogVault.partNoteAcross', { count: partOperations.length }) : '')
+        this.actionNotice = t(
+          reusePermlink ? 'blogVault.bulletinUpdatedQueued' : 'blogVault.bulletinQueued',
+          {
+            permlink,
+            grants: t('blogVault.grantCount', { count: entriesForIssue.length }),
+            scope: shardNote
+          }
+        )
         // The menu badge caches for a minute; clear it so the next open reads
         // the new state instead of the pre-issue count.
         import('src/services/vault/vaultPending')
@@ -4140,13 +4108,13 @@ export default {
         this.recordActivity({
           id: 'grant:' + permlink + ':' + seq,
           type: 'grant',
-          title: 'Access update queued',
-          detail: entriesForIssue.length + ' grant' + (entriesForIssue.length === 1 ? '' : 's') + ' to approve',
+          title: t('blogVault.activityAccessTitle'),
+          detail: t('blogVault.activityAccessDetail', { count: entriesForIssue.length }),
           href: '/settings/blog/vault?account=' + encodeURIComponent(this.accountName)
         })
         return true
       } catch (error) {
-        this.actionError = error && error.message ? error.message : 'The grants could not be issued.'
+        this.actionError = error && error.message ? error.message : t('blogVault.grantsIssueFailed')
         if (!auto) this.autoIssueError = ''
         return false
       } finally {
@@ -4180,15 +4148,15 @@ export default {
           minAgeMs: 15 * 60 * 1000
         })
         if (!plan.deletions.length) {
-          this.cleanupNotice = 'No old bulletin comments to delete.'
+          this.cleanupNotice = t('blogVault.noOldComments')
           return
         }
         const confirmed = await new Promise(resolve => {
           this.$q.dialog({
-            title: 'Delete old access-update comments?',
-            message: 'Queue ' + plan.deletions.length + ' delete operation(s)? The current bulletin, comments with replies or votes, and other periods are kept.',
+            title: t('blogVault.cleanupDialogTitle'),
+            message: t('blogVault.cleanupDialogMessage', { count: plan.deletions.length }),
             cancel: true,
-            ok: 'Delete',
+            ok: t('blogVault.deleteWord'),
             persistent: true
           }).onOk(() => resolve(true)).onCancel(() => resolve(false))
         })
@@ -4200,11 +4168,10 @@ export default {
             permlink: item.permlink
           }))
         }
-        this.cleanupNotice = 'Queued ' + plan.deletions.length +
-          ' delete operation(s). Approve them in the signing queue.'
+        this.cleanupNotice = t('blogVault.cleanupQueued', { count: plan.deletions.length })
         this.actionNotice = this.cleanupNotice
       } catch (error) {
-        this.cleanupError = error && error.message ? error.message : 'Cleanup failed.'
+        this.cleanupError = error && error.message ? error.message : t('blogVault.cleanupFailed')
       } finally {
         this.cleanupBusy = ''
       }
@@ -4212,9 +4179,9 @@ export default {
     promptSmartlockUnlock () {
       return promptSmartlockUnlock(this.$q, {
         username: this.accountName,
-        title: 'Unlock SmartLock',
-        passwordMessage: 'Enter the SmartLock password to sign the Vault bulletin.',
-        cancelMessage: 'Signing was cancelled.'
+        title: t('blogVault.smartlockUnlockTitle'),
+        passwordMessage: t('blogVault.smartlockPasswordMessage'),
+        cancelMessage: t('blogVault.smartlockCancelMessage')
       })
     },
     /**
@@ -4223,16 +4190,16 @@ export default {
      */
     async queueRelayCertificate (relay) {
       if (!this.isOwner || !this.account) {
-        throw new Error('Sign in as @' + this.accountName + ' to manage the relay certificate.')
+        throw new Error(t('blogVault.signInManageRelay', { account: this.accountName }))
       }
       const name = normalizeAccount(relay)
       if (!isValidHiveAccountName(name) || name === this.accountName) {
-        throw new Error('Enter a dedicated relay account, separate from the blog.')
+        throw new Error(t('blogVault.relayAccountDedicated'))
       }
       const relayAccount = await fetchAccount(name, { force: true })
-      if (!relayAccount) throw new Error('@' + name + ' could not be loaded.')
+      if (!relayAccount) throw new Error(t('blogVault.accountLoadFailed', { account: name }))
       const keys = postingPublicKeys(relayAccount)
-      if (!keys.length) throw new Error('The relay account has no posting key authority.')
+      if (!keys.length) throw new Error(t('blogVault.noPostingKey'))
       const unsigned = buildRelayCertificate({
         blog: this.accountName,
         delegateAccount: name,
@@ -4259,12 +4226,12 @@ export default {
         relayAccountObject: relayAccount,
         verify: args => verifyVaultPayloadForAccount(args)
       })
-      if (!checked.ok) throw new Error('The certificate could not be verified locally (' + checked.reason + ').')
+      if (!checked.ok) throw new Error(t('blogVault.certVerifyFailed', { reason: checked.reason }))
       const update = updateBlog(this.account, {
         ...this.blogSettings,
         vault: { ...this.vaultSettings, relay: signed }
       })
-      if (!update.ok || !update.operation) throw new Error(update.error || 'The certificate write could not be prepared.')
+      if (!update.ok || !update.operation) throw new Error(update.error || t('blogVault.certWriteFailed'))
       this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
       this.vaultSettings = { ...this.vaultSettings, relay: signed }
       this.relayCertificate = signed
@@ -4284,9 +4251,9 @@ export default {
           certRenewalQueuedAt: new Date().toISOString(),
           ...(selfHosted === true ? { selfHosted: true } : {})
         })
-        this.relayNotice = 'Certificate queued. Approve the posting update; automatic access starts after it confirms.'
+        this.relayNotice = t('blogVault.certQueuedNotice')
       } catch (error) {
-        this.relayError = error && error.message ? error.message : 'The relay certificate could not be created.'
+        this.relayError = error && error.message ? error.message : t('blogVault.certCreateFailed')
       } finally {
         this.busy = ''
       }
@@ -4331,10 +4298,10 @@ export default {
           relayAccount: cert.delegate_account,
           certExpiresAt: cert.notAfter
         })
-        this.relayNotice = 'Relay certificate renewed automatically.'
+        this.relayNotice = t('blogVault.certRenewedNotice')
         return true
       } catch (error) {
-        this.relayError = error && error.message ? error.message : 'The relay certificate could not be renewed.'
+        this.relayError = error && error.message ? error.message : t('blogVault.certRenewFailed')
         return false
       }
     },
@@ -4342,13 +4309,13 @@ export default {
       this.relayError = ''
       this.relayNotice = ''
       if (!this.isOwner || !this.account) {
-        this.relayError = 'Sign in as @' + this.accountName + ' to revoke the relay certificate.'
+        this.relayError = t('blogVault.signInRevokeRelay', { account: this.accountName })
         return
       }
       const { relay: _relay, ...vault } = this.vaultSettings
       const update = updateBlog(this.account, { ...this.blogSettings, vault })
       if (!update.ok || !update.operation) {
-        this.relayError = update.error || 'The revocation write could not be prepared.'
+        this.relayError = update.error || t('blogVault.revocationWriteFailed')
         return
       }
       this.$hiveStore.addToQueue([this.accountName, 'posting', update.operation])
@@ -4362,7 +4329,7 @@ export default {
         lastClaim: '',
         lastError: ''
       })
-      this.relayNotice = 'Automatic access is off. The relay stops at its next certificate check; readers hide delegated bulletins.'
+      this.relayNotice = t('blogVault.relayOffNotice')
     },
     async relayBundleFile (passphrase) {
       const bundle = await createRelayBundle({
@@ -4385,15 +4352,15 @@ export default {
       this.relayError = ''
       this.relayNotice = ''
       if (!this.vault) {
-        this.relayError = 'Unlock the vault before exporting a relay bundle.'
+        this.relayError = t('blogVault.unlockBeforeExportBundle')
         return
       }
       if (!this.relaySettings) {
-        this.relayError = 'Create a relay certificate before exporting a bundle.'
+        this.relayError = t('blogVault.createCertBeforeExport')
         return
       }
       if (!this.relayPassphrase || this.relayPassphrase.length < 12) {
-        this.relayError = 'Use a relay-bundle passphrase of at least 12 characters.'
+        this.relayError = t('blogVault.bundlePassphraseLength')
         return
       }
       this.busy = 'relay'
@@ -4402,9 +4369,9 @@ export default {
         download(name, JSON.stringify(bundle, null, 2))
         this.relayBundleName = name
         this.relayPassphrase = ''
-        this.relayNotice = 'Encrypted relay bundle downloaded. Send it and its passphrase to your relay operator over a secure channel.'
+        this.relayNotice = t('blogVault.bundleDownloadedNotice')
       } catch (error) {
-        this.relayError = error && error.message ? error.message : 'The relay bundle could not be exported.'
+        this.relayError = error && error.message ? error.message : t('blogVault.bundleExportFailed')
       } finally {
         this.busy = ''
       }
@@ -4419,15 +4386,15 @@ export default {
       this.relayError = ''
       if (!quiet) this.relayNotice = ''
       if (!this.vault) {
-        this.relayError = 'Unlock the vault before refreshing automatic access.'
+        this.relayError = t('blogVault.unlockBeforeRefreshAccess')
         return false
       }
       if (!this.isOwner) {
-        this.relayError = 'Sign in as @' + this.accountName + ' to manage automatic access.'
+        this.relayError = t('blogVault.signInManageAutoAccess', { account: this.accountName })
         return false
       }
       if (!this.relaySettings) {
-        this.relayError = 'Choose a relay account first.'
+        this.relayError = t('blogVault.chooseRelayAccount')
         return false
       }
       const relayAccount = this.relaySettings.delegate_account
@@ -4447,11 +4414,11 @@ export default {
         }
       }
       if (!portalUrl) {
-        this.relayError = 'Add the relay upload URL from your provider.'
+        this.relayError = t('blogVault.addRelayUploadUrl')
         return false
       }
       this.relaySyncBusy = true
-      if (!quiet) this.relayNotice = 'Sending this period\'s access bundle…'
+      if (!quiet) this.relayNotice = t('blogVault.sendingAccessBundle')
       try {
         const result = await syncRelayBundle({
           blog: this.accountName,
@@ -4470,7 +4437,7 @@ export default {
           })
           this.relayError = result.message
           if (result.reason === 'payment' && this.relayProviderPath) {
-            this.relayError += ' Open the relay plan to renew.'
+            this.relayError += ' ' + t('blogVault.openRelayPlanRenew')
           }
           return false
         }
@@ -4484,11 +4451,11 @@ export default {
           lastClaim: 'paid',
           lastError: ''
         })
-        this.relayNotice = 'Automatic access is on. New members get grants without you being online.'
+        this.relayNotice = t('blogVault.autoAccessOnNotice')
         if (!quiet) this.actionNotice = this.relayNotice
         return true
       } catch (error) {
-        this.relayError = error && error.message ? error.message : 'Automatic access could not be refreshed.'
+        this.relayError = error && error.message ? error.message : t('blogVault.autoAccessRefreshFailed')
         return false
       } finally {
         this.relaySyncBusy = false
@@ -4499,11 +4466,11 @@ export default {
       this.relayError = ''
       this.relayNotice = ''
       if (!this.vault) {
-        this.relayError = 'Unlock the vault before turning on automatic access.'
+        this.relayError = t('blogVault.unlockBeforeTurnOnAuto')
         return
       }
       if (!this.isOwner) {
-        this.relayError = 'Sign in as @' + this.accountName + ' to manage automatic access.'
+        this.relayError = t('blogVault.signInManageAutoAccess', { account: this.accountName })
         return
       }
       let certificateQueued = false
@@ -4521,7 +4488,7 @@ export default {
           })
           certificateQueued = true
         } catch (error) {
-          this.relayError = error && error.message ? error.message : 'The relay certificate could not be created.'
+          this.relayError = error && error.message ? error.message : t('blogVault.certCreateFailed')
           return
         } finally {
           this.busy = ''
@@ -4531,18 +4498,18 @@ export default {
         normalizePortalUrl(this.relayState && this.relayState.portalUrl)
       const synced = await this.syncRelay()
       if (synced && certificateQueued) {
-        this.relayNotice = 'Almost done: approve the certificate update in the signing queue. The bundle is already uploaded.'
+        this.relayNotice = t('blogVault.almostDoneCert')
       }
     },
     async rotate () {
       this.keyError = ''
       if (!this.vault) return
       if (!this.rotatePassphrase) {
-        this.keyError = 'Enter the passphrase to save the rotated vault.'
+        this.keyError = t('blogVault.enterRotatePassphrase')
         return
       }
       if (this.rotatePassphrase !== this.rotateConfirm) {
-        this.keyError = 'The rotation passphrases do not match.'
+        this.keyError = t('blogVault.rotatePassphrasesMismatch')
         return
       }
       this.busy = 'rotate'
@@ -4553,21 +4520,21 @@ export default {
         this.vault = next
         this.rotatePassphrase = ''
         this.rotateConfirm = ''
-        this.actionNotice = 'Rotated to ' + next.ringKid + '.'
+        this.actionNotice = t('blogVault.rotatedTo', { period: next.ringKid })
         if (this.relaySettings && !this.relaySelfHosted) {
           // The managed relay should never wait for a separate upload click.
-          this.actionNotice += ' Refreshing automatic access…'
+          this.actionNotice += ' ' + t('blogVault.rotatedRefreshing')
           this.syncRelay({ quiet: true }).then(ok => {
-            this.actionNotice = 'Rotated to ' + next.ringKid +
-              (ok ? '. Automatic access refreshed.' : '. Automatic access still needs a refresh.')
+            this.actionNotice = t('blogVault.rotatedTo', { period: next.ringKid }) + ' ' +
+              (ok ? t('blogVault.rotatedRefreshed') : t('blogVault.rotatedRefreshNeeded'))
           })
         } else if (this.relaySelfHosted) {
-          this.actionNotice += ' Download a fresh bundle from Relay details for your relay.'
+          this.actionNotice += ' ' + t('blogVault.rotatedDownloadBundle')
         } else {
-          this.actionNotice += ' Export a new backup and issue grants for the new period.'
+          this.actionNotice += ' ' + t('blogVault.rotatedExportBackup')
         }
       } catch (error) {
-        this.keyError = error && error.message ? error.message : 'The vault could not be rotated.'
+        this.keyError = error && error.message ? error.message : t('blogVault.vaultRotateFailed')
       } finally {
         this.busy = ''
       }
@@ -4576,11 +4543,11 @@ export default {
       this.keyError = ''
       if (!this.vault) return
       if (!this.exportPassphrase) {
-        this.keyError = 'Enter the passphrase for the export.'
+        this.keyError = t('blogVault.enterExportPassphrase')
         return
       }
       if (this.exportPassphrase !== this.exportConfirm) {
-        this.keyError = 'The export passphrases do not match.'
+        this.keyError = t('blogVault.exportPassphrasesMismatch')
         return
       }
       this.busy = 'export'
@@ -4589,9 +4556,9 @@ export default {
         download('banksia-vault-' + this.accountName + '.json', JSON.stringify(data, null, 2))
         this.exportPassphrase = ''
         this.exportConfirm = ''
-        this.actionNotice = 'Encrypted vault export downloaded.'
+        this.actionNotice = t('blogVault.vaultExportDownloaded')
       } catch (error) {
-        this.keyError = error && error.message ? error.message : 'The vault could not be exported.'
+        this.keyError = error && error.message ? error.message : t('blogVault.vaultExportFailed')
       } finally {
         this.busy = ''
       }
@@ -4604,16 +4571,15 @@ export default {
       this.keyError = ''
       if (!this.importFile) return
       if (!this.importPassphrase) {
-        this.keyError = 'Enter the passphrase for the import.'
+        this.keyError = t('blogVault.enterImportPassphrase')
         return
       }
       const confirmed = await new Promise(resolve => {
         this.$q.dialog({
-          title: 'Replace the vault on this device?',
-          message: 'Importing overwrites the encrypted vault stored for @' + this.accountName +
-            ' on this device. Export the current vault first if you might need it.',
+          title: t('blogVault.replaceVaultTitle'),
+          message: t('blogVault.replaceVaultMessage', { account: this.accountName }),
           cancel: true,
-          ok: 'Import',
+          ok: t('blogVault.importWord'),
           persistent: true
         }).onOk(() => resolve(true)).onCancel(() => resolve(false))
       })
@@ -4623,16 +4589,16 @@ export default {
         const text = await this.importFile.text()
         const vault = await importCreatorVault(text, this.importPassphrase)
         if (vault.account !== this.accountName) {
-          throw new Error('That backup belongs to @' + vault.account + ', not @' + this.accountName + '.')
+          throw new Error(t('blogVault.backupOwnerMismatch', { backupAccount: vault.account, account: this.accountName }))
         }
         await saveCreatorVault(this.accountName, vault, this.importPassphrase)
         setCreatorVaultSession(this.accountName, vault)
         this.vault = vault
         this.importFile = null
         this.importPassphrase = ''
-        this.actionNotice = 'Encrypted vault imported and unlocked.'
+        this.actionNotice = t('blogVault.vaultImportedNotice')
       } catch (error) {
-        this.keyError = error && error.message ? error.message : 'The vault could not be imported.'
+        this.keyError = error && error.message ? error.message : t('blogVault.vaultImportFailed')
       } finally {
         this.busy = ''
       }
@@ -4679,7 +4645,7 @@ export default {
       download('banksia-vault-members-' + this.accountName + '.csv', lines.join('\n'), 'text/csv')
     },
     shortKey (value) {
-      if (!value) return 'unknown'
+      if (!value) return t('blogVault.unknown')
       return value.length > 10 ? value.slice(0, 6) + '…' + value.slice(-4) : value
     },
     shortDate (value) {
@@ -4688,15 +4654,15 @@ export default {
     },
     grantLabel (row) {
       if (row.grantStatus === 'valid') {
-        return 'expires ' + this.shortDate(row.grantExpires)
+        return t('blogVault.grantExpires', { date: this.shortDate(row.grantExpires) })
       }
-      if (row.grantStatus === 'expired') return 'expired'
-      return 'not granted'
+      if (row.grantStatus === 'expired') return t('blogVault.expired')
+      return t('blogVault.notGranted')
     },
     updateMeta () {
       setPageMeta({
-        title: 'Vault dashboard — Banksia',
-        description: 'Manage Banksia Vault subscribers, grants, keys and revenue.',
+        title: t('blogVault.metaTitle'),
+        description: t('blogVault.metaDescription'),
         url: '/settings/blog/vault',
         type: 'website',
         noindex: true

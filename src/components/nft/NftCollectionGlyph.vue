@@ -24,6 +24,7 @@ import {
   nftCollectionTone,
   resolveNftCollectionMedia
 } from 'src/services/hive/nftMedia'
+import { t } from 'src/i18n'
 
 export default {
   name: 'NftCollectionGlyph',
@@ -55,8 +56,8 @@ export default {
     },
     accessibleLabel () {
       const name = this.type && typeof this.type.name === 'string' ? this.type.name.trim() : ''
-      if (name) return name + (this.showImage ? ' artwork' : '')
-      return this.media.alt || 'NFT collection'
+      if (name) return this.showImage ? t('nftCollectionGlyph.artworkLabel', { name }) : name
+      return this.media.alt || t('nftCollectionGlyph.fallbackLabel')
     }
   },
   watch: {

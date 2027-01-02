@@ -5,26 +5,24 @@
         <div class="market-head__text">
           <div class="market-eyebrow">
             <span class="home-live-dot" :class="{ 'is-live': !loading }" aria-hidden="true"></span>
-            Markets
+            {{ $t('marketsPage.eyebrow') }}
           </div>
-          <h1 class="market-head__title">Hive markets</h1>
+          <h1 class="market-head__title">{{ $t('marketsPage.title') }}</h1>
           <p class="market-intro">
-            Track HIVE prices, see how closely HBD holds its $1 target, and estimate
-            a HIVE ↔ HBD conversion before you trade on the internal market or use
-            your wallet.
+            {{ $t('marketsPage.intro') }}
           </p>
         </div>
         <div class="market-actions">
-          <q-btn no-caps outline color="primary" icon="store" label="Internal market" to="/market" />
-          <q-btn no-caps outline color="primary" icon="currency_exchange" label="Cross-chain swap" to="/swap" />
-          <q-btn no-caps outline color="primary" icon="attach_money" label="HBD monitor" to="/hbd" />
+          <q-btn no-caps outline color="primary" icon="store" :label="$t('marketsPage.internalMarket')" to="/market" />
+          <q-btn no-caps outline color="primary" icon="currency_exchange" :label="$t('marketsPage.crossChainSwap')" to="/swap" />
+          <q-btn no-caps outline color="primary" icon="attach_money" :label="$t('marketsPage.hbdMonitor')" to="/hbd" />
         </div>
       </header>
 
       <div v-if="loadError" class="markets-warning" role="status">
         <q-icon name="warning" size="15px" aria-hidden="true" />
         {{ loadError }}
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadMarketData()" />
+        <q-btn flat dense no-caps color="primary" :label="$t('common.retry')" @click="loadMarketData()" />
       </div>
 
       <div class="markets-layout">
@@ -50,22 +48,21 @@
           <q-card flat bordered class="home-card home-panel markets-cta">
             <q-card-section class="home-panel__head">
               <div>
-                <div class="home-eyebrow">On-chain</div>
-                <h2 class="home-panel__title">Trade HIVE and HBD</h2>
+                <div class="home-eyebrow">{{ $t('marketsPage.onChainEyebrow') }}</div>
+                <h2 class="home-panel__title">{{ $t('marketsPage.tradeTitle') }}</h2>
               </div>
             </q-card-section>
             <div class="markets-cta__body">
               <p>
-                The internal market is the native Hive exchange: no trading fee,
-                no deposit step and no intermediary.
+                {{ $t('marketsPage.tradeBody') }}
               </p>
               <div class="markets-cta__actions">
-                <q-btn no-caps unelevated color="primary" icon="store" label="Open internal market" to="/market" class="markets-cta__button" />
-                <q-btn no-caps outline color="primary" icon="account_balance_wallet" label="Open wallet" :to="walletLink" class="markets-cta__button" />
+                <q-btn no-caps unelevated color="primary" icon="store" :label="$t('marketsPage.openInternalMarket')" to="/market" class="markets-cta__button" />
+                <q-btn no-caps outline color="primary" icon="account_balance_wallet" :label="$t('marketsPage.openWallet')" :to="walletLink" class="markets-cta__button" />
               </div>
-              <router-link to="/markets#hbd-tools" class="home-panel__link">HBD peg, APR and converter</router-link>
-              <router-link to="/markets#price-alerts" class="home-panel__link">Price alert center</router-link>
-              <router-link to="/market#dca-planner" class="home-panel__link">DCA reminder planner</router-link>
+              <router-link to="/markets#hbd-tools" class="home-panel__link">{{ $t('marketsPage.linkPegAprConverter') }}</router-link>
+              <router-link to="/markets#price-alerts" class="home-panel__link">{{ $t('marketsPage.linkPriceAlerts') }}</router-link>
+              <router-link to="/market#dca-planner" class="home-panel__link">{{ $t('marketsPage.linkDcaPlanner') }}</router-link>
             </div>
           </q-card>
         </div>
@@ -74,10 +71,10 @@
       <section id="hbd-tools" class="market-section" aria-labelledby="hbd-tools-title">
         <div class="market-section__head">
           <div>
-            <div class="market-eyebrow">HBD</div>
-            <h2 id="hbd-tools-title" class="market-section__title">HBD peg and yield</h2>
+            <div class="market-eyebrow">{{ $t('marketsPage.hbdEyebrow') }}</div>
+            <h2 id="hbd-tools-title" class="market-section__title">{{ $t('marketsPage.pegAndYieldTitle') }}</h2>
           </div>
-          <span class="market-section__hint">External quote, internal market and median feed</span>
+          <span class="market-section__hint">{{ $t('marketsPage.pegAndYieldHint') }}</span>
         </div>
 
         <div class="markets-tools-grid">
@@ -97,10 +94,10 @@
       <section class="market-section" aria-labelledby="price-alert-center-title">
         <div class="market-section__head">
           <div>
-            <div class="market-eyebrow">Local rules</div>
-            <h2 id="price-alert-center-title" class="market-section__title">Price alerts</h2>
+            <div class="market-eyebrow">{{ $t('marketsPage.localRulesEyebrow') }}</div>
+            <h2 id="price-alert-center-title" class="market-section__title">{{ $t('marketsPage.priceAlertsTitle') }}</h2>
           </div>
-          <span class="market-section__hint">Saved in this browser · checked while a tab is open</span>
+          <span class="market-section__hint">{{ $t('marketsPage.priceAlertsHint') }}</span>
         </div>
 
         <price-alert-center />
@@ -109,32 +106,32 @@
       <section class="market-section" aria-labelledby="market-resources-title">
         <div class="market-section__head">
           <div>
-            <div class="market-eyebrow">Next steps</div>
-            <h2 id="market-resources-title" class="market-section__title">Market resources</h2>
+            <div class="market-eyebrow">{{ $t('marketsPage.nextStepsEyebrow') }}</div>
+            <h2 id="market-resources-title" class="market-section__title">{{ $t('marketsPage.resourcesTitle') }}</h2>
           </div>
         </div>
 
         <q-card flat bordered class="home-card markets-resources">
           <div class="markets-resources__grid">
             <div class="markets-resources__item">
-              <h3>Internal market</h3>
-              <p>Order book, recent trades, balances, open orders and zero-fee limit orders.</p>
-              <router-link to="/market">Trade HIVE / HBD</router-link>
+              <h3>{{ $t('marketsPage.internalMarket') }}</h3>
+              <p>{{ $t('marketsPage.resourceInternalMarketBody') }}</p>
+              <router-link to="/market">{{ $t('marketsPage.tradeHiveHbdLink') }}</router-link>
             </div>
             <div class="markets-resources__item">
-              <h3>HBD stability</h3>
-              <p>Debt ratio, print rate, haircut conditions and how HBD savings interest works.</p>
-              <router-link to="/hbd">Open the HBD monitor</router-link>
+              <h3>{{ $t('marketsPage.resourceHbdStabilityTitle') }}</h3>
+              <p>{{ $t('marketsPage.resourceHbdStabilityBody') }}</p>
+              <router-link to="/hbd">{{ $t('marketsPage.openHbdMonitorLink') }}</router-link>
             </div>
             <div class="markets-resources__item">
-              <h3>External interfaces</h3>
-              <p>Compare with the original Hive market interface and Liquidity provider tools.</p>
+              <h3>{{ $t('marketsPage.resourceExternalInterfacesTitle') }}</h3>
+              <p>{{ $t('marketsPage.resourceExternalInterfacesBody') }}</p>
               <a href="https://wallet.hive.blog/market" target="_blank" rel="noopener noreferrer">wallet.hive.blog/market</a>
-              <router-link to="/hbdstabilizer">HBD stabilizer</router-link>
+              <router-link to="/hbdstabilizer">{{ $t('marketsPage.hbdStabilizerLink') }}</router-link>
             </div>
           </div>
           <q-card-section class="home-panel__footer">
-            <span>Charts by TradingView · external prices via CoinGecko</span>
+            <span>{{ $t('marketsPage.chartsCredit') }}</span>
             <span v-if="updatedLabel">{{ updatedLabel }}</span>
           </q-card-section>
         </q-card>
@@ -153,6 +150,7 @@ import HbdPegCard from 'components/market/HbdPegCard.vue'
 import SavingsAprCard from 'components/market/SavingsAprCard.vue'
 import HbdConversionCalculator from 'components/market/HbdConversionCalculator.vue'
 import PriceAlertCenter from 'components/market/PriceAlertCenter.vue'
+import { t } from 'src/i18n'
 import { getHivePrices } from 'src/services/prices'
 import { fetchAccount, fetchFeedHistory } from 'src/services/chain/chainData'
 import {
@@ -270,8 +268,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Hive markets — HIVE charts, HBD peg, APR and converter',
-      description: 'HIVE price charts, HBD peg and premium, savings APR and a HIVE/HBD conversion calculator on banksia.io.',
+      title: t('marketsPage.metaTitle'),
+      description: t('marketsPage.metaDescription'),
       url: '/markets'
     })
   },
@@ -307,7 +305,7 @@ export default {
       }
 
       if (failed) {
-        this.loadError = 'Some market data could not be loaded. Showing the latest available values.'
+        this.loadError = t('marketsPage.loadError')
       } else {
         this.lastUpdated = Date.now()
       }

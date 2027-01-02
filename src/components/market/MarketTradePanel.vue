@@ -2,12 +2,12 @@
   <q-card flat bordered class="home-card home-panel market-ticket">
     <q-card-section class="home-panel__head">
       <div>
-        <div class="home-eyebrow">Trade ticket</div>
-        <h2 :id="headingId" class="home-panel__title">Place an order</h2>
+        <div class="home-eyebrow">{{ $t('marketTradePanel.eyebrow') }}</div>
+        <h2 :id="headingId" class="home-panel__title">{{ $t('marketTradePanel.title') }}</h2>
       </div>
       <span class="market-ticket__authority">
         <q-icon name="lock" size="13px" aria-hidden="true" />
-        Active key
+        {{ $t('marketTradePanel.activeKey') }}
       </span>
     </q-card-section>
 
@@ -19,10 +19,10 @@
       <template v-else>
       <p v-if="!loggedIn" class="market-ticket__login">
         <q-icon name="info" size="15px" aria-hidden="true" />
-        Log in from the header to trade. You can still build and preview an order below.
+        {{ $t('marketTradePanel.loginHint') }}
       </p>
 
-      <div class="market-ticket__direction" role="group" aria-label="Trade direction">
+      <div class="market-ticket__direction" role="group" :aria-label="$t('marketTradePanel.directionAria')">
         <button
           type="button"
           class="market-ticket__direction-btn"
@@ -30,8 +30,8 @@
           :aria-pressed="side === 'buy'"
           @click="setSide('buy')"
         >
-          <span class="market-ticket__direction-main">Get HIVE</span>
-          <span class="market-ticket__direction-sub">Pay with HBD</span>
+          <span class="market-ticket__direction-main">{{ $t('marketTradePanel.getHive') }}</span>
+          <span class="market-ticket__direction-sub">{{ $t('marketTradePanel.payWithHbd') }}</span>
         </button>
         <button
           type="button"
@@ -40,12 +40,12 @@
           :aria-pressed="side === 'sell'"
           @click="setSide('sell')"
         >
-          <span class="market-ticket__direction-main">Get HBD</span>
-          <span class="market-ticket__direction-sub">Sell HIVE</span>
+          <span class="market-ticket__direction-main">{{ $t('marketTradePanel.getHbd') }}</span>
+          <span class="market-ticket__direction-sub">{{ $t('marketTradePanel.sellHive') }}</span>
         </button>
       </div>
 
-      <div class="market-ticket__doors" role="tablist" aria-label="Order style">
+      <div class="market-ticket__doors" role="tablist" :aria-label="$t('marketTradePanel.orderStyleAria')">
         <button
           v-for="door in doors"
           :key="door.value"
@@ -63,7 +63,7 @@
 
       <p class="market-ticket__door-hint">{{ activeDoorHint }}</p>
 
-      <div v-if="intent === 'advanced'" class="market-ticket__subtabs" role="tablist" aria-label="Advanced tools">
+      <div v-if="intent === 'advanced'" class="market-ticket__subtabs" role="tablist" :aria-label="$t('marketTradePanel.advancedToolsAria')">
         <button
           v-for="tab in advancedTabs"
           :key="tab.value"
@@ -120,19 +120,19 @@
 
       <template v-else>
         <div class="market-ticket__inputmode">
-          <span>Enter</span>
+          <span>{{ $t('marketTradePanel.enter') }}</span>
           <button
             type="button"
             :class="{ 'is-active': inputMode === 'spend' }"
             :aria-pressed="inputMode === 'spend'"
             @click="setInputMode('spend')"
-          >what I spend</button>
+          >{{ $t('marketTradePanel.whatISpend') }}</button>
           <button
             type="button"
             :class="{ 'is-active': inputMode === 'receive' }"
             :aria-pressed="inputMode === 'receive'"
             @click="setInputMode('receive')"
-          >what I receive</button>
+          >{{ $t('marketTradePanel.whatIReceive') }}</button>
         </div>
 
         <label class="market-ticket__field" :for="amountId">
@@ -153,7 +153,7 @@
         </label>
 
         <div class="market-ticket__quick">
-          <div class="market-ticket__percentages" role="group" aria-label="Order size as a percentage of balance">
+          <div class="market-ticket__percentages" role="group" :aria-label="$t('marketTradePanel.percentAria')">
             <button
               v-for="percent in [25, 50, 75, 100]"
               :key="percent"
@@ -168,22 +168,22 @@
         <template v-if="intent === 'now'">
           <div v-if="plan" class="market-ticket__now">
             <div class="market-ticket__now-main">
-              <span class="market-ticket__field-label">Best available</span>
+              <span class="market-ticket__field-label">{{ $t('marketTradePanel.bestAvailable') }}</span>
               <strong>{{ formatPrice(plan.expectedAvg) }}</strong>
-              <span class="market-ticket__now-sub">avg · limit {{ formatPrice(plan.limitPrice) }}</span>
+              <span class="market-ticket__now-sub">{{ $t('marketTradePanel.avgLimit', { price: formatPrice(plan.limitPrice) }) }}</span>
             </div>
             <span class="market-ticket__now-levels">
-              {{ plan.levels }} book {{ plan.levels === 1 ? 'level' : 'levels' }} · 0.20% buffer
+              {{ $t('marketTradePanel.bookLevels', { count: plan.levels }) }}
             </span>
           </div>
           <div v-else-if="amountValue > 0" class="market-ticket__empty">
             <q-icon name="menu_book" size="18px" aria-hidden="true" />
-            <span>No resting {{ side === 'buy' ? 'asks' : 'bids' }} to fill against right now.</span>
-            <q-btn flat dense no-caps color="primary" label="Set your own price" @click="setIntent('good')" />
+            <span>{{ side === 'buy' ? $t('marketTradePanel.noRestingAsks') : $t('marketTradePanel.noRestingBids') }}</span>
+            <q-btn flat dense no-caps color="primary" :label="$t('marketTradePanel.setOwnPrice')" @click="setIntent('good')" />
           </div>
           <div v-else class="market-ticket__empty is-hint">
             <q-icon name="info" size="18px" aria-hidden="true" />
-            <span>Enter an amount and this ticket walks the book for the best fill.</span>
+            <span>{{ $t('marketTradePanel.walkBookHint') }}</span>
           </div>
         </template>
 
@@ -195,24 +195,24 @@
             :step="0.000001"
             :markers="markers"
             :band="range"
-            aria-label="Limit price in HBD per HIVE"
+            :aria-label="$t('marketTradePanel.limitPriceAria')"
             @update:model-value="onLadderPrice"
           />
 
-          <div class="market-ticket__presets" role="group" aria-label="Price presets">
+          <div class="market-ticket__presets" role="group" :aria-label="$t('marketTradePanel.pricePresetsAria')">
             <button type="button" :disabled="!presets.instant" @click="usePreset('instant')">
-              Instant{{ presets.instant ? ' · ' + formatPrice(presets.instant) : '' }}
+              {{ presetLabel('marketTradePanel.presetInstant', presets.instant) }}
             </button>
             <button type="button" :disabled="!presets.fair" @click="usePreset('fair')">
-              Fair{{ presets.fair ? ' · ' + formatPrice(presets.fair) : '' }}
+              {{ presetLabel('marketTradePanel.presetFair', presets.fair) }}
             </button>
             <button type="button" :disabled="!presets.patient" @click="usePreset('patient')">
-              Patient{{ presets.patient ? ' · ' + formatPrice(presets.patient) : '' }}
+              {{ presetLabel('marketTradePanel.presetPatient', presets.patient) }}
             </button>
           </div>
 
           <label class="market-ticket__field market-ticket__field--price" :for="priceId">
-            <span class="market-ticket__field-label">Your price (HBD per HIVE)</span>
+            <span class="market-ticket__field-label">{{ $t('marketTradePanel.yourPrice') }}</span>
             <input
               :id="priceId"
               :value="priceInput"
@@ -231,24 +231,24 @@
           </div>
         </template>
 
-        <div v-if="intent === 'now'" class="market-ticket__fillmode" role="group" aria-label="Fill protection">
+        <div v-if="intent === 'now'" class="market-ticket__fillmode" role="group" :aria-label="$t('marketTradePanel.fillProtectionAria')">
           <button
             type="button"
             :class="{ 'is-active': fillMode === 'aon' }"
             :aria-pressed="fillMode === 'aon'"
             @click="fillMode = 'aon'"
-          >All or nothing</button>
+          >{{ $t('marketTradePanel.allOrNothing') }}</button>
           <button
             type="button"
             :class="{ 'is-active': fillMode === 'rest' }"
             :aria-pressed="fillMode === 'rest'"
             @click="fillMode = 'rest'"
-          >Fill now, rest the rest</button>
+          >{{ $t('marketTradePanel.fillNowRest') }}</button>
         </div>
 
         <div v-if="intent !== 'now' || fillMode === 'rest'" class="market-ticket__expiry">
-          <span class="market-ticket__field-label">Good for</span>
-          <div class="market-ticket__expiry-options" role="group" aria-label="Order expiry">
+          <span class="market-ticket__field-label">{{ $t('marketTradePanel.goodFor') }}</span>
+          <div class="market-ticket__expiry-options" role="group" :aria-label="$t('marketTradePanel.expiryAria')">
             <button
               v-for="preset in expiryPresets"
               :key="preset.value"
@@ -264,10 +264,10 @@
           <q-checkbox
             v-model="advancedFillOrKill"
             dense
-            label="All or nothing at this price"
-            title="Cancel the order unless it fills completely"
+            :label="$t('marketTradePanel.allOrNothingAtPrice')"
+            :title="$t('marketTradePanel.allOrNothingTitle')"
           />
-          <span class="market-ticket__advanced-hint">Price is exact; no slippage buffer is added.</span>
+          <span class="market-ticket__advanced-hint">{{ $t('marketTradePanel.advancedHint') }}</span>
         </div>
 
         <market-order-receipt
@@ -280,7 +280,7 @@
           :expiry-text="expiryText"
         />
         <p v-else class="market-ticket__receipt-hint">
-          The order summary appears once the amount and price are set.
+          {{ $t('marketTradePanel.receiptHint') }}
         </p>
 
         <div v-if="warnings.length" class="market-ticket__warnings">
@@ -290,9 +290,9 @@
             <router-link
               v-if="/savings/i.test(warning) && accountName"
               :to="'/' + accountName + '/wallet'"
-            >Open wallet</router-link>
+            >{{ $t('marketTradePanel.openWallet') }}</router-link>
           </p>
-          <q-checkbox v-model="ackWarnings" dense label="I understand, continue" />
+          <q-checkbox v-model="ackWarnings" dense :label="$t('marketTradePanel.understandContinue')" />
         </div>
 
         <q-btn
@@ -311,29 +311,29 @@
 
       <section class="market-ticket__balances" aria-labelledby="trade-balances-title">
         <div class="market-ticket__balances-head">
-          <h3 id="trade-balances-title">Balances</h3>
+          <h3 id="trade-balances-title">{{ $t('marketTradePanel.balances') }}</h3>
           <q-btn
             v-if="loggedIn"
             flat
             dense
             round
             icon="refresh"
-            aria-label="Refresh balances"
-            title="Refresh balances"
+            :aria-label="$t('marketTradePanel.refreshBalances')"
+            :title="$t('marketTradePanel.refreshBalances')"
             @click="$emit('refresh')"
           />
         </div>
         <dl class="market-ticket__balance-list">
           <div class="market-ticket__balance-row">
-            <dt><q-icon name="img:/statics/hive.svg" size="14px" aria-hidden="true" /> Liquid HIVE</dt>
+            <dt><q-icon name="img:/statics/hive.svg" size="14px" aria-hidden="true" /> {{ $t('marketTradePanel.liquidHive') }}</dt>
             <dd>{{ formatAmount(balanceHive) }} HIVE</dd>
           </div>
           <div class="market-ticket__balance-row">
-            <dt><q-icon name="img:/statics/hbd.svg" size="14px" aria-hidden="true" /> Liquid HBD</dt>
+            <dt><q-icon name="img:/statics/hbd.svg" size="14px" aria-hidden="true" /> {{ $t('marketTradePanel.liquidHbd') }}</dt>
             <dd>{{ formatAmount(balanceHbd) }} HBD</dd>
           </div>
           <div class="market-ticket__balance-row">
-            <dt><q-icon name="savings" size="14px" aria-hidden="true" /> HBD savings</dt>
+            <dt><q-icon name="savings" size="14px" aria-hidden="true" /> {{ $t('marketTradePanel.hbdSavings') }}</dt>
             <dd>{{ formatAmount(balanceSavingsHbd) }} HBD</dd>
           </div>
         </dl>
@@ -342,8 +342,8 @@
     </div>
 
     <q-card-section class="home-panel__footer">
-      <span>Orders queue for review before broadcast.</span>
-      <span>0% fee · limit orders expire after 1 hour to 27 days</span>
+      <span>{{ $t('marketTradePanel.orderQueueNote') }}</span>
+      <span>{{ $t('marketTradePanel.feeNote') }}</span>
     </q-card-section>
   </q-card>
 </template>
@@ -368,6 +368,7 @@ import {
   validateTicket
 } from 'src/services/market/market'
 import { defineAsyncComponent } from 'vue'
+import { t } from 'src/i18n'
 
 // The advanced builders, receipt and price ladder are only needed after the
 // user acts. Keeping them out of the route chunk keeps /market inside its
@@ -421,24 +422,31 @@ export default {
       expirySeconds: 86400,
       ackWarnings: false,
       slippageBps: DEFAULT_SLIPPAGE_BPS,
-      bookPriceRequest: null,
-      doors: [
-        { value: 'now', label: 'Get it now', icon: 'bolt' },
-        { value: 'good', label: 'My price', icon: 'tune' },
-        { value: 'advanced', label: 'Advanced', icon: 'insights' }
-      ],
-      advancedTabs: [
-        { value: 'single', label: 'Single order' },
-        { value: 'ladder', label: 'Ladder' },
-        { value: 'basket', label: 'Basket' },
-        { value: 'grid', label: 'Grid' },
-        { value: 'both', label: 'Both sides' }
-      ]
+      bookPriceRequest: null
     }
   },
   computed: {
+    doors () {
+      return [
+        { value: 'now', label: t('marketTradePanel.doorNow'), icon: 'bolt' },
+        { value: 'good', label: t('marketTradePanel.doorMyPrice'), icon: 'tune' },
+        { value: 'advanced', label: t('marketTradePanel.doorAdvanced'), icon: 'insights' }
+      ]
+    },
+    advancedTabs () {
+      return [
+        { value: 'single', label: t('marketTradePanel.tabSingle') },
+        { value: 'ladder', label: t('marketTradePanel.tabLadder') },
+        { value: 'basket', label: t('marketTradePanel.tabBasket') },
+        { value: 'grid', label: t('marketTradePanel.tabGrid') },
+        { value: 'both', label: t('marketTradePanel.tabBoth') }
+      ]
+    },
     buy () {
       return this.side === 'buy'
+    },
+    sideLabel () {
+      return this.side === 'buy' ? t('marketTradePanel.sideBuy') : t('marketTradePanel.sideSell')
     },
     balanceHive () {
       return parseAssetAmount(this.account?.balance)
@@ -484,11 +492,17 @@ export default {
         if (rows.some(row => Math.abs(row.value - price) < 1e-9)) return
         rows.push({ value: price, label, tone })
       }
-      push(this.stats.bestBid, 'Bid ' + formatPrice(this.stats.bestBid), 'positive')
-      push(this.stats.mid, 'Mid ' + formatPrice(this.stats.mid), 'neutral')
-      push(this.stats.bestAsk, 'Ask ' + formatPrice(this.stats.bestAsk), 'negative')
-      push(this.fairPrice, (this.fair?.source === 'hive-median' ? 'Median ' : 'Fair ') + formatPrice(this.fairPrice), 'info')
-      push(this.medianFair, 'Median ' + formatPrice(this.medianFair), 'info')
+      push(this.stats.bestBid, t('marketTradePanel.markerBid', { price: formatPrice(this.stats.bestBid) }), 'positive')
+      push(this.stats.mid, t('marketTradePanel.markerMid', { price: formatPrice(this.stats.mid) }), 'neutral')
+      push(this.stats.bestAsk, t('marketTradePanel.markerAsk', { price: formatPrice(this.stats.bestAsk) }), 'negative')
+      push(
+        this.fairPrice,
+        this.fair?.source === 'hive-median'
+          ? t('marketTradePanel.markerMedian', { price: formatPrice(this.fairPrice) })
+          : t('marketTradePanel.markerFair', { price: formatPrice(this.fairPrice) }),
+        'info'
+      )
+      push(this.medianFair, t('marketTradePanel.markerMedian', { price: formatPrice(this.medianFair) }), 'info')
       return rows
     },
     presets () {
@@ -510,9 +524,9 @@ export default {
     },
     amountLabel () {
       if (this.inputMode === 'spend') {
-        return this.buy ? 'HBD to spend' : 'HIVE to sell'
+        return this.buy ? t('marketTradePanel.amountHbdSpend') : t('marketTradePanel.amountHiveSell')
       }
-      return this.buy ? 'HIVE to receive' : 'HBD to receive'
+      return this.buy ? t('marketTradePanel.amountHiveReceive') : t('marketTradePanel.amountHbdReceive')
     },
     availableSpend () {
       return this.buy ? this.balanceHbd : this.balanceHive
@@ -531,11 +545,14 @@ export default {
       return this.buy ? this.availableSpend / price : this.availableSpend * price
     },
     availableLabel () {
-      if (!this.loggedIn) return 'Log in to load balances'
+      if (!this.loggedIn) return t('marketTradePanel.loginForBalances')
       const spend = formatAmount(this.availableSpend) + ' ' + this.spendAsset
-      if (this.inputMode === 'spend') return 'Available: ' + spend
-      if (!(this.maxReceive > 0)) return 'Balance: ' + spend
-      return 'Balance: ' + spend + ' · up to ' + formatAmount(this.maxReceive) + ' ' + this.receiveAsset
+      if (this.inputMode === 'spend') return t('marketTradePanel.availableAmount', { amount: spend })
+      if (!(this.maxReceive > 0)) return t('marketTradePanel.balanceLabel', { amount: spend })
+      return t('marketTradePanel.balanceUpTo', {
+        amount: spend,
+        max: formatAmount(this.maxReceive) + ' ' + this.receiveAsset
+      })
     },
     canUsePercent () {
       return this.loggedIn && this.availableSpend > 0 && (this.inputMode === 'spend' || this.maxReceive > 0)
@@ -567,22 +584,27 @@ export default {
     fill () {
       if (this.intent === 'now') {
         if (!this.plan) {
-          return { key: 'none', label: 'No fill yet', detail: 'Enter an amount to walk the book.', tone: 'neutral' }
+          return {
+            key: 'none',
+            label: t('marketTradePanel.noFillLabel'),
+            detail: t('marketTradePanel.noFillDetail'),
+            tone: 'neutral'
+          }
         }
         if (this.plan.complete) {
           return {
             key: 'now',
-            label: 'Fills now',
-            detail: 'Across ' + this.plan.levels + ' book ' + (this.plan.levels === 1 ? 'level' : 'levels') + '.',
+            label: t('marketTradePanel.fillsNow'),
+            detail: t('marketTradePanel.fillNowDetail', { count: this.plan.levels }),
             tone: 'positive'
           }
         }
         return {
           key: 'thin',
-          label: 'Thin book',
+          label: t('marketTradePanel.thinBook'),
           detail: this.fillMode === 'aon'
-            ? 'Not enough depth for the full size. All-or-nothing cancels instead of resting.'
-            : 'Part of this order will wait on the book.',
+            ? t('marketTradePanel.thinAonDetail')
+            : t('marketTradePanel.thinRestDetail'),
           tone: 'warning'
         }
       }
@@ -625,12 +647,12 @@ export default {
     },
     activeDoorHint () {
       if (this.intent === 'now') {
-        return 'Crosses the book at the best price it can, with a hard limit and a 0.20% buffer.'
+        return t('marketTradePanel.doorHintNow')
       }
       if (this.intent === 'good') {
-        return 'Leaves a limit order on the book at your price and expires when the timer ends.'
+        return t('marketTradePanel.doorHintGood')
       }
-      return 'Build a single order, a stepped ladder, a click-to-stack basket, a grid, or a two-sided quote.'
+      return t('marketTradePanel.doorHintAdvanced')
     },
     stackMode () {
       return this.intent === 'advanced' && (this.advancedTab === 'ladder' || this.advancedTab === 'basket')
@@ -645,12 +667,12 @@ export default {
       )
     },
     submitLabel () {
-      if (!this.plan) return this.intent === 'now' ? 'Enter an amount' : 'Set a price and amount'
-      if (this.intent === 'now') return this.buy ? 'Review instant buy' : 'Review instant sell'
+      if (!this.plan) return this.intent === 'now' ? t('marketTradePanel.enterAmount') : t('marketTradePanel.setPriceAndAmount')
+      if (this.intent === 'now') return this.buy ? t('marketTradePanel.reviewInstantBuy') : t('marketTradePanel.reviewInstantSell')
       if (this.intent === 'advanced' && this.advancedFillOrKill) {
-        return this.buy ? 'Review all-or-nothing buy' : 'Review all-or-nothing sell'
+        return this.buy ? t('marketTradePanel.reviewAonBuy') : t('marketTradePanel.reviewAonSell')
       }
-      return this.buy ? 'Review buy order' : 'Review sell order'
+      return this.buy ? t('marketTradePanel.reviewBuy') : t('marketTradePanel.reviewSell')
     }
   },
   mounted () {
@@ -685,6 +707,12 @@ export default {
   methods: {
     formatAmount,
     formatPrice,
+    presetLabel (labelKey, price) {
+      const preset = t(labelKey)
+      return price
+        ? t('marketTradePanel.presetWithPrice', { preset, price: formatPrice(price) })
+        : preset
+    },
     setSide (next) {
       if (next === this.side) return
       this.side = next
@@ -790,7 +818,9 @@ export default {
         : this.expirySeconds
       this.$emit('submit', {
         kind: 'single',
-        label: this.intent === 'now' ? 'instant ' + this.side : this.side + ' limit',
+        label: this.intent === 'now'
+          ? t('marketTradePanel.orderLabelInstant', { side: this.sideLabel })
+          : t('marketTradePanel.orderLabelLimit', { side: this.sideLabel }),
         orders: [{
           side: this.plan.side,
           amountToSell: this.plan.amountToSell,

@@ -2,12 +2,12 @@
   <q-page class="join-keys-page">
     <div class="join-keys-shell">
       <page-header
-        eyebrow="Join Hive"
-        title="Create your keys"
-        intro="Pick a username, create your password and keys in this browser, then send a claim link (public keys only) to someone who can create the account for you."
+        :eyebrow="$t('joinKeys.eyebrow')"
+        :title="$t('joinKeys.title')"
+        :intro="$t('joinKeys.intro')"
       >
         <template #actions>
-          <q-btn no-caps flat color="primary" icon="arrow_back" label="Back to join" to="/join" />
+          <q-btn no-caps flat color="primary" icon="arrow_back" :label="$t('joinKeys.backToJoin')" to="/join" />
         </template>
       </page-header>
 
@@ -17,15 +17,15 @@
             <div class="join-step">
               <span class="join-step__num">1</span>
               <div>
-                <h2 class="join-step__title">Choose your Hive username</h2>
-                <p class="join-step__copy">Your username is permanent. Use 3–16 lowercase letters, digits, dashes or periods.</p>
+                <h2 class="join-step__title">{{ $t('joinKeys.step1Title') }}</h2>
+                <p class="join-step__copy">{{ $t('joinKeys.step1Copy') }}</p>
               </div>
             </div>
 
             <div class="join-username">
               <q-input
                 v-model="username"
-                label="Username"
+                :label="$t('joinKeys.usernameLabel')"
                 outlined
                 dense
                 autocomplete="off"
@@ -42,7 +42,7 @@
                 no-caps
                 outline
                 color="primary"
-                label="Check availability"
+                :label="$t('joinKeys.checkAvailability')"
                 :loading="checking"
                 :disable="Boolean(validateUsername(username))"
                 @click="checkUsernameAvailability()"
@@ -51,12 +51,12 @@
 
             <div v-if="available === true" class="join-status join-status--ok" role="status">
               <q-icon name="check_circle" size="16px" aria-hidden="true" />
-              <strong>@{{ username }}</strong> is available.
+              <strong>{{ $t('joinKeys.available', { username: '@' + username }) }}</strong>
             </div>
             <div v-else-if="available === false" class="join-status join-status--bad" role="status">
               <q-icon name="error" size="16px" aria-hidden="true" />
-              <strong>@{{ username }}</strong> is already registered.
-              <router-link :to="'/@' + username">View the account</router-link>
+              <strong>{{ $t('joinKeys.registered', { username: '@' + username }) }}</strong>
+              <router-link :to="'/@' + username">{{ $t('joinKeys.viewAccount') }}</router-link>
             </div>
           </q-card-section>
 
@@ -66,8 +66,8 @@
             <div class="join-step">
               <span class="join-step__num">2</span>
               <div>
-                <h2 class="join-step__title">Generate your keys</h2>
-                <p class="join-step__copy">Keys are generated locally. Banksia never sees them and cannot recover them for you.</p>
+                <h2 class="join-step__title">{{ $t('joinKeys.step2Title') }}</h2>
+                <p class="join-step__copy">{{ $t('joinKeys.step2Copy') }}</p>
               </div>
             </div>
 
@@ -77,12 +77,12 @@
               unelevated
               color="primary"
               icon="enhanced_encryption"
-              label="Generate keys"
+              :label="$t('joinKeys.generateKeys')"
               :disable="available !== true"
               :loading="generating"
               @click="generateKeysForUser()"
             />
-            <p v-else class="join-step__copy">Keys generated for <strong>@{{ keys.username }}</strong>.</p>
+            <p v-else class="join-step__copy">{{ $t('joinKeys.keysGenerated', { username: '@' + keys.username }) }}</p>
           </q-card-section>
 
           <template v-if="keys">
@@ -91,43 +91,42 @@
               <div class="join-step">
                 <span class="join-step__num">3</span>
                 <div>
-                  <h2 class="join-step__title">Save your password and keys</h2>
-                  <p class="join-step__copy">This is the only copy. Hive has no password reset.</p>
+                  <h2 class="join-step__title">{{ $t('joinKeys.step3Title') }}</h2>
+                  <p class="join-step__copy">{{ $t('joinKeys.step3Copy') }}</p>
                 </div>
               </div>
 
               <q-banner class="join-warning" rounded>
                 <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-                <strong>Download the backup before you share anything.</strong>
+                <strong>{{ $t('joinKeys.warningTitle') }}</strong>
                 <div class="join-warning__copy">
-                  Anyone with the claim link can see your public keys. Nobody needs your password or
-                  private keys except you. A sponsor only needs the link.
+                  {{ $t('joinKeys.warningCopy') }}
                 </div>
               </q-banner>
 
-              <div role="group" class="join-key-list" aria-label="New account credentials">
+              <div role="group" class="join-key-list" :aria-label="$t('joinKeys.credentialsAria')">
                 <div v-for="row in keyRows" :key="row.label" class="join-key-row">
                   <span class="join-key-row__label">{{ row.label }}</span>
                   <code class="join-key-row__value">{{ row.value }}</code>
-                  <q-btn dense flat round icon="content_copy" :aria-label="'Copy ' + row.label" @click="copy(row.value, row.label)" />
+                  <q-btn dense flat round icon="content_copy" :aria-label="$t('joinKeys.copyKeyAria', { label: row.label })" @click="copy(row.value, row.label)" />
                 </div>
               </div>
 
               <div class="join-key-actions">
-                <q-btn no-caps outline color="primary" icon="download" label="Download backup" @click="downloadKeys()" />
-                <q-btn no-caps outline color="primary" icon="content_copy" label="Copy all" @click="copy(JSON.stringify(keys, null, 2), 'keys')" />
+                <q-btn no-caps outline color="primary" icon="download" :label="$t('joinKeys.downloadBackup')" @click="downloadKeys()" />
+                <q-btn no-caps outline color="primary" icon="content_copy" :label="$t('joinKeys.copyAll')" @click="copy(JSON.stringify(keys, null, 2), $t('joinKeys.keysLabel'))" />
                 <q-btn
                   no-caps
                   outline
                   color="primary"
                   icon="img:/statics/hive-keychain.svg"
-                  label="Import keys to Hive Keychain"
+                  :label="$t('joinKeys.importKeychain')"
                   :loading="keychainImporting"
                   @click="importKeysToKeychain()"
                 />
               </div>
 
-              <q-checkbox v-model="confirmedSaved" label="I saved my password and keys in a secure place" class="join-confirm" />
+              <q-checkbox v-model="confirmedSaved" :label="$t('joinKeys.confirmSaved')" class="join-confirm" />
             </q-card-section>
 
             <q-separator />
@@ -135,13 +134,11 @@
               <div class="join-step">
                 <span class="join-step__num">4</span>
                 <div>
-                  <h2 class="join-step__title">Share your claim link</h2>
+                  <h2 class="join-step__title">{{ $t('joinKeys.step4Title') }}</h2>
                   <p class="join-step__copy">
-                    Send this to a trusted Hive member who has an account token or 3 HIVE, or post
-                    it in the Banksia Discord
+                    {{ $t('joinKeys.shareCopyBefore') }}
                     <a :href="brand.discordAccountCreationUrl" target="_blank" rel="noopener noreferrer">#{{ brand.discordAccountCreationChannel }}</a>
-                    for free sponsor-pool review. They create the account with your public keys; you
-                    keep the private keys.
+                    {{ $t('joinKeys.shareCopyAfter') }}
                   </p>
                 </div>
               </div>
@@ -151,28 +148,28 @@
                 readonly
                 outlined
                 dense
-                label="Claim link (public keys only)"
+                :label="$t('joinKeys.claimLinkLabelLong')"
                 class="join-claim-input"
               >
                 <template #append>
-                  <q-btn dense flat round icon="content_copy" aria-label="Copy claim link" :disable="!confirmedSaved" @click="copy(claimLink, 'claim link')" />
+                  <q-btn dense flat round icon="content_copy" :aria-label="$t('joinKeys.copyClaimLinkAria')" :disable="!confirmedSaved" @click="copy(claimLink, $t('joinKeys.claimLinkLabel'))" />
                 </template>
               </q-input>
 
               <div class="join-claim-meta">
-                <span>Key fingerprint <code>{{ fingerprint || '…' }}</code></span>
+                <span>{{ $t('joinKeys.keyFingerprint') }} <code>{{ fingerprint || '…' }}</code></span>
                 <span v-if="claimAgeLabel">{{ claimAgeLabel }}</span>
               </div>
 
               <details v-if="confirmedSaved" class="join-qr">
-                <summary>Show QR code for mobile</summary>
+                <summary>{{ $t('joinKeys.showQr') }}</summary>
                 <div class="join-qr__body">
                   <device-pairing-qr
                     :text="claimLink"
-                    :label="'Claim link QR code for @' + keys.username"
+                    :label="$t('joinKeys.qrLabel', { username: keys.username })"
                     :size="180"
                   />
-                  <p class="join-step__copy">Scan with a phone to open this claim link. It contains public keys only.</p>
+                  <p class="join-step__copy">{{ $t('joinKeys.scanHint') }}</p>
                 </div>
               </details>
 
@@ -182,29 +179,27 @@
                   unelevated
                   color="primary"
                   icon="link"
-                  label="Copy claim link"
+                  :label="$t('joinKeys.copyClaimLink')"
                   :disable="!confirmedSaved"
-                  @click="copy(claimLink, 'claim link')"
+                  @click="copy(claimLink, $t('joinKeys.claimLinkLabel'))"
                 />
                 <q-btn
                   no-caps
                   outline
                   color="primary"
                   icon="forum"
-                  label="Copy Discord post"
+                  :label="$t('joinKeys.copyDiscordPost')"
                   :disable="!confirmedSaved"
                   @click="copySponsorMessage()"
                 />
-                <q-btn no-caps flat color="primary" icon="refresh" label="Check if created" :loading="checkingCreated" @click="checkCreated()" />
+                <q-btn no-caps flat color="primary" icon="refresh" :label="$t('joinKeys.checkCreated')" :loading="checkingCreated" @click="checkCreated()" />
               </div>
 
               <p class="join-step__copy q-mt-md">
-                The link contains only your username and public keys. Do not send your password or
-                private keys to your sponsor. The sponsor becomes the account's recovery account by
-                default; you can change that later with your owner key. Read the
-                <router-link to="/join#recovery">recovery policy</router-link>. You can come back to
-                the <router-link to="/join/claim-status">claim status page</router-link> and paste
-                this link to check later.
+                {{ $t('joinKeys.claimNoticePart1') }}
+                <router-link to="/join#recovery">{{ $t('joinKeys.recoveryPolicy') }}</router-link>{{ $t('joinKeys.claimNoticePart2') }}
+                <router-link to="/join/claim-status">{{ $t('joinKeys.claimStatusPage') }}</router-link>
+                {{ $t('joinKeys.claimNoticePart3') }}
               </p>
             </q-card-section>
           </template>
@@ -213,19 +208,19 @@
         <aside class="join-keys-aside">
           <q-card flat bordered class="join-aside-card">
             <q-card-section>
-              <div class="join-eyebrow">What happens next</div>
+              <div class="join-eyebrow">{{ $t('joinKeys.nextTitle') }}</div>
               <ol class="join-aside-list">
-                <li>You send the claim link to a sponsor.</li>
-                <li>The sponsor signs in and creates the account with an account token or 3 HIVE.</li>
-                <li>You check that the account exists, then save your new keys in SmartLock or Hive Keychain so you can post and move funds.</li>
-                <li>Keep the owner key and master password offline.</li>
+                <li>{{ $t('joinKeys.next1') }}</li>
+                <li>{{ $t('joinKeys.next2') }}</li>
+                <li>{{ $t('joinKeys.next3') }}</li>
+                <li>{{ $t('joinKeys.next4') }}</li>
               </ol>
               <q-btn
                 no-caps
                 outline
                 color="primary"
                 icon="login"
-                label="Sign in with your new account"
+                :label="$t('joinKeys.signInNew')"
                 @click="openSignIn"
               />
             </q-card-section>
@@ -233,12 +228,11 @@
 
           <q-card flat bordered class="join-aside-card">
             <q-card-section>
-              <div class="join-eyebrow">No sponsor yet?</div>
+              <div class="join-eyebrow">{{ $t('joinKeys.noSponsorTitle') }}</div>
               <p class="join-aside-copy">
-                Post your public-key-only claim link in the Banksia Discord
-                <strong>#{{ brand.discordAccountCreationChannel }}</strong> channel. @ausbitbank
-                and volunteer sponsors review requests by hand, so approval can take hours or days
-                and is not guaranteed.
+                {{ $t('joinKeys.noSponsorPart1') }}
+                <strong>#{{ brand.discordAccountCreationChannel }}</strong>
+                {{ $t('joinKeys.noSponsorPart2') }}
               </p>
               <div class="join-key-actions">
                 <q-btn
@@ -246,32 +240,26 @@
                   unelevated
                   color="primary"
                   icon="forum"
-                  label="Open Discord"
+                  :label="$t('joinKeys.openDiscord')"
                   :href="brand.discordAccountCreationUrl"
                   target="_blank"
                   rel="noopener noreferrer"
                 />
-                <q-btn no-caps outline color="primary" icon="groups" label="See providers" to="/join" />
-                <q-btn no-caps outline color="primary" icon="paid" label="Pay with crypto" to="/join/hivedex" />
+                <q-btn no-caps outline color="primary" icon="groups" :label="$t('joinKeys.seeProviders')" to="/join" />
+                <q-btn no-caps outline color="primary" icon="paid" :label="$t('joinKeys.payWithCrypto')" to="/join/hivedex" />
               </div>
+              <p class="join-aside-copy">{{ $t('joinKeys.providersHint') }}</p>
               <p class="join-aside-copy">
-                Or use a verified provider: Ecency offers free email signup; Hivedex offers
-                anonymous paid signup from $0.49.
-              </p>
-              <p class="join-aside-copy">
-                <router-link to="/join#free-sponsor-pool">How the free sponsor pool works</router-link>
-                · <router-link to="/join#recovery">Recovery policy</router-link>
+                <router-link to="/join#free-sponsor-pool">{{ $t('joinKeys.freePoolLink') }}</router-link>
+                · <router-link to="/join#recovery">{{ $t('joinKeys.recoveryPolicy') }}</router-link>
               </p>
             </q-card-section>
           </q-card>
 
           <q-card flat bordered class="join-aside-card">
             <q-card-section>
-              <div class="join-eyebrow">Safety check</div>
-              <p class="join-aside-copy">
-                Banksia will never ask for your master password or owner key. A claim link only
-                ever contains public keys.
-              </p>
+              <div class="join-eyebrow">{{ $t('joinKeys.safetyTitle') }}</div>
+              <p class="join-aside-copy">{{ $t('joinKeys.safetyCopy') }}</p>
             </q-card-section>
           </q-card>
 
@@ -279,11 +267,7 @@
         </aside>
       </div>
 
-      <p class="join-keys-footnote">
-        Hive account names are permanent. Creating an account uses 3 HIVE or one account
-        token; the sponsor pays. If the sponsor cannot create the account, the claim link can be
-        reused.
-      </p>
+      <p class="join-keys-footnote">{{ $t('joinKeys.footnote') }}</p>
     </div>
   </q-page>
 </template>
@@ -309,6 +293,7 @@ import KeyBackupVerifierCard from 'src/components/security/KeyBackupVerifierCard
 import { BRAND } from 'src/config/brand'
 import unsavedKeys from 'src/mixins/unsavedKeys'
 import { openLogin } from 'src/utils/openLogin'
+import { t } from 'src/i18n'
 
 export default {
   name: 'joinKeysPage',
@@ -336,30 +321,30 @@ export default {
     keyRows () {
       if (!this.keys) return []
       return [
-        { label: 'Master password', value: this.keys.password },
-        { label: 'Owner key', value: this.keys.owner },
-        { label: 'Active key', value: this.keys.active },
-        { label: 'Posting key', value: this.keys.posting },
-        { label: 'Memo key', value: this.keys.memo }
+        { label: t('joinKeys.keyMasterPassword'), value: this.keys.password },
+        { label: t('joinKeys.keyOwner'), value: this.keys.owner },
+        { label: t('joinKeys.keyActive'), value: this.keys.active },
+        { label: t('joinKeys.keyPosting'), value: this.keys.posting },
+        { label: t('joinKeys.keyMemo'), value: this.keys.memo }
       ]
     },
     claimAgeLabel () {
       if (!this.claimPayload) return ''
       const days = claimAgeDays(this.claimPayload)
       if (days === null) return ''
-      if (days < 1) return 'Created today'
-      return 'Created ' + Math.floor(days) + ' day' + (days < 2 ? '' : 's') + ' ago'
+      if (days < 1) return t('joinKeys.createdToday')
+      return t('joinKeys.createdDaysAgo', { count: Math.floor(days) })
     },
     sponsorMessage () {
       const name = this.keys?.username || 'username'
-      const link = this.claimLink || '(generate and save your keys first)'
+      const link = this.claimLink || t('joinKeys.claimLinkPlaceholder')
       return [
-        "Hi! I'm new to Hive and don't know any current Hive members. I generated and saved my keys locally.",
+        t('joinKeys.sponsorMessageIntro'),
         '',
-        'Username: @' + name,
-        'Claim link: ' + link,
+        t('joinKeys.sponsorMessageUsername', { name }),
+        t('joinKeys.sponsorMessageLink', { link }),
         '',
-        'Could a sponsor create this account? Please reply in #' + this.brand.discordAccountCreationChannel + ' rather than DMs. The claim link contains public keys only; never ask me for a password or private key.'
+        t('joinKeys.sponsorMessageFooter', { channel: this.brand.discordAccountCreationChannel })
       ].join('\n')
     }
   },
@@ -374,8 +359,8 @@ export default {
   },
   mounted () {
     setPageMeta({
-      title: 'Create your Hive keys — join Hive',
-      description: 'Generate a Hive master password and owner, active, posting and memo keys locally, then share a public-key-only claim link with a sponsor or the Banksia Discord free sponsor pool.',
+      title: t('joinKeys.metaTitle'),
+      description: t('joinKeys.metaDescription'),
       url: '/join/keys'
     })
   },
@@ -401,7 +386,7 @@ export default {
         this.available = accounts.length === 0
       } catch {
         this.available = null
-        this.usernameError = 'Could not check that username. Try again.'
+        this.usernameError = t('joinKeys.checkFailed')
       } finally {
         this.checking = false
       }
@@ -428,7 +413,7 @@ export default {
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'Could not generate keys.',
+          message: error?.message || t('joinKeys.generateFailed'),
           position: 'top'
         })
       } finally {
@@ -447,14 +432,14 @@ export default {
       try {
         await copyToClipboard(String(value || ''))
         this.$q.notify({
-          message: label === 'claim link' ? 'Claim link copied.' : label + ' copied.',
+          message: t('joinKeys.copiedLabel', { label }),
           color: 'primary',
           icon: 'content_copy',
           position: 'top',
           timeout: 1800
         })
       } catch {
-        this.$q.notify({ message: 'Could not copy ' + label + '. Select it and copy manually.', color: 'negative', icon: 'error', position: 'top' })
+        this.$q.notify({ message: t('joinKeys.copyFailedLabel', { label }), color: 'negative', icon: 'error', position: 'top' })
       }
     },
     async copySponsorMessage () {
@@ -462,7 +447,7 @@ export default {
       try {
         await copyToClipboard(this.sponsorMessage)
         this.$q.notify({
-          message: 'Discord post copied. Paste it in #' + this.brand.discordAccountCreationChannel + '.',
+          message: t('joinKeys.discordCopied', { channel: this.brand.discordAccountCreationChannel }),
           color: 'primary',
           icon: 'content_copy',
           position: 'top',
@@ -470,7 +455,7 @@ export default {
         })
       } catch {
         this.$q.notify({
-          message: 'Could not copy the Discord post. Select the claim link and paste it manually.',
+          message: t('joinKeys.discordCopyFailed'),
           color: 'negative',
           icon: 'error',
           position: 'top'
@@ -481,9 +466,9 @@ export default {
       if (!this.keys) return
       const status = exportFile(this.keys.username + '-HiveKeys.txt', JSON.stringify(this.keys, null, 2))
       if (status === true) {
-        this.$q.notify({ message: 'Downloaded ' + this.keys.username + '-HiveKeys.txt', color: 'primary', icon: 'download', position: 'top' })
+        this.$q.notify({ message: t('joinKeys.downloaded', { file: this.keys.username + '-HiveKeys.txt' }), color: 'primary', icon: 'download', position: 'top' })
       } else {
-        this.$q.notify({ message: 'Could not download the backup: ' + status, color: 'negative', icon: 'error', position: 'top' })
+        this.$q.notify({ message: t('joinKeys.downloadFailed', { status }), color: 'negative', icon: 'error', position: 'top' })
       }
     },
     async importKeysToKeychain () {
@@ -509,7 +494,7 @@ export default {
         if (accounts.length) {
           if (!authoritiesMatchPayload(accounts[0], this.claimPayload)) {
             this.$q.notify({
-              message: 'Account @' + this.keys.username + ' exists, but its on-chain keys do not match your claim. Do not import these keys.',
+              message: t('joinKeys.keysMismatch', { username: this.keys.username }),
               color: 'red',
               icon: 'report',
               position: 'top',
@@ -518,7 +503,7 @@ export default {
             return
           }
           this.$q.notify({
-            message: 'Account @' + this.keys.username + ' exists with your keys. You can import them now.',
+            message: t('joinKeys.accountReady', { username: this.keys.username }),
             color: 'green',
             icon: 'check_circle',
             position: 'top',
@@ -526,7 +511,7 @@ export default {
           })
         } else {
           this.$q.notify({
-            message: 'Not created yet. Send the claim link to your sponsor and check again.',
+            message: t('joinKeys.notCreatedYet'),
             color: 'orange',
             icon: 'schedule',
             position: 'top',
@@ -534,7 +519,7 @@ export default {
           })
         }
       } catch {
-        this.$q.notify({ message: 'Could not check the account. Try again.', color: 'negative', icon: 'error', position: 'top' })
+        this.$q.notify({ message: t('joinKeys.checkAccountFailed'), color: 'negative', icon: 'error', position: 'top' })
       } finally {
         this.checkingCreated = false
       }

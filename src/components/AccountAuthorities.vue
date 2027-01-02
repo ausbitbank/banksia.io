@@ -2,8 +2,8 @@
 <div class="authorities">
   <div class="authorities__head">
     <div>
-      <div class="authorities__eyebrow">Permissions</div>
-      <h2 class="authorities__title">Authorities</h2>
+      <div class="authorities__eyebrow">{{ $t('accountAuthorities.eyebrow') }}</div>
+      <h2 class="authorities__title">{{ $t('accountAuthorities.title') }}</h2>
     </div>
     <q-btn
       v-if="loggedInUser === account.name"
@@ -13,8 +13,8 @@
       size="sm"
       icon="health_and_safety"
       color="primary"
-      title="Open account recovery & key safety"
-      aria-label="Open account recovery & key safety"
+      :title="$t('accountAuthorities.openRecovery')"
+      :aria-label="$t('accountAuthorities.openRecovery')"
       class="authorities__edit"
       :to="'/recovery/@' + account.name"
     />
@@ -26,8 +26,8 @@
       size="sm"
       :icon="editorEnabled ? 'close' : 'edit'"
       :color="editorEnabled ? 'grey' : 'primary'"
-      :title="editorEnabled ? 'Stop editing authorities' : 'Edit account authorities'"
-      :aria-label="editorEnabled ? 'Stop editing authorities' : 'Edit account authorities'"
+      :title="$t(editorEnabled ? 'accountAuthorities.stopEditing' : 'accountAuthorities.editAuthorities')"
+      :aria-label="$t(editorEnabled ? 'accountAuthorities.stopEditing' : 'accountAuthorities.editAuthorities')"
       class="authorities__edit"
       @click="editorEnabled = !editorEnabled"
     />
@@ -37,8 +37,8 @@
     <div class="authorities__section-head">
       <q-icon :name="permission.icon" size="15px" class="authorities__section-icon" aria-hidden="true" />
       <h3 class="authorities__section-title">{{ permission.label }}</h3>
-      <span class="authorities__threshold" :title="'Weight threshold: ' + permission.weightThreshold">
-        Threshold {{ permission.weightThreshold }}
+      <span class="authorities__threshold" :title="$t('accountAuthorities.weightThresholdTitle', { weight: permission.weightThreshold })">
+        {{ $t('accountAuthorities.threshold', { weight: permission.weightThreshold }) }}
       </span>
       <q-icon name="info" size="14px" class="authorities__info" :title="permission.hint" :aria-label="permission.hint" />
     </div>
@@ -47,7 +47,7 @@
       <li v-for="auth in permission.keys" :key="'key-' + auth[0]" class="authorities__row">
         <q-icon name="vpn_key" size="14px" class="authorities__row-icon" aria-hidden="true" />
         <code class="authorities__key" tabindex="0" :title="auth[0]">{{ shortKey(auth[0]) }}</code>
-        <span class="authorities__weight" title="Weight">{{ auth[1] }}</span>
+        <span class="authorities__weight" :title="$t('accountAuthorities.weight')">{{ auth[1] }}</span>
         <q-btn
           v-if="loggedInUser === account.name && editorEnabled && permission.name !== 'owner'"
           flat
@@ -57,8 +57,8 @@
           icon="delete_outline"
           color="red-4"
           class="authorities__remove"
-          :aria-label="'Remove ' + permission.name + ' key ' + shortKey(auth[0])"
-          title="Remove key"
+          :aria-label="$t('accountAuthorities.removeKeyAria', { permission: permission.name, key: shortKey(auth[0]) })"
+          :title="$t('accountAuthorities.removeKey')"
           @click="removeKeyAuth(permission.name, auth[0])"
         />
       </li>
@@ -66,7 +66,7 @@
       <li v-for="auth in permission.accounts" :key="'account-' + auth[0]" class="authorities__row authorities__row--account">
         <q-icon name="person" size="14px" class="authorities__row-icon" aria-hidden="true" />
         <router-link :to="accountLink(auth[0])" class="authorities__account">@{{ auth[0] }}</router-link>
-        <span class="authorities__weight" title="Weight">{{ auth[1] }}</span>
+        <span class="authorities__weight" :title="$t('accountAuthorities.weight')">{{ auth[1] }}</span>
         <q-btn
           v-if="loggedInUser === account.name && editorEnabled && permission.name !== 'owner'"
           flat
@@ -76,58 +76,53 @@
           icon="delete_outline"
           color="red-4"
           class="authorities__remove"
-          :aria-label="'Remove ' + permission.name + ' authority for @' + auth[0]"
-          title="Remove authority"
+          :aria-label="$t('accountAuthorities.removeAccountAria', { permission: permission.name, account: auth[0] })"
+          :title="$t('accountAuthorities.removeAuthority')"
           @click="removeAuth(permission.name, 'account', account.name, auth[0])"
         />
       </li>
 
       <li v-if="!permission.keys.length && !permission.accounts.length" class="authorities__none">
-        No keys or accounts on this permission.
+        {{ $t('accountAuthorities.none') }}
       </li>
     </ul>
 
     <div v-if="loggedInUser === account.name && editorEnabled && permission.name === 'owner'" class="authorities__note" role="note">
       <q-icon name="info" size="14px" aria-hidden="true" />
-      <span>
-        Owner authority is read-only in Banksia. Hive Keychain's dApp API signs
-        posting and active requests only, so Banksia never requests an owner key.
-        Change owner keys or the owner threshold in Keychain's Change Keys tool
-        or another owner-key tool.
-      </span>
+      <span>{{ $t('accountAuthorities.ownerNote') }}</span>
     </div>
 
     <div v-if="loggedInUser === account.name && editorEnabled && permission.name !== 'owner'" class="authorities__add">
-      <q-btn flat dense no-caps icon="person_add" color="primary" class="authorities__add-btn" :title="'Add ' + permission.label + ' authority'">
+      <q-btn flat dense no-caps icon="person_add" color="primary" class="authorities__add-btn" :title="$t('accountAuthorities.addAuthorityTitle', { permission: permission.label })">
         <q-popup-proxy>
           <q-card flat class="authorities__editor">
             <div class="authorities__editor-head">
-              <div class="authorities__eyebrow">Grant access</div>
-              <h4 class="authorities__editor-title">Add {{ permission.label }} authority</h4>
+              <div class="authorities__eyebrow">{{ $t('accountAuthorities.grantAccess') }}</div>
+              <h4 class="authorities__editor-title">{{ $t('accountAuthorities.addAuthorityHeading', { permission: permission.label }) }}</h4>
             </div>
             <div class="authorities__editor-body">
-              <q-input dense outlined v-model="newAuth[permission.name].account" label="Account" />
-              <q-input dense outlined v-model="newAuth[permission.name].weight" label="Weight" type="number" min="1" />
+              <q-input dense outlined v-model="newAuth[permission.name].account" :label="$t('accountAuthorities.account')" />
+              <q-input dense outlined v-model="newAuth[permission.name].weight" :label="$t('accountAuthorities.weight')" type="number" min="1" />
               <p class="authorities__editor-hint">
                 <q-icon name="warning_amber" size="14px" aria-hidden="true" />
                 <span>{{ permission.warning }}</span>
               </p>
               <div v-if="accountPreflight(permission)" class="authorities__preflight" role="status">
                 <template v-if="accountPreflight(permission).before && accountPreflight(permission).after">
-                  <span>Threshold {{ accountPreflight(permission).before.threshold }} / {{ accountPreflight(permission).before.totalWeight }} weight → {{ accountPreflight(permission).after.threshold }} / {{ accountPreflight(permission).after.totalWeight }} weight</span>
-                  <span>Met before: {{ accountPreflight(permission).before.satisfied ? 'yes' : 'no' }} · after: {{ accountPreflight(permission).after.satisfied ? 'yes' : 'no' }}</span>
+                  <span>{{ $t('accountAuthorities.preflightThreshold', { beforeThreshold: accountPreflight(permission).before.threshold, beforeWeight: accountPreflight(permission).before.totalWeight, afterThreshold: accountPreflight(permission).after.threshold, afterWeight: accountPreflight(permission).after.totalWeight }) }}</span>
+                  <span>{{ $t('accountAuthorities.preflightMet', { before: accountPreflight(permission).before.satisfied ? $t('accountAuthorities.yes') : $t('accountAuthorities.no'), after: accountPreflight(permission).after.satisfied ? $t('accountAuthorities.yes') : $t('accountAuthorities.no') }) }}</span>
                 </template>
                 <span v-for="warning in accountPreflight(permission).warnings" :key="warning.code" class="authorities__preflight-warning">{{ warning.message }}</span>
                 <span v-for="error in accountPreflight(permission).errors" :key="error" class="authorities__preflight-error">{{ error }}</span>
               </div>
             </div>
             <div class="authorities__editor-actions">
-              <q-btn flat dense no-caps label="Cancel" color="grey" v-close-popup />
+              <q-btn flat dense no-caps :label="$t('common.cancel')" color="grey" v-close-popup />
               <q-btn
                 unelevated
                 dense
                 no-caps
-                :label="'Add ' + permission.label"
+                :label="$t('accountAuthorities.addLabel', { permission: permission.label })"
                 color="primary"
                 @click="addAuth(permission.name, 'account', account.name, newAuth[permission.name].account, newAuth[permission.name].weight)"
                 v-close-popup
@@ -145,37 +140,37 @@
         icon="vpn_key"
         color="primary"
         class="authorities__add-btn"
-        :title="'Add a public key to ' + permission.label"
+        :title="$t('accountAuthorities.addKeyTitle', { permission: permission.label })"
       >
         <q-popup-proxy>
           <q-card flat class="authorities__editor">
             <div class="authorities__editor-head">
-              <div class="authorities__eyebrow">Add key</div>
-              <h4 class="authorities__editor-title">Add a {{ permission.label }} key</h4>
+              <div class="authorities__eyebrow">{{ $t('accountAuthorities.addKeyEyebrow') }}</div>
+              <h4 class="authorities__editor-title">{{ $t('accountAuthorities.addKeyHeading', { permission: permission.label }) }}</h4>
             </div>
             <div class="authorities__editor-body">
-              <q-input dense outlined v-model="newKey[permission.name].key" label="Public key (STM…)" />
-              <q-input dense outlined v-model.number="newKey[permission.name].weight" label="Weight" type="number" min="1" />
+              <q-input dense outlined v-model="newKey[permission.name].key" :label="$t('accountAuthorities.publicKeyLabel')" />
+              <q-input dense outlined v-model.number="newKey[permission.name].weight" :label="$t('accountAuthorities.weight')" type="number" min="1" />
               <p class="authorities__editor-hint">
                 <q-icon name="warning_amber" size="14px" aria-hidden="true" />
                 <span>{{ permission.warning }}</span>
               </p>
               <div v-if="keyPreflight(permission)" class="authorities__preflight" role="status">
                 <template v-if="keyPreflight(permission).before && keyPreflight(permission).after">
-                  <span>Threshold {{ keyPreflight(permission).before.threshold }} / {{ keyPreflight(permission).before.totalWeight }} weight → {{ keyPreflight(permission).after.threshold }} / {{ keyPreflight(permission).after.totalWeight }} weight</span>
-                  <span>Met before: {{ keyPreflight(permission).before.satisfied ? 'yes' : 'no' }} · after: {{ keyPreflight(permission).after.satisfied ? 'yes' : 'no' }}</span>
+                  <span>{{ $t('accountAuthorities.preflightThreshold', { beforeThreshold: keyPreflight(permission).before.threshold, beforeWeight: keyPreflight(permission).before.totalWeight, afterThreshold: keyPreflight(permission).after.threshold, afterWeight: keyPreflight(permission).after.totalWeight }) }}</span>
+                  <span>{{ $t('accountAuthorities.preflightMet', { before: keyPreflight(permission).before.satisfied ? $t('accountAuthorities.yes') : $t('accountAuthorities.no'), after: keyPreflight(permission).after.satisfied ? $t('accountAuthorities.yes') : $t('accountAuthorities.no') }) }}</span>
                 </template>
                 <span v-for="warning in keyPreflight(permission).warnings" :key="warning.code" class="authorities__preflight-warning">{{ warning.message }}</span>
                 <span v-for="error in keyPreflight(permission).errors" :key="error" class="authorities__preflight-error">{{ error }}</span>
               </div>
             </div>
             <div class="authorities__editor-actions">
-              <q-btn flat dense no-caps label="Cancel" color="grey" v-close-popup />
+              <q-btn flat dense no-caps :label="$t('common.cancel')" color="grey" v-close-popup />
               <q-btn
                 unelevated
                 dense
                 no-caps
-                label="Queue key change"
+                :label="$t('accountAuthorities.queueKeyChange')"
                 color="primary"
                 @click="addKeyAuth(permission.name, newKey[permission.name].key, newKey[permission.name].weight)"
                 v-close-popup
@@ -190,15 +185,15 @@
   <section v-if="witness" class="authorities__section">
     <div class="authorities__section-head">
       <q-icon name="gavel" size="15px" class="authorities__section-icon" aria-hidden="true" />
-      <h3 class="authorities__section-title">Signing</h3>
-      <span class="authorities__threshold">Witness</span>
-      <q-icon name="info" size="14px" class="authorities__info" title="Signing keys are used by witnesses to sign blocks" />
+      <h3 class="authorities__section-title">{{ $t('accountAuthorities.signing') }}</h3>
+      <span class="authorities__threshold">{{ $t('accountAuthorities.witness') }}</span>
+      <q-icon name="info" size="14px" class="authorities__info" :title="$t('accountAuthorities.signingHint')" />
     </div>
     <ul class="authorities__keys">
       <li class="authorities__row">
         <q-icon name="vpn_key" size="14px" class="authorities__row-icon" aria-hidden="true" />
         <code class="authorities__key" tabindex="0" :title="witness.signing_key">{{ shortKey(witness.signing_key) }}</code>
-        <span class="authorities__weight" title="Weight">1</span>
+        <span class="authorities__weight" :title="$t('accountAuthorities.weight')">1</span>
       </li>
     </ul>
   </section>
@@ -206,14 +201,14 @@
   <section class="authorities__section">
     <div class="authorities__section-head">
       <q-icon name="mail_lock" size="15px" class="authorities__section-icon" aria-hidden="true" />
-      <h3 class="authorities__section-title">Memo</h3>
-      <q-icon name="info" size="14px" class="authorities__info" title="Use to encode and decode private memos" />
+      <h3 class="authorities__section-title">{{ $t('accountAuthorities.memo') }}</h3>
+      <q-icon name="info" size="14px" class="authorities__info" :title="$t('accountAuthorities.memoHint')" />
     </div>
     <ul class="authorities__keys">
       <li class="authorities__row">
         <q-icon name="vpn_key" size="14px" class="authorities__row-icon" aria-hidden="true" />
         <code class="authorities__key" tabindex="0" :title="account.memo_key">{{ shortKey(account.memo_key) }}</code>
-        <span class="authorities__weight" title="Weight">1</span>
+        <span class="authorities__weight" :title="$t('accountAuthorities.weight')">1</span>
       </li>
     </ul>
   </section>
@@ -225,25 +220,26 @@
 import { accountAuthorityKeyUpdate, accountAuthorityUpdate } from 'src/services/authority'
 import { preflightAuthorityChange, preflightMessage } from 'src/services/security/authorityPreflight'
 import KeyRotationCard from 'src/components/security/KeyRotationCard.vue'
+import { t } from 'src/i18n'
 
 const PERMISSION_META = {
   owner: {
-    label: 'Owner',
+    labelKey: 'accountAuthorities.permissionOwner',
     icon: 'shield',
-    hint: 'The admin key. It can perform any transaction, including changing every other permission.',
-    warning: 'Owner authority can take full control of this account. Grant it only to keys or accounts you fully trust.'
+    hintKey: 'accountAuthorities.ownerHint',
+    warningKey: 'accountAuthorities.ownerWarning'
   },
   active: {
-    label: 'Active',
+    labelKey: 'accountAuthorities.permissionActive',
     icon: 'account_balance_wallet',
-    hint: 'Needed for monetary transactions. It can also change the posting permission.',
-    warning: 'Active authority can move funds and change permissions. Grant it only to keys or accounts you trust.'
+    hintKey: 'accountAuthorities.activeHint',
+    warningKey: 'accountAuthorities.activeWarning'
   },
   posting: {
-    label: 'Posting',
+    labelKey: 'accountAuthorities.permissionPosting',
     icon: 'edit_note',
-    hint: 'Used to post, comment, vote and perform some broadcasts.',
-    warning: 'Posting authority can publish as this account. Grant it only to apps or accounts you trust.'
+    hintKey: 'accountAuthorities.postingHint',
+    warningKey: 'accountAuthorities.postingWarning'
   }
 }
 
@@ -271,10 +267,14 @@ export default {
     },
     permissionList () {
       return ['owner', 'active', 'posting'].map(name => {
+        const meta = PERMISSION_META[name]
         const permission = this.account?.[name] || {}
         return {
           name,
-          ...PERMISSION_META[name],
+          icon: meta.icon,
+          label: t(meta.labelKey),
+          hint: t(meta.hintKey),
+          warning: t(meta.warningKey),
           keys: permission.key_auths || [],
           accounts: permission.account_auths || [],
           weightThreshold: permission.weight_threshold ?? 0
@@ -301,7 +301,7 @@ export default {
           before: null,
           after: null,
           warnings: [],
-          errors: [error?.message || 'That key change is not valid.']
+          errors: [error?.message || t('accountAuthorities.invalidKeyChange')]
         }
       }
     },
@@ -318,7 +318,7 @@ export default {
           before: null,
           after: null,
           warnings: [],
-          errors: [error?.message || 'That authority change is not valid.']
+          errors: [error?.message || t('accountAuthorities.invalidAuthorityChange')]
         }
       }
     },
@@ -339,7 +339,7 @@ export default {
     queueKeyChange (permission, options) {
       const username = this.$hiveStore.user.username
       if (!username || username !== this.account?.name) {
-        this.$q.notify({ type: 'negative', message: 'Sign in as @' + (this.account?.name || 'this account') + ' to edit its keys.' })
+        this.$q.notify({ type: 'negative', message: t('accountAuthorities.signInKeys', { account: this.account?.name || t('accountAuthorities.thisAccount') }) })
         return
       }
       try {
@@ -348,7 +348,7 @@ export default {
         if (preflight.blocked) {
           this.$q.notify({
             type: 'negative',
-            message: preflight.errors[0] || 'That key change is not valid.',
+            message: preflight.errors[0] || t('accountAuthorities.invalidKeyChange'),
             timeout: 7000
           })
           return
@@ -357,22 +357,22 @@ export default {
           this.$hiveStore.addToQueue([username, 'active', operation])
           this.$q.notify({
             type: 'positive',
-            message: 'Key change queued.',
-            caption: 'Review it in the signing queue. It needs active authority.',
+            message: t('accountAuthorities.keyChangeQueued'),
+            caption: t('accountAuthorities.changeQueuedCaption'),
             timeout: 6000
           })
           if (options.add) this.newKey[permission].key = ''
         }
         if (preflight.requiresConfirmation) {
           if (typeof this.$q?.dialog !== 'function') {
-            this.$q.notify({ type: 'warning', message: 'Review and confirm this risky key change before queueing it.', timeout: 7000 })
+            this.$q.notify({ type: 'warning', message: t('accountAuthorities.riskyKeyChange'), timeout: 7000 })
             return
           }
           this.$q.dialog({
-            title: 'Confirm risky key change?',
-            message: preflightMessage(preflight) + '\n\nThe change is only queued; it still needs explicit active approval in the signing queue.',
-            ok: { label: 'Queue anyway', color: 'negative', unelevated: true },
-            cancel: { label: 'Cancel', flat: true },
+            title: t('accountAuthorities.confirmRiskyKeyChange'),
+            message: preflightMessage(preflight) + '\n\n' + t('accountAuthorities.confirmSuffix'),
+            ok: { label: t('accountAuthorities.queueAnyway'), color: 'negative', unelevated: true },
+            cancel: { label: t('common.cancel'), flat: true },
             persistent: true
           }).onOk(enqueue)
           return
@@ -381,7 +381,7 @@ export default {
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'That key change is not valid.',
+          message: error?.message || t('accountAuthorities.invalidKeyChange'),
           timeout: 6000
         })
       }
@@ -389,7 +389,7 @@ export default {
     queueAuthorityChange (permission, options) {
       const username = this.$hiveStore.user.username
       if (!username || username !== this.account?.name) {
-        this.$q.notify({ type: 'negative', message: 'Sign in as @' + (this.account?.name || 'this account') + ' to edit its authorities.' })
+        this.$q.notify({ type: 'negative', message: t('accountAuthorities.signInAuthorities', { account: this.account?.name || t('accountAuthorities.thisAccount') }) })
         return
       }
       if (permission === 'owner') {
@@ -401,7 +401,7 @@ export default {
         if (preflight.blocked) {
           this.$q.notify({
             type: 'negative',
-            message: preflight.errors[0] || 'That authority change is not valid.',
+            message: preflight.errors[0] || t('accountAuthorities.invalidAuthorityChange'),
             timeout: 7000
           })
           return
@@ -410,21 +410,21 @@ export default {
           this.$hiveStore.addToQueue([username, 'active', operation])
           this.$q.notify({
             type: 'positive',
-            message: 'Authority change queued.',
-            caption: 'Review it in the signing queue. It needs active authority.',
+            message: t('accountAuthorities.authorityChangeQueued'),
+            caption: t('accountAuthorities.changeQueuedCaption'),
             timeout: 6000
           })
         }
         if (preflight.requiresConfirmation) {
           if (typeof this.$q?.dialog !== 'function') {
-            this.$q.notify({ type: 'warning', message: 'Review and confirm this risky authority change before queueing it.', timeout: 7000 })
+            this.$q.notify({ type: 'warning', message: t('accountAuthorities.riskyAuthorityChange'), timeout: 7000 })
             return
           }
           this.$q.dialog({
-            title: 'Confirm risky authority change?',
-            message: preflightMessage(preflight) + '\n\nThe change is only queued; it still needs explicit active approval in the signing queue.',
-            ok: { label: 'Queue anyway', color: 'negative', unelevated: true },
-            cancel: { label: 'Cancel', flat: true },
+            title: t('accountAuthorities.confirmRiskyAuthorityChange'),
+            message: preflightMessage(preflight) + '\n\n' + t('accountAuthorities.confirmSuffix'),
+            ok: { label: t('accountAuthorities.queueAnyway'), color: 'negative', unelevated: true },
+            cancel: { label: t('common.cancel'), flat: true },
             persistent: true
           }).onOk(enqueue)
           return
@@ -433,7 +433,7 @@ export default {
       } catch (error) {
         this.$q.notify({
           type: 'negative',
-          message: error?.message || 'That authority change is not valid.',
+          message: error?.message || t('accountAuthorities.invalidAuthorityChange'),
           timeout: 6000
         })
       }
@@ -441,8 +441,8 @@ export default {
     ownerEditBlocked () {
       this.$q.notify({
         type: 'negative',
-        message: 'Owner authority is read-only in Banksia.',
-        caption: "Hive Keychain's dApp API cannot sign owner changes. Use Keychain's Change Keys tool or another owner-key tool.",
+        message: t('accountAuthorities.ownerReadOnly'),
+        caption: t('accountAuthorities.ownerReadOnlyCaption'),
         timeout: 8000
       })
     }

@@ -2,13 +2,13 @@
   <div class="dw-notify">
     <q-card-section class="home-panel__head dw-notify__head">
       <div>
-        <div class="home-eyebrow">Notifications</div>
+        <div class="home-eyebrow">{{ $t('notifications.title') }}</div>
         <h2 class="home-panel__title">
           <template v-if="targetAccount">@{{ targetAccount }}</template>
-          <template v-else>Notifications</template>
+          <template v-else>{{ $t('notifications.title') }}</template>
         </h2>
         <span v-if="unreadCount && !feedError" class="text-primary text-weight-medium q-mt-xs">
-          {{ unreadCount > 99 ? '99+' : unreadCount }} new
+          {{ $t('widgetNotifications.newCount', { count: unreadCount > 99 ? '99+' : unreadCount }) }}
         </span>
       </div>
     </q-card-section>
@@ -16,8 +16,8 @@
     <dashboard-widget-state
       :state="state"
       :error="loadError"
-      guest-title="Log in to see your notifications"
-      guest-text="Replies, votes and mentions for your own account."
+      :guest-title="$t('widgetNotifications.guestTitle')"
+      :guest-text="$t('widgetNotifications.guestText')"
       @retry="refresh"
     />
 
@@ -33,15 +33,15 @@
         <div v-else-if="feedError && !items.length" class="dw-notify__error" role="status">
           <q-icon name="cloud_off" size="18px" aria-hidden="true" />
           <span>{{ feedError }}</span>
-          <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadFeed" />
+          <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="loadFeed" />
         </div>
 
-        <p v-else-if="!items.length" class="dw-notify__empty">No notifications yet.</p>
+        <p v-else-if="!items.length" class="dw-notify__empty">{{ $t('widgetNotifications.empty') }}</p>
 
         <template v-else>
           <p v-if="feedError" class="dw-notify__notice" role="status">
             <q-icon name="cloud_off" size="14px" aria-hidden="true" />
-            <span>{{ feedError }} Showing the last loaded notifications.</span>
+            <span>{{ $t('widgetNotifications.showingLast', { error: feedError }) }}</span>
           </p>
           <ul class="dw-notify__list" role="list">
             <li v-for="item in items" :key="item.id">
@@ -58,7 +58,7 @@
       </q-card-section>
 
       <q-card-section class="home-panel__footer">
-        <a href="#" class="home-panel__link" @click.prevent="openInbox">Open notifications</a>
+        <a href="#" class="home-panel__link" @click.prevent="openInbox">{{ $t('widgetNotifications.openNotifications') }}</a>
         <span>{{ unreadLabel }}</span>
       </q-card-section>
     </template>
@@ -183,6 +183,7 @@ import DashboardWidgetState from 'components/dashboard/DashboardWidgetState.vue'
 import { accountWidgetMixin } from 'components/dashboard/accountWidgetMixin'
 import { notifyAccountNotifications } from 'src/services/notifications'
 import { notificationRows } from 'src/services/dashboard/dashboardWidgets'
+import { t } from 'src/i18n'
 
 const ICONS = {
   votes: 'thumb_up',
@@ -213,9 +214,15 @@ export default {
       return notificationRows(this.notifications, { limit: this.limit })
     },
     unreadLabel () {
-      if (this.feedError) return 'Unread count unavailable'
-      if (this.feedLoading) return this.notifications.length ? 'Refreshing…' : 'Loading notifications…'
-      return this.unreadCount > 0 ? this.unreadCount + ' unread' : 'All caught up'
+      if (this.feedError) return t('widgetNotifications.unreadUnavailable')
+      if (this.feedLoading) {
+        return this.notifications.length
+          ? t('widgetNotifications.refreshing')
+          : t('widgetNotifications.loading')
+      }
+      return this.unreadCount > 0
+        ? t('widgetNotifications.unreadCount', { count: this.unreadCount })
+        : t('widgetNotifications.allCaughtUp')
     }
   },
   watch: {
@@ -261,7 +268,7 @@ export default {
       } catch (error) {
         if (token !== this.feedRequest || account !== this.accountName) return
         console.error('Failed to load dashboard notifications', error)
-        this.feedError = 'Notifications could not be loaded.'
+        this.feedError = t('widgetNotifications.loadError')
         this.loadError = this.feedError
       } finally {
         if (token === this.feedRequest && account === this.accountName) this.feedLoading = false

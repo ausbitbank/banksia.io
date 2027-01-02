@@ -265,6 +265,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { formatNumber } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import { safeJsonParse, simpleMarkdownToHtml } from 'src/utils/safeHtml'
 import { sanitizeRichHtml } from 'src/utils/safeRichHtml'
@@ -611,7 +612,7 @@ export default {
 function formatCount (value) {
   const number = Number(value)
   if (!Number.isFinite(number) || number <= 0) return '0'
-  return number.toLocaleString('en-US', { maximumFractionDigits: 0 })
+  return formatNumber(number, { maximumFractionDigits: 0 })
 }
 </script>
 

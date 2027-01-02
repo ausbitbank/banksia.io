@@ -3,11 +3,13 @@
 // Kept dependency-free so the keypad, invoice memo and session totals can be
 // unit tested without Quasar or a browser.
 
+import { t } from '../i18n'
+
 export const POS_CURRENCIES = [
-  { label: 'Sats', value: 'sats', decimals: 0 },
-  { label: 'HBD', value: 'hbd', decimals: 3 },
-  { label: 'HIVE', value: 'hive', decimals: 3 },
-  { label: 'USD', value: 'usd', decimals: 2 }
+  { get label () { return t('lightningReceiveForm.currencySats') }, value: 'sats', decimals: 0 },
+  { get label () { return t('marketsPage.hbdEyebrow') }, value: 'hbd', decimals: 3 },
+  { get label () { return t('marketOrderBook.colHive') }, value: 'hive', decimals: 3 },
+  { get label () { return t('pos.currency.usd') }, value: 'usd', decimals: 2 }
 ]
 
 export function posCurrency (value) {

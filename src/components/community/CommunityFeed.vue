@@ -2,7 +2,7 @@
   <section class="community-feed" aria-labelledby="community-feed-title">
     <div class="community-feed__head">
       <div class="community-feed__heading">
-        <div class="home-eyebrow">{{ eyebrow }}</div>
+        <div class="home-eyebrow">{{ eyebrowText }}</div>
         <h2 id="community-feed-title" class="community-feed__title">{{ title }}</h2>
         <p class="community-feed__hint">{{ hint }}</p>
       </div>
@@ -15,7 +15,7 @@
           no-caps
           outline
           toggle-color="primary"
-          aria-label="Community feed sort"
+          :aria-label="$t('communityFeed.sortAria')"
         />
         <q-btn
           v-if="merged"
@@ -24,13 +24,13 @@
           no-caps
           color="primary"
           icon="tune"
-          :label="'Sources'"
-          :aria-label="'Configure community feed sources, ' + sources.length + ' of ' + sourceCount + ' selected'"
+          :label="$t('communityFeed.sources')"
+          :aria-label="$t('communityFeed.sourcesConfigureAria', { selected: sources.length, total: sourceCount })"
           @click="openSources"
         >
           <q-badge v-if="remainingSources" color="primary" floating>{{ sources.length }}/{{ sourceCount }}</q-badge>
         </q-btn>
-        <q-btn flat dense round icon="refresh" aria-label="Refresh community feed" title="Refresh" :loading="loading" @click="loadFeed({ force: true })" />
+        <q-btn flat dense round icon="refresh" :aria-label="$t('communityFeed.refreshAria')" :title="$t('communityFeed.refresh')" :loading="loading" @click="loadFeed({ force: true })" />
       </div>
     </div>
 
@@ -38,14 +38,14 @@
       <q-card class="community-sources">
         <q-card-section class="community-sources__head">
           <div>
-            <div class="home-eyebrow">Community feed</div>
-            <h2 class="community-sources__title">Sources and pinned posts</h2>
+            <div class="home-eyebrow">{{ $t('communityFeed.dialogEyebrow') }}</div>
+            <h2 class="community-sources__title">{{ $t('communityFeed.sourcesTitle') }}</h2>
           </div>
-          <q-btn flat dense round icon="close" aria-label="Close" v-close-popup />
+          <q-btn flat dense round icon="close" :aria-label="$t('common.close')" v-close-popup />
         </q-card-section>
 
         <q-card-section class="community-sources__body">
-          <div class="community-sources__modes" role="radiogroup" aria-label="Source selection mode">
+          <div class="community-sources__modes" role="radiogroup" :aria-label="$t('communityFeed.sourceModeAria')">
             <button
               v-for="option in sourceModes"
               :key="option.value"
@@ -63,8 +63,8 @@
 
           <q-toggle
             v-model="hidePinned"
-            label="Hide pinned community posts"
-            aria-label="Hide pinned community posts from the merged feed"
+            :label="$t('communityFeed.hidePinned')"
+            :aria-label="$t('communityFeed.hidePinnedAria')"
             @update:model-value="savePrefs"
           />
 
@@ -74,8 +74,8 @@
               dense
               outlined
               clearable
-              label="Filter your communities"
-              aria-label="Filter your communities"
+              :label="$t('communityFeed.filterCommunities')"
+              :aria-label="$t('communityFeed.filterCommunities')"
               @clear="sourceQuery = ''"
             >
               <template #prepend><q-icon name="search" size="18px" aria-hidden="true" /></template>
@@ -89,22 +89,21 @@
                 dense
                 @update:model-value="toggleSource(source.name)"
               />
-              <p v-if="!filteredSources.length" class="community-sources__empty">No community matches that filter.</p>
+              <p v-if="!filteredSources.length" class="community-sources__empty">{{ $t('communityFeed.noCommunityMatches') }}</p>
             </div>
             <div class="community-sources__bulk">
-              <q-btn flat dense no-caps label="Select all" @click="selectAllSources" />
-              <q-btn flat dense no-caps label="Clear" @click="selectedNames = []; savePrefs()" />
+              <q-btn flat dense no-caps :label="$t('communityFeed.selectAll')" @click="selectAllSources" />
+              <q-btn flat dense no-caps :label="$t('communityFeed.clear')" @click="selectedNames = []; savePrefs()" />
             </div>
           </div>
 
           <p class="community-sources__note">
-            {{ sources.length }} of {{ sourceCount }} communities feed this view.
-            Loading many sources makes one Hive request per community, so "Top 12" is the quick default.
+            {{ $t('communityFeed.sourcesNote', { selected: sources.length, total: sourceCount }) }}
           </p>
         </q-card-section>
 
         <q-card-actions align="right">
-          <q-btn color="primary" no-caps label="Done" v-close-popup />
+          <q-btn color="primary" no-caps :label="$t('communityFeed.done')" v-close-popup />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -112,13 +111,13 @@
     <data-notice
       v-if="staleAt && posts.length"
       variant="stale"
-      :message="offline ? 'Offline — showing saved community posts.' : 'Feed refresh failed — showing saved community posts.'"
+      :message="offline ? $t('communityFeed.offlineSaved') : $t('communityFeed.refreshFailedSaved')"
       :updated-at="staleAt"
-      action-label="Retry"
+      :action-label="$t('communityFeed.retry')"
       @action="loadFeed({ force: true })"
     />
 
-    <div role="status" v-if="loading && posts.length === 0" class="community-feed__grid" aria-label="Loading community posts">
+    <div role="status" v-if="loading && posts.length === 0" class="community-feed__grid" :aria-label="$t('communityFeed.loadingPostsAria')">
       <q-card v-for="i in 6" :key="i" flat bordered class="community-feed__skeleton">
         <q-skeleton height="150px" square />
         <q-card-section>
@@ -132,15 +131,15 @@
     <q-card v-else-if="error && posts.length === 0" flat bordered class="community-feed__state">
       <q-icon name="error_outline" size="24px" color="orange" aria-hidden="true" />
       <p>{{ error }}</p>
-      <q-btn outline no-caps color="primary" icon="refresh" label="Try again" @click="loadFeed({ force: true })" />
+      <q-btn outline no-caps color="primary" icon="refresh" :label="$t('common.retry')" @click="loadFeed({ force: true })" />
     </q-card>
 
     <q-card v-else-if="!visiblePosts.length" flat bordered class="community-feed__state">
       <q-icon :name="allPostsFiltered ? 'filter_alt_off' : 'forum'" size="24px" aria-hidden="true" />
-      <p>{{ allPostsFiltered ? 'All posts loaded here match your ignored tags.' : emptyMessage }}</p>
+      <p>{{ allPostsFiltered ? $t('communityFeed.allFiltered') : emptyText }}</p>
       <div class="row q-gutter-sm justify-center">
-        <q-btn v-if="allPostsFiltered && hasMore" outline no-caps color="primary" icon="expand_more" label="Load more posts" :loading="loadingMore" @click="loadMore" />
-        <q-btn outline no-caps color="primary" icon="explore" label="Browse Hive posts" to="/created" />
+        <q-btn v-if="allPostsFiltered && hasMore" outline no-caps color="primary" icon="expand_more" :label="$t('communityFeed.loadMorePosts')" :loading="loadingMore" @click="loadMore" />
+        <q-btn outline no-caps color="primary" icon="explore" :label="$t('communityFeed.browseHivePosts')" to="/created" />
       </div>
     </q-card>
 
@@ -165,23 +164,23 @@
       <div v-if="error" class="community-feed__inline-error" role="status">
         <q-icon name="cloud_off" size="16px" aria-hidden="true" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps color="primary" label="Retry" @click="loadMore" />
+        <q-btn flat dense no-caps color="primary" :label="$t('communityFeed.retry')" @click="loadMore" />
       </div>
 
       <template v-if="!merged" #done>
         <div class="community-feed__end">
-          <q-icon name="check_circle" size="16px" aria-hidden="true" /> You’re all caught up.
+          <q-icon name="check_circle" size="16px" aria-hidden="true" /> {{ $t('communityFeed.allCaughtUp') }}
         </div>
       </template>
       <template v-else #done>
         <div class="community-feed__more">
           <span v-if="remainingSources" class="community-feed__end">
-            Using {{ sources.length }} of {{ sourceCount }} communities.
+            {{ $t('communityFeed.usingSources', { selected: sources.length, total: sourceCount }) }}
           </span>
           <span v-else class="community-feed__end">
-            <q-icon name="check_circle" size="16px" aria-hidden="true" /> That’s the latest from your communities.
+            <q-icon name="check_circle" size="16px" aria-hidden="true" /> {{ $t('communityFeed.latestFromCommunities') }}
           </span>
-          <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" @click="loadFeed({ force: true })" />
+          <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('communityFeed.refresh')" @click="loadFeed({ force: true })" />
         </div>
       </template>
     </infinite-scroll>
@@ -198,10 +197,10 @@ import { matchingIgnoredTag } from 'src/services/tagFilters'
 import { loadSnapshot, saveSnapshot } from 'src/services/snapshots'
 import moderation from 'src/mixins/moderation'
 
-const SORTS = [
-  { label: 'Trending', value: 'trending' },
-  { label: 'New', value: 'created' },
-  { label: 'Hot', value: 'hot' }
+const SORT_KEYS = [
+  { labelKey: 'communityFeed.sortTrending', value: 'trending' },
+  { labelKey: 'communityFeed.sortNew', value: 'created' },
+  { labelKey: 'communityFeed.sortHot', value: 'hot' }
 ]
 
 const SNAPSHOT_PREFIX = 'communities:feed:'
@@ -229,9 +228,9 @@ export default {
     observer: { type: String, default: null },
     /** Subscription rows (`[name, title, role, guestTitle]`) for the merged feed. */
     directory: { type: Array, default: () => [] },
-    heading: { type: String, default: 'Community feed' },
-    eyebrow: { type: String, default: 'Latest posts' },
-    emptyMessage: { type: String, default: 'No community posts found right now.' },
+    heading: { type: String, default: '' },
+    eyebrow: { type: String, default: '' },
+    emptyMessage: { type: String, default: '' },
     styleType: {
       type: String,
       default: 'cards',
@@ -241,7 +240,6 @@ export default {
   data () {
     return {
       sort: 'trending',
-      sortOptions: SORTS,
       posts: [],
       loaded: false,
       loading: true,
@@ -253,15 +251,23 @@ export default {
       sourceMode: 'auto',
       selectedNames: [],
       hidePinned: false,
-      sourceQuery: '',
-      sourceModes: [
-        { value: 'auto', label: 'Top 12', hint: 'The quick default' },
-        { value: 'all', label: 'All communities', hint: 'One request per community' },
-        { value: 'selected', label: 'Choose', hint: 'Pick specific communities' }
-      ]
+      sourceQuery: ''
     }
   },
   computed: {
+    sortOptions () {
+      return SORT_KEYS.map(option => ({
+        label: this.$t(option.labelKey),
+        value: option.value
+      }))
+    },
+    sourceModes () {
+      return [
+        { value: 'auto', label: this.$t('communityFeed.sourceModeTop12'), hint: this.$t('communityFeed.sourceModeTop12Hint') },
+        { value: 'all', label: this.$t('communityFeed.sourceModeAll'), hint: this.$t('communityFeed.sourceModeAllHint') },
+        { value: 'selected', label: this.$t('communityFeed.sourceModeSelected'), hint: this.$t('communityFeed.sourceModeSelectedHint') }
+      ]
+    },
     loggedInUser () {
       return this.$hiveStore.user.username || null
     },
@@ -269,15 +275,21 @@ export default {
       return this.$online ? !this.$online.online : (typeof navigator !== 'undefined' && navigator.onLine === false)
     },
     title () {
-      return this.heading
+      return this.heading || this.$t('communityFeed.defaultHeading')
+    },
+    eyebrowText () {
+      return this.eyebrow || this.$t('communityFeed.defaultEyebrow')
+    },
+    emptyText () {
+      return this.emptyMessage || this.$t('communityFeed.defaultEmpty')
     },
     merged () {
       return this.tag === 'my'
     },
     hint () {
       return this.merged
-        ? 'The newest and most engaged posts from the communities this account belongs to, one community at a time.'
-        : 'Fresh posts from this community, read straight from the Hive blockchain.'
+        ? this.$t('communityFeed.hintMerged')
+        : this.$t('communityFeed.hintSingle')
     },
     hasMore () {
       if (this.merged) return false
@@ -411,7 +423,7 @@ export default {
         if (this.posts.length) {
           this.staleAt = this.staleAt || Date.now()
         } else if (!this.restoreSnapshot()) {
-          this.error = 'Could not load community posts.'
+          this.error = this.$t('communityFeed.loadError')
         }
       } finally {
         this.loading = false
@@ -438,7 +450,7 @@ export default {
         }
       } catch (error) {
         console.error('Failed to load more community posts', error)
-        this.error = 'More posts could not be loaded.'
+        this.error = this.$t('communityFeed.loadMoreError')
       } finally {
         this.loadingMore = false
       }

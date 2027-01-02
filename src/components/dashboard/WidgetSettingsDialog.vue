@@ -6,10 +6,10 @@
     <q-card class="dw-settings" aria-labelledby="dw-settings-title">
       <q-card-section class="dw-settings__head">
         <div>
-          <div class="home-eyebrow">Widget settings</div>
+          <div class="home-eyebrow">{{ $t('widgetSettingsDialog.eyebrow') }}</div>
           <h2 id="dw-settings-title" class="dw-settings__title">{{ meta.label }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close widget settings" v-close-popup />
+        <q-btn flat dense round icon="close" :aria-label="$t('widgetSettingsDialog.closeAria')" v-close-popup />
       </q-card-section>
 
       <q-card-section class="dw-settings__body">
@@ -127,7 +127,7 @@
                 options-dense
                 input-debounce="0"
                 :label="field.label"
-                hint="Pick a suggested coin or paste comma-separated CoinGecko ids."
+                :hint="$t('widgetSettingsDialog.coinsHint')"
                 @update:model-value="setChipValues(field.key, $event)"
               />
             </template>
@@ -168,14 +168,14 @@
         </template>
 
         <p v-else class="dw-settings__empty">
-          This widget has no settings.
+          {{ $t('widgetSettingsDialog.empty') }}
         </p>
       </q-card-section>
 
       <q-card-actions align="right" class="dw-settings__actions">
-        <q-btn flat no-caps label="Reset to defaults" @click="restoreDefaults" />
-        <q-btn flat no-caps label="Cancel" v-close-popup />
-        <q-btn no-caps unelevated color="primary" label="Apply" :disable="validation.blocking" @click="apply" />
+        <q-btn flat no-caps :label="$t('widgetSettingsDialog.resetDefaults')" @click="restoreDefaults" />
+        <q-btn flat no-caps :label="$t('common.cancel')" v-close-popup />
+        <q-btn no-caps unelevated color="primary" :label="$t('widgetSettingsDialog.apply')" :disable="validation.blocking" @click="apply" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -247,6 +247,7 @@
 </style>
 
 <script>
+import { t } from 'src/i18n'
 import ContentBrowserSettings from 'components/dashboard/ContentBrowserSettings.vue'
 import { settingsFieldsFor, validateWidgetSettings } from 'src/services/dashboard/dashboardEditing'
 import { HOME_MARKET_COIN_SUGGESTIONS, HOME_MARKET_CURRENCIES } from 'src/services/home/homeMarket'
@@ -267,7 +268,7 @@ export default {
   },
   computed: {
     meta () {
-      return this.widget ? (widgetMeta(this.widget.type) || { label: this.widget.type }) : { label: 'Widget' }
+      return this.widget ? (widgetMeta(this.widget.type) || { label: this.widget.type }) : { label: t('widgetSettingsDialog.widgetFallback') }
     },
     fields () {
       return this.widget ? settingsFieldsFor(this.widget.type) : []

@@ -2,22 +2,19 @@
   <section class="delegation" aria-labelledby="delegation-title">
     <div class="delegation__head">
       <div>
-        <div class="delegation__eyebrow">Optional</div>
-        <h3 id="delegation-title" class="delegation__title">Help the new account start</h3>
+        <div class="delegation__eyebrow">{{ $t('delegationOptions.eyebrow') }}</div>
+        <h3 id="delegation-title" class="delegation__title">{{ $t('delegationOptions.title') }}</h3>
       </div>
       <q-icon name="volunteer_activism" size="22px" aria-hidden="true" />
     </div>
     <p class="delegation__copy">
-      A brand-new account has no Resource Credits and no Hive Power, so it cannot
-      transact until someone helps. Both choices are queued after the account is
-      created: Resource Credits use your posting key, Hive Power uses your active
-      key. Review each action in the wallet.
+      {{ $t('delegationOptions.copy') }}
     </p>
 
     <div class="delegation__row">
       <q-toggle
         :model-value="value.rcEnabled"
-        label="Delegate Resource Credits"
+        :label="$t('delegationOptions.delegateRc')"
         @update:model-value="set('rcEnabled', $event)"
       />
       <q-input
@@ -31,8 +28,8 @@
         step="0.5"
         dense
         outlined
-        suffix="billion RC"
-        aria-label="Resource Credits to delegate, in billions"
+        :suffix="$t('delegationOptions.rcSuffix')"
+        :aria-label="$t('delegationOptions.rcAria')"
         @update:model-value="setNumber('rcAmount', $event)"
       />
     </div>
@@ -40,7 +37,7 @@
     <div class="delegation__row">
       <q-toggle
         :model-value="value.hpEnabled"
-        label="Delegate Hive Power"
+        :label="$t('delegationOptions.delegateHp')"
         @update:model-value="set('hpEnabled', $event)"
       />
       <q-input
@@ -54,14 +51,13 @@
         dense
         outlined
         suffix="HP"
-        aria-label="Hive Power to delegate"
+        :aria-label="$t('delegationOptions.hpAria')"
         @update:model-value="setNumber('hpAmount', $event)"
       />
     </div>
 
     <p v-if="value.hpEnabled" class="delegation__note">
-      Hive Power is delegated in VESTS at the current chain ratio. The delegation
-      stays until you withdraw it; it is not a transfer.
+      {{ $t('delegationOptions.hpNote') }}
     </p>
   </section>
 </template>

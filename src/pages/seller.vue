@@ -631,6 +631,7 @@
 
 <script>
 import { setPageMeta } from 'src/utils/pageMeta'
+import { formatNumber } from 'src/i18n'
 import { openLogin } from 'src/utils/openLogin'
 import { BLOG_APEX_URL } from 'src/config/blog'
 import { blogBaseUrl } from 'src/services/blog/blogHost'
@@ -743,7 +744,7 @@ export default {
       return this.username ? accountShopUrl(this.username) : BLOG_APEX_URL + '/blogs'
     },
     salesWindowLabel () {
-      return (SALES_PAGES * SALES_ROWS).toLocaleString('en-US')
+      return formatNumber(SALES_PAGES * SALES_ROWS)
     }
   },
   watch: {

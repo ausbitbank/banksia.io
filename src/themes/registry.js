@@ -5,6 +5,8 @@
 // `overrides` lets a built-in theme pin a derived value when its signature
 // depends on an exact shade (Hive Dark preserves the pre-theme look).
 
+import { t } from '../i18n/index.js'
+
 const BASE_PROFILE = {
   background: 'solid',
   avatarFrame: 'none',
@@ -16,7 +18,7 @@ const BASE_PROFILE = {
 }
 
 function manifest (data) {
-  return {
+  return Object.defineProperties({
     schema: 'banksia.io/theme@1',
     scope: 'site',
     author: 'banksia.io',
@@ -24,19 +26,18 @@ function manifest (data) {
     type: { body: 'sans', display: 'sans', mono: 'mono' },
     shape: { radius: 'soft', border: 'hairline', shadow: 'soft' },
     effects: { texture: 'none', motion: 'subtle', ambient: 'none', backdrop: 'none' },
-    profile: { ...BASE_PROFILE },
-    ...data
-  }
+    profile: { ...BASE_PROFILE }
+  }, Object.getOwnPropertyDescriptors(data))
 }
 
 export const THEMES = [
   manifest({
     id: 'hive-dark',
-    name: 'Hive Dark',
-    mood: 'The familiar midnight explorer',
+    get name () { return t('theme.hiveDark.name') },
+    get mood () { return t('theme.hiveDark.mood') },
     tags: ['dark', 'calm', 'default'],
     mode: 'dark',
-    description: 'Cool slate, soft cards and cyan links. The original Banksia look.',
+    get description () { return t('theme.hiveDark.description') },
     tokens: {
       bg: '#0d1114',
       surface: '#151c21',
@@ -92,11 +93,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'hive-light',
-    name: 'Hive Light',
-    mood: 'Daylight, blue ink and clean paper',
+    get name () { return t('theme.hiveLight.name') },
+    get mood () { return t('theme.hiveLight.mood') },
     tags: ['light', 'calm', 'default'],
     mode: 'light',
-    description: 'Bright surfaces, deep blue links and crisp but soft elevation.',
+    get description () { return t('theme.hiveLight.description') },
     tokens: {
       bg: '#f5f7fa',
       surface: '#ffffff',
@@ -130,11 +131,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'honeycomb',
-    name: 'Honeycomb',
-    mood: 'Warm amber, gold hairlines, hive geometry',
+    get name () { return t('theme.honeycomb.name') },
+    get mood () { return t('theme.honeycomb.mood') },
     tags: ['dark', 'warm', 'hive'],
     mode: 'dark',
-    description: 'Dark honey and toasted amber with a hexagon texture and a soft gold glow.',
+    get description () { return t('theme.honeycomb.description') },
     tokens: {
       bg: '#171007',
       surface: '#241a0d',
@@ -162,11 +163,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'solarpunk',
-    name: 'Solarpunk',
-    mood: 'Cream paper, leaf green, sun gold',
+    get name () { return t('theme.solarpunk.name') },
+    get mood () { return t('theme.solarpunk.mood') },
     tags: ['light', 'organic', 'warm'],
     mode: 'light',
-    description: 'An optimistic daylight palette with botanical linework and a serif display face.',
+    get description () { return t('theme.solarpunk.description') },
     tokens: {
       bg: '#f3f0e2',
       surface: '#fbf8ec',
@@ -193,11 +194,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'cyberdeck',
-    name: 'Cyberdeck',
-    mood: 'Phosphor terminal, scanlines, square corners',
+    get name () { return t('theme.cyberdeck.name') },
+    get mood () { return t('theme.cyberdeck.mood') },
     tags: ['dark', 'neon', 'terminal'],
     mode: 'dark',
-    description: 'Near-black glass and phosphor green. Mono numerals, square edges, no softness.',
+    get description () { return t('theme.cyberdeck.description') },
     tokens: {
       bg: '#050806',
       surface: '#0a120c',
@@ -226,11 +227,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'neon-tide',
-    name: 'Neon Tide',
-    mood: 'Synthwave ocean, glass and horizon glow',
+    get name () { return t('theme.neonTide.name') },
+    get mood () { return t('theme.neonTide.mood') },
     tags: ['dark', 'neon', 'glass'],
     mode: 'dark',
-    description: 'Deep indigo with cyan and magenta glow, glass cards and a horizon grid.',
+    get description () { return t('theme.neonTide.description') },
     tokens: {
       bg: '#070a18',
       surface: '#10152b',
@@ -258,11 +259,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'paper-ink',
-    name: 'Paper & Ink',
-    mood: 'Editorial print, serif headlines, red folio',
+    get name () { return t('theme.paperInk.name') },
+    get mood () { return t('theme.paperInk.mood') },
     tags: ['light', 'print', 'calm'],
     mode: 'light',
-    description: 'Warm paper, black ink and a red accent. Hairline rules and no decorative depth.',
+    get description () { return t('theme.paperInk.description') },
     tokens: {
       bg: '#f4efe4',
       surface: '#fbf7ee',
@@ -292,11 +293,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'aurora',
-    name: 'Aurora',
-    mood: 'Boreal night, green-violet drift, frosted glass',
+    get name () { return t('theme.aurora.name') },
+    get mood () { return t('theme.aurora.mood') },
     tags: ['dark', 'calm', 'glow'],
     mode: 'dark',
-    description: 'Deep polar night with an aurora mesh, frosted surfaces and slow ambient drift.',
+    get description () { return t('theme.aurora.description') },
     tokens: {
       bg: '#071019',
       surface: '#0d1b21',
@@ -324,11 +325,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'retro-relay',
-    name: 'Retro Relay',
-    mood: '80s sunset, grain and chunky glow',
+    get name () { return t('theme.retroRelay.name') },
+    get mood () { return t('theme.retroRelay.mood') },
     tags: ['dark', 'retro', 'warm'],
     mode: 'dark',
-    description: 'Plum dusk with coral and gold, chunky borders, grain and a playful display face.',
+    get description () { return t('theme.retroRelay.description') },
     tokens: {
       bg: '#1a0f1f',
       surface: '#261628',
@@ -357,11 +358,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'graphite',
-    name: 'Graphite',
-    mood: 'Maximum contrast, no decoration',
+    get name () { return t('theme.graphite.name') },
+    get mood () { return t('theme.graphite.mood') },
     tags: ['dark', 'high-contrast', 'calm'],
     mode: 'dark',
-    description: 'Black and white with a single warm accent. Two-pixel borders and no texture.',
+    get description () { return t('theme.graphite.description') },
     tokens: {
       bg: '#000000',
       surface: '#0b0b0b',
@@ -403,11 +404,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'evergreen-noel',
-    name: 'Evergreen Noel',
-    mood: 'Pine, candlelight and a quiet snowfall',
+    get name () { return t('theme.evergreenNoel.name') },
+    get mood () { return t('theme.evergreenNoel.mood') },
     tags: ['dark', 'seasonal', 'christmas', 'warm'],
     mode: 'dark',
-    description: 'Deep pine, candle gold and a berry-red accent over a snowy pine forest, with a soft twinkle of snow.',
+    get description () { return t('theme.evergreenNoel.description') },
     tokens: {
       bg: '#0b1f18',
       surface: '#122b21',
@@ -436,11 +437,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'festival-of-lights',
-    name: 'Festival of Lights',
-    mood: 'Midnight blue, candle gold and eight nights of light',
+    get name () { return t('theme.festivalOfLights.name') },
+    get mood () { return t('theme.festivalOfLights.mood') },
     tags: ['dark', 'seasonal', 'hanukkah', 'glow'],
     mode: 'dark',
-    description: 'A Hanukkah-inspired midnight blue with warm candle gold and frost-white highlights over eight glowing lights.',
+    get description () { return t('theme.festivalOfLights.description') },
     tokens: {
       bg: '#0b1426',
       surface: '#13213c',
@@ -469,11 +470,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'kinara-harvest',
-    name: 'Kinara Harvest',
-    mood: 'Cream, harvest red and green with a kinara glow',
+    get name () { return t('theme.kinaraHarvest.name') },
+    get mood () { return t('theme.kinaraHarvest.mood') },
     tags: ['light', 'seasonal', 'kwanzaa', 'warm', 'paper'],
     mode: 'light',
-    description: 'Warm cream, harvest reds and living greens inspired by the kinara and first-fruits tables of Kwanzaa, framed by a woven harvest table.',
+    get description () { return t('theme.kinaraHarvest.description') },
     tokens: {
       bg: '#f4ecdc',
       surface: '#fbf6ea',
@@ -503,11 +504,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'winter-solstice',
-    name: 'Winter Solstice',
-    mood: 'Frost, still air and the first ember of returning light',
+    get name () { return t('theme.winterSolstice.name') },
+    get mood () { return t('theme.winterSolstice.mood') },
     tags: ['dark', 'seasonal', 'solstice', 'calm'],
     mode: 'dark',
-    description: 'A quiet charcoal night, frost-blue text and a low ember sun over frosted hills for the longest night and the turn back toward light.',
+    get description () { return t('theme.winterSolstice.description') },
     tokens: {
       bg: '#0d1418',
       surface: '#151f24',
@@ -536,11 +537,11 @@ export const THEMES = [
   }),
   manifest({
     id: 'midnight-countdown',
-    name: 'Midnight Countdown',
-    mood: 'Champagne gold and confetti under a midnight sky',
+    get name () { return t('theme.midnightCountdown.name') },
+    get mood () { return t('theme.midnightCountdown.mood') },
     tags: ['dark', 'seasonal', 'new-year', 'glow'],
     mode: 'dark',
-    description: 'Ink-black midnight, champagne gold and rose-gold sparkle with fireworks and a midnight city skyline for the last countdown of the year.',
+    get description () { return t('theme.midnightCountdown.description') },
     tokens: {
       bg: '#0d0b14',
       surface: '#181423',

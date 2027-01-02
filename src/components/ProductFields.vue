@@ -3,25 +3,24 @@
     <div class="home-panel__head">
       <div>
         <div class="home-eyebrow">Hive Open Market</div>
-        <h2 id="compose-product-title" class="home-panel__title">Product</h2>
+        <h2 id="compose-product-title" class="home-panel__title">{{ $t('productFields.title') }}</h2>
       </div>
       <span class="product-fields__pill" :class="fields.enabled ? 'is-on' : 'is-off'">
-        {{ fields.enabled ? 'On' : 'Off' }}
+        {{ fields.enabled ? $t('productFields.on') : $t('productFields.off') }}
       </span>
     </div>
     <div class="home-panel__body product-fields__body">
       <q-toggle
         :model-value="fields.enabled"
-        label="Sell as a Hive Open Market product"
-        aria-label="Sell as a Hive Open Market product"
+        :label="$t('productFields.sellToggle')"
+        :aria-label="$t('productFields.sellToggle')"
         :disable="disabled"
         dense
         @update:model-value="setEnabled"
       />
       <p class="product-fields__hint" v-if="fields.enabled">
-        The post title and body become the product name and description.
-        Price, currency, status, subscription and product tags are written to
-        <code>json_metadata</code>; buying stays a normal Hive transfer on Banksia.
+        {{ $t('productFields.hintBefore') }}
+        <code>json_metadata</code>{{ $t('productFields.hintAfter') }}
       </p>
 
       <template v-if="fields.enabled">
@@ -31,8 +30,8 @@
             class="product-fields__price"
             outlined
             dense
-            label="Price"
-            aria-label="Product price"
+            :label="$t('productFields.price')"
+            :aria-label="$t('productFields.priceAria')"
             inputmode="decimal"
             placeholder="0.001"
             :suffix="ticker"
@@ -46,8 +45,8 @@
             dense
             emit-value
             map-options
-            label="Currency"
-            aria-label="Product currency"
+            :label="$t('productFields.currency')"
+            :aria-label="$t('productFields.currencyAria')"
             :disable="disabled"
             @update:model-value="setCurrency"
           />
@@ -56,13 +55,13 @@
         <div class="product-fields__toggle">
           <q-toggle
             :model-value="fields.subscription"
-            label="Recurring subscription"
-            aria-label="Recurring subscription product"
+            :label="$t('productFields.recurringSubscription')"
+            :aria-label="$t('productFields.recurringSubscriptionAria')"
             :disable="disabled"
             dense
             @update:model-value="setSubscription"
           />
-          <span class="product-fields__hint">Buyers pay the same amount on a schedule.</span>
+          <span class="product-fields__hint">{{ $t('productFields.subscriptionHint') }}</span>
         </div>
 
         <q-input
@@ -74,9 +73,9 @@
           min="24"
           :max="maxRecurrenceHours"
           step="1"
-          label="Repeat every (hours)"
-          aria-label="Repeat every (hours)"
-          :hint="'24 to ' + maxRecurrenceHours + ' hours. 730 hours is about 30 days.'"
+          :label="$t('productFields.repeatEvery')"
+          :aria-label="$t('productFields.repeatEvery')"
+          :hint="$t('productFields.recurrenceHint', { max: maxRecurrenceHours })"
           :disable="disabled"
           @update:model-value="setRecurrence"
         />
@@ -88,8 +87,8 @@
           dense
           emit-value
           map-options
-          label="Status"
-          aria-label="Product status"
+          :label="$t('productFields.status')"
+          :aria-label="$t('productFields.statusAria')"
           :disable="disabled"
           @update:model-value="setStatus"
         />
@@ -104,9 +103,9 @@
           hide-selected
           outlined
           dense
-          label="Product tags"
-          aria-label="Product tags"
-          :hint="'Up to ' + maxTags + ' tags. They become the discovery tags in the product metadata; leave empty to use the normal post tags.'"
+          :label="$t('productFields.productTags')"
+          :aria-label="$t('productFields.productTags')"
+          :hint="$t('productFields.tagsHint', { max: maxTags })"
           :disable="disabled"
           @update:model-value="setTags"
           @new-value="addTag"
@@ -122,7 +121,7 @@
           <ul v-else class="product-fields__ok">
             <li>
               <q-icon name="check_circle" size="16px" aria-hidden="true" />
-              <span>Product details are ready.</span>
+              <span>{{ $t('productFields.ready') }}</span>
             </li>
           </ul>
           <ul v-if="validation.warnings.length" class="product-fields__warnings">
@@ -133,33 +132,32 @@
           </ul>
         </div>
 
-        <div role="group" class="product-fields__preview" aria-label="Product preview">
-          <div class="product-fields__preview-label">Shop card preview</div>
+        <div role="group" class="product-fields__preview" :aria-label="$t('productFields.previewAria')">
+          <div class="product-fields__preview-label">{{ $t('productFields.shopCardPreview') }}</div>
           <article class="product-preview">
             <div class="product-preview__media">
               <img v-if="preview.image" :src="preview.image" alt="" loading="lazy" />
               <span v-else class="product-preview__placeholder" aria-hidden="true">
-                {{ (preview.title || 'Product').slice(0, 1) }}
+                {{ (preview.title || $t('productFields.fallbackTitle')).slice(0, 1) }}
               </span>
             </div>
             <div class="product-preview__body">
-              <div class="product-preview__price">{{ preview.priceLabel || 'Set a price' }}</div>
-              <h3 class="product-preview__title">{{ preview.title || 'Product title' }}</h3>
+              <div class="product-preview__price">{{ preview.priceLabel || $t('productFields.setPrice') }}</div>
+              <h3 class="product-preview__title">{{ preview.title || $t('productFields.productTitle') }}</h3>
               <p class="product-preview__meta">
                 <span class="product-preview__status">{{ preview.statusLabel }}</span>
                 <template v-if="preview.subscription">
                   <span aria-hidden="true">·</span>
-                  <span>Every {{ preview.recurrenceHours }} hours</span>
+                  <span>{{ $t('productFields.everyHours', { hours: preview.recurrenceHours }) }}</span>
                 </template>
               </p>
-              <ul v-if="preview.tags.length" class="product-preview__tags" aria-label="Preview product tags">
+              <ul v-if="preview.tags.length" class="product-preview__tags" :aria-label="$t('productFields.previewTagsAria')">
                 <li v-for="tag in preview.tags" :key="tag">#{{ tag }}</li>
               </ul>
             </div>
           </article>
           <p class="product-fields__hint">
-            The cover image is used when the product has no image of its own.
-            There is no escrow or buyer protection; payment is a direct Hive transfer.
+            {{ $t('productFields.previewHint') }}
           </p>
         </div>
       </template>
@@ -381,14 +379,16 @@ export default {
       currencyOptions: [
         { label: 'HBD (HIVE:HBD)', value: 'HIVE:HBD' },
         { label: 'HIVE (HIVE:HIVE)', value: 'HIVE:HIVE' }
-      ],
-      statusOptions: Object.keys(PRODUCT_STATUS_LABELS).map(key => ({
-        label: PRODUCT_STATUS_LABELS[key],
-        value: Number(key)
-      }))
+      ]
     }
   },
   computed: {
+    statusOptions () {
+      return Object.keys(PRODUCT_STATUS_LABELS).map(key => ({
+        label: PRODUCT_STATUS_LABELS[key],
+        value: Number(key)
+      }))
+    },
     fields () {
       return normalizeProductFields(this.modelValue)
     },

@@ -14,6 +14,7 @@ import { safeExternalUrl } from '../../utils/safeUrl'
 import { browserStorage, readStoredJson, storageSetJson } from '../../utils/storage'
 import { MAX_BODY_BYTES, MAX_TAGS, MAX_TITLE_CHARS, normalizeTags } from '../drafts'
 import { buildCommentOptions, createPostPermlink } from '../publish'
+import { t } from '../../i18n'
 
 export const SYNDICATION_FORMAT = 'banksia-syndication'
 export const SYNDICATION_VERSION = 1
@@ -38,11 +39,11 @@ export const WIRE_STATUSES = Object.freeze({
 const STATUS_VALUES = new Set(Object.values(WIRE_STATUSES))
 
 export const LICENSE_OPTIONS = Object.freeze([
-  { value: 'CC-BY-4.0', label: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
-  { value: 'CC-BY-SA-4.0', label: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
-  { value: 'CC0-1.0', label: 'CC0 1.0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
-  { value: 'All rights reserved', label: 'All rights reserved', url: '' },
-  { value: 'custom', label: 'Custom license', url: '' }
+  { value: 'CC-BY-4.0', get label () { return t('publishingWire.license.ccBy4') }, url: 'https://creativecommons.org/licenses/by/4.0/' },
+  { value: 'CC-BY-SA-4.0', get label () { return t('publishingWire.license.ccBySa4') }, url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+  { value: 'CC0-1.0', get label () { return t('publishingWire.license.cc0') }, url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+  { value: 'All rights reserved', get label () { return t('publishingWire.license.allRightsReserved') }, url: '' },
+  { value: 'custom', get label () { return t('publishingWire.license.custom') }, url: '' }
 ])
 
 const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
@@ -114,20 +115,20 @@ export function extractSourceFromUrl (value) {
 function normalizeSourceRef (source) {
   if (typeof source === 'string') {
     const parsed = extractSourceFromUrl(source)
-    if (!parsed) throw new Error('Enter a valid Hive post URL or @author/permlink.')
+    if (!parsed) throw new Error(t('publishingWire.error.sourceUrlInvalid'))
     return { ...parsed, url: sourceUrlFor(parsed.author, parsed.permlink) }
   }
-  if (!isPlainObject(source)) throw new Error('A source post reference is required.')
+  if (!isPlainObject(source)) throw new Error(t('publishingWire.error.sourceRefRequired'))
   const parsed = sourceParts(source.author, source.permlink)
-  if (!parsed) throw new Error('A valid source author and permlink are required.')
+  if (!parsed) throw new Error(t('publishingWire.error.sourceAuthorPermlinkRequired'))
   let url = sourceUrlFor(parsed.author, parsed.permlink)
   if (source.url !== undefined && source.url !== null && String(source.url).trim()) {
     const declared = extractSourceFromUrl(source.url)
     if (!declared || declared.author !== parsed.author || declared.permlink !== parsed.permlink) {
-      throw new Error('The source URL does not match the source author and permlink.')
+      throw new Error(t('publishingWire.error.sourceUrlMismatch'))
     }
     const safe = safeExternalUrl(String(source.url).trim())
-    if (!safe || safe.length > MAX_SYNDICATION_URL) throw new Error('The source URL is not valid.')
+    if (!safe || safe.length > MAX_SYNDICATION_URL) throw new Error(t('publishingWire.error.sourceUrlNotValid'))
     url = safe
   }
   return { ...parsed, url }
@@ -219,40 +220,40 @@ export function syndicationExcerpt (sourceBody, max = 200) {
 
 function toIsoDate (value, label = 'date') {
   if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) throw new Error('The ' + label + ' is not valid.')
+    if (Number.isNaN(value.getTime())) throw new Error(t('publishingWire.error.fieldInvalid', { field: label }))
     return value.toISOString()
   }
   if (typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value.trim()))) {
     const ms = Number(value)
-    if (!Number.isFinite(ms)) throw new Error('The ' + label + ' is not valid.')
+    if (!Number.isFinite(ms)) throw new Error(t('publishingWire.error.fieldInvalid', { field: label }))
     return new Date(ms).toISOString()
   }
   const text = String(value ?? '').trim()
-  if (!text) throw new Error('The ' + label + ' is required.')
+  if (!text) throw new Error(t('publishingWire.error.fieldRequired', { field: label }))
   const ms = Date.parse(text)
-  if (!Number.isFinite(ms)) throw new Error('The ' + label + ' is not valid.')
+  if (!Number.isFinite(ms)) throw new Error(t('publishingWire.error.fieldInvalid', { field: label }))
   return new Date(ms).toISOString()
 }
 
 function normalizeRevisionVersion (value) {
   if (value === undefined || value === null || value === '') return ''
   if (typeof value === 'number') {
-    if (!Number.isFinite(value) || value < 0) throw new Error('source.revisionVersion is not valid.')
+    if (!Number.isFinite(value) || value < 0) throw new Error(t('publishingWire.error.revisionVersionInvalid'))
     return String(value)
   }
-  if (typeof value !== 'string') throw new Error('source.revisionVersion must be a string or number.')
+  if (typeof value !== 'string') throw new Error(t('publishingWire.error.revisionVersionType'))
   const text = value.trim()
   if (!text) return ''
-  if (text.length > MAX_REVISION_FIELD) throw new Error('source.revisionVersion is too long.')
+  if (text.length > MAX_REVISION_FIELD) throw new Error(t('publishingWire.error.revisionVersionTooLong'))
   return text
 }
 
 function normalizeHashField (value, length, label) {
   if (value === undefined || value === null || value === '') return ''
-  if (typeof value !== 'string') throw new Error(label + ' must be a hex string.')
+  if (typeof value !== 'string') throw new Error(t('publishingWire.error.hexString', { field: label }))
   const hash = value.trim().toLowerCase()
   const pattern = length === 64 ? HASH64_RE : REVISION_HASH_RE
-  if (!pattern.test(hash)) throw new Error(label + ' is not a valid hash.')
+  if (!pattern.test(hash)) throw new Error(t('publishingWire.error.invalidHash', { field: label }))
   return hash
 }
 
@@ -273,28 +274,28 @@ export function buildSyndicationMetadata ({
 } = {}) {
   const rawSource = isPlainObject(source) ? source : {}
   const ref = normalizeSourceRef(source)
-  if (typeof sourceBody !== 'string') throw new Error('The source body is required to build provenance metadata.')
+  if (typeof sourceBody !== 'string') throw new Error(t('publishingWire.error.sourceBodyRequiredMetadata'))
 
   const titleInput = sourceTitle || rawSource.title || ''
   let title = normalizeSourceTitle(titleInput)
   if (!title) title = deriveTitle(sourceBody, ref.author, ref.permlink)
-  if (title.length > MAX_TITLE_CHARS) throw new Error('Title is limited to ' + MAX_TITLE_CHARS + ' characters.')
+  if (title.length > MAX_TITLE_CHARS) throw new Error(t('publishingWire.error.titleLimit', { max: MAX_TITLE_CHARS }))
 
   const licenseText = String(license ?? '').trim()
-  if (!licenseText) throw new Error('Choose a license for the republished work.')
-  if (licenseText.length > MAX_SYNDICATION_LICENSE) throw new Error('License is limited to ' + MAX_SYNDICATION_LICENSE + ' characters.')
+  if (!licenseText) throw new Error(t('publishingWire.error.chooseLicense'))
+  if (licenseText.length > MAX_SYNDICATION_LICENSE) throw new Error(t('publishingWire.error.licenseLimit', { max: MAX_SYNDICATION_LICENSE }))
 
   let licenseUrlText = String(licenseUrl ?? '').trim() || defaultLicenseUrl(licenseText)
   if (licenseUrlText) {
     const safe = safeExternalUrl(licenseUrlText)
-    if (!safe || safe.length > MAX_SYNDICATION_URL) throw new Error('License URL must be an http(s) URL.')
+    if (!safe || safe.length > MAX_SYNDICATION_URL) throw new Error(t('publishingWire.error.licenseUrlInvalid'))
     licenseUrlText = safe
   }
 
   let noteText = ''
   if (note !== undefined && note !== null && String(note).trim()) {
     noteText = String(note).normalize('NFC').replace(/\r\n?/g, '\n').trim()
-    if (noteText.length > MAX_SYNDICATION_NOTE) throw new Error('Note is limited to ' + MAX_SYNDICATION_NOTE + ' characters.')
+    if (noteText.length > MAX_SYNDICATION_NOTE) throw new Error(t('publishingWire.error.noteLimit', { max: MAX_SYNDICATION_NOTE }))
   }
 
   const publishedRaw = publishedAt || rawSource.publishedAt || ''
@@ -313,7 +314,7 @@ export function buildSyndicationMetadata ({
   if (revisionHash) sourceOut.revisionHash = revisionHash
   if (rawSource.contentHash !== undefined && rawSource.contentHash !== null && String(rawSource.contentHash).trim()) {
     const declaredHash = normalizeHashField(rawSource.contentHash, 64, 'source.contentHash')
-    if (declaredHash !== contentHash) throw new Error('source.contentHash does not match the source title and body.')
+    if (declaredHash !== contentHash) throw new Error(t('publishingWire.error.contentHashMismatch'))
     sourceOut.contentHash = declaredHash
   }
 
@@ -553,8 +554,8 @@ function escapeLinkLabel (value, max = MAX_TITLE_CHARS) {
  */
 export function buildSyndicationBody ({ metadata, sourceBody } = {}) {
   const parsed = parseSyndicationMetadata(metadata)
-  if (!parsed) throw new Error('Valid banksia-syndication metadata is required to build the provenance banner.')
-  if (typeof sourceBody !== 'string') throw new Error('The source body is required to build the republished body.')
+  if (!parsed) throw new Error(t('publishingWire.error.metadataRequiredBanner'))
+  if (typeof sourceBody !== 'string') throw new Error(t('publishingWire.error.sourceBodyRequiredBody'))
 
   const sourceUrl = parsed.source.url
   const licenseText = escapeLinkLabel(parsed.original.license, MAX_SYNDICATION_LICENSE)
@@ -607,25 +608,25 @@ export function buildRepublishCommentOperation ({
   now = new Date()
 } = {}) {
   const author = normalizeWireAccount(account)
-  if (!author) throw new Error('A valid Hive account is required to republish.')
+  if (!author) throw new Error(t('publishingWire.error.accountRequired'))
 
   const parsed = parseSyndicationMetadata(metadata)
-  if (!parsed) throw new Error('Valid banksia-syndication metadata is required to republish.')
+  if (!parsed) throw new Error(t('publishingWire.error.metadataRequiredRepublish'))
   const ref = normalizeSourceRef(source || parsed.source)
   if (ref.author !== parsed.source.author || ref.permlink !== parsed.source.permlink) {
-    throw new Error('The republish source does not match metadata.source.')
+    throw new Error(t('publishingWire.error.republishSourceMismatch'))
   }
 
   const cleanTitle = normalizeSourceTitle(title)
-  if (!cleanTitle) throw new Error('A republish title is required.')
-  if (cleanTitle.length > MAX_TITLE_CHARS) throw new Error('Titles are limited to ' + MAX_TITLE_CHARS + ' characters.')
-  if (typeof body !== 'string' || !body.trim()) throw new Error('A republish body is required.')
+  if (!cleanTitle) throw new Error(t('publishingWire.error.republishTitleRequired'))
+  if (cleanTitle.length > MAX_TITLE_CHARS) throw new Error(t('publishingWire.error.titlesLimit', { max: MAX_TITLE_CHARS }))
+  if (typeof body !== 'string' || !body.trim()) throw new Error(t('publishingWire.error.republishBodyRequired'))
   const bodyBytes = new TextEncoder().encode(body).length
-  if (bodyBytes > MAX_BODY_BYTES) throw new Error('The body is ' + bodyBytes + ' bytes; the Hive limit is ' + MAX_BODY_BYTES + '.')
+  if (bodyBytes > MAX_BODY_BYTES) throw new Error(t('publishingWire.error.bodyTooLarge', { bytes: bodyBytes, limit: MAX_BODY_BYTES }))
 
   const communityText = String(community ?? '').trim()
   const communityTag = communityText ? sanitizeTag(communityText) : ''
-  if (communityText && !communityTag) throw new Error('The community tag is not valid.')
+  if (communityText && !communityTag) throw new Error(t('publishingWire.error.communityTagInvalid'))
 
   let tagList = normalizeTags(tags)
   if (communityTag) tagList = [communityTag, ...tagList.filter(tag => tag !== communityTag)]
@@ -634,7 +635,7 @@ export function buildRepublishCommentOperation ({
 
   const parentPermlink = communityTag || tagList[0] || WIRE_TAG
   const postPermlink = String(permlink || '').trim().toLowerCase() || createPostPermlink(cleanTitle, now instanceof Date ? now : new Date(now))
-  if (!PERMLINK_RE.test(postPermlink)) throw new Error('The post permlink is not valid.')
+  if (!PERMLINK_RE.test(postPermlink)) throw new Error(t('publishingWire.error.postPermlinkInvalid'))
 
   const jsonMetadata = {
     app: 'banksia.io',
@@ -665,7 +666,7 @@ export function buildRepublishCommentOperation ({
 /** Queue action `[account, 'posting', ['comment', operation]]` for explicit review. */
 export function buildRepublishQueueAction (options = {}) {
   const author = normalizeWireAccount(options.account)
-  if (!author) throw new Error('A valid Hive account is required to republish.')
+  if (!author) throw new Error(t('publishingWire.error.accountRequired'))
   return [author, 'posting', buildRepublishCommentOperation({ ...options, account: author })]
 }
 
@@ -811,7 +812,7 @@ export function compareSourceRevision ({
       contentHash: '',
       titleChanged: false,
       summary: emptyDiffSummary(),
-      errors: ['Syndication metadata is missing or invalid.']
+      errors: [t('publishingWire.error.metadataMissingOrInvalid')]
     }
   }
   const base = {
@@ -825,7 +826,7 @@ export function compareSourceRevision ({
     errors: []
   }
   if (typeof currentSourceBody !== 'string') {
-    return { ...base, errors: ['The current source body is unavailable; revision status cannot be verified.'] }
+    return { ...base, errors: [t('publishingWire.error.currentSourceUnavailable')] }
   }
 
   const currentTitleValue = typeof currentTitle === 'string' && currentTitle.trim()
@@ -856,7 +857,7 @@ export function compareSourceRevision ({
     sourceHash,
     titleChanged,
     summary,
-    errors: updated ? ['The source content has changed since this republish was recorded.'] : []
+    errors: updated ? [t('publishingWire.error.sourceContentChanged')] : []
   }
 }
 
@@ -986,19 +987,19 @@ export function buildLocalWireEntry ({
   id = ''
 } = {}) {
   const parsed = parseSyndicationMetadata(metadata)
-  if (!parsed) throw new Error('Valid banksia-syndication metadata is required for a local wire entry.')
-  if (!STATUS_VALUES.has(status)) throw new Error('Unknown wire ledger status.')
+  if (!parsed) throw new Error(t('publishingWire.error.metadataRequiredLocalEntry'))
+  if (!STATUS_VALUES.has(status)) throw new Error(t('publishingWire.error.unknownLedgerStatus'))
   const ref = normalizeSourceRef(source || parsed.source)
   if (ref.author !== parsed.source.author || ref.permlink !== parsed.source.permlink) {
-    throw new Error('The wire entry source does not match its metadata.')
+    throw new Error(t('publishingWire.error.wireSourceMismatch'))
   }
   const cleanTitle = String(title || parsed.original.title || '').trim()
-  if (!cleanTitle) throw new Error('A wire entry title is required.')
-  if (cleanTitle.length > MAX_TITLE_CHARS) throw new Error('Titles are limited to ' + MAX_TITLE_CHARS + ' characters.')
+  if (!cleanTitle) throw new Error(t('publishingWire.error.wireTitleRequired'))
+  if (cleanTitle.length > MAX_TITLE_CHARS) throw new Error(t('publishingWire.error.titlesLimit', { max: MAX_TITLE_CHARS }))
   const bodyText = typeof body === 'string' && body
     ? body
     : (typeof sourceBody === 'string' && sourceBody ? buildSyndicationBody({ metadata: parsed, sourceBody }) : '')
-  if (bodyText.length > MAX_LOCAL_BODY) throw new Error('The local wire entry body is too large.')
+  if (bodyText.length > MAX_LOCAL_BODY) throw new Error(t('publishingWire.error.localBodyTooLarge'))
   const timestamp = toIsoDate(now, 'now')
   const entryId = String(id || '').trim() || ('wire-' + ref.author + '-' + ref.permlink + '-' + parsed.contentHash.slice(0, 12))
 

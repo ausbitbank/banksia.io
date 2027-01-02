@@ -4,7 +4,7 @@
       <div class="lightning-invoice__main">
         <div class="lightning-invoice__amount">
           <span class="lightning-invoice__sats">{{ amountLabel }}</span>
-          <span v-if="invoice.amountSats" class="lightning-invoice__fiat">Lightning payment request</span>
+          <span v-if="invoice.amountSats" class="lightning-invoice__fiat">{{ $t('lightningInvoiceCard.requestLabel') }}</span>
         </div>
 
         <div class="lightning-invoice__status" role="status" aria-live="polite">
@@ -24,7 +24,7 @@
             color="amber-9"
             text-color="black"
             icon="content_copy"
-            label="Copy invoice"
+            :label="$t('lightningInvoiceCard.copyInvoice')"
             :disable="!invoice.paymentRequest"
             @click="copyInvoice"
           />
@@ -33,7 +33,7 @@
             no-caps
             color="amber-9"
             icon="open_in_new"
-            label="Open wallet"
+            :label="$t('lightningInvoiceCard.openWallet')"
             type="a"
             :href="invoiceUri"
             :disable="!invoice.paymentRequest"
@@ -46,9 +46,9 @@
       </div>
 
       <div class="lightning-invoice__qr" v-if="qrSrc">
-        <img :src="qrSrc" :alt="'QR code for ' + amountLabel + ' Lightning invoice'" width="190" height="190" />
+        <img :src="qrSrc" :alt="$t('lightningInvoiceCard.qrAlt', { amount: amountLabel })" width="190" height="190" />
       </div>
-      <div role="status" v-else-if="qrLoading" class="lightning-invoice__qr lightning-invoice__qr--empty" aria-label="Generating QR code">
+      <div role="status" v-else-if="qrLoading" class="lightning-invoice__qr lightning-invoice__qr--empty" :aria-label="$t('lightningInvoiceCard.generatingQr')">
         <q-spinner-dots size="34px" />
       </div>
       <div v-else class="lightning-invoice__qr lightning-invoice__qr--empty" aria-hidden="true">
@@ -58,21 +58,22 @@
 
     <div v-if="displayStatus === 'paid'" class="lightning-invoice__paid">
       <q-icon name="check_circle" size="18px" aria-hidden="true" />
-      Paid. The Hive transfer from @v4vapp will appear in the wallet.
+      {{ $t('lightningInvoiceCard.paidNote') }}
     </div>
     <div v-else-if="displayStatus === 'expired'" class="lightning-invoice__notice">
       <q-icon name="schedule" size="18px" aria-hidden="true" />
-      This invoice expired. Create a fresh one to keep the amount and exchange rate.
+      {{ $t('lightningInvoiceCard.expiredNote') }}
     </div>
     <div v-else-if="displayStatus === 'unknown'" class="lightning-invoice__notice">
       <q-icon name="cloud_off" size="18px" aria-hidden="true" />
-      Payment status could not be checked just now. The invoice may still be paid; check the destination wallet for the Hive transfer.
+      {{ $t('lightningInvoiceCard.unknownNote') }}
     </div>
   </div>
 </template>
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { t } from 'src/i18n'
 import { formatSats } from 'src/services/lightning'
 
 export default {
@@ -97,7 +98,7 @@ export default {
     },
     amountLabel () {
       const amount = Number(this.invoice.amountSats)
-      return Number.isFinite(amount) && amount > 0 ? formatSats(amount) : 'Any amount'
+      return Number.isFinite(amount) && amount > 0 ? formatSats(amount) : t('lightningInvoiceCard.anyAmount')
     },
     expiresAt () {
       const value = Number(this.invoice.expiresAt)
@@ -107,16 +108,16 @@ export default {
     expiresLabel () {
       if (!this.expiresAt) return ''
       const seconds = Math.max(0, Math.round((this.expiresAt - this.now) / 1000))
-      if (seconds <= 0) return 'expired'
+      if (seconds <= 0) return t('lightningInvoiceCard.expiredTag')
       const minutes = Math.floor(seconds / 60)
       const rest = String(seconds % 60).padStart(2, '0')
-      return 'expires in ' + minutes + ':' + rest
+      return t('lightningInvoiceCard.expiresIn', { time: minutes + ':' + rest })
     },
     statusText () {
-      if (this.displayStatus === 'paid') return 'Paid'
-      if (this.displayStatus === 'expired') return 'Expired'
-      if (this.displayStatus === 'unknown') return 'Status unavailable'
-      return 'Waiting for payment'
+      if (this.displayStatus === 'paid') return t('lightningInvoiceCard.paid')
+      if (this.displayStatus === 'expired') return t('lightningInvoiceCard.expired')
+      if (this.displayStatus === 'unknown') return t('lightningInvoiceCard.statusUnavailable')
+      return t('lightningInvoiceCard.waiting')
     },
     statusIcon () {
       if (this.displayStatus === 'paid') return 'check_circle'
@@ -182,9 +183,9 @@ export default {
     copyInvoice () {
       if (!this.invoice.paymentRequest) return
       Promise.resolve(copyToClipboard(this.invoice.paymentRequest)).then(() => {
-        this.$q.notify({ message: 'Copied Lightning invoice', color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
+        this.$q.notify({ message: t('lightningInvoiceCard.copied'), color: 'primary', icon: 'content_copy', timeout: 2000, position: 'top' })
       }).catch(() => {
-        this.$q.notify({ message: 'Could not copy the invoice.', color: 'negative', timeout: 3000, position: 'top' })
+        this.$q.notify({ message: t('lightningInvoiceCard.copyFailed'), color: 'negative', timeout: 3000, position: 'top' })
       })
     }
   }

@@ -3,14 +3,14 @@
     <q-card-section>
       <div class="recovery-drill__head">
         <div>
-          <div class="recovery-card__eyebrow">Recovery drill</div>
-          <h2 class="recovery-card__title">Prove you still hold an owner key</h2>
+          <div class="recovery-card__eyebrow">{{ $t('recoveryDrillCard.eyebrow') }}</div>
+          <h2 class="recovery-card__title">{{ $t('recoveryDrillCard.title') }}</h2>
         </div>
-        <q-badge :color="verified ? 'green-9' : 'grey-7'" :label="verified ? 'Key proven' : 'Not proven'" />
+        <q-badge :color="verified ? 'green-9' : 'grey-7'" :label="verified ? $t('recoveryDrillCard.keyProven') : $t('recoveryDrillCard.notProven')" />
       </div>
 
       <p class="recovery-drill__copy">
-        Sign the exact challenge below with an owner key in a tool you trust, then paste the signature. Banksia recovers the public key from the signature; it never asks for the private key.
+        {{ $t('recoveryDrillCard.description') }}
       </p>
 
       <q-select
@@ -20,7 +20,7 @@
         map-options
         dense
         outlined
-        label="Authority to prove"
+        :label="$t('recoveryDrillCard.authorityLabel')"
         class="recovery-drill__source"
         @update:model-value="resetResult"
       >
@@ -36,8 +36,8 @@
 
       <div class="recovery-drill__challenge">
         <div class="recovery-drill__challenge-head">
-          <span>Challenge text</span>
-          <q-btn flat dense no-caps color="primary" icon="content_copy" label="Copy" @click="copy(challenge, 'Challenge')" />
+          <span>{{ $t('recoveryDrillCard.challengeText') }}</span>
+          <q-btn flat dense no-caps color="primary" icon="content_copy" :label="$t('recoveryDrillCard.copy')" @click="copy(challenge, $t('recoveryDrillCard.challengeText'))" />
         </div>
         <code>{{ challenge }}</code>
       </div>
@@ -48,34 +48,34 @@
         autogrow
         dense
         outlined
-        label="Signature (hex)"
-        placeholder="Paste the signature produced by your owner-key tool"
+        :label="$t('recoveryDrillCard.signatureLabel')"
+        :placeholder="$t('recoveryDrillCard.signaturePlaceholder')"
         class="recovery-drill__signature"
         @update:model-value="resetResult"
       />
 
       <div class="recovery-drill__actions">
-        <q-btn no-caps unelevated color="primary" icon="fact_check" label="Verify signature" :loading="busy" :disable="!signature" @click="verify" />
-        <q-btn no-caps flat color="primary" icon="refresh" label="New challenge" @click="newChallenge" />
+        <q-btn no-caps unelevated color="primary" icon="fact_check" :label="$t('recoveryDrillCard.verifySignature')" :loading="busy" :disable="!signature" @click="verify" />
+        <q-btn no-caps flat color="primary" icon="refresh" :label="$t('recoveryDrillCard.newChallenge')" @click="newChallenge" />
       </div>
 
       <div v-if="error" class="recovery-drill__error" role="alert">{{ error }}</div>
       <div v-else-if="result === true" class="recovery-drill__result recovery-drill__result--ok" role="status">
         <q-icon name="verified" size="17px" aria-hidden="true" />
-        <span>Signature matches the selected owner authority.</span>
+        <span>{{ $t('recoveryDrillCard.matches') }}</span>
       </div>
       <div v-else-if="result === false" class="recovery-drill__result recovery-drill__result--bad" role="alert">
         <q-icon name="error" size="17px" aria-hidden="true" />
-        <span>The signature does not match a key-based member of that authority.</span>
+        <span>{{ $t('recoveryDrillCard.mismatch') }}</span>
       </div>
 
       <div v-if="verified" class="recovery-drill__verified">
-        <span>Last verified {{ verifiedLabel }}</span>
+        <span>{{ $t('recoveryDrillCard.lastVerified', { time: verifiedLabel }) }}</span>
         <code>{{ shortKey(verified.publicKey) }}</code>
       </div>
 
       <p class="recovery-drill__note">
-        Sign only this exact text. A signature is public and safe to paste; a private key is never safe to paste. Account-based owner authorities need their own signer and are not checked by this drill.
+        {{ $t('recoveryDrillCard.note') }}
       </p>
     </q-card-section>
   </q-card>
@@ -83,6 +83,7 @@
 
 <script>
 import { copyToClipboard } from 'quasar'
+import { t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import { describeAuthority, shortKey } from 'src/services/account/accountRecovery'
 import {
@@ -112,7 +113,7 @@ export default {
     sources () {
       const rows = [{
         value: 'current',
-        label: 'Current owner authority',
+        label: t('recoveryDrillCard.currentAuthority'),
         detail: describeAuthority(this.account?.owner).summary,
         authority: this.account?.owner || null
       }]
@@ -120,8 +121,11 @@ export default {
         if (!entry?.eligible) continue
         rows.push({
           value: entry.id,
-          label: 'Previous owner authority',
-          detail: describeAuthority(entry.previousOwnerAuthority).summary + ' · ' + Math.max(1, Math.ceil(entry.daysLeft || 0)) + ' days left',
+          label: t('recoveryDrillCard.previousAuthority'),
+          detail: t('recoveryDrillCard.previousDetail', {
+            detail: describeAuthority(entry.previousOwnerAuthority).summary,
+            count: Math.max(1, Math.ceil(entry.daysLeft || 0))
+          }),
           authority: entry.previousOwnerAuthority
         })
       }
@@ -154,7 +158,7 @@ export default {
       try {
         this.challenge = buildRecoveryChallenge({ account: this.account?.name || '' })
       } catch (error) {
-        this.error = error?.message || 'Could not create a recovery challenge.'
+        this.error = error?.message || t('recoveryDrillCard.errorCreate')
         this.challenge = ''
       }
     },
@@ -180,17 +184,17 @@ export default {
             challenge: this.challenge
           })
         } else if (outcome.reason === 'no-key-authority') {
-          this.error = 'That authority has no key-based members to verify. Account authorities need their own signer.'
+          this.error = t('recoveryDrillCard.errorNoKeyAuthority')
         }
       } catch (error) {
-        this.error = error?.message || 'Could not verify the signature.'
+        this.error = error?.message || t('recoveryDrillCard.errorVerify')
       } finally {
         this.busy = false
       }
     },
     copy (value, label) {
       copyToClipboard(String(value || ''))
-      this.$q.notify({ type: 'positive', message: label + ' copied.' })
+      this.$q.notify({ type: 'positive', message: t('recoveryDrillCard.copied', { label }) })
     }
   }
 }

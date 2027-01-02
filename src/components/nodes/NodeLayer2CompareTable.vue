@@ -3,20 +3,20 @@
     <div class="layer2-compare__scroll">
       <table class="layer2-compare__table">
         <caption class="layer2-compare__caption">
-          Browser probes from this device. Layer-2 heads are compared within their own network.
+          {{ $t('nodeLayer2CompareTable.caption') }}
         </caption>
         <thead>
           <tr>
-            <th scope="col">Node</th>
-            <th scope="col">Status</th>
-            <th scope="col">Typical</th>
-            <th scope="col">Now</th>
-            <th scope="col">Head</th>
-            <th v-if="network === 'hiveEngine'" scope="col">Hive block</th>
-            <th scope="col">Version</th>
-            <th scope="col">{{ network === 'magi' ? 'Epoch' : 'Chain' }}</th>
-            <th scope="col">Details</th>
-            <th scope="col"><span class="layer2-compare__sr">Actions</span></th>
+            <th scope="col">{{ $t('nodeLayer2CompareTable.node') }}</th>
+            <th scope="col">{{ $t('nodeLayer2CompareTable.status') }}</th>
+            <th scope="col">{{ $t('nodeLayer2CompareTable.typical') }}</th>
+            <th scope="col">{{ $t('nodeLayer2CompareTable.now') }}</th>
+            <th scope="col">{{ $t('nodeLayer2CompareTable.head') }}</th>
+            <th v-if="network === 'hiveEngine'" scope="col">{{ $t('nodeLayer2CompareTable.hiveBlock') }}</th>
+            <th scope="col">{{ $t('nodeLayer2CompareTable.version') }}</th>
+            <th scope="col">{{ network === 'magi' ? $t('nodeLayer2CompareTable.epoch') : $t('nodeLayer2CompareTable.chain') }}</th>
+            <th scope="col">{{ $t('nodeLayer2CompareTable.details') }}</th>
+            <th scope="col"><span class="layer2-compare__sr">{{ $t('nodeLayer2CompareTable.actions') }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -50,7 +50,7 @@
                 v-if="node.version"
                 :color="versionState(node) === 'mismatch' ? 'orange-9' : 'green-9'"
                 :text-color="versionState(node) === 'mismatch' ? 'black' : 'white'"
-                :title="versionState(node) === 'mismatch' ? 'Differs from the most common network version' : 'Matches the most common network version'"
+                :title="versionState(node) === 'mismatch' ? $t('nodeLayer2CompareTable.versionMismatch') : $t('nodeLayer2CompareTable.versionMatch')"
               >
                 {{ node.version }}
               </q-badge>
@@ -71,12 +71,12 @@
                 dense
                 no-caps
                 color="primary"
-                label="Use"
+                :label="$t('nodeLayer2CompareTable.use')"
                 :disable="!node.ok"
-                :aria-label="'Use ' + prettyUrl(node.url) + ' as the active node'"
+                :aria-label="$t('nodeLayer2CompareTable.useAria', { node: prettyUrl(node.url) })"
                 @click="$emit('use', node)"
               />
-              <q-icon v-else name="star" color="primary" size="16px" aria-label="Active node" />
+              <q-icon v-else name="star" color="primary" size="16px" :aria-label="$t('nodeLayer2CompareTable.activeNode')" />
             </td>
           </tr>
         </tbody>
@@ -252,17 +252,21 @@ export default {
       if (!node?.ok) return []
       if (this.network === 'magi') {
         return [
-          node.consensusVersion ? 'consensus ' + node.consensusVersion : '',
-          node.processingSuspended ? 'suspended' : '',
-          node.gitCommit ? 'commit ' + String(node.gitCommit).slice(0, 8) : ''
+          node.consensusVersion ? this.$t('nodeLayer2CompareTable.detailConsensus', { version: node.consensusVersion }) : '',
+          node.processingSuspended ? this.$t('nodeLayer2CompareTable.detailSuspended') : '',
+          node.gitCommit ? this.$t('nodeLayer2CompareTable.detailCommit', { commit: String(node.gitCommit).slice(0, 8) }) : ''
         ].filter(Boolean)
       }
       const disabled = Object.values(node.disabledMethods || {})
         .reduce((total, methods) => total + (Array.isArray(methods) ? methods.length : 0), 0)
       return [
-        node.lightNode ? 'light node' : '',
-        disabled ? disabled + ' disabled method' + (disabled === 1 ? '' : 's') : 'all methods',
-        node.lastVerifiedBlock ? 'verified ' + formatCount(node.lastVerifiedBlock) : ''
+        node.lightNode ? this.$t('nodeLayer2CompareTable.detailLightNode') : '',
+        disabled
+          ? this.$t('nodeLayer2CompareTable.detailDisabledMethods', { count: disabled })
+          : this.$t('nodeLayer2CompareTable.detailAllMethods'),
+        node.lastVerifiedBlock
+          ? this.$t('nodeLayer2CompareTable.detailVerified', { block: formatCount(node.lastVerifiedBlock) })
+          : ''
       ].filter(Boolean)
     },
     prettyUrl (url) {

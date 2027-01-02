@@ -68,7 +68,7 @@ describe('GovernanceVoteReminder', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.text()).toContain('Your witness votes have expired')
-    expect(wrapper.text()).toContain('Jan 1, 2020')
+    expect(wrapper.text()).toContain('1 Jan 2020')
   })
 
   it('stays hidden for accounts with no recorded governance votes', async () => {

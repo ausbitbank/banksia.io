@@ -3,47 +3,47 @@
     <q-card class="witness-key-dialog">
       <q-card-section class="witness-key-dialog__head">
         <div>
-          <div class="witness-key-dialog__eyebrow">Witness signing</div>
-          <h2 class="witness-key-dialog__title">Generate a fresh keypair</h2>
+          <div class="witness-key-dialog__eyebrow">{{ $t('witnessSigningKeyDialog.eyebrow') }}</div>
+          <h2 class="witness-key-dialog__title">{{ $t('witnessSigningKeyDialog.title') }}</h2>
         </div>
-        <q-btn flat dense round icon="close" aria-label="Close" @click="close" />
+        <q-btn flat dense round icon="close" :aria-label="$t('common.close')" @click="close" />
       </q-card-section>
 
       <q-card-section class="witness-key-dialog__body">
         <p class="witness-key-dialog__copy">
-          This key is generated in this browser. The public half goes on chain with `witness_update`; the private half goes into your node’s signing configuration. Banksia never stores it.
+          {{ $t('witnessSigningKeyDialog.description') }}
         </p>
 
         <q-banner class="witness-key-dialog__warning" rounded>
           <template #avatar><q-icon name="warning" color="warning" aria-hidden="true" /></template>
-          <strong>Treat the private key as a secret.</strong>
+          <strong>{{ $t('witnessSigningKeyDialog.warningTitle') }}</strong>
           <div>
-            Anyone with it can sign blocks as this witness. Copy it once, store it offline, and remove it from any shared clipboard.
+            {{ $t('witnessSigningKeyDialog.warningBody') }}
           </div>
         </q-banner>
 
         <div v-if="!pair" class="witness-key-dialog__empty">
-          <q-btn no-caps unelevated color="primary" icon="enhanced_encryption" label="Generate keypair" :loading="loading" @click="generate" />
-          <span>Uses the browser’s secure random generator through hive-tx.</span>
+          <q-btn no-caps unelevated color="primary" icon="enhanced_encryption" :label="$t('witnessSigningKeyDialog.generateKeypair')" :loading="loading" @click="generate" />
+          <span>{{ $t('witnessSigningKeyDialog.generateHint') }}</span>
         </div>
 
         <template v-else>
           <div class="witness-key-dialog__result">
             <div class="witness-key-dialog__row">
-              <span>Public signing key</span>
+              <span>{{ $t('witnessSigningKeyDialog.publicKeyLabel') }}</span>
               <code>{{ pair.publicKey }}</code>
-              <q-btn dense flat round icon="content_copy" aria-label="Copy public signing key" @click="copy(pair.publicKey, 'Public signing key')" />
+              <q-btn dense flat round icon="content_copy" :aria-label="$t('witnessSigningKeyDialog.copyPublicAria')" @click="copy(pair.publicKey, $t('witnessSigningKeyDialog.publicKeyLabel'))" />
             </div>
             <div class="witness-key-dialog__row witness-key-dialog__row--secret">
-              <span>Private key (WIF)</span>
+              <span>{{ $t('witnessSigningKeyDialog.privateKeyLabel') }}</span>
               <code v-if="reveal">{{ pair.privateKey }}</code>
               <code v-else>••••••••••••••••••••••••••••••••</code>
-              <q-btn dense flat round :icon="reveal ? 'visibility_off' : 'visibility'" :aria-label="reveal ? 'Hide private key' : 'Reveal private key'" @click="reveal = !reveal" />
-              <q-btn v-if="reveal" dense flat round icon="content_copy" aria-label="Copy private key" @click="copy(pair.privateKey, 'Private key')" />
+              <q-btn dense flat round :icon="reveal ? 'visibility_off' : 'visibility'" :aria-label="reveal ? $t('witnessSigningKeyDialog.hidePrivateAria') : $t('witnessSigningKeyDialog.revealPrivateAria')" @click="reveal = !reveal" />
+              <q-btn v-if="reveal" dense flat round icon="content_copy" :aria-label="$t('witnessSigningKeyDialog.copyPrivateAria')" @click="copy(pair.privateKey, $t('witnessSigningKeyDialog.privateKeyShort'), { privateKey: true })" />
             </div>
             <div class="witness-key-dialog__meta">
-              <span>Generated {{ generatedLabel }}</span>
-              <q-btn flat dense no-caps color="primary" icon="fact_check" label="Verify keypair" :loading="verifying" @click="verify" />
+              <span>{{ $t('witnessSigningKeyDialog.generated', { when: generatedLabel }) }}</span>
+              <q-btn flat dense no-caps color="primary" icon="fact_check" :label="$t('witnessSigningKeyDialog.verifyKeypair')" :loading="verifying" @click="verify" />
             </div>
             <p v-if="verifyMessage" class="witness-key-dialog__verify" :class="verifyOk ? 'witness-key-dialog__verify--ok' : 'witness-key-dialog__verify--bad'">
               {{ verifyMessage }}
@@ -57,19 +57,19 @@
             </li>
           </ul>
 
-          <q-checkbox v-model="confirmed" label="I saved the private key in a secure place" class="witness-key-dialog__confirm" />
+          <q-checkbox v-model="confirmed" :label="$t('witnessSigningKeyDialog.confirmSaved')" class="witness-key-dialog__confirm" />
 
           <div class="witness-key-dialog__actions">
-            <q-btn no-caps outline color="primary" icon="download" label="Download key file" @click="download" />
-            <q-btn no-caps outline color="primary" icon="refresh" label="Generate another" :loading="loading" @click="generate" />
-            <q-btn no-caps unelevated color="primary" icon="check" label="Use public key" :disable="!confirmed" @click="useKey" />
+            <q-btn no-caps outline color="primary" icon="download" :label="$t('witnessSigningKeyDialog.downloadKeyFile')" @click="download" />
+            <q-btn no-caps outline color="primary" icon="refresh" :label="$t('witnessSigningKeyDialog.generateAnother')" :loading="loading" @click="generate" />
+            <q-btn no-caps unelevated color="primary" icon="check" :label="$t('witnessSigningKeyDialog.usePublicKey')" :disable="!confirmed" @click="useKey" />
           </div>
 
           <ol class="witness-key-dialog__steps">
-            <li>Save the WIF securely.</li>
-            <li>Configure the node with the new private key.</li>
-            <li>Publish the public key with a witness update and verify signing resumes.</li>
-            <li>Remove the old key from the node.</li>
+            <li>{{ $t('witnessSigningKeyDialog.stepSaveWif') }}</li>
+            <li>{{ $t('witnessSigningKeyDialog.stepConfigureNode') }}</li>
+            <li>{{ $t('witnessSigningKeyDialog.stepPublishKey') }}</li>
+            <li>{{ $t('witnessSigningKeyDialog.stepRemoveOld') }}</li>
           </ol>
         </template>
 
@@ -81,6 +81,7 @@
 
 <script>
 import { copyToClipboard, exportFile } from 'quasar'
+import { t } from 'src/i18n'
 import dayjs from 'src/utils/dayjs'
 import { createWitnessSigningKeypair, verifyKeypair, witnessSigningKeyWarnings } from 'src/services/keyTools'
 
@@ -132,7 +133,7 @@ export default {
       try {
         this.pair = await createWitnessSigningKeypair()
       } catch (error) {
-        this.error = error?.message || 'Could not generate a keypair.'
+        this.error = error?.message || t('witnessSigningKeyDialog.generateFailed')
         this.pair = null
       } finally {
         this.loading = false
@@ -146,37 +147,37 @@ export default {
         const result = await verifyKeypair(this.pair.privateKey, this.pair.publicKey)
         this.verifyOk = result.valid
         this.verifyMessage = result.valid
-          ? 'The private key matches the public key.'
-          : 'The private key does not match the public key. Generate a new pair.'
+          ? t('witnessSigningKeyDialog.verifyMatch')
+          : t('witnessSigningKeyDialog.verifyMismatch')
       } catch (error) {
         this.verifyOk = false
-        this.verifyMessage = error?.message || 'Could not verify the keypair.'
+        this.verifyMessage = error?.message || t('witnessSigningKeyDialog.verifyFailed')
       } finally {
         this.verifying = false
       }
     },
-    copy (value, label) {
+    copy (value, label, { privateKey = false } = {}) {
       copyToClipboard(String(value || ''))
       this.$q.notify({
-        type: label === 'Private key' ? 'warning' : 'positive',
-        message: label + ' copied.',
-        caption: label === 'Private key' ? 'Clear your clipboard after moving it to a safe place.' : ''
+        type: privateKey ? 'warning' : 'positive',
+        message: t('witnessSigningKeyDialog.copied', { label }),
+        caption: privateKey ? t('witnessSigningKeyDialog.copiedPrivateCaption') : ''
       })
     },
     download () {
       if (!this.pair) return
       const name = (this.account?.name || 'witness') + '-signing-key.txt'
       const body = [
-        'Hive witness signing key',
-        'Account: @' + (this.account?.name || ''),
-        'Generated: ' + new Date(this.pair.createdAt).toISOString(),
-        'Public key: ' + this.pair.publicKey,
-        'Private key (WIF): ' + this.pair.privateKey,
+        t('witnessSigningKeyDialog.fileTitle'),
+        t('witnessSigningKeyDialog.fileAccount', { account: this.account?.name || '' }),
+        t('witnessSigningKeyDialog.fileGenerated', { date: new Date(this.pair.createdAt).toISOString() }),
+        t('witnessSigningKeyDialog.filePublicKey', { key: this.pair.publicKey }),
+        t('witnessSigningKeyDialog.filePrivateKey', { key: this.pair.privateKey }),
         '',
-        'Store this file offline. Anyone with the private key can sign blocks as this witness.'
+        t('witnessSigningKeyDialog.fileStoreNote')
       ].join('\n')
       const status = exportFile(name, body, 'text/plain')
-      if (status !== true) this.error = 'The browser could not download the key file.'
+      if (status !== true) this.error = t('witnessSigningKeyDialog.downloadFailed')
     },
     useKey () {
       if (!this.confirmed || !this.pair) return

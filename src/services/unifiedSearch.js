@@ -4,6 +4,7 @@
 // tests share one implementation. Network reads live in `chainData.js`; this
 // module only reasons about data it is given.
 
+import { t } from '../i18n'
 import { parseSearchRoute } from './search/search'
 import { normalizeSearchDate, searchDateMs } from './search/searchOperators'
 import { postTags, postMetadata, postPayoutValue } from './post/posts'
@@ -11,32 +12,32 @@ import { isValidTag } from '../utils/hiveTag'
 
 export const SEARCH_TYPES = ['all', 'accounts', 'posts', 'shorts', 'tags', 'communities', 'blocks', 'transactions', 'proposals', 'witnesses']
 export const SEARCH_TYPE_LABELS = {
-  all: 'All',
-  accounts: 'Accounts',
-  posts: 'Posts',
-  shorts: 'Shorts',
-  tags: 'Tags',
-  communities: 'Communities',
-  blocks: 'Blocks',
-  transactions: 'Transactions',
-  proposals: 'Proposals',
-  witnesses: 'Witnesses'
+  get all () { return t('notifications.filter.all') },
+  get accounts () { return t('nav.links.accounts.title') },
+  get posts () { return t('searchPage.posts') },
+  get shorts () { return t('unifiedSearch.typeShorts') },
+  get tags () { return t('searchPage.tags') },
+  get communities () { return t('nav.footer.communities') },
+  get blocks () { return t('home.links.blocks') },
+  get transactions () { return t('searchPage.transactions') },
+  get proposals () { return t('home.links.proposals') },
+  get witnesses () { return t('home.links.witnesses') }
 }
 
 export const POST_SORTS = ['relevance', 'trending', 'created', 'hot']
 export const POST_SORT_LABELS = {
-  relevance: 'Relevance',
-  trending: 'Trending',
-  created: 'Newest',
-  hot: 'Hot'
+  get relevance () { return t('unifiedSearch.sortRelevance') },
+  get trending () { return t('shortcuts.go.trending') },
+  get created () { return t('queryStudio.sortNew') },
+  get hot () { return t('browse.sort.hot') }
 }
 
 export const POST_PERIODS = ['all', 'day', 'week', 'month']
 export const POST_PERIOD_LABELS = {
-  all: 'All time',
-  day: 'Past day',
-  week: 'Past week',
-  month: 'Past month'
+  get all () { return t('blogVault.allTime') },
+  get day () { return t('unifiedSearch.periodDay') },
+  get week () { return t('unifiedSearch.periodWeek') },
+  get month () { return t('unifiedSearch.periodMonth') }
 }
 
 export const RESULT_LIMITS = {
@@ -61,17 +62,17 @@ export const TX_ID_RE = /^[0-9a-f]{40}$/i
 export const ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 
 export const SORT_OPTIONS = [
-  { value: 'relevance', label: 'Relevance', description: 'Best text and tag match' },
-  { value: 'trending', label: 'Trending', description: 'Hot discussion and rewards' },
-  { value: 'created', label: 'Newest', description: 'Chronological, newest first' },
-  { value: 'hot', label: 'Hot', description: 'Recent activity spikes' }
+  { value: 'relevance', get label () { return t('unifiedSearch.sortRelevance') }, get description () { return t('unifiedSearch.sortRelevanceDesc') } },
+  { value: 'trending', get label () { return t('shortcuts.go.trending') }, get description () { return t('unifiedSearch.sortTrendingDesc') } },
+  { value: 'created', get label () { return t('queryStudio.sortNew') }, get description () { return t('unifiedSearch.sortCreatedDesc') } },
+  { value: 'hot', get label () { return t('browse.sort.hot') }, get description () { return t('unifiedSearch.sortHotDesc') } }
 ]
 
 export const PERIOD_OPTIONS = [
-  { value: 'all', label: 'All time' },
-  { value: 'day', label: 'Past day' },
-  { value: 'week', label: 'Past week' },
-  { value: 'month', label: 'Past month' }
+  { value: 'all', get label () { return t('blogVault.allTime') } },
+  { value: 'day', get label () { return t('unifiedSearch.periodDay') } },
+  { value: 'week', get label () { return t('unifiedSearch.periodWeek') } },
+  { value: 'month', get label () { return t('unifiedSearch.periodMonth') } }
 ]
 
 const PERIOD_MS = {
@@ -502,7 +503,7 @@ export function buildSearchPlan (query) {
     }
     if (route.kind === 'block') {
       plan.kind = 'block'
-      plan.blocks = String(route.label.replace(/\D/g, ''))
+      plan.blocks = String(route.number || route.label.replace(/\D/g, ''))
     }
     if (route.kind === 'tx') {
       plan.kind = 'transaction'

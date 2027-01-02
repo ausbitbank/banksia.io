@@ -17,6 +17,7 @@
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { useLocalSubscriptionsStore } from 'src/stores/localSubscriptions'
 
 export default {
@@ -40,12 +41,13 @@ export default {
       return this.isTag ? '#' + String(this.value || '').replace(/^#+/, '') : String(this.value || '')
     },
     label () {
-      if (this.following) return 'Following'
-      return this.isTag ? 'Follow tag' : 'Follow community'
+      if (this.following) return t('localFollowButton.following')
+      return this.isTag ? t('localFollowButton.followTag') : t('localFollowButton.followCommunity')
     },
     ariaLabel () {
-      const action = this.following ? 'Unfollow ' : 'Follow '
-      return action + this.subject + ' in this browser'
+      return this.following
+        ? t('localFollowButton.unfollowAria', { subject: this.subject })
+        : t('localFollowButton.followAria', { subject: this.subject })
     },
     icon () {
       return this.following ? 'check' : 'add'
@@ -64,8 +66,9 @@ export default {
       if (this.isTag) this.store.toggleTag(this.value)
       else this.store.toggleCommunity(this.value)
       this.$q.notify({
-        message: (this.following ? 'Following ' : 'Unfollowed ') + this.subject +
-          (this.following ? ' in this browser' : ''),
+        message: this.following
+          ? t('localFollowButton.followingToast', { subject: this.subject })
+          : t('localFollowButton.unfollowedToast', { subject: this.subject }),
         color: this.following ? 'positive' : 'grey-8',
         timeout: 2200
       })

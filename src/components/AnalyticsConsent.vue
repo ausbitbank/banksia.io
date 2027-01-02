@@ -4,19 +4,18 @@
       v-if="visible"
       class="analytics-consent"
       role="region"
-      aria-label="Usage analytics consent"
+      :aria-label="$t('analyticsConsent.regionAria')"
     >
       <div class="analytics-consent__text">
-        <strong>Usage analytics</strong>
+        <strong>{{ $t('analyticsConsent.title') }}</strong>
         <p>
-          Help us see which posts and features are used. First-party only: no
-          cookies, no third-party trackers and no account identity.
-          <a :href="privacyUrl">Privacy</a>.
+          {{ $t('analyticsConsent.body') }}
+          <a :href="privacyUrl">{{ $t('analyticsConsent.privacy') }}</a>.
         </p>
       </div>
       <div class="analytics-consent__actions">
-        <q-btn flat no-caps label="Essential only" @click="deny" />
-        <q-btn unelevated no-caps color="primary" label="Allow analytics" @click="allow" />
+        <q-btn flat no-caps :label="$t('analyticsConsent.essentialOnly')" @click="deny" />
+        <q-btn unelevated no-caps color="primary" :label="$t('analyticsConsent.allow')" @click="allow" />
       </div>
     </aside>
   </transition>

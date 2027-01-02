@@ -11,35 +11,35 @@
           <p class="dv-intro">{{ voteIntro }}</p>
         </div>
         <div class="dv-actions">
-          <q-btn flat dense no-caps icon="refresh" label="Refresh" :loading="loading" @click="load({ force: true })" />
-          <q-btn flat dense no-caps icon="person" label="Account" :to="'/@' + username" />
-          <q-btn flat dense no-caps icon="bookmark" label="Views">
+          <q-btn flat dense no-caps icon="refresh" :label="$t('votesPage.refresh')" :loading="loading" @click="load({ force: true })" />
+          <q-btn flat dense no-caps icon="person" :label="$t('userLogin.accountHeading')" :to="'/@' + username" />
+          <q-btn flat dense no-caps icon="bookmark" :label="$t('votesPage.views')">
             <q-menu>
               <div class="dv-views">
                 <button type="button" class="dv-views__item" v-close-popup @click="promptSaveView">
                   <q-icon name="bookmark_add" size="18px" aria-hidden="true" />
-                  <span>Save current view</span>
+                  <span>{{ $t('votesPage.saveCurrentView') }}</span>
                 </button>
                 <button type="button" class="dv-views__item" v-close-popup @click="copyViewLink">
                   <q-icon name="link" size="18px" aria-hidden="true" />
-                  <span>Copy filter link</span>
+                  <span>{{ $t('votesPage.copyFilterLink') }}</span>
                 </button>
                 <div v-for="view in savedViews" :key="'view-' + view.name" class="dv-views__row">
                   <button type="button" class="dv-views__item" v-close-popup @click="loadView(view)">
                     <span>{{ view.name }}</span>
-                    <small>{{ view.summary || 'Saved filters' }}</small>
+                    <small>{{ view.summary || $t('votesPage.savedFilters') }}</small>
                   </button>
-                  <button type="button" class="dv-views__delete" :aria-label="'Delete view ' + view.name" @click.stop="deleteView(view.name)">×</button>
+                  <button type="button" class="dv-views__delete" :aria-label="$t('votesPage.deleteViewAria', { name: view.name })" @click.stop="deleteView(view.name)">×</button>
                 </div>
-                <p v-if="!savedViews.length" class="dv-views__empty">No saved views yet.</p>
+                <p v-if="!savedViews.length" class="dv-views__empty">{{ $t('votesPage.noSavedViews') }}</p>
               </div>
             </q-menu>
           </q-btn>
         </div>
       </header>
 
-      <nav class="dv-vote-nav" aria-label="Vote history controls">
-        <div class="dv-segment" role="group" aria-label="Vote type">
+      <nav class="dv-vote-nav" :aria-label="$t('votesPage.voteHistoryControls')">
+        <div class="dv-segment" role="group" :aria-label="$t('votesPage.voteType')">
           <router-link
             :to="'/@' + username + '/upvotes'"
             class="dv-segment__item"
@@ -47,7 +47,7 @@
             :aria-current="isUp ? 'page' : undefined"
           >
             <q-icon name="thumb_up_alt" size="18px" aria-hidden="true" />
-            <span>Upvotes</span>
+            <span>{{ $t('votesPage.upvotes') }}</span>
           </router-link>
           <router-link
             :to="'/@' + username + '/downvotes'"
@@ -56,11 +56,11 @@
             :aria-current="!isUp ? 'page' : undefined"
           >
             <q-icon name="thumb_down_alt" size="18px" aria-hidden="true" />
-            <span>Downvotes</span>
+            <span>{{ $t('votesPage.downvotes') }}</span>
           </router-link>
         </div>
 
-        <div class="dv-segment" role="group" aria-label="Vote flow">
+        <div class="dv-segment" role="group" :aria-label="$t('votesPage.voteFlow')">
           <button
             type="button"
             class="dv-segment__item"
@@ -69,7 +69,7 @@
             @click="setDirection('received')"
           >
             <q-icon name="call_received" size="18px" aria-hidden="true" />
-            <span>Received</span>
+            <span>{{ $t('votesPage.received') }}</span>
           </button>
           <button
             type="button"
@@ -79,11 +79,11 @@
             @click="setDirection('given')"
           >
             <q-icon name="call_made" size="18px" aria-hidden="true" />
-            <span>Given</span>
+            <span>{{ $t('votesPage.given') }}</span>
           </button>
         </div>
 
-        <div class="dv-segment dv-segment--view" role="group" aria-label="Browse as">
+        <div class="dv-segment dv-segment--view" role="group" :aria-label="$t('votesPage.browseAs')">
           <button
             type="button"
             class="dv-segment__item"
@@ -92,7 +92,7 @@
             @click="viewMode = 'table'"
           >
             <q-icon name="table_rows" size="18px" aria-hidden="true" />
-            <span>Table</span>
+            <span>{{ $t('votesPage.table') }}</span>
           </button>
           <button
             type="button"
@@ -102,128 +102,128 @@
             @click="viewMode = 'feed'"
           >
             <q-icon name="dynamic_feed" size="18px" aria-hidden="true" />
-            <span>Post feed</span>
+            <span>{{ $t('votesPage.postFeed') }}</span>
           </button>
         </div>
       </nav>
 
       <p class="dv-viewing">
-        Viewing <strong>{{ voteNounPlural }} {{ direction }}</strong> · {{ voteScopeDescription }}
-        <span v-if="viewMode === 'feed'"> · posts are shown as a feed</span>
+        {{ $t('votesPage.viewing') }} <strong>{{ voteNounPlural }} {{ directionLabel }}</strong> · {{ voteScopeDescription }}
+        <span v-if="viewMode === 'feed'"> · {{ $t('votesPage.postsShownAsFeed') }}</span>
       </p>
 
       <div v-if="error" class="dv-state dv-state--error" role="alert">
         <q-icon name="error_outline" size="1.4em" aria-hidden="true" />
         <span>{{ error }}</span>
-        <q-btn flat dense no-caps color="primary" icon="refresh" label="Retry" @click="load({ force: true })" />
+        <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('votesPage.retry')" @click="load({ force: true })" />
       </div>
 
-      <div role="status" v-else-if="loading && !rows.length" class="dv-skeletons" :aria-label="'Loading ' + voteNounPlural">
+      <div role="status" v-else-if="loading && !rows.length" class="dv-skeletons" :aria-label="$t('votesPage.loadingAria', { votes: voteNounPlural })">
         <q-skeleton type="rect" height="86px" />
         <q-skeleton type="rect" height="260px" />
       </div>
 
       <template v-else>
-        <section class="dv-summary" :aria-label="isUp ? 'Upvote summary' : 'Downvote summary'">
+        <section class="dv-summary" :aria-label="isUp ? $t('votesPage.upvoteSummary') : $t('votesPage.downvoteSummary')">
           <div class="dv-stat">
-            <span>{{ isUp ? 'Upvotes' : 'Downvotes' }} {{ direction }}</span>
+            <span>{{ isUp ? $t('votesPage.upvotes') : $t('votesPage.downvotes') }} {{ directionLabel }}</span>
             <strong>{{ summary.count }}</strong>
-            <small>{{ summary.distinctTargets }} target{{ summary.distinctTargets === 1 ? '' : 's' }}</small>
+            <small>{{ $t('votesPage.targetCount', { count: summary.distinctTargets }) }}</small>
           </div>
           <div class="dv-stat">
-            <span>Distinct voters</span>
+            <span>{{ $t('votesPage.distinctVoters') }}</span>
             <strong>{{ summary.distinctVoters }}</strong>
-            <small>Raw chain activity</small>
+            <small>{{ $t('votesPage.rawChainActivity') }}</small>
           </div>
           <div class="dv-stat">
-            <span>{{ isUp ? 'Total added' : 'Total deducted' }}</span>
+            <span>{{ isUp ? $t('votesPage.totalAdded') : $t('votesPage.totalDeducted') }}</span>
             <strong>{{ moneyLabel(impactSummary.totalUsd, { approximate: impactSummary.exactCount < impactSummary.effectiveCount }) }}</strong>
             <small v-if="impactSummary.effectiveCount">
-              {{ impactSummary.exactCount }} exact of {{ impactSummary.effectiveCount }} · finalized {{ moneyLabel(impactSummary.finalizedUsd) }}
+              {{ $t('votesPage.exactOfFinalized', { exact: impactSummary.exactCount, total: impactSummary.effectiveCount, finalized: moneyLabel(impactSummary.finalizedUsd) }) }}
             </small>
-            <small v-else>Estimate unavailable</small>
+            <small v-else>{{ $t('votesPage.estimateUnavailable') }}</small>
           </div>
           <div class="dv-stat">
-            <span>{{ isUp ? 'Largest upvote' : 'Largest deduction' }}</span>
+            <span>{{ isUp ? $t('votesPage.largestUpvote') : $t('votesPage.largestDeduction') }}</span>
             <strong>{{ moneyLabel(impactSummary.largestUsd, { approximate: true }) }}</strong>
-            <small>{{ impactSummary.pendingUsd ? moneyLabel(impactSummary.pendingUsd) + ' still pending' : 'Finalized payouts' }}</small>
+            <small>{{ impactSummary.pendingUsd ? $t('votesPage.pendingAmount', { amount: moneyLabel(impactSummary.pendingUsd) }) : $t('votesPage.finalizedPayouts') }}</small>
           </div>
           <div class="dv-stat">
-            <span>After payout</span>
+            <span>{{ $t('votesPage.afterPayout') }}</span>
             <strong>{{ impactSummary.afterPayoutCount }}</strong>
-            <small>signal-only votes · no reward impact</small>
+            <small>{{ $t('votesPage.signalOnlyVotes') }}</small>
           </div>
           <div class="dv-stat">
-            <span>Since last visit</span>
+            <span>{{ $t('votesPage.sinceLastVisit') }}</span>
             <strong>{{ firstVisit ? '—' : newCount }}</strong>
-            <small v-if="firstVisit">First visit recorded</small>
+            <small v-if="firstVisit">{{ $t('votesPage.firstVisitRecorded') }}</small>
             <small v-else>{{ moneyLabel(newUsd, { approximate: true }) }} · {{ lastVisitLabel }}</small>
           </div>
         </section>
 
-        <p v-if="valuationLoading" class="dv-note">Estimating dollar value from voter stake…</p>
+        <p v-if="valuationLoading" class="dv-note">{{ $t('votesPage.estimatingValue') }}</p>
         <p v-else-if="allVotes.length && !impactSummary.totalUsd" class="dv-note">
-          {{ valuationError || 'Dollar estimates need each voter\'s Hive Power, voting mana, the post reward fund and a price feed. The weight column is exact chain data; the dollar estimate is unavailable right now.' }}
+          {{ valuationError || $t('votesPage.valuationUnavailable') }}
         </p>
 
-        <section class="dv-controls" :aria-label="voteNounPlural + ' filters'">
-          <q-select v-model="range" :options="rangeOptions" dense outlined emit-value map-options label="Time range" class="dv-control" />
-          <q-select v-model="relationshipFilter" :options="relationshipOptions" dense outlined emit-value map-options label="Voter relationship" class="dv-control" />
-          <q-select v-model="minWeight" :options="weightOptions" dense outlined emit-value map-options label="Minimum weight" class="dv-control" />
-          <q-select v-model="impactFilter" :options="impactFilterOptions" dense outlined emit-value map-options label="Impact" class="dv-control" />
-          <q-select v-model="groupBy" :options="groupOptions" dense outlined emit-value map-options label="Group by" class="dv-control" />
-          <q-input v-model="voterFilter" dense outlined clearable label="Voter" class="dv-control" />
-          <q-input v-model="targetFilter" dense outlined clearable label="Target" class="dv-control" />
-          <q-toggle v-model="showIgnored" label="Show locally ignored voters" dense class="dv-control" />
-          <q-toggle v-model="noteFilter" :label="'With notes' + (noteCount ? ' (' + noteCount + ')' : '')" dense class="dv-control" />
-          <q-toggle v-model="watchFilter" :label="'Watched only' + (watchedCount ? ' (' + watchedCount + ')' : '')" dense class="dv-control" />
-          <q-toggle v-model="newOnly" :label="'New only' + (newCount ? ' (' + newCount + ')' : '')" dense class="dv-control" />
-          <q-btn v-if="!firstVisit && newCount" flat dense no-caps icon="done_all" label="Mark seen" @click="markSeen" />
-          <q-btn flat dense no-caps icon="filter_alt_off" label="Clear filters" @click="clearFilters" />
-          <q-btn flat dense no-caps icon="download" label="Export CSV" @click="exportCsv" />
-          <q-btn flat dense no-caps icon="content_copy" label="Copy report" @click="copyReport" />
-          <span class="dv-controls__count">{{ filtered.length }} of {{ allVotes.length }} loaded</span>
+        <section class="dv-controls" :aria-label="$t('votesPage.filtersAria', { votes: voteNounPlural })">
+          <q-select v-model="range" :options="rangeOptions" dense outlined emit-value map-options :label="$t('votesPage.timeRange')" class="dv-control" />
+          <q-select v-model="relationshipFilter" :options="relationshipOptions" dense outlined emit-value map-options :label="$t('votesPage.voterRelationship')" class="dv-control" />
+          <q-select v-model="minWeight" :options="weightOptions" dense outlined emit-value map-options :label="$t('votesPage.minimumWeight')" class="dv-control" />
+          <q-select v-model="impactFilter" :options="impactFilterOptions" dense outlined emit-value map-options :label="$t('votesPage.impact')" class="dv-control" />
+          <q-select v-model="groupBy" :options="groupOptions" dense outlined emit-value map-options :label="$t('votesPage.groupBy')" class="dv-control" />
+          <q-input v-model="voterFilter" dense outlined clearable :label="$t('votesPage.voter')" class="dv-control" />
+          <q-input v-model="targetFilter" dense outlined clearable :label="$t('votesPage.target')" class="dv-control" />
+          <q-toggle v-model="showIgnored" :label="$t('votesPage.showIgnoredVoters')" dense class="dv-control" />
+          <q-toggle v-model="noteFilter" :label="noteCount ? $t('votesPage.withNotesCount', { count: noteCount }) : $t('votesPage.withNotes')" dense class="dv-control" />
+          <q-toggle v-model="watchFilter" :label="watchedCount ? $t('votesPage.watchedOnlyCount', { count: watchedCount }) : $t('votesPage.watchedOnly')" dense class="dv-control" />
+          <q-toggle v-model="newOnly" :label="newCount ? $t('votesPage.newOnlyCount', { count: newCount }) : $t('votesPage.newOnly')" dense class="dv-control" />
+          <q-btn v-if="!firstVisit && newCount" flat dense no-caps icon="done_all" :label="$t('votesPage.markSeen')" @click="markSeen" />
+          <q-btn flat dense no-caps icon="filter_alt_off" :label="$t('votesPage.clearFilters')" @click="clearFilters" />
+          <q-btn flat dense no-caps icon="download" :label="$t('votesPage.exportCsv')" @click="exportCsv" />
+          <q-btn flat dense no-caps icon="content_copy" :label="$t('votesPage.copyReport')" @click="copyReport" />
+          <span class="dv-controls__count">{{ $t('votesPage.loadedCount', { shown: filtered.length, total: allVotes.length }) }}</span>
         </section>
         <div v-if="voterFilter || targetFilter" class="dv-focus">
           <span>
-            Focused on
+            {{ $t('votesPage.focusedOn') }}
             <strong v-if="voterFilter">@{{ voterFilter }}</strong>
             <strong v-if="targetFilter">{{ targetFilter }}</strong>
           </span>
-          <q-btn flat dense no-caps label="Clear focus" @click="clearFocus" />
+          <q-btn flat dense no-caps :label="$t('votesPage.clearFocus')" @click="clearFocus" />
         </div>
 
         <section class="dv-panel" aria-labelledby="dv-financial-title">
           <div class="dv-panel__head">
             <div>
-              <div class="dv-eyebrow">{{ isUp ? 'Reward contribution' : 'Financial impact' }}</div>
-              <h2 id="dv-financial-title" class="dv-subtitle">{{ isUp ? 'What the upvotes actually added' : 'What the downvotes actually cost' }}</h2>
+              <div class="dv-eyebrow">{{ isUp ? $t('votesPage.rewardContribution') : $t('votesPage.financialImpact') }}</div>
+              <h2 id="dv-financial-title" class="dv-subtitle">{{ isUp ? $t('votesPage.upvotesAdded') : $t('votesPage.downvotesCost') }}</h2>
             </div>
-            <q-badge color="blue-grey-8">{{ exactCoveragePercent }}% exact</q-badge>
+            <q-badge color="blue-grey-8">{{ $t('votesPage.exactCoverage', { percent: exactCoveragePercent }) }}</q-badge>
           </div>
           <div class="dv-metrics">
             <div class="dv-metric">
-              <span>Finalized</span>
+              <span>{{ $t('votesPage.finalized') }}</span>
               <strong>{{ moneyLabel(filteredImpactSummary.finalizedUsd) }}</strong>
             </div>
             <div class="dv-metric">
-              <span>Still pending</span>
+              <span>{{ $t('votesPage.stillPending') }}</span>
               <strong>{{ moneyLabel(filteredImpactSummary.pendingUsd) }}</strong>
             </div>
             <div class="dv-metric">
-              <span>Author share (approx)</span>
+              <span>{{ $t('votesPage.authorShareApprox') }}</span>
               <strong>{{ moneyLabel(filteredImpactSummary.authorUsd) }}</strong>
             </div>
             <div class="dv-metric">
-              <span>Curators / beneficiaries</span>
+              <span>{{ $t('votesPage.curatorsBeneficiaries') }}</span>
               <strong>{{ moneyLabel(filteredImpactSummary.curatorUsd) }}</strong>
             </div>
             <div class="dv-metric">
-              <span>Exact rows</span>
+              <span>{{ $t('votesPage.exactRows') }}</span>
               <strong>{{ filteredImpactSummary.exactCount }} / {{ filteredImpactSummary.effectiveCount }}</strong>
             </div>
             <div class="dv-metric">
-              <span>{{ isUp ? 'After payout' : 'Signal votes' }}</span>
+              <span>{{ isUp ? $t('votesPage.afterPayout') : $t('votesPage.signalVotes') }}</span>
               <strong>{{ filteredImpactSummary.afterPayoutCount }}</strong>
             </div>
           </div>
@@ -233,32 +233,32 @@
               no-caps
               color="primary"
               icon="calculate"
-              :label="'Calculate exact ' + (isUp ? 'value' : 'impact')"
+              :label="isUp ? $t('votesPage.calculateExactValue') : $t('votesPage.calculateExactImpact')"
               :loading="impactLoading"
               :disable="!missingTargetCount && !impactError"
               @click="hydrateAllImpact"
             />
-            <span v-if="impactProgress.total" class="dv-note">{{ impactProgress.done }} of {{ impactProgress.total }} target posts read</span>
-            <span v-else-if="hydratedTargetCount" class="dv-note">{{ hydratedTargetCount }} target posts read</span>
-            <q-btn flat no-caps color="primary" icon="compare_arrows" label="Compare with earnings" :loading="rewardsLoading" @click="loadRewardsComparison" />
+            <span v-if="impactProgress.total" class="dv-note">{{ $t('votesPage.targetPostsReadProgress', { done: impactProgress.done, total: impactProgress.total }) }}</span>
+            <span v-else-if="hydratedTargetCount" class="dv-note">{{ $t('votesPage.targetPostsRead', { count: hydratedTargetCount }) }}</span>
+            <q-btn flat no-caps color="primary" icon="compare_arrows" :label="$t('votesPage.compareWithEarnings')" :loading="rewardsLoading" @click="loadRewardsComparison" />
           </div>
           <p v-if="impactError" class="dv-note">{{ impactError }}</p>
           <div v-if="rewardsComparison" class="dv-rewards">
             <div class="dv-metric">
-              <span>Author rewards in period</span>
+              <span>{{ $t('votesPage.authorRewardsInPeriod') }}</span>
               <strong>{{ moneyLabel(rewardsComparison.rewardsUsd) }}</strong>
             </div>
             <div class="dv-metric">
-              <span>Finalized {{ voteNoun }} {{ isUp ? 'value' : 'loss' }}</span>
+              <span>{{ isUp ? $t('votesPage.finalizedUpvoteValue') : $t('votesPage.finalizedDownvoteLoss') }}</span>
               <strong>{{ moneyLabel(rewardsComparison.lossUsd) }}</strong>
             </div>
             <div class="dv-metric">
-              <span>{{ isUp ? 'Share of author rewards' : 'Reduction vs counterfactual' }}</span>
+              <span>{{ isUp ? $t('votesPage.shareOfAuthorRewards') : $t('votesPage.reductionVsCounterfactual') }}</span>
               <strong>{{ rewardsComparison.sharePercent === null ? '—' : rewardsComparison.sharePercent.toFixed(1) + '%' }}</strong>
             </div>
             <p class="dv-note">
-              Reward history{{ rewards?.truncated ? ' is a sample' : '' }} for {{ rewards?.days }} days.
-              The comparison uses finalized post payouts; pending posts are shown separately above.
+              {{ rewards?.truncated ? $t('votesPage.rewardHistorySample', { days: rewards?.days }) : $t('votesPage.rewardHistory', { days: rewards?.days }) }}
+              {{ $t('votesPage.rewardHistoryNote') }}
             </p>
           </div>
           <p v-else-if="rewardsError" class="dv-note">{{ rewardsError }}</p>
@@ -267,52 +267,52 @@
         <section v-if="showCuration" class="dv-panel dv-curation" aria-labelledby="dv-curation-title">
           <div class="dv-panel__head">
             <div>
-              <div class="dv-eyebrow">Curation rewards</div>
-              <h2 id="dv-curation-title" class="dv-subtitle">What your upvotes earned</h2>
+              <div class="dv-eyebrow">{{ $t('votesPage.curationRewards') }}</div>
+              <h2 id="dv-curation-title" class="dv-subtitle">{{ $t('votesPage.whatYourUpvotesEarned') }}</h2>
             </div>
             <div class="dv-panel__actions">
-              <span class="dv-note">Last {{ curationWindowDays }} days</span>
-              <q-btn flat dense no-caps color="primary" icon="refresh" label="Refresh" :loading="curationLoading" @click="loadCurationRewards({ force: true })" />
+              <span class="dv-note">{{ $t('votesPage.lastDays', { count: curationWindowDays }) }}</span>
+              <q-btn flat dense no-caps color="primary" icon="refresh" :label="$t('votesPage.refresh')" :loading="curationLoading" @click="loadCurationRewards({ force: true })" />
             </div>
           </div>
 
-          <div v-if="curationLoading && !curationTracker.hasData" class="dv-skeletons" role="status" aria-label="Loading curation rewards">
+          <div v-if="curationLoading && !curationTracker.hasData" class="dv-skeletons" role="status" :aria-label="$t('votesPage.loadingCurationRewards')">
             <q-skeleton type="rect" height="86px" />
           </div>
           <p v-else-if="curationError" class="dv-note">{{ curationError }}</p>
           <template v-else>
             <div class="dv-metrics">
               <div class="dv-metric">
-                <span>Finalized</span>
+                <span>{{ $t('votesPage.finalized') }}</span>
                 <strong>{{ curationHpLabel(curationTracker.finalized.rewardHp) }}</strong>
-                <small>{{ moneyLabel(curationTracker.finalized.rewardUsd) }} · {{ curationTracker.finalized.posts }} post{{ curationTracker.finalized.posts === 1 ? '' : 's' }}</small>
+                <small>{{ moneyLabel(curationTracker.finalized.rewardUsd) }} · {{ $t('votesPage.postCount', { count: curationTracker.finalized.posts }) }}</small>
               </div>
               <div class="dv-metric">
-                <span>Pending estimate</span>
+                <span>{{ $t('votesPage.pendingEstimate') }}</span>
                 <strong>≈ {{ curationHpLabel(curationTracker.pending.estimateHp) }}</strong>
                 <small>{{ curationPendingLabel }} · ≈ {{ moneyLabel(curationTracker.pending.estimateUsd) }}</small>
               </div>
               <div class="dv-metric">
-                <span>Total earned</span>
+                <span>{{ $t('votesPage.totalEarned') }}</span>
                 <strong>{{ curationHpLabel(curationTracker.totalHp) }}</strong>
                 <small>{{ moneyLabel(curationTracker.totalUsd) }}</small>
               </div>
               <div class="dv-metric">
-                <span>Curation APR</span>
+                <span>{{ $t('votesPage.curationApr') }}</span>
                 <strong>{{ curationTracker.apr === null ? '—' : '~' + curationTracker.apr.toFixed(1) + '%' }}</strong>
-                <small>Annualised estimate on effective HP</small>
+                <small>{{ $t('votesPage.annualisedHpEstimate') }}</small>
               </div>
             </div>
 
             <p class="dv-note">
-              Finalized rewards are on-chain curation payouts. Pending values estimate the maturing votes loaded for this view from each post's current payout and your share of its votes; they change until payout and may be a sample.
+              {{ $t('votesPage.curationNote') }}
             </p>
 
             <div
               v-if="curationTracker.timeline.buckets.length"
               class="dv-chart"
               role="img"
-              :aria-label="'Finalized curation rewards per UTC day over ' + curationTracker.timeline.buckets.length + ' days'"
+              :aria-label="$t('votesPage.curationChartAria', { count: curationTracker.timeline.buckets.length })"
             >
               <div
                 v-for="(bucket, index) in curationTracker.timeline.buckets"
@@ -329,23 +329,23 @@
 
             <div class="dv-two-col">
               <div>
-                <h3 class="dv-mini-title">Top rewarded posts</h3>
+                <h3 class="dv-mini-title">{{ $t('votesPage.topRewardedPosts') }}</h3>
                 <ul v-if="curationTracker.topPosts.length" class="dv-rank">
                   <li v-for="post in curationTracker.topPosts.slice(0, 6)" :key="post.target">
                     <div class="dv-rank__head">
                       <router-link :to="'/@' + post.author + '/' + post.permlink" class="dv-rank__key dv-link">{{ post.title }}</router-link>
                       <span class="dv-rank__meta">
                         {{ curationHpLabel(post.rewardHp) }}
-                        <q-badge v-if="post.pending" color="orange-9" text-color="black">estimate</q-badge>
+                        <q-badge v-if="post.pending" color="orange-9" text-color="black">{{ $t('votesPage.estimate') }}</q-badge>
                       </span>
                     </div>
                     <div class="dv-rank__bar"><div :style="{ width: barWidth(curationPostValue(post), curationTopMax) }" /></div>
                   </li>
                 </ul>
-                <p v-else class="dv-note">No rewarded posts in this window.</p>
+                <p v-else class="dv-note">{{ $t('votesPage.noRewardedPosts') }}</p>
               </div>
               <div>
-                <h3 class="dv-mini-title">Finalized payouts</h3>
+                <h3 class="dv-mini-title">{{ $t('votesPage.finalizedPayouts') }}</h3>
                 <ul v-if="curationTracker.rewards.length" class="dv-rank dv-curation__list">
                   <li v-for="reward in curationTracker.rewards.slice(0, 6)" :key="reward.trxId + '-' + reward.index">
                     <div class="dv-rank__head">
@@ -354,12 +354,12 @@
                     </div>
                   </li>
                 </ul>
-                <p v-else class="dv-note">No finalized curation rewards in this window.</p>
+                <p v-else class="dv-note">{{ $t('votesPage.noFinalizedCurationRewards') }}</p>
               </div>
             </div>
 
             <p v-if="curationMeta.truncated || curationMeta.failed" class="dv-note">
-              {{ curationMeta.truncated ? 'Curation history is a sample for this window.' : 'Some curation history could not be read.' }}
+              {{ curationMeta.truncated ? $t('votesPage.curationHistorySample') : $t('votesPage.curationHistoryIncomplete') }}
               <template v-if="curationMeta.failed"> {{ curationMeta.failed }}</template>
             </p>
           </template>
@@ -368,22 +368,22 @@
         <section class="dv-panel" aria-labelledby="dv-timeline-title">
           <div class="dv-panel__head">
             <div>
-              <div class="dv-eyebrow">Timing</div>
-              <h2 id="dv-timeline-title" class="dv-subtitle">When the {{ voteNounPlural }} arrive</h2>
+              <div class="dv-eyebrow">{{ $t('votesPage.timing') }}</div>
+              <h2 id="dv-timeline-title" class="dv-subtitle">{{ $t('votesPage.whenVotesArrive', { votes: voteNounPlural }) }}</h2>
             </div>
-            <span class="dv-note">{{ timeline.totalCount }} votes · {{ moneyLabel(timeline.totalUsd, { approximate: true }) }}</span>
+            <span class="dv-note">{{ $t('votesPage.votesAndValue', { count: timeline.totalCount, amount: moneyLabel(timeline.totalUsd, { approximate: true }) }) }}</span>
           </div>
           <div
             v-if="timeline.buckets.length"
             class="dv-chart"
             role="img"
-            :aria-label="voteNounPlural + ' per UTC day over ' + timeline.buckets.length + ' days'"
+            :aria-label="$t('votesPage.timelineChartAria', { votes: voteNounPlural, count: timeline.buckets.length })"
           >
             <div
               v-for="(bucket, index) in timeline.buckets"
               :key="bucket.date"
               class="dv-chart__bar"
-              :title="bucket.date + ': ' + bucket.count + ' votes, ' + moneyLabel(bucket.usd, { approximate: true })"
+              :title="$t('votesPage.bucketTip', { date: bucket.date, count: bucket.count, amount: moneyLabel(bucket.usd, { approximate: true }) })"
             >
               <div class="dv-chart__track">
                 <div class="dv-chart__fill" :style="{ height: barHeight(bucket.count, timeline.maxCount) }" />
@@ -391,32 +391,32 @@
               <span v-if="showDayLabel(index, timeline.buckets.length)" class="dv-chart__label">{{ shortDay(bucket.date) }}</span>
             </div>
           </div>
-          <p v-else class="dv-note">No {{ voteNounPlural }} in this range.</p>
+          <p v-else class="dv-note">{{ $t('votesPage.noVotesInRange', { votes: voteNounPlural }) }}</p>
           <div v-if="timeline.cumulative.length > 1" class="dv-spark">
-            <span class="dv-note">Cumulative deducted</span>
+            <span class="dv-note">{{ $t('votesPage.cumulativeDeducted') }}</span>
             <sparkline :data="timeline.cumulative" :width="680" :height="54" stroke="var(--c-primary)" fill="none" />
           </div>
           <div class="dv-two-col">
             <div>
-              <h3 class="dv-mini-title">Post age at vote</h3>
+              <h3 class="dv-mini-title">{{ $t('votesPage.postAgeAtVote') }}</h3>
               <ul class="dv-rank">
                 <li v-for="bucket in ageBuckets" :key="bucket.key">
                   <div class="dv-rank__head">
                     <span class="dv-rank__key">{{ bucket.label }}</span>
-                    <span class="dv-rank__meta">{{ bucket.count }} votes · {{ moneyLabel(bucket.usd, { approximate: true }) }}</span>
+                    <span class="dv-rank__meta">{{ $t('votesPage.votesAndValue', { count: bucket.count, amount: moneyLabel(bucket.usd, { approximate: true }) }) }}</span>
                   </div>
                   <div class="dv-rank__bar"><div :style="{ width: barWidth(bucket.count, maxAgeCount) }" /></div>
                 </li>
               </ul>
             </div>
             <div>
-              <h3 class="dv-mini-title">UTC hour</h3>
-              <div class="dv-hour-chart" role="img" :aria-label="voteNounPlural + ' by UTC hour'">
+              <h3 class="dv-mini-title">{{ $t('votesPage.utcHour') }}</h3>
+              <div class="dv-hour-chart" role="img" :aria-label="$t('votesPage.hourChartAria', { votes: voteNounPlural })">
                 <div
                   v-for="(bucket, index) in hourBucketsList"
                   :key="bucket.hour"
                   class="dv-chart__bar"
-                  :title="bucket.label + ': ' + bucket.count + ' votes'"
+                  :title="$t('votesPage.hourBucketTip', { label: bucket.label, count: bucket.count })"
                 >
                   <div class="dv-chart__track">
                     <div class="dv-chart__fill" :style="{ height: barHeight(bucket.count, maxHourCount) }" />
@@ -427,14 +427,14 @@
             </div>
           </div>
           <div v-if="voterWeek.voters.length" class="dv-heat-wrap">
-            <h3 class="dv-mini-title">Voter activity by week</h3>
+            <h3 class="dv-mini-title">{{ $t('votesPage.voterActivityByWeek') }}</h3>
             <table class="dv-heat">
-              <caption class="sr-only">{{ voteNounPlural }} by top voter per UTC week</caption>
+              <caption class="sr-only">{{ $t('votesPage.voterWeekCaption', { votes: voteNounPlural }) }}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Voter</th>
+                  <th scope="col">{{ $t('votesPage.voter') }}</th>
                   <th v-for="week in voterWeek.weeks" :key="'hw-' + week.key" scope="col">{{ week.label }}</th>
-                  <th scope="col">Total</th>
+                  <th scope="col">{{ $t('votesPage.total') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -445,7 +445,7 @@
                     :key="'hc-' + entry.voter + index"
                     class="dv-heat__cell"
                     :style="heatStyle(cell)"
-                    :title="voterWeek.weeks[index].key + ': ' + cell.count + ' votes, ' + moneyLabel(cell.usd, { approximate: true })"
+                    :title="$t('votesPage.heatCellTip', { week: voterWeek.weeks[index].key, count: cell.count, amount: moneyLabel(cell.usd, { approximate: true }) })"
                   >
                     {{ cell.count || '' }}
                   </td>
@@ -453,30 +453,28 @@
                 </tr>
               </tbody>
             </table>
-            <p class="dv-note">Top {{ voterWeek.voters.length }} voters · {{ voterWeek.weekCount }} UTC weeks · hover a cell for the dollar value.</p>
+            <p class="dv-note">{{ $t('votesPage.voterWeekNote', { voters: voterWeek.voters.length, weeks: voterWeek.weekCount }) }}</p>
           </div>
         </section>
 
         <section v-if="coordination" class="dv-evidence" aria-labelledby="dv-evidence-title">
           <div class="dv-evidence__head">
             <div>
-              <div class="dv-evidence__eyebrow">Possible pattern</div>
+              <div class="dv-evidence__eyebrow">{{ $t('votesPage.possiblePattern') }}</div>
               <h3 id="dv-evidence-title" class="dv-evidence__title">{{ coordination.label }}</h3>
             </div>
-            <q-badge color="orange-9">not a verdict</q-badge>
+            <q-badge color="orange-9">{{ $t('votesPage.notAVerdict') }}</q-badge>
           </div>
           <p class="dv-evidence__text">
-            {{ coordination.voterCount }} voters share {{ coordination.targetCount }} targets inside
-            {{ coordination.windowHours }}h; pairwise target overlap is {{ Math.round(coordination.overlap * 100) }}%.
-            This is evidence for human review, never an automatic hide or punishment.
+            {{ $t('votesPage.coordinationEvidence', { voters: coordination.voterCount, targets: coordination.targetCount, hours: coordination.windowHours, overlap: Math.round(coordination.overlap * 100) }) }}
           </p>
           <div class="dv-evidence__lists">
             <div>
-              <span class="dv-evidence__label">Voters</span>
+              <span class="dv-evidence__label">{{ $t('votesPage.voters') }}</span>
               <router-link v-for="voter in coordination.voters" :key="'ev-voter-' + voter" :to="'/@' + voter" class="dv-chip">@{{ voter }}</router-link>
             </div>
             <div>
-              <span class="dv-evidence__label">Targets</span>
+              <span class="dv-evidence__label">{{ $t('votesPage.targets') }}</span>
               <router-link v-for="target in coordination.targets.slice(0, 6)" :key="'ev-target-' + target" :to="targetLink(target)" class="dv-chip">{{ target }}</router-link>
             </div>
           </div>
@@ -485,69 +483,69 @@
         <section class="dv-panel" aria-labelledby="dv-patterns-title">
           <div class="dv-panel__head">
             <div>
-              <div class="dv-eyebrow">{{ isUp ? 'Support patterns' : 'Patterns' }}</div>
-              <h2 id="dv-patterns-title" class="dv-subtitle">{{ isUp ? 'Support worth a closer look' : 'Signals worth a closer look' }}</h2>
+              <div class="dv-eyebrow">{{ isUp ? $t('votesPage.supportPatterns') : $t('votesPage.patterns') }}</div>
+              <h2 id="dv-patterns-title" class="dv-subtitle">{{ isUp ? $t('votesPage.supportWorthLook') : $t('votesPage.signalsWorthLook') }}</h2>
             </div>
-            <q-badge :color="isUp ? 'green-9' : 'orange-9'">{{ isUp ? 'aggregate activity' : 'evidence, not a verdict' }}</q-badge>
+            <q-badge :color="isUp ? 'green-9' : 'orange-9'">{{ isUp ? $t('votesPage.aggregateActivity') : $t('votesPage.evidenceNotVerdict') }}</q-badge>
           </div>
           <div class="dv-pattern-grid">
             <article v-if="repeatVoters.length" class="dv-pattern">
-              <h3 class="dv-mini-title">{{ isUp ? 'Repeat supporters' : 'Repeat targeting' }}</h3>
+              <h3 class="dv-mini-title">{{ isUp ? $t('votesPage.repeatSupporters') : $t('votesPage.repeatTargeting') }}</h3>
               <button v-for="entry in repeatVoters.slice(0, 3)" :key="'repeat-' + entry.key" type="button" class="dv-pattern__row" @click="focusVoter(entry.key)">
                 <span>@{{ entry.key }}</span>
-                <span>{{ entry.count }} votes · {{ Math.round(entry.share * 100) }}% of loaded</span>
+                <span>{{ $t('votesPage.votesShareOfLoaded', { count: entry.count, percent: Math.round(entry.share * 100) }) }}</span>
                 <strong>{{ moneyLabel(entry.totalUsd, { approximate: entry.exactCount < entry.effectiveCount }) }}</strong>
               </button>
             </article>
             <article v-if="bursts.targetBursts.length || bursts.voterBursts.length" class="dv-pattern">
-              <h3 class="dv-mini-title">{{ isUp ? 'Voting bursts' : 'Bursts' }}</h3>
+              <h3 class="dv-mini-title">{{ isUp ? $t('votesPage.votingBursts') : $t('votesPage.bursts') }}</h3>
               <button v-for="entry in bursts.targetBursts.slice(0, 2)" :key="'tb-' + entry.target + entry.start" type="button" class="dv-pattern__row" @click="focusTarget(entry.target)">
                 <span>{{ entry.target }}</span>
-                <span>{{ entry.count }} voters in {{ Math.max(1, Math.round((entry.end - entry.start) / 60000)) }}m</span>
+                <span>{{ $t('votesPage.votersInMinutes', { count: entry.count, minutes: Math.max(1, Math.round((entry.end - entry.start) / 60000)) }) }}</span>
                 <strong>{{ moneyLabel(entry.usd, { approximate: true }) }}</strong>
               </button>
               <button v-for="entry in bursts.voterBursts.slice(0, 2)" :key="'vb-' + entry.voter + entry.start" type="button" class="dv-pattern__row" @click="focusVoter(entry.voter)">
                 <span>@{{ entry.voter }}</span>
-                <span>{{ entry.count }} votes in {{ Math.max(1, Math.round((entry.end - entry.start) / 60000)) }}m</span>
+                <span>{{ $t('votesPage.votesInMinutes', { count: entry.count, minutes: Math.max(1, Math.round((entry.end - entry.start) / 60000)) }) }}</span>
                 <strong>{{ moneyLabel(entry.usd, { approximate: true }) }}</strong>
               </button>
             </article>
             <article v-if="voteChangeRows.length" class="dv-pattern">
-              <h3 class="dv-mini-title">Vote changes</h3>
+              <h3 class="dv-mini-title">{{ $t('votesPage.voteChanges') }}</h3>
               <button v-for="entry in voteChangeRows.slice(0, 3)" :key="'vc-' + entry.voter + entry.target" type="button" class="dv-pattern__row" @click="focusTarget(entry.target)">
                 <span>@{{ entry.voter }} → {{ entry.target }}</span>
-                <span>{{ entry.count }} votes · {{ (entry.firstWeight / 100).toFixed(1) }}% → {{ (entry.lastWeight / 100).toFixed(1) }}%</span>
+                <span>{{ $t('votesPage.voteChangesMeta', { count: entry.count, first: (entry.firstWeight / 100).toFixed(1), last: (entry.lastWeight / 100).toFixed(1) }) }}</span>
               </button>
             </article>
             <article v-if="escalationRows.length" class="dv-pattern">
-              <h3 class="dv-mini-title">Weight escalation</h3>
+              <h3 class="dv-mini-title">{{ $t('votesPage.weightEscalation') }}</h3>
               <button v-for="entry in escalationRows.slice(0, 3)" :key="'we-' + entry.voter" type="button" class="dv-pattern__row" @click="focusVoter(entry.voter)">
                 <span>@{{ entry.voter }}</span>
-                <span>{{ (entry.firstWeight / 100).toFixed(1) }}% → {{ (entry.lastWeight / 100).toFixed(1) }}% across {{ entry.count }}</span>
+                <span>{{ $t('votesPage.weightEscalationMeta', { first: (entry.firstWeight / 100).toFixed(1), last: (entry.lastWeight / 100).toFixed(1), count: entry.count }) }}</span>
               </button>
             </article>
             <article v-if="newVoterRows.length" class="dv-pattern">
-              <h3 class="dv-mini-title">New accounts</h3>
+              <h3 class="dv-mini-title">{{ $t('votesPage.newAccounts') }}</h3>
               <button v-for="entry in newVoterRows.slice(0, 3)" :key="'na-' + entry.voter" type="button" class="dv-pattern__row" @click="focusVoter(entry.voter)">
                 <span>@{{ entry.voter }}</span>
-                <span>{{ entry.ageDays.toFixed(1) }} days old at first {{ voteNoun }}</span>
+                <span>{{ $t('votesPage.accountAgeAtVote', { days: entry.ageDays.toFixed(1), noun: voteNoun }) }}</span>
                 <strong>{{ moneyLabel(entry.usd, { approximate: true }) }}</strong>
               </button>
             </article>
             <article v-if="payoutSignalRows.count" class="dv-pattern">
-              <h3 class="dv-mini-title">After-payout signals</h3>
+              <h3 class="dv-mini-title">{{ $t('votesPage.afterPayoutSignals') }}</h3>
               <button type="button" class="dv-pattern__row" @click="impactFilter = 'after-payout'">
-                <span>{{ payoutSignalRows.count }} votes by {{ payoutSignalRows.voterCount }} voters</span>
-                <span>No payout impact; show only these</span>
+                <span>{{ $t('votesPage.afterPayoutSignalsMeta', { votes: payoutSignalRows.count, voters: payoutSignalRows.voterCount }) }}</span>
+                <span>{{ $t('votesPage.noPayoutImpactShowOnly') }}</span>
               </button>
             </article>
           </div>
-          <p v-if="noPatterns" class="dv-note">{{ isUp ? 'No strong repeat or burst activity in this filter.' : 'No strong repeat or burst signals in this filter. Coordination cards are deliberately conservative.' }}</p>
+          <p v-if="noPatterns" class="dv-note">{{ isUp ? $t('votesPage.noRepeatPatterns') : $t('votesPage.noRepeatSignals') }}</p>
         </section>
 
         <section class="dv-two-col">
           <div class="dv-panel">
-            <h2 class="dv-subtitle">Top voters</h2>
+            <h2 class="dv-subtitle">{{ $t('votesPage.topVoters') }}</h2>
             <ol v-if="topVoters.length" class="dv-rank">
               <li v-for="entry in topVoters" :key="'tv-' + entry.key">
                 <div class="dv-rank__head">
@@ -558,64 +556,46 @@
                     round
                     size="sm"
                     :icon="isWatched(entry.key) ? 'star' : 'star_border'"
-                    :aria-label="(isWatched(entry.key) ? 'Unwatch ' : 'Watch ') + '@' + entry.key"
+                    :aria-label="isWatched(entry.key) ? $t('votesPage.unwatchAria', { account: entry.key }) : $t('votesPage.watchAria', { account: entry.key })"
                     @click.stop="toggleWatch(entry.key)"
                   />
-                  <span class="dv-rank__meta">{{ entry.count }} votes · {{ entry.exactCount }}/{{ entry.effectiveCount }} exact</span>
+                  <span class="dv-rank__meta">{{ $t('votesPage.votesExactMeta', { count: entry.count, exact: entry.exactCount, effective: entry.effectiveCount }) }}</span>
                 </div>
                 <div class="dv-rank__bar"><div :style="{ width: barWidth(entry.totalUsd, topVoters[0]?.totalUsd) }" /></div>
                 <strong>{{ moneyLabel(entry.totalUsd, { approximate: entry.exactCount < entry.effectiveCount }) }}</strong>
               </li>
             </ol>
-            <p v-else class="dv-note">No effective {{ voteNounPlural }} in this filter.</p>
+            <p v-else class="dv-note">{{ $t('votesPage.noEffectiveVotes', { votes: voteNounPlural }) }}</p>
           </div>
           <div class="dv-panel">
-            <h2 class="dv-subtitle">Top targets</h2>
+            <h2 class="dv-subtitle">{{ $t('votesPage.topTargets') }}</h2>
             <ol v-if="topTargets.length" class="dv-rank">
               <li v-for="entry in topTargets" :key="'tt-' + entry.key">
                 <div class="dv-rank__head">
                   <button type="button" class="dv-link" @click="focusTarget(entry.key)">{{ entry.key }}</button>
-                  <span class="dv-rank__meta">{{ entry.count }} votes · {{ entry.voters }} voters</span>
+                  <span class="dv-rank__meta">{{ $t('votesPage.votesAndVoters', { count: entry.count, voters: entry.voters }) }}</span>
                 </div>
                 <div class="dv-rank__bar"><div :style="{ width: barWidth(entry.totalUsd, topTargets[0]?.totalUsd) }" /></div>
                 <strong>{{ moneyLabel(entry.totalUsd, { approximate: entry.exactCount < entry.effectiveCount }) }}</strong>
               </li>
             </ol>
-            <p v-else class="dv-note">No effective targets in this filter.</p>
+            <p v-else class="dv-note">{{ $t('votesPage.noEffectiveTargets') }}</p>
           </div>
         </section>
 
         <details v-if="!isUp" class="dv-help">
-          <summary>How pattern hints work</summary>
-          <p>
-            A hint appears only when at least <strong>3 distinct voters</strong> each downvote at least
-            <strong>3 shared targets</strong> inside a <strong>72-hour</strong> window, with
-            <strong>60% or more pairwise target overlap</strong>. The card lists the voters, targets,
-            count, window and overlap. It is evidence for human review, never an automatic hide,
-            downvote or punishment.
-          </p>
+          <summary>{{ $t('votesPage.howPatternHintsWork') }}</summary>
+          <p>{{ $t('votesPage.patternHintsHelp') }}</p>
         </details>
 
         <details class="dv-help">
-          <summary>How dollar value is calculated</summary>
-          <p>
-            When the target post and the voter's chain vote are available, the value is
-            <strong>exact</strong>: the post's own HBD payout is split by the {{ voteNoun }}'s share
-            of net rshares. Votes cast after the payout window are counted as signals with no
-            payout impact. Otherwise the row falls back to an estimate from the voter's current
-            Hive Power and {{ isUp ? 'voting' : 'downvote' }} mana. The <em>exact</em>/<em>est.</em> label and the coverage
-            badge show which is which.
-          </p>
+          <summary>{{ $t('votesPage.howDollarValueCalculated') }}</summary>
+          <p>{{ $t('votesPage.dollarValueHelp', { noun: voteNoun, mana: isUp ? $t('votesPage.votingMana') : $t('votesPage.downvoteMana') }) }}</p>
         </details>
 
         <details class="dv-help">
-          <summary>How context and notes work</summary>
-          <p>
-            A vote has no on-chain reason. “Context” reads the target discussion and the voter's
-            recent comment feed, then shows comments by the voter and the author’s replies as excerpts
-            with before/after timing. Comments are context, not proof. Your notes and tags stay
-            on this device and are included in the CSV and Markdown exports.
-          </p>
+          <summary>{{ $t('votesPage.howContextAndNotesWork') }}</summary>
+          <p>{{ $t('votesPage.contextAndNotesHelp') }}</p>
         </details>
 
         <div v-if="viewMode === 'table' && groupBy !== 'none' && grouped.length" class="dv-groups">
@@ -625,33 +605,33 @@
               <router-link v-else-if="groupBy === 'target'" :to="targetLink(group.key)" class="dv-group__key">{{ group.key }}</router-link>
               <span v-else class="dv-group__key">{{ group.key }}</span>
               <div class="dv-group__meta">
-                {{ group.count }} votes · {{ group.voters }} voters<span v-if="groupValueLabel(group)"> · {{ groupValueLabel(group) }}</span>
+                {{ $t('votesPage.votesAndVoters', { count: group.count, voters: group.voters }) }}<span v-if="groupValueLabel(group)"> · {{ groupValueLabel(group) }}</span>
               </div>
             </div>
             <div class="dv-group__actions">
-              <q-btn v-if="groupBy === 'voter'" flat dense no-caps :label="isIgnored(group.key) ? 'Unignore voter' : 'Ignore voter'" @click="toggleIgnored(group.key)" />
+              <q-btn v-if="groupBy === 'voter'" flat dense no-caps :label="isIgnored(group.key) ? $t('votesPage.unignoreVoter') : $t('votesPage.ignoreVoter')" @click="toggleIgnored(group.key)" />
             </div>
           </article>
         </div>
 
         <div v-else-if="!filtered.length" class="dv-state">
           <q-icon name="shield" size="1.6em" aria-hidden="true" />
-          <span v-if="impactLoading && impactNeedsAllTargets">Calculating exact {{ isUp ? 'value' : 'impact' }} for the loaded {{ voteNounPlural }}…</span>
-          <span v-else>{{ allVotes.length ? 'No ' + voteNounPlural + ' match these filters.' : 'No ' + direction + ' ' + voteNounPlural + ' in the loaded history.' }}</span>
+          <span v-if="impactLoading && impactNeedsAllTargets">{{ isUp ? $t('votesPage.calculatingExactValue', { votes: voteNounPlural }) : $t('votesPage.calculatingExactImpact', { votes: voteNounPlural }) }}</span>
+          <span v-else>{{ allVotes.length ? $t('votesPage.noVotesMatch', { votes: voteNounPlural }) : $t('votesPage.noDirectionVotesInHistory', { direction: directionLabel, votes: voteNounPlural }) }}</span>
         </div>
 
         <div v-else-if="viewMode === 'feed'" class="dv-feed">
           <p class="dv-note">
-            {{ feedEntries.length }} post{{ feedEntries.length === 1 ? '' : 's' }} with a loaded target.
-            <span v-if="feedMissingCount">{{ feedMissingCount }} target{{ feedMissingCount === 1 ? '' : 's' }} still loading.</span>
-            Posts are ordered by the most recent matching vote.
+            {{ $t('votesPage.feedPostsLoaded', { count: feedEntries.length }) }}
+            <span v-if="feedMissingCount">{{ $t('votesPage.feedTargetsLoading', { count: feedMissingCount }) }}</span>
+            {{ $t('votesPage.feedOrderedByRecentVote') }}
           </p>
           <div class="dv-feed__grid">
             <article v-for="entry in feedEntries" :key="'feed-' + entry.key" class="dv-feed__item">
               <div class="dv-feed__meta">
                 <span>
                   <router-link :to="'/@' + entry.row.voter">@{{ entry.row.voter }}</router-link>
-                  {{ isUp ? 'upvoted' : 'downvoted' }}
+                  {{ isUp ? $t('votesPage.upvoted') : $t('votesPage.downvoted') }}
                   {{ weightLabel(entry.row.weight) }}
                 </span>
                 <time :datetime="entry.row.timestamp">{{ timeLabel(entry.row.timestamp) }}</time>
@@ -662,22 +642,22 @@
           </div>
           <div v-if="!feedEntries.length && impactLoading" class="dv-state">
             <q-spinner-dots size="24px" />
-            <span>Reading target posts…</span>
+            <span>{{ $t('votesPage.readingTargetPosts') }}</span>
           </div>
         </div>
 
         <div v-else class="dv-table-wrap">
           <table class="dv-table">
-            <caption class="sr-only">{{ isUp ? 'Upvotes' : 'Downvotes' }} with time, voter, relationship, weight, exact or estimated value, target age and payout state, context and local actions</caption>
+            <caption class="sr-only">{{ isUp ? $t('votesPage.upvotesTableCaption') : $t('votesPage.downvotesTableCaption') }}</caption>
             <thead>
               <tr>
-                <th scope="col">Time</th>
-                <th scope="col">Voter</th>
-                <th scope="col">Relationship</th>
-                <th scope="col" class="dv-num">Weight</th>
-                <th scope="col" class="dv-num">{{ isUp ? 'Value' : 'Impact' }}</th>
-                <th scope="col">Target</th>
-                <th scope="col"><span class="sr-only">Actions</span></th>
+                <th scope="col">{{ $t('votesPage.time') }}</th>
+                <th scope="col">{{ $t('votesPage.voter') }}</th>
+                <th scope="col">{{ $t('votesPage.relationship') }}</th>
+                <th scope="col" class="dv-num">{{ $t('votesPage.weight') }}</th>
+                <th scope="col" class="dv-num">{{ isUp ? $t('votesPage.value') : $t('votesPage.impact') }}</th>
+                <th scope="col">{{ $t('votesPage.target') }}</th>
+                <th scope="col"><span class="sr-only">{{ $t('votesPage.actions') }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -686,26 +666,26 @@
                 <td>
                   <router-link :to="'/@' + row.voter">@{{ row.voter }}</router-link>
                   <q-icon v-if="isWatched(row.voter)" name="star" size="11px" class="dv-watched" aria-hidden="true" />
-                  <span v-if="isWatched(row.voter)" class="sr-only">Watched voter</span>
-                  <span v-if="noteForRow(row)" class="dv-note-dot" title="You have a private note" aria-hidden="true">●</span>
+                  <span v-if="isWatched(row.voter)" class="sr-only">{{ $t('votesPage.watchedVoter') }}</span>
+                  <span v-if="noteForRow(row)" class="dv-note-dot" :title="$t('votesPage.privateNoteTitle')" aria-hidden="true">●</span>
                 </td>
-                <td><q-badge :color="relationshipColor(row.voter)">{{ relationship(row.voter) }}</q-badge></td>
+                <td><q-badge :color="relationshipColor(row.voter)">{{ relationshipLabel(row.voter) }}</q-badge></td>
                 <td class="dv-num">{{ weightLabel(row.weight) }}</td>
                 <td class="dv-num">
                   <span :class="impactClass(row)" :title="impactTitle(row)">{{ impactLabel(row) }}</span>
-                  <small v-if="row.effective" class="dv-source">{{ row.impactConfidence === 'exact' ? 'exact' : 'est.' }}</small>
+                  <small v-if="row.effective" class="dv-source">{{ row.impactConfidence === 'exact' ? $t('votesPage.exact') : $t('votesPage.est') }}</small>
                 </td>
                 <td>
                   <router-link :to="targetLink(row.target)">{{ row.target }}</router-link>
                   <div class="dv-row-meta">
-                    <span>{{ postAgeLabel(row) }} after posting</span>
+                    <span>{{ $t('votesPage.afterPosting', { age: postAgeLabel(row) }) }}</span>
                     <q-badge :color="payoutColor(row)">{{ payoutLabel(row) }}</q-badge>
                   </div>
                 </td>
                 <td class="dv-row-action">
-                  <button type="button" class="dv-link" @click="openContext(row)">Context</button>
+                  <button type="button" class="dv-link" @click="openContext(row)">{{ $t('votesPage.context') }}</button>
                   <button type="button" class="dv-link" @click="toggleIgnored(row.voter)">
-                    {{ isIgnored(row.voter) ? 'Unignore' : 'Ignore voter' }}
+                    {{ isIgnored(row.voter) ? $t('votesPage.unignore') : $t('votesPage.ignoreVoter') }}
                   </button>
                 </td>
               </tr>
@@ -714,28 +694,28 @@
         </div>
 
         <div v-if="viewMode === 'table' && groupBy === 'none' && filtered.length > visibleCount" class="dv-more">
-          <q-btn flat no-caps color="primary" icon="expand_more" label="Show more rows" @click="showMoreRows" />
-          <span>Showing {{ visibleRowCount }} of {{ filtered.length }} matching rows.</span>
+          <q-btn flat no-caps color="primary" icon="expand_more" :label="$t('votesPage.showMoreRows')" @click="showMoreRows" />
+          <span>{{ $t('votesPage.showingRows', { shown: visibleRowCount, total: filtered.length }) }}</span>
         </div>
         <div v-if="hasMore || loadingOlder" class="dv-more">
           <template v-if="!loadAll">
-            <q-btn outline no-caps color="primary" icon="expand_more" label="Load older" :loading="loadingOlder" :disable="loading" @click="loadMore()" />
-            <q-btn flat no-caps color="primary" label="Load all older" :disable="loading || loadingOlder" @click="loadMore({ all: true })" />
+            <q-btn outline no-caps color="primary" icon="expand_more" :label="$t('votesPage.loadOlder')" :loading="loadingOlder" :disable="loading" @click="loadMore()" />
+            <q-btn flat no-caps color="primary" :label="$t('votesPage.loadAllOlder')" :disable="loading || loadingOlder" @click="loadMore({ all: true })" />
           </template>
-          <q-btn v-else flat no-caps color="negative" icon="stop" :label="stopLoading ? 'Stopping…' : 'Stop'" :disable="stopLoading" @click="stopLoading = true" />
-          <span v-if="loadingOlder && loadAll">Scanned {{ scannedLabel }} operations · {{ allVotes.length }} {{ voteNounPlural }}…</span>
-          <span v-else-if="loadingOlder">Loading older operations…</span>
-          <span v-else>Scanned {{ scannedLabel }} operations · {{ allVotes.length }} {{ voteNounPlural }}</span>
+          <q-btn v-else flat no-caps color="negative" icon="stop" :label="stopLoading ? $t('votesPage.stopping') : $t('votesPage.stop')" :disable="stopLoading" @click="stopLoading = true" />
+          <span v-if="loadingOlder && loadAll">{{ $t('votesPage.scannedOperationsLoading', { scanned: scannedLabel, count: allVotes.length, votes: voteNounPlural }) }}</span>
+          <span v-else-if="loadingOlder">{{ $t('votesPage.loadingOlderOperations') }}</span>
+          <span v-else>{{ $t('votesPage.scannedOperations', { scanned: scannedLabel, count: allVotes.length, votes: voteNounPlural }) }}</span>
         </div>
-        <p v-else-if="scanned" class="dv-more__end">End of the filtered vote history reached · {{ scannedLabel }} operations scanned.</p>
+        <p v-else-if="scanned" class="dv-more__end">{{ $t('votesPage.endOfHistory', { scanned: scannedLabel }) }}</p>
         <p v-if="olderError" class="dv-more__error" role="alert">
           <span>{{ olderError }}</span>
-          <q-btn v-if="hasMore" flat dense no-caps color="primary" icon="refresh" label="Retry" @click="loadMore()" />
+          <q-btn v-if="hasMore" flat dense no-caps color="primary" icon="refresh" :label="$t('votesPage.retry')" @click="loadMore()" />
         </p>
 
         <section v-if="ignoredVoters.length" class="dv-ignored" aria-labelledby="dv-ignored-title">
-          <h3 id="dv-ignored-title" class="dv-subtitle">Ignored voters</h3>
-          <p>Their rows are marked in this local view. The summary above still includes the raw chain activity.</p>
+          <h3 id="dv-ignored-title" class="dv-subtitle">{{ $t('votesPage.ignoredVoters') }}</h3>
+          <p>{{ $t('votesPage.ignoredVotersNote') }}</p>
           <button v-for="voter in ignoredVoters" :key="'ignored-' + voter" type="button" class="dv-chip" @click="toggleIgnored(voter)">
             @{{ voter }} ×
           </button>
@@ -747,41 +727,40 @@
       <q-card class="dv-context">
         <q-card-section v-if="contextRow" class="dv-context__head">
           <div>
-            <div class="dv-eyebrow">Vote context</div>
+            <div class="dv-eyebrow">{{ $t('votesPage.voteContext') }}</div>
             <h2 class="dv-context__title">@{{ contextRow.voter }} → {{ contextRow.target }}</h2>
             <p class="dv-note">{{ weightLabel(contextRow.weight) }} · {{ timeLabel(contextRow.timestamp) }} · {{ impactLabel(contextRow) }}</p>
           </div>
-          <q-btn flat round icon="close" aria-label="Close vote context" v-close-popup />
+          <q-btn flat round icon="close" :aria-label="$t('votesPage.closeVoteContext')" v-close-popup />
         </q-card-section>
         <q-card-section v-if="contextRow" class="dv-context__body">
           <div v-if="contextLoading" class="dv-state">
             <q-spinner-dots size="24px" />
-            <span>Reading comments…</span>
+            <span>{{ $t('votesPage.readingComments') }}</span>
           </div>
           <template v-else>
             <p v-if="contextError" class="dv-note dv-note--error">{{ contextError }}</p>
             <div class="dv-context__actions">
-              <q-btn outline no-caps color="primary" icon="travel_explore" :label="'Check voter’s recent ' + voteNounPlural" :loading="voterHistoryLoading" @click="loadVoterHistory" />
-              <q-btn flat no-caps :icon="isWatched(contextRow.voter) ? 'star' : 'star_border'" :label="isWatched(contextRow.voter) ? 'Watching' : 'Watch voter'" @click="toggleWatch(contextRow.voter)" />
-              <q-btn flat no-caps :to="voterLink(contextRow.voter)" label="Voter profile" />
-              <q-btn flat no-caps :to="postLink(contextRow)" label="Open post" />
+              <q-btn outline no-caps color="primary" icon="travel_explore" :label="$t('votesPage.checkVoterRecentVotes', { votes: voteNounPlural })" :loading="voterHistoryLoading" @click="loadVoterHistory" />
+              <q-btn flat no-caps :icon="isWatched(contextRow.voter) ? 'star' : 'star_border'" :label="isWatched(contextRow.voter) ? $t('votesPage.watching') : $t('votesPage.watchVoter')" @click="toggleWatch(contextRow.voter)" />
+              <q-btn flat no-caps :to="voterLink(contextRow.voter)" :label="$t('votesPage.voterProfile')" />
+              <q-btn flat no-caps :to="postLink(contextRow)" :label="$t('votesPage.openPost')" />
             </div>
             <div v-if="voterHistory" class="dv-note">
-              <strong>{{ voterHistory.total }}</strong> recent {{ voteNounPlural }} in {{ voterHistory.scanned }} scanned operations ·
-              <strong>{{ Math.round(voterHistory.share * 100) }}%</strong> on @{{ username }}.
-              <span v-if="voterHistory.hasMore">Sample only.</span>
+              {{ $t('votesPage.voterHistorySummary', { total: voterHistory.total, votes: voteNounPlural, scanned: voterHistory.scanned, percent: Math.round(voterHistory.share * 100), username }) }}
+              <span v-if="voterHistory.hasMore">{{ $t('votesPage.sampleOnly') }}</span>
               <ul v-if="voterHistory.targets.length" class="dv-context__targets">
                 <li v-for="entry in voterHistory.targets" :key="'vt-' + entry.target">{{ entry.target }} × {{ entry.count }}</li>
               </ul>
             </div>
             <p v-if="voterHistoryError" class="dv-note dv-note--error">{{ voterHistoryError }}</p>
             <section v-if="contextData?.voterComments.length" aria-labelledby="dv-context-voter">
-              <h3 id="dv-context-voter" class="dv-mini-title">Voter comments on this post</h3>
+              <h3 id="dv-context-voter" class="dv-mini-title">{{ $t('votesPage.voterCommentsOnPost') }}</h3>
               <article v-for="comment in contextData.voterComments" :key="comment.link" class="dv-comment">
                 <div class="dv-comment__meta">
-                  <span class="dv-relative" :class="comment.relativeToVote === 'before' ? 'dv-relative--before' : 'dv-relative--after'">{{ comment.relativeToVote }} the vote</span>
+                  <span class="dv-relative" :class="comment.relativeToVote === 'before' ? 'dv-relative--before' : 'dv-relative--after'">{{ relativeLabel(comment) }}</span>
                   <time>{{ timeLabel(comment.created) }}</time>
-                  <router-link :to="comment.link">Open comment</router-link>
+                  <router-link :to="comment.link">{{ $t('votesPage.openComment') }}</router-link>
                 </div>
                 <p>{{ comment.excerpt }}</p>
                 <div v-if="comment.keywords.length" class="dv-keywords">
@@ -789,25 +768,25 @@
                 </div>
               </article>
             </section>
-            <p v-else class="dv-note">No comment by @{{ contextRow.voter }} in this post’s current discussion.</p>
+            <p v-else class="dv-note">{{ $t('votesPage.noVoterComment', { voter: contextRow.voter }) }}</p>
             <section v-if="contextData?.authorReplies.length" aria-labelledby="dv-context-replies">
-              <h3 id="dv-context-replies" class="dv-mini-title">Author replies to the voter</h3>
+              <h3 id="dv-context-replies" class="dv-mini-title">{{ $t('votesPage.authorReplies') }}</h3>
               <article v-for="comment in contextData.authorReplies" :key="comment.link" class="dv-comment">
                 <div class="dv-comment__meta">
-                  <span class="dv-relative" :class="comment.relativeToVote === 'before' ? 'dv-relative--before' : 'dv-relative--after'">{{ comment.relativeToVote }} the vote</span>
+                  <span class="dv-relative" :class="comment.relativeToVote === 'before' ? 'dv-relative--before' : 'dv-relative--after'">{{ relativeLabel(comment) }}</span>
                   <time>{{ timeLabel(comment.created) }}</time>
-                  <router-link :to="comment.link">Open comment</router-link>
+                  <router-link :to="comment.link">{{ $t('votesPage.openComment') }}</router-link>
                 </div>
                 <p>{{ comment.excerpt }}</p>
               </article>
             </section>
             <section v-if="contextData?.otherComments.length" aria-labelledby="dv-context-other">
-              <h3 id="dv-context-other" class="dv-mini-title">Voter comments on the author’s other posts</h3>
+              <h3 id="dv-context-other" class="dv-mini-title">{{ $t('votesPage.otherComments') }}</h3>
               <article v-for="comment in contextData.otherComments" :key="comment.link" class="dv-comment">
                 <div class="dv-comment__meta">
-                  <span class="dv-relative" :class="comment.relativeToVote === 'before' ? 'dv-relative--before' : 'dv-relative--after'">{{ comment.relativeToVote }} the vote</span>
+                  <span class="dv-relative" :class="comment.relativeToVote === 'before' ? 'dv-relative--before' : 'dv-relative--after'">{{ relativeLabel(comment) }}</span>
                   <time>{{ timeLabel(comment.created) }}</time>
-                  <router-link :to="comment.parentLink">Open post</router-link>
+                  <router-link :to="comment.parentLink">{{ $t('votesPage.openPost') }}</router-link>
                 </div>
                 <p>{{ comment.excerpt }}</p>
                 <div v-if="comment.keywords.length" class="dv-keywords">
@@ -815,8 +794,8 @@
                 </div>
               </article>
             </section>
-            <h3 class="dv-mini-title">Your note</h3>
-            <q-input v-model="noteDraft.note" type="textarea" outlined dense autogrow maxlength="4000" label="Private note (stored on this device)" />
+            <h3 class="dv-mini-title">{{ $t('votesPage.yourNote') }}</h3>
+            <q-input v-model="noteDraft.note" type="textarea" outlined dense autogrow maxlength="4000" :label="$t('votesPage.privateNoteLabel')" />
             <div class="dv-tag-row">
               <q-btn
                 v-for="tag in noteTags"
@@ -831,10 +810,10 @@
               />
             </div>
             <div class="dv-context__actions">
-              <q-btn unelevated no-caps color="primary" label="Save note" @click="saveContextNote" />
-              <q-btn flat no-caps label="Remove" :disable="!noteForRow(contextRow)" @click="removeContextNote" />
+              <q-btn unelevated no-caps color="primary" :label="$t('votesPage.saveNote')" @click="saveContextNote" />
+              <q-btn flat no-caps :label="$t('common.remove')" :disable="!noteForRow(contextRow)" @click="removeContextNote" />
             </div>
-            <p class="dv-note">A {{ voteNoun }} has no on-chain reason. Comments are context, not proof. Notes stay on this device.</p>
+            <p class="dv-note">{{ $t('votesPage.noteFooter', { noun: voteNoun }) }}</p>
           </template>
         </q-card-section>
       </q-card>
@@ -991,6 +970,7 @@
 <script>
 import dayjs from 'src/utils/dayjs'
 import { markRaw } from 'vue'
+import { formatNumber, t } from 'src/i18n'
 import accountHeader from 'components/AccountHeader.vue'
 import ProfileSkin from 'components/theme/ProfileSkin.vue'
 import Sparkline from 'components/Sparkline.vue'
@@ -1113,13 +1093,6 @@ export default {
       targetFilter: '',
       impactFilter: 'all',
       noteFilter: false,
-      impactFilterOptions: [
-        { label: 'All impacts', value: 'all' },
-        { label: 'Effective only', value: 'effective' },
-        { label: 'Exact only', value: 'exact' },
-        { label: 'Estimated only', value: 'estimated' },
-        { label: 'After payout (signal)', value: 'after-payout' }
-      ],
       notes: {},
       noteTags: NOTE_TAGS,
       noteDraft: { note: '', tags: [] },
@@ -1148,36 +1121,7 @@ export default {
       watchedVoters: [],
       watchFilter: false,
       lastVisitAt: 0,
-      newOnly: false,
-      rangeOptions: [
-        { label: 'Last 7 days', value: '7' },
-        { label: 'Last 30 days', value: '30' },
-        { label: 'Last 90 days', value: '90' },
-        { label: 'All loaded', value: 'all' }
-      ],
-      relationshipOptions: [
-        { label: 'Any relationship', value: 'all' },
-        { label: 'Accounts I follow', value: 'follows' },
-        { label: 'Accounts I mute', value: 'muted' },
-        { label: 'My blacklist', value: 'blacklist' },
-        { label: 'Followed mute list', value: 'followed list' },
-        { label: 'Followed blacklist', value: 'followed blacklist' },
-        { label: 'Unknown', value: 'unknown' }
-      ],
-      weightOptions: [
-        { label: 'Any weight', value: '0' },
-        { label: 'At least 1%', value: '1' },
-        { label: 'At least 5%', value: '5' },
-        { label: 'At least 10%', value: '10' },
-        { label: 'At least 25%', value: '25' },
-        { label: 'At least 50%', value: '50' }
-      ],
-      groupOptions: [
-        { label: 'No grouping', value: 'none' },
-        { label: 'By voter', value: 'voter' },
-        { label: 'By target', value: 'target' },
-        { label: 'By day', value: 'day' }
-      ]
+      newOnly: false
     }
   },
   computed: {
@@ -1200,23 +1144,24 @@ export default {
       return this.kind === 'up'
     },
     voteNoun () {
-      return this.isUp ? 'upvote' : 'downvote'
+      return t(this.isUp ? 'votesPage.upvoteNoun' : 'votesPage.downvoteNoun')
     },
     voteNounPlural () {
-      return this.isUp ? 'upvotes' : 'downvotes'
+      return t(this.isUp ? 'votesPage.upvotesNoun' : 'votesPage.downvotesNoun')
+    },
+    directionLabel () {
+      return t(this.direction === 'given' ? 'votesPage.directionGiven' : 'votesPage.directionReceived')
     },
     voteTitle () {
-      return this.isUp ? 'Upvote activity' : 'Downvote transparency'
+      return t(this.isUp ? 'votesPage.upvoteActivityTitle' : 'votesPage.downvoteTransparencyTitle')
     },
     voteIntro () {
-      return this.isUp
-        ? 'Public chain activity, grouped for review. An upvote is support, not a quality claim; local filters change this view, not the chain.'
-        : 'Public chain activity, grouped for review. A downvote is a signal, not a verdict; a local ignored voter changes the view, not the chain.'
+      return t(this.isUp ? 'votesPage.voteIntroUp' : 'votesPage.voteIntroDown')
     },
     voteScopeDescription () {
       return this.direction === 'given'
-        ? 'votes cast by @' + this.username
-        : 'votes on @' + this.username + '’s posts'
+        ? t('votesPage.scopeGiven', { username: this.username })
+        : t('votesPage.scopeReceived', { username: this.username })
     },
     allVotes () {
       return votesFor(this.rows, this.username, this.direction, this.kind)
@@ -1255,9 +1200,8 @@ export default {
       const pending = this.curationTracker.pending
       const count = Number(pending.count) || 0
       const candidates = Math.max(count, Number(pending.candidates) || 0)
-      const votes = count === 1 ? 'vote' : 'votes'
-      if (candidates > count) return count + ' of ' + candidates + ' maturing ' + votes
-      return count + ' maturing ' + votes
+      if (candidates > count) return t('votesPage.maturingVotesOf', { count, candidates })
+      return t('votesPage.maturingVotes', { count })
     },
     curationTracker () {
       return buildCurationTracker({
@@ -1287,9 +1231,55 @@ export default {
       const value = Number(this.range)
       return Number.isFinite(value) && value > 0 ? value : 0
     },
+    rangeOptions () {
+      return [
+        { label: t('votesPage.range7'), value: '7' },
+        { label: t('votesPage.range30'), value: '30' },
+        { label: t('votesPage.range90'), value: '90' },
+        { label: t('votesPage.rangeAll'), value: 'all' }
+      ]
+    },
+    relationshipOptions () {
+      return [
+        { label: t('votesPage.relAny'), value: 'all' },
+        { label: t('votesPage.relFollows'), value: 'follows' },
+        { label: t('votesPage.relMuted'), value: 'muted' },
+        { label: t('votesPage.relBlacklist'), value: 'blacklist' },
+        { label: t('votesPage.relFollowedList'), value: 'followed list' },
+        { label: t('votesPage.relFollowedBlacklist'), value: 'followed blacklist' },
+        { label: t('votesPage.relUnknown'), value: 'unknown' }
+      ]
+    },
+    weightOptions () {
+      return [
+        { label: t('votesPage.weightAny'), value: '0' },
+        { label: t('votesPage.weightAtLeast1'), value: '1' },
+        { label: t('votesPage.weightAtLeast5'), value: '5' },
+        { label: t('votesPage.weightAtLeast10'), value: '10' },
+        { label: t('votesPage.weightAtLeast25'), value: '25' },
+        { label: t('votesPage.weightAtLeast50'), value: '50' }
+      ]
+    },
+    groupOptions () {
+      return [
+        { label: t('votesPage.groupNone'), value: 'none' },
+        { label: t('votesPage.groupVoter'), value: 'voter' },
+        { label: t('votesPage.groupTarget'), value: 'target' },
+        { label: t('votesPage.groupDay'), value: 'day' }
+      ]
+    },
+    impactFilterOptions () {
+      return [
+        { label: t('votesPage.impactAll'), value: 'all' },
+        { label: t('votesPage.impactEffective'), value: 'effective' },
+        { label: t('votesPage.impactExact'), value: 'exact' },
+        { label: t('votesPage.impactEstimated'), value: 'estimated' },
+        { label: t('votesPage.impactAfterPayout'), value: 'after-payout' }
+      ]
+    },
     rangeLabel () {
       const match = this.rangeOptions.find(option => option.value === this.range)
-      return match ? match.label : 'Loaded history'
+      return match ? match.label : t('votesPage.loadedHistory')
     },
     effectiveRangeDays () {
       if (this.rangeDays) return this.rangeDays
@@ -1405,7 +1395,7 @@ export default {
       return JSON.stringify(this.normalizedFilters)
     },
     scannedLabel () {
-      return Math.max(0, Number(this.scanned) || 0).toLocaleString('en-US')
+      return formatNumber(Math.max(0, Number(this.scanned) || 0))
     },
     coordination () {
       return this.isUp ? null : coordinationEvidence(this.allVotes)
@@ -1596,10 +1586,10 @@ export default {
   methods: {
     setMeta () {
       const noun = this.voteNounPlural
-      const path = '/@' + this.username + '/' + noun
+      const path = '/@' + this.username + '/' + (this.isUp ? 'upvotes' : 'downvotes')
       setPageMeta({
-        title: '@' + this.username + ' ' + noun + ' — voter and target transparency — banksia.io',
-        description: 'Public ' + this.voteNoun + ' activity for @' + this.username + ' on banksia.io, with voter, weight, exact or estimated dollar value, timing, comment context, target payout state and local notes.',
+        title: t('votesPage.metaTitle', { username: this.username, votes: noun }),
+        description: t('votesPage.metaDescription', { noun: this.voteNoun, username: this.username }),
         url: path
       })
     },
@@ -1631,7 +1621,7 @@ export default {
         : Number(result.nextCursor)
       if (this.cursor >= 0 && result.hasMore && (next === null || !Number.isFinite(next) || next >= this.cursor)) {
         this.hasMore = false
-        this.olderError = 'History stopped advancing; older loading was stopped to avoid a loop.'
+        this.olderError = t('votesPage.errorHistoryStopped')
         return
       }
       this.cursor = Number.isFinite(next) ? next : null
@@ -1654,7 +1644,7 @@ export default {
           await this.appendHistoryPage({ force, requestId })
         }
       } catch (error) {
-        if (requestId === this.historyRequest) this.error = error?.message || 'Could not load ' + this.voteNoun + ' history.'
+        if (requestId === this.historyRequest) this.error = error?.message || t('votesPage.errorLoadHistory', { noun: this.voteNoun })
       } finally {
         if (requestId === this.historyRequest) this.loading = false
       }
@@ -1683,7 +1673,7 @@ export default {
           if (all) await this.$nextTick()
         }
       } catch (error) {
-        if (requestId === this.historyRequest) this.olderError = error?.message || 'Could not load older ' + this.voteNoun + ' history.'
+        if (requestId === this.historyRequest) this.olderError = error?.message || t('votesPage.errorLoadOlderHistory', { noun: this.voteNoun })
       } finally {
         if (requestId === this.historyRequest) {
           this.loadingOlder = false
@@ -1803,10 +1793,10 @@ export default {
         for (const target of targets) this.pendingTargets.delete(target)
         for (const target of result.failed) this.failedTargets.add(target)
         if (result.failed.length) {
-          this.impactError = result.failed.length + ' target post' + (result.failed.length === 1 ? '' : 's') + ' could not be read. Retry to improve exact coverage.'
+          this.impactError = t('votesPage.targetPostsFailed', { count: result.failed.length })
         }
       } catch (error) {
-        if (requestId === this.impactRequest) this.impactError = error?.message || 'Could not read target posts.'
+        if (requestId === this.impactRequest) this.impactError = error?.message || t('votesPage.errorReadTargetPosts')
         for (const target of targets) this.pendingTargets.delete(target)
       } finally {
         if (requestId === this.impactRequest) this.impactLoading = false
@@ -1823,7 +1813,7 @@ export default {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '—'
       if (number < 0.01) return approximate ? '≈ <$0.01' : '<$0.01'
-      const money = number.toLocaleString('en-US', {
+      const money = formatNumber(number, {
         style: 'currency',
         currency: 'USD',
         minimumFractionDigits: 2,
@@ -1835,17 +1825,17 @@ export default {
       const number = Number(value)
       if (!Number.isFinite(number) || number <= 0) return '—'
       if (number < 0.001) return '<0.001 HP'
-      return number.toLocaleString('en-US', { maximumFractionDigits: 3, minimumFractionDigits: 0 }) + ' HP'
+      return formatNumber(number, { maximumFractionDigits: 3, minimumFractionDigits: 0 }) + ' HP'
     },
     curationPostValue (post) {
       return Number(post?.rewardUsd) > 0 ? Number(post.rewardUsd) : Number(post?.rewardHp) || 0
     },
     impactLabel (row) {
       if (row.effective) return this.moneyLabel(row.impactUsd, { approximate: row.impactConfidence !== 'exact' })
-      if (row.afterPayout) return 'Signal'
-      if (row.superseded) return 'Superseded'
-      if (row.offset) return 'Offset'
-      if (row.inactive) return 'Inactive'
+      if (row.afterPayout) return t('votesPage.impactSignal')
+      if (row.superseded) return t('votesPage.impactSuperseded')
+      if (row.offset) return t('votesPage.impactOffset')
+      if (row.inactive) return t('votesPage.impactInactive')
       return '—'
     },
     impactClass (row) {
@@ -1857,8 +1847,8 @@ export default {
       const parts = []
       if (row.impactReason) parts.push(row.impactReason)
       if (row.voteRshares) parts.push(this.compactNumber(row.voteRshares) + ' rshares')
-      if (row.afterPayout) parts.push('No payout impact')
-      return parts.join(' · ') || 'No impact data'
+      if (row.afterPayout) parts.push(t('votesPage.noPayoutImpact'))
+      return parts.join(' · ') || t('votesPage.noImpactData')
     },
     postAgeLabel (row) {
       const hours = Number(row.postAgeHours)
@@ -1868,10 +1858,10 @@ export default {
       return (hours / 24).toFixed(1) + 'd'
     },
     payoutLabel (row) {
-      if (row.afterPayout) return 'after payout'
-      if (row.payoutState === 'paid') return 'paid'
-      if (row.payoutState === 'pending') return 'pending'
-      return 'unknown'
+      if (row.afterPayout) return t('votesPage.payoutAfterPayout')
+      if (row.payoutState === 'paid') return t('votesPage.payoutPaid')
+      if (row.payoutState === 'pending') return t('votesPage.payoutPending')
+      return t('votesPage.payoutUnknown')
     },
     payoutColor (row) {
       if (row.afterPayout) return 'orange-9'
@@ -1953,14 +1943,14 @@ export default {
           : { comments: [], count: 0, windowDays: 14 }
         this.contextData = mergeVoteContext(target, elsewhere)
         if (discussionResult.status === 'rejected' && commentsResult.status === 'rejected') {
-          this.contextError = 'Could not read the discussion or the voter’s comment feed.'
+          this.contextError = t('votesPage.errorReadDiscussionOrComments')
         } else if (discussionResult.status === 'rejected') {
-          this.contextError = 'The target discussion could not be read; showing the voter’s other comments.'
+          this.contextError = t('votesPage.errorTargetDiscussion')
         } else if (commentsResult.status === 'rejected') {
-          this.contextError = 'The voter’s other comments could not be read; the target discussion is shown.'
+          this.contextError = t('votesPage.errorOtherComments')
         }
       } catch (error) {
-        if (requestId === this.contextRequest) this.contextError = error?.message || 'Could not load comment context.'
+        if (requestId === this.contextRequest) this.contextError = error?.message || t('votesPage.errorLoadContext')
       } finally {
         if (requestId === this.contextRequest) this.contextLoading = false
       }
@@ -1993,7 +1983,7 @@ export default {
             .map(([target, count]) => ({ target, count }))
         }
       } catch (error) {
-        this.voterHistoryError = error?.message || 'Could not read the voter’s recent votes.'
+        this.voterHistoryError = error?.message || t('votesPage.errorLoadVoterHistory')
       } finally {
         this.voterHistoryLoading = false
       }
@@ -2002,13 +1992,13 @@ export default {
       if (!this.contextRow) return
       const hasContent = Boolean(this.noteDraft.note.trim() || this.noteDraft.tags.length)
       this.notes = saveNote(this.scopeKey, this.rowKey(this.contextRow), this.noteDraft)
-      this.$q.notify({ type: 'positive', message: hasContent ? 'Note saved locally.' : 'Note cleared.', position: 'top' })
+      this.$q.notify({ type: 'positive', message: hasContent ? t('votesPage.noteSaved') : t('votesPage.noteCleared'), position: 'top' })
     },
     removeContextNote () {
       if (!this.contextRow) return
       this.notes = removeDownvoteNote(this.scopeKey, this.rowKey(this.contextRow))
       this.noteDraft = { note: '', tags: [] }
-      this.$q.notify({ type: 'info', message: 'Note removed.', position: 'top' })
+      this.$q.notify({ type: 'info', message: t('votesPage.noteRemoved'), position: 'top' })
     },
     closeContext () {
       this.contextOpen = false
@@ -2026,11 +2016,11 @@ export default {
         this.rewards = { ...rewards, days, truncated: result.truncated, failed: result.failed || '' }
         this.rewardsComparison = compareVoteToRewards(this.filteredImpactSummary, rewards, { finalOnly: true, kind: this.kind })
         const notices = []
-        if (!hiveUsd) notices.push('Price feed unavailable; HIVE and HP rewards are excluded from the comparison.')
-        if (result.truncated) notices.push('Reward history is a sample; the comparison is approximate.')
+        if (!hiveUsd) notices.push(t('votesPage.rewardComparisonNoPrice'))
+        if (result.truncated) notices.push(t('votesPage.rewardComparisonSample'))
         this.rewardsError = notices.join(' ')
       } catch (error) {
-        this.rewardsError = error?.message || 'Could not read the reward history.'
+        this.rewardsError = error?.message || t('votesPage.errorRewardHistory')
       } finally {
         this.rewardsLoading = false
       }
@@ -2055,7 +2045,7 @@ export default {
       } catch (error) {
         if (requestId === this.curationRequest) {
           this.curationRewards = []
-          this.curationError = error?.message || 'Curation rewards could not be loaded.'
+          this.curationError = error?.message || t('votesPage.errorCurationRewards')
         }
       } finally {
         if (requestId === this.curationRequest) this.curationLoading = false
@@ -2071,7 +2061,7 @@ export default {
         rangeLabel: this.rangeLabel
       })
       this.download(voteReportFilename(this.username, this.direction, this.kind, 'csv'), csv, 'text/csv')
-      this.$q.notify({ type: 'positive', message: 'CSV exported.', position: 'top' })
+      this.$q.notify({ type: 'positive', message: t('votesPage.csvExported'), position: 'top' })
     },
     async copyReport () {
       const markdown = buildDownvoteReport({
@@ -2096,9 +2086,9 @@ export default {
       })
       try {
         await navigator.clipboard.writeText(markdown)
-        this.$q.notify({ type: 'positive', message: 'Report copied to the clipboard.', position: 'top' })
+        this.$q.notify({ type: 'positive', message: t('votesPage.reportCopied'), position: 'top' })
       } catch {
-        this.$q.notify({ type: 'negative', message: 'Could not copy the report. Use Export CSV instead.', position: 'top' })
+        this.$q.notify({ type: 'negative', message: t('votesPage.reportCopyFailed'), position: 'top' })
       }
     },
     download (filename, text, type) {
@@ -2213,28 +2203,28 @@ export default {
       const resolved = this.$router.resolve({ path: this.$route.path, query: this.filtersToQuery() })
       const url = window.location.origin + resolved.href
       navigator.clipboard.writeText(url)
-        .then(() => this.$q.notify({ type: 'positive', message: 'Filter link copied.', position: 'top' }))
-        .catch(() => this.$q.notify({ type: 'negative', message: 'Could not copy the filter link.', position: 'top' }))
+        .then(() => this.$q.notify({ type: 'positive', message: t('votesPage.filterLinkCopied'), position: 'top' }))
+        .catch(() => this.$q.notify({ type: 'negative', message: t('votesPage.filterLinkCopyFailed'), position: 'top' }))
     },
     viewSummary (filters = this.normalizedFilters) {
       const parts = []
       const range = this.rangeOptions.find(option => option.value === filters.range)
       if (range) parts.push(range.label)
-      parts.push(filters.dir === 'given' ? 'given' : 'received')
-      if (filters.view === 'feed') parts.push('post feed')
+      parts.push(t(filters.dir === 'given' ? 'votesPage.directionGiven' : 'votesPage.directionReceived'))
+      if (filters.view === 'feed') parts.push(t('votesPage.postFeedSummary'))
       if (filters.voter) parts.push('@' + filters.voter)
       if (filters.target) parts.push(filters.target)
       const impact = this.impactFilterOptions.find(option => option.value === filters.impact)
       if (impact && filters.impact !== 'all') parts.push(impact.label)
-      if (filters.notes) parts.push('with notes')
-      if (filters.watch) parts.push('watched voters')
-      if (filters.new) parts.push('new only')
+      if (filters.notes) parts.push(t('votesPage.viewWithNotes'))
+      if (filters.watch) parts.push(t('votesPage.viewWatchedVoters'))
+      if (filters.new) parts.push(t('votesPage.viewNewOnly'))
       return parts.join(' · ').slice(0, 120)
     },
     promptSaveView () {
       this.$q.dialog({
-        title: 'Save view',
-        message: 'Name this filter combination.',
+        title: t('votesPage.saveViewTitle'),
+        message: t('votesPage.saveViewMessage'),
         prompt: { model: '', type: 'text' },
         cancel: true,
         persistent: true
@@ -2242,17 +2232,17 @@ export default {
         const label = String(name || '').trim()
         if (!label) return
         this.savedViews = saveView(this.scopeKey, label, this.filtersToQuery(), this.viewSummary())
-        this.$q.notify({ type: 'positive', message: 'View saved.', position: 'top' })
+        this.$q.notify({ type: 'positive', message: t('votesPage.viewSaved'), position: 'top' })
       })
     },
     loadView (view) {
       this.applyQueryFilters(view.filters)
       this.syncQueryFilters()
-      this.$q.notify({ type: 'info', message: 'View loaded.', position: 'top' })
+      this.$q.notify({ type: 'info', message: t('votesPage.viewLoaded'), position: 'top' })
     },
     deleteView (name) {
       this.savedViews = removeSavedView(this.scopeKey, name)
-      this.$q.notify({ type: 'info', message: 'View removed.', position: 'top' })
+      this.$q.notify({ type: 'info', message: t('votesPage.viewRemoved'), position: 'top' })
     },
     isWatched (voter) {
       return this.watchedVoters.includes(String(voter || '').trim().replace(/^@/, '').toLowerCase())
@@ -2260,13 +2250,13 @@ export default {
     toggleWatch (voter) {
       this.watchedVoters = toggleWatched(this.scopeKey, voter)
       const watched = this.isWatched(voter)
-      this.$q.notify({ type: 'info', message: watched ? 'Voter watched.' : 'Voter unwatched.', position: 'top' })
+      this.$q.notify({ type: 'info', message: watched ? t('votesPage.voterWatched') : t('votesPage.voterUnwatched'), position: 'top' })
     },
     markSeen () {
       this.lastVisitAt = saveLastVisit(this.scopeKey, this.username, Date.now(), this.kind)
       this.newOnly = false
       this.firstVisit = false
-      this.$q.notify({ type: 'positive', message: 'Marked as seen.', position: 'top' })
+      this.$q.notify({ type: 'positive', message: t('votesPage.markedSeen'), position: 'top' })
     },
     heatStyle (cell) {
       const max = this.voterWeek.maxCount || 0
@@ -2292,11 +2282,11 @@ export default {
         this.rewardFund = valuation.rewardFund
         this.medianHistory = valuation.medianHistory
         this.valuationError = valuation.rewardFundUnavailable || valuation.priceUnavailable
-          ? 'Dollar estimates are unavailable: the reward fund or price feed could not be read.'
+          ? t('votesPage.valuationUnavailableShort')
           : ''
       } catch (error) {
         if (requestId !== this.valuationRequest) return
-        this.valuationError = error?.message || 'Could not estimate the dollar impact.'
+        this.valuationError = error?.message || t('votesPage.errorEstimateImpact')
       } finally {
         if (requestId === this.valuationRequest) this.valuationLoading = false
       }
@@ -2306,6 +2296,18 @@ export default {
     },
     relationship (voter) {
       return relationshipFor(voter, this.moderation.context)
+    },
+    relationshipLabel (voter) {
+      const value = this.relationship(voter)
+      if (value === 'follows') return t('votesPage.relationshipFollows')
+      if (value === 'muted') return t('votesPage.relationshipMuted')
+      if (value === 'blacklist') return t('votesPage.relationshipBlacklist')
+      if (value === 'followed list') return t('votesPage.relationshipFollowedList')
+      if (value === 'followed blacklist') return t('votesPage.relationshipFollowedBlacklist')
+      return t('votesPage.relationshipUnknown')
+    },
+    relativeLabel (comment) {
+      return t(comment?.relativeToVote === 'before' ? 'votesPage.beforeTheVote' : 'votesPage.afterTheVote')
     },
     relationshipColor (voter) {
       const value = this.relationship(voter)

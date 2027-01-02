@@ -5,17 +5,19 @@
 // in, which tab should open first, and which single action the page should lead
 // with. It contains no Vue and no DOM so every rule is unit tested.
 
+import { t } from '../../i18n'
+
 export const RECOVERY_CONSOLE_TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'review', label: 'Review' },
-  { id: 'recover', label: 'Recover' },
-  { id: 'harden', label: 'Harden' }
+  { id: 'overview', get label () { return t('accountHeader.tabOverview') } },
+  { id: 'review', get label () { return t('recoveryFindingsCard.review') } },
+  { id: 'recover', get label () { return t('recoveryConsole.tab.recover') } },
+  { id: 'harden', get label () { return t('recoveryConsole.tab.harden') } }
 ]
 
 export const RECOVERY_CONSOLE_MODE_LABELS = {
-  checkup: 'Checkup',
-  incident: 'Incident',
-  trustee: 'Trustee'
+  get checkup () { return t('recoveryConsole.mode.checkup') },
+  get incident () { return t('recoveryConsole.mode.incident') },
+  get trustee () { return t('recoveryAccountCard.eyebrow') }
 }
 
 /**
@@ -45,27 +47,27 @@ export const RECOVERY_ACTION_TARGETS = {
 }
 
 const ACTION_LABELS = {
-  'open-owner-timeline': 'Review timeline',
-  'open-recovery-window': 'Review recovery steps',
-  'review-recovery-request': 'Review request',
-  'change-recovery-account': 'Change recovery account',
-  'review-recovery-account-change': 'Review pending change',
-  'review-voting-rights': 'Review voting rights',
-  'edit-owner-authority': 'Prepare owner change',
-  'edit-active-authority': 'Edit active authority',
-  'review-key-reuse': 'Review key reuse',
-  'explain-recovery': 'See recovery options',
-  'open-safety': 'Open safety check',
-  'witness-settings': 'Open witness settings',
-  'cancel-powerdown': 'Stop power-down',
-  'review-recurring': 'Review recurring transfers',
-  'review-orders': 'Review open orders',
-  'review-savings': 'Review savings withdrawals',
-  'review-withdraw-routes': 'Review withdrawal routes',
-  'clear-proxy': 'Clear voting proxy',
-  'mark-baseline': 'Mark authorities trusted',
-  'open-key-age': 'Review key age',
-  'open-owner-drill': 'Run owner key drill'
+  get 'open-owner-timeline' () { return t('recoveryConsole.action.openOwnerTimeline') },
+  get 'open-recovery-window' () { return t('recoveryConsole.action.openRecoveryWindow') },
+  get 'review-recovery-request' () { return t('recoveryConsole.action.reviewRecoveryRequest') },
+  get 'change-recovery-account' () { return t('recoveryConsole.action.changeRecoveryAccount') },
+  get 'review-recovery-account-change' () { return t('recoveryConsole.action.reviewRecoveryAccountChange') },
+  get 'review-voting-rights' () { return t('recoveryConsole.action.reviewVotingRights') },
+  get 'edit-owner-authority' () { return t('recoveryConsole.action.editOwnerAuthority') },
+  get 'edit-active-authority' () { return t('recoveryConsole.action.editActiveAuthority') },
+  get 'review-key-reuse' () { return t('recoveryConsole.action.reviewKeyReuse') },
+  get 'explain-recovery' () { return t('recoveryConsole.action.explainRecovery') },
+  get 'open-safety' () { return t('recoveryConsole.action.openSafety') },
+  get 'witness-settings' () { return t('recoveryConsole.action.witnessSettings') },
+  get 'cancel-powerdown' () { return t('recoveryConsole.action.cancelPowerdown') },
+  get 'review-recurring' () { return t('recoveryConsole.action.reviewRecurring') },
+  get 'review-orders' () { return t('recoveryConsole.action.reviewOrders') },
+  get 'review-savings' () { return t('recoveryConsole.action.reviewSavings') },
+  get 'review-withdraw-routes' () { return t('recoveryConsole.action.reviewWithdrawRoutes') },
+  get 'clear-proxy' () { return t('recoveryConsole.action.clearProxy') },
+  get 'mark-baseline' () { return t('recoveryConsole.action.markBaseline') },
+  get 'open-key-age' () { return t('recoveryConsole.action.openKeyAge') },
+  get 'open-owner-drill' () { return t('recoveryConsole.action.openOwnerDrill') }
 }
 
 const FINDING_TAB_FALLBACK = {
@@ -95,7 +97,7 @@ export function recoveryActionTab (action = '') {
 }
 
 export function recoveryActionLabel (action = '') {
-  return ACTION_LABELS[action] || 'Review'
+  return ACTION_LABELS[action] || t('recoveryFindingsCard.review')
 }
 
 export function recoveryFindingTab (finding = {}) {
@@ -186,9 +188,9 @@ export function recoveryNextAction ({
   if (normalised === 'trustee') {
     if (activeRequest) {
       return actionForFinding(find('recovery-request-active')) || {
-        title: 'A recovery request is active',
-        detail: 'Review the request and confirm it is the one you intended to file.',
-        label: 'Review the request',
+        title: t('recoveryConsole.next.trusteeActiveTitle'),
+        detail: t('recoveryConsole.next.trusteeActiveDetail'),
+        label: t('recoveryConsole.next.reviewRequest'),
         action: 'review-recovery-request',
         tab: 'recover',
         anchor: 'recovery-trustee',
@@ -196,11 +198,13 @@ export function recoveryNextAction ({
       }
     }
     return {
-      title: hasIncomingPacket ? 'Verify this trustee request' : 'Verify and file a trustee request',
+      title: hasIncomingPacket
+        ? t('recoveryConsole.next.trusteeIncomingTitle')
+        : t('recoveryConsole.next.trusteeFileTitle'),
       detail: hasIncomingPacket
-        ? 'Check the comparison code and owner proof, then file the request with your active key.'
-        : 'Create a public request link, verify the owner proof and file it with your active key.',
-      label: 'Open trustee request',
+        ? t('recoveryConsole.next.trusteeIncomingDetail')
+        : t('recoveryConsole.next.trusteeFileDetail'),
+      label: t('recoveryConsole.next.openTrusteeRequest'),
       action: 'review-recovery-request',
       tab: 'recover',
       anchor: 'recovery-trustee',
@@ -210,17 +214,17 @@ export function recoveryNextAction ({
 
   if (normalised === 'incident') {
     if (activeRequest) {
-      const next = actionForFinding(find('recovery-request-active'), 'Review the request')
+      const next = actionForFinding(find('recovery-request-active'), t('recoveryConsole.next.reviewRequest'))
       if (next) return next
     }
     const mismatch = find('authority-baseline-mismatch')
-    if (mismatch) return actionForFinding(mismatch, 'Review authority changes')
+    if (mismatch) return actionForFinding(mismatch, t('recoveryConsole.next.reviewAuthorityChanges'))
     const critical = list.find(finding => finding.severity === 'critical')
     if (critical) {
       return actionForFinding(critical) || {
         title: critical.label,
         detail: critical.detail,
-        label: 'Review urgent signal',
+        label: t('recoveryConsole.next.reviewUrgent'),
         action: '',
         tab: 'review',
         anchor: 'recovery-findings',
@@ -229,9 +233,9 @@ export function recoveryNextAction ({
     }
     if (recoveryMode) {
       return {
-        title: 'Recovery mode is on',
-        detail: 'Auto-send is paused. Review the recovery steps and finish the incident before changing keys.',
-        label: 'Review recovery steps',
+        title: t('recoveryConsole.next.recoveryModeTitle'),
+        detail: t('recoveryConsole.next.recoveryModeDetail'),
+        label: t('recoveryConsole.action.openRecoveryWindow'),
         action: 'open-recovery-window',
         tab: 'recover',
         anchor: 'recovery-trustee',
@@ -239,11 +243,11 @@ export function recoveryNextAction ({
       }
     }
     const warning = list.find(finding => finding.severity === 'warning')
-    if (warning) return actionForFinding(warning, 'Review suggested action')
+    if (warning) return actionForFinding(warning, t('recoveryConsole.next.reviewSuggested'))
     return {
-      title: 'No urgent signal found',
-      detail: 'Nothing critical is visible right now. Review the authority timeline before you relax.',
-      label: 'Review the timeline',
+      title: t('recoveryConsole.next.noUrgentTitle'),
+      detail: t('recoveryConsole.next.noUrgentDetail'),
+      label: t('recoveryConsole.next.reviewTimeline'),
       action: 'open-owner-timeline',
       tab: 'review',
       anchor: 'authority-timeline',
@@ -255,9 +259,9 @@ export function recoveryNextAction ({
   if (trusteeIssue) return actionForFinding(trusteeIssue)
   if (!ownerVerification?.at && isSelf) {
     return {
-      title: 'Prove you still hold an owner key',
-      detail: 'Run the local recovery drill. It verifies a signature against your owner authority without exposing the key.',
-      label: 'Run owner key drill',
+      title: t('recoveryConsole.next.ownerDrillTitle'),
+      detail: t('recoveryConsole.next.ownerDrillDetail'),
+      label: t('recoveryConsole.action.openOwnerDrill'),
       action: 'open-owner-drill',
       tab: 'recover',
       anchor: 'recovery-drill',
@@ -266,9 +270,9 @@ export function recoveryNextAction ({
   }
   if (!baseline?.fingerprint && isSelf) {
     return {
-      title: 'Save a trusted authority baseline',
-      detail: 'Mark the current public authorities as trusted so a later change is visible immediately.',
-      label: 'Mark authorities trusted',
+      title: t('recoveryConsole.next.baselineTitle'),
+      detail: t('recoveryConsole.next.baselineDetail'),
+      label: t('recoveryConsole.action.markBaseline'),
       action: 'mark-baseline',
       tab: 'harden',
       anchor: 'recovery-baseline',
@@ -277,9 +281,9 @@ export function recoveryNextAction ({
   }
   if (keyAge?.hasAttention) {
     return {
-      title: 'Some keys have not changed in a long time',
-      detail: 'Review the owner, active, posting and memo ages. Banksia recommends only; it never rotates a key.',
-      label: 'Review key age',
+      title: t('recoveryConsole.next.keyAgeTitle'),
+      detail: t('recoveryConsole.next.keyAgeDetail'),
+      label: t('recoveryConsole.action.openKeyAge'),
       action: 'open-key-age',
       tab: 'review',
       anchor: 'recovery-key-age',
@@ -287,9 +291,9 @@ export function recoveryNextAction ({
     }
   }
   return {
-    title: 'No urgent action',
-    detail: 'Keep a recent owner key, a trustee you can reach and an offline backup. Review key hygiene when convenient.',
-    label: 'Review key hygiene',
+    title: t('recoveryConsole.next.noActionTitle'),
+    detail: t('recoveryConsole.next.noActionDetail'),
+    label: t('recoveryConsole.next.reviewHygiene'),
     action: 'open-key-age',
     tab: 'review',
     anchor: 'recovery-key-age',

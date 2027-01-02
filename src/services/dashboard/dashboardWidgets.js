@@ -20,6 +20,7 @@ import {
 import { buildPortfolio, formatUsd, tidyAmount } from '../wallet/wallet'
 import { hbdDebtRatio, parseAsset, participationRate, participationStatus } from '../network'
 import { notificationCategory, notificationPath, plainNotificationMessage } from '../notifications'
+import { t } from '../../i18n'
 
 /** A price pair from `getHivePrices()`, with a safe default. */
 function price (prices, id) {
@@ -61,7 +62,7 @@ export function walletWidgetSummary (account, globalProps, hive, hbd) {
       { id: 'hive', label: 'HIVE', amount: tidyAmount(portfolio.liquidHive.toFixed(3) + ' HIVE'), usd: formatUsd(portfolio.liquidHiveUsd), usdValue: portfolio.liquidHiveUsd },
       { id: 'hbd', label: 'HBD', amount: tidyAmount(portfolio.liquidHbd.toFixed(3) + ' HBD'), usd: formatUsd(portfolio.liquidHbdUsd), usdValue: portfolio.liquidHbdUsd },
       { id: 'hp', label: 'HP', amount: tidyAmount(portfolio.stakedHive.toFixed(3) + ' HP'), usd: formatUsd(portfolio.stakedHiveUsd), usdValue: portfolio.stakedHiveUsd },
-      { id: 'savings', label: 'Savings', amount: tidyAmount(portfolio.savingsHbd.toFixed(3) + ' HBD'), usd: formatUsd(portfolio.savingsHbdUsd), usdValue: portfolio.savingsHbdUsd }
+      { id: 'savings', label: t('walletPage.savingsBadge'), amount: tidyAmount(portfolio.savingsHbd.toFixed(3) + ' HBD'), usd: formatUsd(portfolio.savingsHbdUsd), usdValue: portfolio.savingsHbdUsd }
     ],
     rewards: {
       has: portfolio.pendingHp > 0 || portfolio.pendingHive > 0 || portfolio.pendingHbd > 0,
@@ -116,7 +117,9 @@ export function myWitnessPosition (witnesses, owner, globalProps) {
     inTopTwenty: me.rank <= 20,
     cutoffHp,
     gapHp,
-    gapLabel: me.rank <= 20 ? 'In the top 20' : 'Gap to #20: ' + formatHp(gapHp),
+    gapLabel: me.rank <= 20
+      ? t('dashboardWidgets.inTopTwenty')
+      : t('dashboardWidgets.gapToTwenty', { gap: formatHp(gapHp) }),
     progress: cutoff > 0 ? Math.min(100, (me.votes / cutoff.votes) * 100) : 100
   }
 }

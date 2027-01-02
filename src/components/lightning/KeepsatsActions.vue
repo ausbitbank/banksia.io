@@ -1,12 +1,9 @@
 <template>
   <details class="keepsats-actions">
-    <summary>Keepsats actions (on-chain)</summary>
+    <summary>{{ $t('keepsatsActions.summary') }}</summary>
 
     <p class="keepsats-actions__note">
-      These queue normal Hive operations. Nothing is broadcast until you approve it
-      with your active key. Keychain and HiveAuth ask per action; SmartLock holds
-      each one for individual review. Conversion and payment actions use the active
-      key; a deposit is an ordinary Hive/HBD transfer.
+      {{ $t('keepsatsActions.note') }}
     </p>
 
     <q-btn-toggle
@@ -18,7 +15,7 @@
       toggle-text-color="black"
       text-color="blue-grey-4"
       :options="actionOptions"
-      aria-label="Choose a keepsats action"
+      :aria-label="$t('keepsatsActions.chooseActionAria')"
     />
 
     <template v-if="action === 'deposit'">
@@ -32,7 +29,7 @@
           toggle-text-color="black"
           text-color="blue-grey-4"
           :options="assetOptions"
-          aria-label="Deposit asset"
+          :aria-label="$t('keepsatsActions.depositAssetAria')"
         />
         <q-input
           v-model.number="depositAmount"
@@ -41,16 +38,15 @@
           step="0.001"
           dense
           outlined
-          label="Amount"
-          aria-label="Keepsats deposit amount"
+          :label="$t('subscribePage.amountLabel')"
+          :aria-label="$t('keepsatsActions.depositAmountAria')"
           class="keepsats-actions__amount"
         >
           <template #append><span class="keepsats-actions__suffix">{{ depositAsset }}</span></template>
         </q-input>
       </div>
       <p class="keepsats-actions__hint">
-        ≈ {{ depositSatsLabel }} at the current bridge rate, before the deposit fee.
-        v4vapp credits the sats after its fee; the exact amount is shown on chain.
+        {{ $t('keepsatsActions.depositHint', { sats: depositSatsLabel }) }}
       </p>
       <q-btn
         unelevated
@@ -58,7 +54,7 @@
         color="orange-9"
         text-color="black"
         icon="playlist_add"
-        label="Queue deposit"
+        :label="$t('keepsatsActions.queueDeposit')"
         :disable="!canDeposit"
         @click="queueDeposit"
       />
@@ -73,8 +69,8 @@
           step="1"
           dense
           outlined
-          label="Sats to convert"
-          aria-label="Sats to convert"
+          :label="$t('keepsatsActions.satsToConvert')"
+          :aria-label="$t('keepsatsActions.satsToConvert')"
           class="keepsats-actions__amount"
           :hint="balanceHint"
         />
@@ -87,14 +83,14 @@
           toggle-text-color="black"
           text-color="blue-grey-4"
           :options="assetOptions"
-          aria-label="Convert to asset"
+          :aria-label="$t('keepsatsActions.convertToAssetAria')"
         />
       </div>
       <p class="keepsats-actions__hint">
-        ≈ {{ convertQuoteLabel }} at the current rate, before v4vapp's conversion fee.
+        {{ $t('keepsatsActions.convertHint', { quote: convertQuoteLabel }) }}
       </p>
       <p v-if="convertOverBalance" class="keepsats-actions__warn">
-        That is more than the balance shown above. The bridge will reject it.
+        {{ $t('keepsatsActions.overBalanceWarn') }}
       </p>
       <q-btn
         unelevated
@@ -102,7 +98,7 @@
         color="orange-9"
         text-color="black"
         icon="playlist_add"
-        label="Queue conversion"
+        :label="$t('keepsatsActions.queueConversion')"
         :disable="!canConvert"
         @click="queueConvert"
       />
@@ -114,9 +110,9 @@
           v-model="sendAccount"
           dense
           outlined
-          label="Hive account"
-          aria-label="Hive account to send keepsats to"
-          placeholder="name"
+          :label="$t('keepsatsActions.hiveAccount')"
+          :aria-label="$t('keepsatsActions.sendAccountAria')"
+          :placeholder="$t('keepsatsActions.accountPlaceholder')"
           class="keepsats-actions__amount"
         />
         <q-input
@@ -126,8 +122,8 @@
           step="1"
           dense
           outlined
-          label="Sats"
-          aria-label="Sats to send to another account"
+          :label="$t('keepsatsActions.sats')"
+          :aria-label="$t('keepsatsActions.sendSatsAria')"
           class="keepsats-actions__amount"
         />
       </div>
@@ -136,13 +132,12 @@
         dense
         outlined
         maxlength="80"
-        label="Memo (public on Hive)"
-        aria-label="Memo (public on Hive)"
-        hint="Optional. Do not put personal information here."
+        :label="$t('keepsatsActions.memoLabel')"
+        :aria-label="$t('keepsatsActions.memoLabel')"
+        :hint="$t('keepsatsActions.memoHint')"
       />
       <p class="keepsats-actions__hint">
-        Moves sats inside v4v.app's ledger. The recipient must already have a
-        keepsats balance. This is not a Hive transfer.
+        {{ $t('keepsatsActions.sendNote') }}
       </p>
       <q-btn
         unelevated
@@ -150,7 +145,7 @@
         color="orange-9"
         text-color="black"
         icon="playlist_add"
-        label="Queue keepsats transfer"
+        :label="$t('keepsatsActions.queueTransfer')"
         :disable="!canSend"
         @click="queueSend"
       />
@@ -162,9 +157,9 @@
         type="textarea"
         outlined
         autogrow
-        label="Lightning invoice or address"
-        aria-label="Lightning invoice or address to pay from keepsats"
-        placeholder="lnbc… or name@wallet.example"
+        :label="$t('keepsatsActions.payTargetLabel')"
+        :aria-label="$t('keepsatsActions.payTargetAria')"
+        :placeholder="$t('keepsatsActions.payTargetPlaceholder')"
         :error="Boolean(payError)"
         :error-message="payError"
         @update:model-value="onPayTarget"
@@ -177,19 +172,18 @@
           step="1"
           dense
           outlined
-          label="Sats to send"
-          aria-label="Sats to send from keepsats"
+          :label="$t('keepsatsActions.satsToSend')"
+          :aria-label="$t('keepsatsActions.paySatsAria')"
           class="keepsats-actions__amount"
         />
       </div>
       <p v-if="payDecoded" class="keepsats-actions__hint">
-        <template v-if="payDecoded.amountSats">Invoice for {{ formatSats(payDecoded.amountSats) }}.</template>
-        <template v-else>Amount will be {{ formatSats(paySats || 0) }}.</template>
+        <template v-if="payDecoded.amountSats">{{ $t('keepsatsActions.invoiceFor', { amount: formatSats(payDecoded.amountSats) }) }}</template>
+        <template v-else>{{ $t('keepsatsActions.amountWillBe', { amount: formatSats(paySats || 0) }) }}</template>
         <template v-if="payDecoded.description"> {{ payDecoded.description }}</template>
       </p>
       <p class="keepsats-actions__hint">
-        No keepsats conversion fee for a Lightning payment; only the Lightning
-        routing fee applies. The invoice or address is public on chain.
+        {{ $t('keepsatsActions.payNote') }}
       </p>
       <q-btn
         unelevated
@@ -197,20 +191,20 @@
         color="orange-9"
         text-color="black"
         icon="playlist_add"
-        label="Queue keepsats payment"
+        :label="$t('keepsatsActions.queuePayment')"
         :disable="!canPay"
         @click="queuePay"
       />
     </template>
 
     <p class="keepsats-actions__custody">
-      Keepsats are held by v4v.app. A failed payment is refunded by the bridge,
-      not by banksia.io. Only queue what you are prepared to spend.
+      {{ $t('keepsatsActions.custodyNote') }}
     </p>
   </details>
 </template>
 
 <script>
+import { t } from 'src/i18n'
 import { decodeBolt11 } from 'src/services/bolt11'
 import {
   formatSats,
@@ -238,12 +232,6 @@ export default {
   data () {
     return {
       action: 'deposit',
-      actionOptions: [
-        { label: 'Deposit', value: 'deposit' },
-        { label: 'Convert', value: 'convert' },
-        { label: 'Send', value: 'send' },
-        { label: 'Pay', value: 'pay' }
-      ],
       assetOptions: [
         { label: 'HBD', value: 'HBD' },
         { label: 'HIVE', value: 'HIVE' }
@@ -266,6 +254,14 @@ export default {
     }
   },
   computed: {
+    actionOptions () {
+      return [
+        { label: t('keepsatsActions.optDeposit'), value: 'deposit' },
+        { label: t('keepsatsActions.optConvert'), value: 'convert' },
+        { label: t('keepsatsActions.optSend'), value: 'send' },
+        { label: t('keepsatsActions.optPay'), value: 'pay' }
+      ]
+    },
     depositSats () {
       const amount = Number(this.depositAmount)
       const rate = this.depositAsset === 'HBD' ? this.rates.satsPerHbd : this.rates.satsPerHive
@@ -280,8 +276,8 @@ export default {
     },
     balanceHint () {
       return this.balanceSats > 0
-        ? 'Available: ' + formatSats(this.balanceSats)
-        : 'Connect above to see the available balance'
+        ? t('keepsatsActions.balanceAvailable', { balance: formatSats(this.balanceSats) })
+        : t('keepsatsActions.balanceConnectHint')
     },
     convertOverBalance () {
       return this.balanceSats > 0 && Number(this.convertSats) > this.balanceSats
@@ -388,21 +384,21 @@ export default {
           return
         }
         if (decoded.expired) {
-          this.payError = 'This invoice has already expired.'
+          this.payError = t('keepsatsActions.invoiceExpired')
           return
         }
         this.payDecoded = decoded
         return
       }
       if (parsed.type === 'address') {
-        this.payDecoded = { valid: true, amountSats: null, hasAmount: false, description: 'Payment to ' + parsed.value }
+        this.payDecoded = { valid: true, amountSats: null, hasAmount: false, description: t('keepsatsActions.paymentTo', { target: parsed.value }) }
         return
       }
       if (parsed.type === 'lnurl') {
-        this.payError = 'Paste the Lightning address (name@domain) instead of an LNURL.'
+        this.payError = t('keepsatsActions.lnurlError')
         return
       }
-      this.payError = 'Paste a mainnet BOLT11 invoice or a Lightning address.'
+      this.payError = t('keepsatsActions.targetError')
     },
     async ensureConsent () {
       try {
@@ -412,11 +408,9 @@ export default {
       }
       return new Promise((resolve) => {
         this.$q.dialog({
-          title: 'Keepsats are custodial',
-          message: 'This action moves sats held by v4v.app, not by banksia.io. '
-            + 'You still approve every action in your wallet or SmartLock, and nothing is signed without that approval. '
-            + 'If the bridge fails, it handles the refund.',
-          ok: { label: 'I understand', color: 'orange-9', textColor: 'black' },
+          title: t('keepsatsActions.consentTitle'),
+          message: t('keepsatsActions.consentMessage'),
+          ok: { label: t('keepsatsActions.consentOk'), color: 'orange-9', textColor: 'black' },
           cancel: true,
           persistent: true
         }).onOk(() => {
@@ -449,7 +443,7 @@ export default {
           asset: this.depositAsset
         })
         this.$hiveStore.addToQueue([this.account, 'active', operation])
-        this.notifyQueued('Keepsats deposit queued. Approve it in the signing queue.')
+        this.notifyQueued(t('keepsatsActions.queuedDeposit'))
         this.$emit('queued')
       } catch (error) {
         this.$q.notify({ message: error.message, color: 'negative', timeout: 4000, position: 'top' })
@@ -465,7 +459,7 @@ export default {
           asset: this.convertAsset
         })
         this.$hiveStore.addToQueue([this.account, 'active', operation])
-        this.notifyQueued('Keepsats conversion queued. Approve it in the signing queue.')
+        this.notifyQueued(t('keepsatsActions.queuedConvert'))
         this.$emit('queued')
       } catch (error) {
         this.$q.notify({ message: error.message, color: 'negative', timeout: 4000, position: 'top' })
@@ -483,7 +477,7 @@ export default {
           memo: this.sendMemo
         })
         this.$hiveStore.addToQueue([this.account, 'active', operation])
-        this.notifyQueued('Keepsats transfer queued. Approve it in the signing queue.')
+        this.notifyQueued(t('keepsatsActions.queuedTransfer'))
         this.$emit('queued')
       } catch (error) {
         this.$q.notify({ message: error.message, color: 'negative', timeout: 4000, position: 'top' })
@@ -502,7 +496,7 @@ export default {
           memo: parsed.value
         })
         this.$hiveStore.addToQueue([this.account, 'active', operation])
-        this.notifyQueued('Keepsats payment queued. Approve it in the signing queue.')
+        this.notifyQueued(t('keepsatsActions.queuedPayment'))
         this.$emit('queued')
       } catch (error) {
         this.$q.notify({ message: error.message, color: 'negative', timeout: 4000, position: 'top' })

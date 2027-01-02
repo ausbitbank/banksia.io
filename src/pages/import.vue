@@ -1,46 +1,39 @@
 <template>
   <q-page class="import-page">
     <div class="import-shell">
-      <nav class="import-crumb" aria-label="Breadcrumb">
+      <nav class="import-crumb" :aria-label="$t('import.breadcrumbAria')">
         <router-link to="/">Banksia</router-link>
         <span aria-hidden="true">/</span>
-        <span>Import</span>
+        <span>{{ $t('import.crumb') }}</span>
       </nav>
 
       <header class="import-head">
-        <p class="import-eyebrow">Bring your archive</p>
-        <h1 class="import-title">Move in without starting over.</h1>
-        <p class="import-lede">
-          Your Hive posts are already here. This page handles the two things the
-          chain cannot recreate: your email list and your best old posts.
-        </p>
+        <p class="import-eyebrow">{{ $t('import.eyebrow') }}</p>
+        <h1 class="import-title">{{ $t('import.title') }}</h1>
+        <p class="import-lede">{{ $t('import.lede') }}</p>
       </header>
 
-      <section class="import-grid" aria-label="Import steps">
+      <section class="import-grid" :aria-label="$t('import.stepsAria')">
         <article class="import-card">
           <p class="import-card__step">1</p>
-          <h2>Bring your posts</h2>
-          <p>
-            Select exported HTML, Markdown, a WordPress XML file, or a Banksia
-            draft JSON. They become local drafts you can review, edit and publish
-            when you are ready. Nothing is uploaded.
-          </p>
+          <h2>{{ $t('import.postsTitle') }}</h2>
+          <p>{{ $t('import.postsBody') }}</p>
           <q-file
             v-model="postFiles"
             outlined
             dense
             multiple
             accept=".zip,.html,.htm,.md,.markdown,.txt,.xml,.json,application/zip,text/html,text/markdown,text/plain,application/xml,application/json"
-            label="Choose exported posts"
+            :label="$t('import.choosePosts')"
             class="import-file import-file--posts"
             @update:model-value="inspectPosts"
           />
-          <p v-if="postImporting" class="import-hint" role="status">Reading files…</p>
+          <p v-if="postImporting" class="import-hint" role="status">{{ $t('import.readingFiles') }}</p>
           <div v-if="postResult" class="import-result" role="status">
             <p>
-              <strong>{{ postResult.added }}</strong> new drafts
-              <template v-if="postResult.updated"> · {{ postResult.updated }} updated</template>
-              <template v-if="postResult.skipped"> · {{ postResult.skipped }} skipped</template>
+              <strong>{{ $t('import.newDrafts', { count: postResult.added }) }}</strong>
+              <template v-if="postResult.updated"> · {{ $t('import.updatedCount', { count: postResult.updated }) }}</template>
+              <template v-if="postResult.skipped"> · {{ $t('import.skippedCount', { count: postResult.skipped }) }}</template>
             </p>
             <p v-if="postResult.titles.length" class="import-preview">
               {{ postResult.titles.join(' · ') }}<template v-if="postResult.added > postResult.titles.length"> …</template>
@@ -49,46 +42,42 @@
               <li v-for="message in postResult.errors" :key="message">{{ message }}</li>
             </ul>
             <div class="import-actions">
-              <q-btn unelevated no-caps color="primary" icon="edit_note" label="Open composer" to="/compose" />
-              <q-btn flat no-caps label="Choose more" @click="resetPostFiles" />
+              <q-btn unelevated no-caps color="primary" icon="edit_note" :label="$t('import.openComposer')" to="/compose" />
+              <q-btn flat no-caps :label="$t('import.chooseMore')" @click="resetPostFiles" />
             </div>
           </div>
           <p v-if="postError" class="import-error" role="alert">{{ postError }}</p>
           <details class="import-details">
-            <summary>Where to find the export</summary>
+            <summary>{{ $t('import.whereToFind') }}</summary>
             <ul class="import-list">
-              <li><strong>Substack:</strong> Settings → Exports → select the ZIP directly, or unzip and select the HTML posts.</li>
-              <li><strong>Medium:</strong> Settings → Download your information → select the ZIP directly, or unzip and select the HTML posts.</li>
-              <li><strong>WordPress:</strong> Tools → Export → select the XML file.</li>
+              <li>{{ $t('import.guideSubstack') }}</li>
+              <li>{{ $t('import.guideMedium') }}</li>
+              <li>{{ $t('import.guideWordPress') }}</li>
             </ul>
           </details>
         </article>
 
         <article class="import-card">
           <p class="import-card__step">2</p>
-          <h2>Bring your email list</h2>
-          <p>
-            Pick the subscriber CSV from your export. Banksia reads it in this
-            browser, cleans duplicates, and gives you a file to import into
-            Buttondown, Mailchimp or whatever you use next. Nothing is uploaded.
-          </p>
+          <h2>{{ $t('import.listTitle') }}</h2>
+          <p>{{ $t('import.listBody') }}</p>
           <q-file
             v-model="file"
             outlined
             dense
             accept=".csv,text/csv,text/plain"
-            label="Choose a subscriber CSV"
+            :label="$t('import.chooseCsv')"
             class="import-file"
             @update:model-value="inspectFile"
           />
           <div v-if="result" class="import-result" role="status">
-            <p><strong>{{ result.valid.length }}</strong> valid · {{ result.duplicates }} duplicates · {{ result.invalid.length }} skipped</p>
+            <p>{{ $t('import.validCount', { count: result.valid.length }) }} · {{ $t('import.duplicatesCount', { count: result.duplicates }) }} · {{ $t('import.skippedCount', { count: result.invalid.length }) }}</p>
             <p v-if="result.valid.length" class="import-preview">
               {{ result.valid.slice(0, 3).join(', ') }}<template v-if="result.valid.length > 3"> …</template>
             </p>
             <div class="import-actions">
-              <q-btn unelevated no-caps color="primary" icon="download" label="Download cleaned CSV" @click="downloadClean" />
-              <q-btn flat no-caps icon="content_copy" label="Copy emails" @click="copyClean" />
+              <q-btn unelevated no-caps color="primary" icon="download" :label="$t('import.downloadCsv')" @click="downloadClean" />
+              <q-btn flat no-caps icon="content_copy" :label="$t('import.copyEmails')" @click="copyClean" />
             </div>
           </div>
           <p v-if="fileError" class="import-error" role="alert">{{ fileError }}</p>
@@ -96,40 +85,31 @@
 
         <article class="import-card">
           <p class="import-card__step">3</p>
-          <h2>Keep your feed</h2>
-          <p>
-            If your old site already has an RSS feed, keep it as the canonical
-            source while you move. Paste it here to check it opens, then use the
-            same feed with an RSS-to-email service.
-          </p>
+          <h2>{{ $t('import.keepFeedTitle') }}</h2>
+          <p>{{ $t('import.keepFeedBody') }}</p>
           <form class="import-rss" @submit.prevent="openFeed">
             <q-input
               v-model="rssInput"
               outlined
               dense
-              label="Old RSS feed"
+              :label="$t('import.oldRss')"
               placeholder="https://example.com/feed.xml"
               class="import-rss__input"
             />
-            <q-btn type="submit" unelevated no-caps color="primary" label="Open feed" />
+            <q-btn type="submit" unelevated no-caps color="primary" :label="$t('import.openFeed')" />
           </form>
           <p class="import-hint">
-            On Banksia, every blog has its own feed at
-            <code>yourname.banksia.io/rss.xml</code>.
+            {{ $t('import.feedHint') }} <code>yourname.banksia.io/rss.xml</code>.
           </p>
         </article>
       </section>
 
       <section class="import-note">
-        <h2>No one-click migrator yet.</h2>
-        <p>
-          This is the honest version: export, clean, cross-post, claim. It takes
-          about fifteen minutes and you keep every original. If you want a
-          hands-on migration, open an issue and I will help.
-        </p>
+        <h2>{{ $t('import.noteTitle') }}</h2>
+        <p>{{ $t('import.noteBody') }}</p>
         <div class="import-actions">
-          <q-btn unelevated no-caps color="primary" label="Claim your blog" to="/claim" />
-          <a class="import-link" href="https://github.com/ausbitbank/banksia.io/issues/new" target="_blank" rel="noopener noreferrer">Ask for help</a>
+          <q-btn unelevated no-caps color="primary" :label="$t('import.claimBlog')" to="/claim" />
+          <a class="import-link" href="https://github.com/ausbitbank/banksia.io/issues/new" target="_blank" rel="noopener noreferrer">{{ $t('import.askHelp') }}</a>
         </div>
       </section>
     </div>
@@ -143,6 +123,7 @@ import { emailListCsv, parseEmailList } from 'src/services/emailImport'
 import { importPostFiles, importPostZip } from 'src/services/post/postImport'
 import { BRAND } from 'src/config/brand'
 import { setPageMeta } from 'src/utils/pageMeta'
+import { t } from 'src/i18n'
 
 export default {
   name: 'ImportBlog',
@@ -161,8 +142,8 @@ export default {
   mounted () {
     if (typeof window === 'undefined') return
     setPageMeta({
-      title: 'Import your blog — Banksia',
-      description: 'Bring your posts and email list to a Banksia blog: export, clean the subscriber CSV and claim your Hive address.',
+      title: t('import.metaTitle'),
+      description: t('import.metaDescription'),
       url: '/import',
       baseUrl: BRAND.url
     })
@@ -197,7 +178,7 @@ export default {
           errors: merged.errors.concat(item.errors)
         }), { drafts: [], skipped: 0, errors: [] })
         if (!parsed.drafts.length) {
-          this.postError = parsed.errors[0] || 'No posts with content were found in those files.'
+          this.postError = parsed.errors[0] || t('import.noPosts')
           return
         }
         const owner = useHiveStore().user.username || null
@@ -205,7 +186,7 @@ export default {
         const merged = mergeImportedDrafts(existing, parsed.drafts, { owner })
         const saved = writeDrafts(window.localStorage, merged.drafts)
         if (!saved) {
-          this.postError = 'The drafts could not be saved. Your browser storage may be full.'
+          this.postError = t('import.draftsNotSaved')
           return
         }
         this.postResult = {
@@ -216,13 +197,13 @@ export default {
           titles: parsed.drafts.map(draft => draft.title).filter(Boolean).slice(0, 4)
         }
         this.$q.notify({
-          message: 'Imported ' + merged.added + ' draft' + (merged.added === 1 ? '' : 's') + '.',
+          message: t('import.importedN', { count: merged.added }),
           color: 'primary',
           icon: 'download_done',
           timeout: 3500
         })
       } catch {
-        this.postError = 'Those files could not be read in this browser.'
+        this.postError = t('import.filesUnreadable')
       } finally {
         this.postImporting = false
       }
@@ -240,10 +221,10 @@ export default {
         const text = await file.text()
         this.result = parseEmailList(text)
         if (!this.result.valid.length) {
-          this.fileError = 'No email addresses were found in that file. Check that it is a CSV export, not a ZIP.'
+          this.fileError = t('import.noEmails')
         }
       } catch {
-        this.fileError = 'That file could not be read in this browser.'
+        this.fileError = t('import.fileUnreadable')
       }
     },
     downloadClean () {
@@ -262,15 +243,15 @@ export default {
       if (!this.result || !this.result.valid.length) return
       try {
         await navigator.clipboard.writeText(this.result.valid.join('\n'))
-        this.$q.notify({ message: 'Email list copied.', color: 'primary', icon: 'content_copy', timeout: 2000 })
+        this.$q.notify({ message: t('import.listCopied'), color: 'primary', icon: 'content_copy', timeout: 2000 })
       } catch {
-        this.$q.notify({ message: 'Copy failed. Use Download cleaned CSV instead.', color: 'negative', timeout: 5000 })
+        this.$q.notify({ message: t('import.copyFailed'), color: 'negative', timeout: 5000 })
       }
     },
     openFeed () {
       const url = String(this.rssInput || '').trim()
       if (!/^https?:\/\//i.test(url)) {
-        this.$q.notify({ message: 'Enter a full https:// feed URL.', color: 'negative', timeout: 4000 })
+        this.$q.notify({ message: t('import.enterFullUrl'), color: 'negative', timeout: 4000 })
         return
       }
       window.open(url, '_blank', 'noopener,noreferrer')
