@@ -98,6 +98,20 @@ function assertKeySet (set, label) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', `The ${label} ring id must be a non-empty string.`)
   }
   assertKeyring(set.keyring, label)
+  if (set.periodRings !== undefined && set.periodRings !== null) {
+    if (!isPlainObject(set.periodRings)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The ${label} periodRings must be an object.`)
+    }
+    for (const [period, ring] of Object.entries(set.periodRings)) {
+      if (!PERIOD_RE.test(period)) {
+        throw new VaultCryptoError('VAULT_BAD_INPUT', `The ${label} periodRings contains an invalid period.`)
+      }
+      if (!isPlainObject(ring) || !isRawKey(ring.ringKey) ||
+        typeof ring.ringId !== 'string' || !ring.ringId) {
+        throw new VaultCryptoError('VAULT_BAD_KEY', `The ${label} periodRings[${period}] is invalid.`)
+      }
+    }
+  }
 }
 
 function assertVaultShape (vault) {
@@ -322,6 +336,138 @@ export async function importCreatorVault (textOrObject, passphrase) {
  * this month's content key can publish even when `kid` points at an older
  * period, so it is left alone instead of overwriting that key.
  */
+/** The ring key/id used for one publication period, if the key set holds it. */
+export function periodRingFor (set, period) {
+  if (!set || typeof set !== 'object' || !PERIOD_RE.test(String(period || ''))) return null
+  const stored = set.periodRings && isPlainObject(set.periodRings)
+    ? set.periodRings[period]
+    : null
+  if (isPlainObject(stored) && isRawKey(stored.ringKey) && typeof stored.ringId === 'string' && stored.ringId) {
+    return { ringKey: stored.ringKey, ringId: stored.ringId }
+  }
+  if (set.ringKid === period && isRawKey(set.ringKey)) {
+    const ringId = typeof set.ringId === 'string' && set.ringId ? set.ringId : ''
+    return { ringKey: set.ringKey, ...(ringId ? { ringId } : {}) }
+  }
+  return null
+}
+
+/**
+ * Material a bulletin or bundle may expose for one period.
+ *
+ * Future pre-issued content keys are excluded: a reader who receives this
+ * period's bulletin must not learn next month's key in advance.
+ */
+export function keySetMaterialForPeriod (set, period) {
+  if (!set || !isPlainObject(set.keyring)) return null
+  const target = String(period || set.ringKid || set.kid || '')
+  if (!PERIOD_RE.test(target)) return null
+  if (typeof set.keyring[target] !== 'string') return null
+  const ring = periodRingFor(set, target)
+  if (!ring) return null
+  const keyring = {}
+  for (const [kid, key] of Object.entries(set.keyring)) {
+    if (PERIOD_RE.test(kid) && kid <= target) keyring[kid] = key
+  }
+  return {
+    kid: target,
+    keyring,
+    ringKid: target,
+    ringKey: ring.ringKey,
+    ...(ring.ringId ? { ringId: ring.ringId } : {})
+  }
+}
+
+/** Member and tier material for one period, with future keys filtered out. */
+export function vaultMaterialForPeriod (vault, period) {
+  const base = keySetMaterialForPeriod(vault, period)
+  if (!base) return null
+  const tierKeys = {}
+  if (vault.tierKeys && isPlainObject(vault.tierKeys)) {
+    for (const [tier, set] of Object.entries(vault.tierKeys)) {
+      const material = keySetMaterialForPeriod(set, period)
+      if (material) tierKeys[tier] = material
+    }
+  }
+  return { ...base, ...(Object.keys(tierKeys).length ? { tierKeys } : {}) }
+}
+
+/** The next period the vault has pre-issued, or '' when it has none yet. */
+export function vaultPreissuedPeriod (vault, now = new Date()) {
+  if (!vault || typeof vault !== 'object') return ''
+  const current = periodFor(normalizeDate(now))
+  const active = typeof vault.kid === 'string' && PERIOD_RE.test(vault.kid) && vault.kid >= current
+    ? vault.kid
+    : current
+  const next = addPeriod(active)
+  if (typeof vault.keyring?.[next] !== 'string') return ''
+  if (!periodRingFor(vault, next)) return ''
+  return next
+}
+
+function prepareKeySet (set, date) {
+  const current = periodFor(date)
+  const before = JSON.stringify(set)
+  const keyring = { ...(set.keyring || {}) }
+  const periodRings = {}
+  if (isPlainObject(set.periodRings)) {
+    for (const [period, ring] of Object.entries(set.periodRings)) {
+      periodRings[period] = { ringKey: ring.ringKey, ringId: ring.ringId }
+    }
+  }
+  if (PERIOD_RE.test(String(set.ringKid || '')) && isRawKey(set.ringKey) && !periodRings[set.ringKid]) {
+    periodRings[set.ringKid] = {
+      ringKey: set.ringKey,
+      ringId: typeof set.ringId === 'string' && set.ringId ? set.ringId : randomKey()
+    }
+  }
+  let activeKid = PERIOD_RE.test(String(set.kid || '')) ? set.kid : current
+  if (activeKid < current) activeKid = current
+  if (typeof keyring[activeKid] !== 'string') keyring[activeKid] = randomKey()
+  if (!periodRings[activeKid]) periodRings[activeKid] = { ringKey: randomKey(), ringId: randomKey() }
+  const nextKid = addPeriod(activeKid)
+  // Pre-issue the next period's content key and ring key so month rollover
+  // never needs a fresh export or a publish-blocking passphrase prompt.
+  if (typeof keyring[nextKid] !== 'string') keyring[nextKid] = randomKey()
+  if (!periodRings[nextKid]) periodRings[nextKid] = { ringKey: randomKey(), ringId: randomKey() }
+  const activeRing = periodRings[activeKid]
+  const next = {
+    ...set,
+    kid: activeKid,
+    keyring,
+    periodRings,
+    ringKid: activeKid,
+    ringKey: activeRing.ringKey,
+    ringId: activeRing.ringId
+  }
+  return { set: next, changed: JSON.stringify(next) !== before }
+}
+
+/**
+ * Prepare the vault for the current month and pre-issue the next period.
+ *
+ * Returns the updated vault and whether anything changed (so callers only
+ * re-encrypt storage when needed). Existing keys and rings are never
+ * overwritten; a vault behind on periods catches up to the current month.
+ */
+export function prepareVaultPeriods (vault, { now = new Date() } = {}) {
+  assertVaultShape(vault)
+  const date = normalizeDate(now)
+  const top = prepareKeySet(vault, date)
+  let changed = top.changed
+  const next = top.set
+  if (vault.tierKeys && isPlainObject(vault.tierKeys)) {
+    const tierKeys = {}
+    for (const [tier, set] of Object.entries(vault.tierKeys)) {
+      const prepared = prepareKeySet(set, date)
+      if (prepared.changed) changed = true
+      tierKeys[tier] = prepared.set
+    }
+    next.tierKeys = tierKeys
+  }
+  return { vault: next, changed }
+}
+
 export function vaultNeedsPeriodRotation (vault, now = new Date()) {
   if (!vault || typeof vault !== 'object') return false
   const current = periodFor(normalizeDate(now))
@@ -346,6 +492,13 @@ export function rotatePeriod (vault, { kid, now, force = false } = {}) {
     const current = periodFor(normalizeDate(now === undefined ? new Date() : now))
     const afterVault = addPeriod(vault.kid || current)
     nextKid = afterVault > current ? afterVault : current
+    if (!force) {
+      const taken = period => Boolean(
+        (vault.keyring && typeof vault.keyring[period] === 'string') ||
+        Object.values(vault.tierKeys || {}).some(set => set && set.keyring && typeof set.keyring[period] === 'string')
+      )
+      while (taken(nextKid)) nextKid = addPeriod(nextKid)
+    }
   }
   if (typeof nextKid !== 'string' || !PERIOD_RE.test(nextKid)) {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The new kid must be YYYY-MM.')
@@ -359,13 +512,28 @@ export function rotatePeriod (vault, { kid, now, force = false } = {}) {
       )
     }
     const contentKey = randomKey()
+    const nextRing = { ringKey: randomKey(), ringId: randomKey() }
+    const periodRings = {}
+    if (isPlainObject(set.periodRings)) {
+      for (const [period, ring] of Object.entries(set.periodRings)) {
+        periodRings[period] = { ringKey: ring.ringKey, ringId: ring.ringId }
+      }
+    }
+    if (PERIOD_RE.test(String(set.ringKid || '')) && isRawKey(set.ringKey) && !periodRings[set.ringKid]) {
+      periodRings[set.ringKid] = {
+        ringKey: set.ringKey,
+        ringId: typeof set.ringId === 'string' && set.ringId ? set.ringId : randomKey()
+      }
+    }
+    periodRings[nextKid] = nextRing
     return {
       ...set,
       kid: nextKid,
       keyring: { ...set.keyring, [nextKid]: contentKey },
-      ringKey: randomKey(),
+      periodRings,
+      ringKey: nextRing.ringKey,
       ringKid: nextKid,
-      ringId: randomKey()
+      ringId: nextRing.ringId
     }
   }
 

@@ -26,6 +26,7 @@ import {
 } from './vaultPayload'
 import { decryptPayload, encryptPayload, sha256Base64Url, sha256Hex } from './vaultCrypto'
 import { creatorContentKey, currentVaultKid } from './vaultSession'
+import { periodRingFor } from './vaultKeys'
 import { vaultRecurrenceLabel } from './vaultPayments'
 
 const MODES = new Set(['section', 'post'])
@@ -132,7 +133,11 @@ export function normalizeVaultDraft (value) {
  */
 export function vaultMatchesBulletin (vault, bulletin) {
   if (!bulletin || typeof bulletin.ringId !== 'string' || !bulletin.ringId) return true
-  return Boolean(vault && typeof vault.ringId === 'string' && vault.ringId === bulletin.ringId)
+  if (!vault || typeof vault !== 'object') return false
+  const period = typeof bulletin.period === 'string' ? bulletin.period : ''
+  const ring = period ? periodRingFor(vault, period) : null
+  if (ring && typeof ring.ringId === 'string') return ring.ringId === bulletin.ringId
+  return typeof vault.ringId === 'string' && vault.ringId === bulletin.ringId
 }
 
 /** Character index of the first lock marker, or -1. */
@@ -388,7 +393,15 @@ function sectionContentKey (vault, tier, kid) {
 
 function sectionKid (vault, tier, fallbackKid) {
   const set = tierKeySet(vault, tier)
-  const kid = set && typeof set.kid === 'string' && PERIOD_RE.test(set.kid) ? set.kid : fallbackKid
+  if (!set) return fallbackKid
+  // The fallback is the publication month. When a preissued tier already has
+  // that period's key and ring, prefer it over the tier's older top-level kid.
+  if (PERIOD_RE.test(String(fallbackKid || '')) &&
+    typeof set.keyring?.[fallbackKid] === 'string' &&
+    periodRingFor(set, fallbackKid)) {
+    return fallbackKid
+  }
+  const kid = typeof set.kid === 'string' && PERIOD_RE.test(set.kid) ? set.kid : fallbackKid
   return kid
 }
 

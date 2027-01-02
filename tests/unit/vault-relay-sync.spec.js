@@ -12,7 +12,7 @@ import {
   uploadRelayBundle,
   writeRelayState
 } from '../../src/services/vault/vaultRelaySync'
-import { openRelayBundle } from '../../src/services/vault/vaultRelay'
+import { openEncryptedRelayBundle, openRelayBundle } from '../../src/services/vault/vaultRelay'
 import { base64UrlEncode, randomBytes } from '../../src/services/vault/vaultCrypto'
 
 const BLOG = 'alice'
@@ -258,6 +258,79 @@ describe('relay upload', () => {
     expect(opened.period).toBe('2026-12')
     expect(Object.keys(opened.keyring)).toEqual(['2026-12'])
     expect(Object.keys(opened.tierKeys || {})).toEqual(['patron'])
+  })
+
+  it('uploads a v2 public-key bundle with preissued periods and no passphrase', async () => {
+    const keys = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
+    const publicKey = await crypto.subtle.exportKey('jwk', keys.publicKey)
+    const privateKey = await crypto.subtle.exportKey('jwk', keys.privateKey)
+    const base = vault('2026-12')
+    const nextRing = { ringKey: base64UrlEncode(randomBytes(32)), ringId: base64UrlEncode(randomBytes(32)) }
+    const nextTierRing = { ringKey: base64UrlEncode(randomBytes(32)), ringId: base64UrlEncode(randomBytes(32)) }
+    const withNext = {
+      ...base,
+      periodRings: {
+        '2026-12': { ringKey: base.ringKey, ringId: base.ringId },
+        '2027-01': nextRing
+      },
+      keyring: { ...base.keyring, '2027-01': base64UrlEncode(randomBytes(32)) },
+      tierKeys: {
+        patron: {
+          ...base.tierKeys.patron,
+          periodRings: {
+            '2026-12': { ringKey: base.tierKeys.patron.ringKey, ringId: base.tierKeys.patron.ringId },
+            '2027-01': nextTierRing
+          },
+          keyring: { ...base.tierKeys.patron.keyring, '2027-01': base64UrlEncode(randomBytes(32)) }
+        }
+      }
+    }
+    let uploaded = null
+    const fetchImpl = async (url, init) => {
+      if (url === PORTAL + '/api/claim') return response(200, { ok: true, token: 'tok-v2' })
+      if (url === PORTAL + '/api/upload') {
+        uploaded = JSON.parse(init.body)
+        return response(200, { ok: true })
+      }
+      return response(404, {})
+    }
+
+    const result = await syncRelayBundle({
+      blog: BLOG,
+      relayAccount: RELAY,
+      vault: withNext,
+      portalUrl: PORTAL,
+      relayPublicKey: publicKey,
+      fetchImpl,
+      now: new Date('2026-12-02T10:00:00.000Z')
+    })
+
+    expect(result).toMatchObject({
+      ok: true,
+      period: '2026-12',
+      encryption: 'public-key',
+      preissuedPeriod: '2027-01'
+    })
+    expect(uploaded).not.toHaveProperty('passphrase')
+    expect(uploaded.bundle).toMatchObject({
+      v: 2,
+      type: 'banksia.vault.relay@2',
+      blog: BLOG,
+      relay_account: RELAY
+    })
+    expect(JSON.stringify(uploaded.bundle)).not.toContain(withNext.keyring['2026-12'])
+
+    const opened = await openEncryptedRelayBundle({
+      bundle: uploaded.bundle,
+      privateKey,
+      blog: BLOG,
+      relayAccount: RELAY
+    })
+    expect(opened.period).toBe('2026-12')
+    expect(Object.keys(opened.keyring).sort()).toEqual(['2026-12', '2027-01'])
+    expect(Object.keys(opened.periodRings).sort()).toEqual(['2026-12', '2027-01'])
+    expect(opened.periodRings['2027-01']).toEqual(nextRing)
+    expect(opened.tierKeys.patron.periodRings['2027-01']).toEqual(nextTierRing)
   })
 
   it('does not upload when the portal has no current payment', async () => {

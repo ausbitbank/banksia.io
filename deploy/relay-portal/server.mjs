@@ -16,6 +16,7 @@ import {
   isPlainObject,
   isProduct,
   isToken,
+  isV2BundleEnvelope,
   normalizeAccount,
   parseCompBlogs,
   estimateCapacity,
@@ -479,14 +480,18 @@ export function createPortalServer ({
           relayAccount: record.relayAccount
         })
         if (problem) return fail(response, 400, problem)
-        const passphrase = String(body.passphrase || '')
-        if (passphrase.length < 12 || passphrase.length > 1024 || /[\r\n]/.test(passphrase)) {
-          return fail(response, 400, 'Use the bundle passphrase (at least 12 characters).')
-        }
-        try {
-          await openRelayBundle(bundle, passphrase)
-        } catch (error) {
-          return fail(response, 400, error?.message || 'The passphrase does not open this bundle.')
+        const v2 = isV2BundleEnvelope(bundle)
+        let passphrase = ''
+        if (!v2) {
+          passphrase = String(body.passphrase || '')
+          if (passphrase.length < 12 || passphrase.length > 1024 || /[\r\n]/.test(passphrase)) {
+            return fail(response, 400, 'Use the bundle passphrase (at least 12 characters).')
+          }
+          try {
+            await openRelayBundle(bundle, passphrase)
+          } catch (error) {
+            return fail(response, 400, error?.message || 'The passphrase does not open this bundle.')
+          }
         }
 
         const requestId = Date.now() + '-' + record.blog
@@ -497,7 +502,7 @@ export function createPortalServer ({
           container: record.container || 'banksia-vault',
           relayAccount: record.relayAccount,
           bundle,
-          passphrase,
+          ...(v2 ? {} : { passphrase }),
           receivedAt: new Date().toISOString()
         }), 0o600)
         await writeFileAtomic(tokenPath(root, token), JSON.stringify({

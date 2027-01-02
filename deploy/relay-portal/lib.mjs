@@ -1,11 +1,14 @@
 // Shared helpers for the managed relay upload portal and its worker.
 
-import { randomBytes, webcrypto } from 'node:crypto'
+import { createECDH, randomBytes, webcrypto } from 'node:crypto'
 import { chmod, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
 export const RELAY_BUNDLE_TYPE = 'banksia.vault.relay@1'
+export const RELAY_BUNDLE_TYPE_V2 = 'banksia.vault.relay@2'
+export const RELAY_BUNDLE_ALG_V2 = 'P256-HKDF-SHA256-A256GCM'
+export const RELAY_BUNDLE_AAD_PREFIX_V2 = 'banksia.vault.relay.v2'
 export const COMPRESSION_GZIP = 'gzip'
 export const MAX_DECOMPRESSED_BYTES = 1024 * 1024
 export const TOKEN_RE = /^[A-Za-z0-9_-]{40,64}$/
@@ -151,19 +154,61 @@ export function mergeRelayConfig (config, tenant) {
   return base
 }
 
-export function validateBundleEnvelope (bundle, { blog, relayAccount }) {
-  if (!isPlainObject(bundle)) return 'The bundle must be a JSON object.'
-  if (bundle.v !== 1) return 'Unsupported relay bundle version.'
-  if (bundle.type !== RELAY_BUNDLE_TYPE) return 'This is not a banksia.vault.relay@1 bundle.'
+const BASE64URL_FIELD_RE = /^[A-Za-z0-9_-]+$/
+
+function decodeBundleField (value) {
+  if (typeof value !== 'string' || !BASE64URL_FIELD_RE.test(value)) return null
+  try {
+    return base64UrlDecode(value)
+  } catch {
+    return null
+  }
+}
+
+function validateV2BundleEnvelope (bundle, { blog, relayAccount }) {
+  if (bundle.type !== RELAY_BUNDLE_TYPE_V2) return 'This is not a banksia.vault.relay@2 bundle.'
   if (normalizeAccount(bundle.blog) !== normalizeAccount(blog)) return 'The bundle belongs to a different blog.'
   if (normalizeAccount(bundle.relay_account) !== normalizeAccount(relayAccount)) {
     return 'The bundle belongs to a different relay account.'
   }
-  if (!isPlainObject(bundle.kdf)) return 'The bundle KDF is missing.'
   if (bundle.comp !== undefined && bundle.comp !== null && bundle.comp !== COMPRESSION_GZIP) {
     return 'The bundle compression is unsupported.'
   }
+  if (bundle.alg !== RELAY_BUNDLE_ALG_V2) return 'The bundle algorithm is unsupported.'
+  const epk = bundle.epk
+  if (!isPlainObject(epk)) return 'The bundle ephemeral key is missing.'
+  if (epk.kty !== 'EC' || epk.crv !== 'P-256') return 'The bundle ephemeral key is invalid.'
+  const x = decodeBundleField(epk.x)
+  if (!x || x.length !== 32) return 'The bundle ephemeral key x is invalid.'
+  const y = decodeBundleField(epk.y)
+  if (!y || y.length !== 32) return 'The bundle ephemeral key y is invalid.'
+  const iv = decodeBundleField(bundle.iv)
+  if (!iv || iv.length !== 12) return 'The bundle IV is invalid.'
+  const ct = decodeBundleField(bundle.ct)
+  if (!ct || ct.length < 16) return 'The bundle ciphertext is invalid.'
   return ''
+}
+
+export function validateBundleEnvelope (bundle, { blog, relayAccount }) {
+  if (!isPlainObject(bundle)) return 'The bundle must be a JSON object.'
+  if (bundle.v === 1) {
+    if (bundle.type !== RELAY_BUNDLE_TYPE) return 'This is not a banksia.vault.relay@1 bundle.'
+    if (normalizeAccount(bundle.blog) !== normalizeAccount(blog)) return 'The bundle belongs to a different blog.'
+    if (normalizeAccount(bundle.relay_account) !== normalizeAccount(relayAccount)) {
+      return 'The bundle belongs to a different relay account.'
+    }
+    if (!isPlainObject(bundle.kdf)) return 'The bundle KDF is missing.'
+    if (bundle.comp !== undefined && bundle.comp !== null && bundle.comp !== COMPRESSION_GZIP) {
+      return 'The bundle compression is unsupported.'
+    }
+    return ''
+  }
+  if (bundle.v === 2) return validateV2BundleEnvelope(bundle, { blog, relayAccount })
+  return 'Unsupported relay bundle version.'
+}
+
+export function isV2BundleEnvelope (bundle) {
+  return isPlainObject(bundle) && bundle.v === 2
 }
 
 /**
@@ -277,9 +322,31 @@ function base64UrlDecode (value) {
 }
 
 function decodeKey (value) {
-  const bytes = base64UrlDecode(value)
+  let bytes
+  try {
+    bytes = base64UrlDecode(value)
+  } catch (error) {
+    throw new Error('The bundle contains an invalid 32-byte key.', { cause: error })
+  }
   if (bytes.length !== 32) throw new Error('The bundle contains an invalid 32-byte key.')
   return bytes
+}
+
+function validatePeriodRings (periodRings, label = 'The bundle periodRings') {
+  if (periodRings === undefined || periodRings === null) return
+  if (!isPlainObject(periodRings)) throw new Error(label + ' must be an object.')
+  for (const [period, entry] of Object.entries(periodRings)) {
+    if (!PERIOD_RE.test(period)) throw new Error(label + ' has an invalid period.')
+    if (!isPlainObject(entry)) throw new Error(label + ' entry is invalid.')
+    if (typeof entry.ringId !== 'string' || !entry.ringId.trim()) {
+      throw new Error(label + ' ringId is invalid.')
+    }
+    try {
+      decodeKey(entry.ringKey)
+    } catch (error) {
+      throw new Error(label + ' ringKey is invalid.', { cause: error })
+    }
+  }
 }
 
 function validateTierKeys (tierKeys) {
@@ -301,6 +368,115 @@ function validateTierKeys (tierKeys) {
     if (set.ringId !== undefined && (typeof set.ringId !== 'string' || !set.ringId.trim())) {
       throw new Error('The bundle tier ringId is invalid.')
     }
+    validatePeriodRings(set.periodRings, 'The bundle tier periodRings')
+  }
+}
+
+/** Validate the decrypted relay bundle payload shape. */
+export function validateBundlePayload (payload) {
+  if (!isPlainObject(payload)) throw new Error('The bundle payload is invalid.')
+  if (!isPlainObject(payload.keyring)) throw new Error('The bundle keyring is missing.')
+  for (const [kid, value] of Object.entries(payload.keyring)) {
+    if (!PERIOD_RE.test(kid)) throw new Error('The bundle keyring has an invalid period.')
+    decodeKey(value)
+  }
+  if (!PERIOD_RE.test(String(payload.ringKid || ''))) throw new Error('The bundle ringKid is invalid.')
+  if (!PERIOD_RE.test(String(payload.period || ''))) throw new Error('The bundle period is invalid.')
+  decodeKey(payload.ringKey)
+  if (!Number.isFinite(Date.parse(String(payload.createdAt || '')))) {
+    throw new Error('The bundle creation time is invalid.')
+  }
+  validateTierKeys(payload.tierKeys)
+  validatePeriodRings(payload.periodRings)
+  return payload
+}
+
+/**
+ * Decompress (when `comp` is set) and validate decrypted bundle plaintext.
+ */
+function parseBundlePayload (bytes, comp) {
+  let raw = bytes
+  if (comp !== undefined && comp !== null) {
+    if (comp !== COMPRESSION_GZIP) throw new Error('The bundle compression is unsupported.')
+    try {
+      raw = new Uint8Array(gunzipSync(bytes, { maxOutputLength: MAX_DECOMPRESSED_BYTES }))
+    } catch (error) {
+      throw new Error('The compressed bundle could not be read.', { cause: error })
+    }
+  }
+  let payload
+  try {
+    payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw))
+  } catch (error) {
+    throw new Error('The bundle payload is invalid.', { cause: error })
+  }
+  return validateBundlePayload(payload)
+}
+
+function privateScalar (privateKey) {
+  let scalar
+  if (typeof privateKey === 'string') {
+    try {
+      scalar = base64UrlDecode(privateKey.trim())
+    } catch (error) {
+      throw new Error('The relay bundle private key is invalid.', { cause: error })
+    }
+  } else if (isPlainObject(privateKey)) {
+    if (privateKey.kty !== 'EC' || privateKey.crv !== 'P-256' || typeof privateKey.d !== 'string') {
+      throw new Error('The relay bundle private key is invalid.')
+    }
+    try {
+      scalar = base64UrlDecode(privateKey.d)
+    } catch (error) {
+      throw new Error('The relay bundle private key is invalid.', { cause: error })
+    }
+  } else {
+    throw new Error('The relay bundle private key is invalid.')
+  }
+  if (scalar.length !== 32) throw new Error('The relay bundle private key is invalid.')
+  return scalar
+}
+
+function publicJwkFromScalar (scalar) {
+  let publicKey
+  try {
+    const ecdh = createECDH('prime256v1')
+    ecdh.setPrivateKey(Buffer.from(scalar))
+    publicKey = ecdh.getPublicKey(null, 'uncompressed')
+  } catch (error) {
+    throw new Error('The relay bundle private key is invalid.', { cause: error })
+  }
+  return {
+    kty: 'EC',
+    crv: 'P-256',
+    x: Buffer.from(publicKey.subarray(1, 33)).toString('base64url'),
+    y: Buffer.from(publicKey.subarray(33, 65)).toString('base64url')
+  }
+}
+
+/**
+ * Derive the public JWK a creator encrypts a v2 bundle to.
+ *
+ * Accepts a base64url 32-byte P-256 scalar or an EC private JWK.
+ */
+export function toPublicBundleKey (privateKey) {
+  return publicJwkFromScalar(privateScalar(privateKey))
+}
+
+/** Import a base64url scalar or EC private JWK as a non-extractable ECDH key. */
+export async function parseRelayPrivateKey (privateKey) {
+  const scalar = privateScalar(privateKey)
+  const { x, y } = publicJwkFromScalar(scalar)
+  try {
+    return await webcrypto.subtle.importKey(
+      'jwk',
+      { kty: 'EC', crv: 'P-256', x, y, d: Buffer.from(scalar).toString('base64url') },
+      { name: 'ECDH', namedCurve: 'P-256' },
+      false,
+      ['deriveBits']
+    )
+  } catch (error) {
+    throw new Error('The relay bundle private key is invalid.', { cause: error })
   }
 }
 
@@ -350,38 +526,95 @@ export async function openRelayBundle (bundle, passphrase) {
       key,
       base64UrlDecode(bundle.ct)
     )
-    let bytes = new Uint8Array(plain)
-    if (bundle.comp !== undefined && bundle.comp !== null) {
-      if (bundle.comp !== COMPRESSION_GZIP) {
-        throw new Error('The bundle compression is unsupported.')
-      }
-      try {
-        bytes = new Uint8Array(gunzipSync(bytes, { maxOutputLength: MAX_DECOMPRESSED_BYTES }))
-      } catch (error) {
-        throw new Error('The compressed bundle could not be read.', { cause: error })
-      }
-    }
-    const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-    if (!isPlainObject(payload)) throw new Error('The bundle payload is invalid.')
-    if (!isPlainObject(payload.keyring)) throw new Error('The bundle keyring is missing.')
-    for (const [kid, value] of Object.entries(payload.keyring)) {
-      if (!PERIOD_RE.test(kid)) throw new Error('The bundle keyring has an invalid period.')
-      decodeKey(value)
-    }
-    if (!PERIOD_RE.test(String(payload.ringKid || ''))) throw new Error('The bundle ringKid is invalid.')
-    if (!PERIOD_RE.test(String(payload.period || ''))) throw new Error('The bundle period is invalid.')
-    decodeKey(payload.ringKey)
-    if (!Number.isFinite(Date.parse(String(payload.createdAt || '')))) {
-      throw new Error('The bundle creation time is invalid.')
-    }
-    validateTierKeys(payload.tierKeys)
-    return payload
+    return parseBundlePayload(new Uint8Array(plain), bundle.comp)
   } catch (error) {
     if (/bundle|payload|keyring|ringKid|period|creation|KDF|IV|passphrase|tier/i.test(String(error?.message || ''))) {
       throw error
     }
     throw new Error('The passphrase does not open this bundle.', { cause: error })
   }
+}
+
+/**
+ * Decrypt and validate a v2 public-key relay bundle.
+ *
+ * The ephemeral P-256 key in `bundle.epk` and the relay private scalar derive
+ * AES-256-GCM key material through HKDF-SHA256. The envelope AAD binds the blog,
+ * relay account and ephemeral public coordinates.
+ */
+export async function openEncryptedRelayBundle (
+  bundle,
+  privateKey,
+  { blog = bundle?.blog, relayAccount = bundle?.relay_account } = {}
+) {
+  const problem = validateBundleEnvelope(bundle, { blog, relayAccount })
+  if (problem) throw new Error(problem)
+  if (bundle.v !== 2) throw new Error('This is not a banksia.vault.relay@2 bundle.')
+  if (!privateKey) throw new Error('The relay bundle private key is missing.')
+  const owner = normalizeAccount(bundle.blog)
+  const relay = normalizeAccount(bundle.relay_account)
+  const relayKey = await parseRelayPrivateKey(privateKey)
+  const epk = bundle.epk
+  let ephemeralKey
+  try {
+    ephemeralKey = await webcrypto.subtle.importKey(
+      'jwk',
+      { kty: 'EC', crv: 'P-256', x: epk.x, y: epk.y },
+      { name: 'ECDH', namedCurve: 'P-256' },
+      false,
+      []
+    )
+  } catch (error) {
+    throw new Error('The bundle ephemeral key is invalid.', { cause: error })
+  }
+  let shared
+  try {
+    shared = await webcrypto.subtle.deriveBits(
+      { name: 'ECDH', public: ephemeralKey },
+      relayKey,
+      256
+    )
+  } catch (error) {
+    throw new Error('The relay bundle key exchange failed.', { cause: error })
+  }
+  const base = await webcrypto.subtle.importKey(
+    'raw',
+    new Uint8Array(shared),
+    'HKDF',
+    false,
+    ['deriveKey']
+  )
+  const key = await webcrypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: new TextEncoder().encode(RELAY_BUNDLE_AAD_PREFIX_V2 + '|' + owner + '|' + relay),
+      info: new TextEncoder().encode(RELAY_BUNDLE_AAD_PREFIX_V2 + '|key')
+    },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt']
+  )
+  const aad = new TextEncoder().encode(
+    RELAY_BUNDLE_AAD_PREFIX_V2 + '|' + owner + '|' + relay + '|' + epk.x + '|' + epk.y
+  )
+  let plain
+  try {
+    plain = await webcrypto.subtle.decrypt(
+      {
+        name: 'AES-GCM',
+        iv: base64UrlDecode(bundle.iv),
+        additionalData: aad,
+        tagLength: 128
+      },
+      key,
+      base64UrlDecode(bundle.ct)
+    )
+  } catch (error) {
+    throw new Error('The relay private key does not open this bundle.', { cause: error })
+  }
+  return parseBundlePayload(new Uint8Array(plain), bundle.comp)
 }
 
 /**

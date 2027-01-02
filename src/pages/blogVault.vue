@@ -353,7 +353,30 @@
                 />
                 <q-btn type="submit" unelevated no-caps color="primary" :label="$t('blogVault.unlockVault')" :loading="busy === 'unlock'" />
               </form>
+              <div v-if="passkeySlots.length" class="vault-actions">
+                <q-btn
+                  unelevated
+                  no-caps
+                  color="secondary"
+                  icon="key"
+                  :label="$t('blogVault.unlockWithPasskey')"
+                  :loading="busy === 'unlock'"
+                  @click="unlockWithPasskey"
+                />
+              </div>
               <p v-if="unlockError" class="vault-error" role="alert">{{ unlockError }}</p>
+              <div v-if="backupSummary && backupSummary.hasEnvelope" class="vault-actions">
+                <q-btn
+                  flat
+                  no-caps
+                  color="primary"
+                  icon="cloud_download"
+                  :label="$t('blogVault.restoreFromAccountBackup')"
+                  :loading="backupBusy"
+                  @click="restoreFromAccountBackup"
+                />
+              </div>
+              <p v-if="backupError" class="vault-error" role="alert">{{ backupError }}</p>
               <p class="vault-muted vault-muted--small">
                 {{ $t('blogVault.importBackupHint') }}
               </p>
@@ -942,6 +965,8 @@
                   <div><dt>{{ $t('blogVault.postingKey') }}</dt><dd><code>{{ relayPublicKey || '—' }}</code></dd></div>
                   <div><dt>{{ $t('blogVault.certificateExpires') }}</dt><dd>{{ relayCertStatus.expiresAt ? shortDate(relayCertStatus.expiresAt) : '—' }}</dd></div>
                   <div><dt>{{ $t('blogVault.lastBundlePeriod') }}</dt><dd>{{ relayState && relayState.uploadedPeriod ? relayState.uploadedPeriod : $t('blogVault.none') }}</dd></div>
+                  <div><dt>{{ $t('blogVault.bundleEncryption') }}</dt><dd>{{ relayEncryptionLabel }}</dd></div>
+                  <div v-if="relayState && relayState.uploadedPreissuePeriod"><dt>{{ $t('blogVault.uploadedPreissued') }}</dt><dd>{{ relayState.uploadedPreissuePeriod }}</dd></div>
                   <div><dt>{{ $t('blogVault.latestDelegatedBulletin') }}</dt><dd>{{ relayLatestLabel }}</dd></div>
                   <div v-if="relayHealth"><dt>{{ $t('blogVault.liveStatus') }}</dt><dd>{{ relayHealth.detail }}</dd></div>
                   <div v-if="relayState && relayState.lastError"><dt>{{ $t('blogVault.lastRelayError') }}</dt><dd>{{ relayState.lastError }}</dd></div>
@@ -993,10 +1018,54 @@
               <dl class="vault-facts">
                 <div><dt>{{ $t('blogVault.ringKey') }}</dt><dd><code>{{ maskedRingKey }}</code></dd></div>
                 <div><dt>{{ $t('blogVault.ringPeriod') }}</dt><dd>{{ vault ? vault.ringKid : $t('blogVault.locked') }}</dd></div>
+                <div><dt>{{ $t('blogVault.preissuedPeriod') }}</dt><dd>{{ preissuedPeriod || $t('blogVault.none') }}</dd></div>
                 <div><dt>{{ $t('blogVault.contentKeys') }}</dt><dd>{{ kids.length ? kids.join(', ') : $t('blogVault.locked') }}</dd></div>
               </dl>
               <div v-if="vault && isOwner" class="vault-actions">
                 <q-btn flat no-caps color="warning" icon="lock" :label="$t('blogVault.lockVaultNow')" @click="lockVault" />
+              </div>
+
+              <div class="vault-subsection">
+                <h3 class="vault-subtitle">{{ $t('blogVault.passkeyProtectionTitle') }}</h3>
+                <p class="vault-muted">{{ $t('blogVault.passkeyProtectionBody') }}</p>
+                <p v-if="!passkeySupported" class="vault-muted vault-muted--small">{{ $t('blogVault.passkeyUnsupported') }}</p>
+                <template v-if="vault && isOwner">
+                  <div v-if="passkeySlots.length" class="vault-actions">
+                    <span v-for="slot in passkeySlots" :key="slot.credentialId" class="vault-pill">
+                      {{ slot.label }}
+                      <q-btn
+                        flat
+                        dense
+                        no-caps
+                        color="warning"
+                        size="sm"
+                        :label="$t('blogVault.remove')"
+                        :loading="passkeyBusy"
+                        @click="removePasskey(slot)"
+                      />
+                    </span>
+                  </div>
+                  <div v-if="passkeySupported" class="vault-inline-form">
+                    <q-input
+                      v-model="passkeyLabel"
+                      outlined
+                      dense
+                      :label="$t('blogVault.passkeyLabel')"
+                      class="vault-input"
+                    />
+                    <q-btn
+                      unelevated
+                      no-caps
+                      color="primary"
+                      icon="key"
+                      :label="$t('blogVault.addPasskey')"
+                      :loading="passkeyBusy"
+                      @click="enrollPasskey"
+                    />
+                  </div>
+                  <p v-if="passkeyError" class="vault-error" role="alert">{{ passkeyError }}</p>
+                  <p v-if="passkeyNotice" class="vault-muted vault-auto__ok" role="status">{{ passkeyNotice }}</p>
+                </template>
               </div>
 
               <div class="vault-subsection">
@@ -1066,6 +1135,50 @@
                   <q-btn outline no-caps color="primary" :label="$t('blogVault.importVaultButton')" :disable="!importFile || !isOwner" :loading="busy === 'import'" @click="importVault" />
                 </div>
                 <p v-if="keyError" class="vault-error" role="alert">{{ keyError }}</p>
+              </div>
+
+              <div class="vault-subsection">
+                <h3 class="vault-subtitle">{{ $t('blogVault.backupStatusTitle') }}</h3>
+                <p class="vault-muted">{{ $t('blogVault.backupStatusBody') }}</p>
+                <dl class="vault-facts">
+                  <div><dt>{{ $t('blogVault.backupPeriod') }}</dt><dd>{{ backupSummary && backupSummary.period ? backupSummary.period : $t('blogVault.none') }}</dd></div>
+                  <div><dt>{{ $t('blogVault.preissuedPeriod') }}</dt><dd>{{ backupSummary && backupSummary.preissuedPeriod ? backupSummary.preissuedPeriod : $t('blogVault.none') }}</dd></div>
+                  <div><dt>{{ $t('blogVault.backupUpdated') }}</dt><dd>{{ backupSummary && backupSummary.updatedAt ? shortDate(backupSummary.updatedAt) : $t('blogVault.none') }}</dd></div>
+                </dl>
+                <div v-if="isOwner" class="vault-actions">
+                  <q-btn
+                    unelevated
+                    no-caps
+                    color="primary"
+                    icon="cloud_upload"
+                    :label="$t('blogVault.saveBackupToAccount')"
+                    :disable="!vault"
+                    :loading="backupBusy"
+                    @click="backupVaultToAccount"
+                  />
+                  <q-btn
+                    v-if="backupSummary && backupSummary.hasEnvelope"
+                    flat
+                    no-caps
+                    color="primary"
+                    icon="cloud_download"
+                    :label="$t('blogVault.restoreFromAccountBackup')"
+                    :loading="backupBusy"
+                    @click="restoreFromAccountBackup"
+                  />
+                  <q-btn
+                    v-if="backupSummary && backupSummary.hasEnvelope"
+                    flat
+                    no-caps
+                    color="negative"
+                    :label="$t('blogVault.removeBackup')"
+                    :loading="backupBusy"
+                    @click="removeAccountBackup"
+                  />
+                </div>
+                <p class="vault-muted vault-muted--small">{{ $t('blogVault.backupPasskeyHint') }}</p>
+                <p v-if="backupError" class="vault-error" role="alert">{{ backupError }}</p>
+                <p v-if="backupNotice" class="vault-muted vault-auto__ok" role="status">{{ backupNotice }}</p>
               </div>
             </q-card-section>
           </q-card>
@@ -2202,7 +2315,30 @@ import { loadBulletinEntries, verifyBulletin } from 'src/services/vault/vaultUnl
 import { postingPublicKeys, signVaultPayload, verifyVaultPayloadForAccount } from 'src/services/vault/vaultSigning'
 import { promptSmartlockUnlock } from 'src/services/smartlockUnlockPrompt'
 import { getCreatorVault, lockCreatorVault, setCreatorVaultSession, unlockCreatorVault } from 'src/services/vault/vaultSession'
-import { exportCreatorVault, importCreatorVault, rotatePeriod, saveCreatorVault } from 'src/services/vault/vaultKeys'
+import {
+  clearCreatorPasskey,
+  creatorPasskeyStatus,
+  enrollCreatorPasskey,
+  removeCreatorPasskeySlot,
+  unlockCreatorVaultWithPasskey
+} from 'src/services/vault/vaultCreatorPasskey'
+import {
+  mergeCreatorVaults,
+  mergeVaultBackup,
+  parseVaultBackupSummary,
+  removeVaultBackup,
+  restoreVaultBackup
+} from 'src/services/vault/vaultBackup'
+import {
+  exportCreatorVault,
+  importCreatorVault,
+  keySetMaterialForPeriod,
+  periodRingFor,
+  prepareVaultPeriods,
+  rotatePeriod,
+  saveCreatorVault,
+  vaultPreissuedPeriod
+} from 'src/services/vault/vaultKeys'
 import {
   normalizePortalUrl,
   readRelayState,
@@ -2337,7 +2473,18 @@ export default {
       relayProviderHours: 0,
       relaySyncBusy: false,
       relayCatchUpBusy: false,
-      connectMode: false
+      connectMode: false,
+      sessionPassphrase: '',
+      passkeySlots: [],
+      passkeySupported: false,
+      passkeyLabel: '',
+      passkeyBusy: false,
+      passkeyError: '',
+      passkeyNotice: '',
+      vaultBackup: null,
+      backupBusy: false,
+      backupError: '',
+      backupNotice: ''
     }
   },
   computed: {
@@ -2373,6 +2520,20 @@ export default {
       const key = this.vault && this.vault.ringKey
       if (typeof key !== 'string' || key.length < 8) return t('blogVault.locked')
       return key.slice(0, 4) + '…' + key.slice(-4)
+    },
+    preissuedPeriod () {
+      if (!this.vault) return ''
+      return vaultPreissuedPeriod(this.vault, new Date(this.clockNow))
+    },
+    backupSummary () {
+      return parseVaultBackupSummary(this.account && this.account.posting_json_metadata, this.accountName)
+    },
+    relayEncryptionLabel () {
+      const encryption = this.relayState && this.relayState.bundleEncryption
+      if (encryption === 'public-key' || (this.relayStatus && this.relayStatus.bundleKey)) {
+        return t('blogVault.bundleEncryptionPublicKey')
+      }
+      return t('blogVault.bundleEncryptionPassphrase')
     },
     bulletinEntries () {
       const bulletin = this.currentBulletin || this.latestBulletin
@@ -2853,6 +3014,8 @@ export default {
         this.vaultSettings = vault.settings
         this.configured = vaultIsConfigured(vault.settings)
         this.vault = getCreatorVault(this.accountName)
+        this.vaultBackup = parseVaultBackupSummary(account.posting_json_metadata, this.accountName)
+        this.refreshPasskeyState()
         if (!this.configured) return
         await Promise.all([this.loadPlan(), this.loadBulletins()])
         await Promise.all([this.loadRelayStatus(), this.loadSubscribers()])
@@ -3431,9 +3594,11 @@ export default {
         this.unlockError = t('blogVault.enterVaultPassphrase')
         return
       }
+      const passphrase = this.passphrase
       this.busy = 'unlock'
       try {
-        this.vault = await unlockCreatorVault(this.accountName, this.passphrase)
+        const vault = await unlockCreatorVault(this.accountName, passphrase)
+        await this.adoptVault(vault, passphrase)
         this.passphrase = ''
         this.actionNotice = t('blogVault.vaultUnlockedNotice')
         this.startAutoIssue()
@@ -3444,10 +3609,253 @@ export default {
         this.busy = ''
       }
     },
+    refreshPasskeyState () {
+      const status = creatorPasskeyStatus(this.accountName)
+      this.passkeySupported = status.supported
+      this.passkeySlots = status.slots
+    },
+    /** Prompt for the vault passphrase only when it is not already in memory. */
+    async requireVaultPassphrase (titleKey) {
+      if (this.sessionPassphrase) return this.sessionPassphrase
+      return new Promise(resolve => {
+        this.$q.dialog({
+          title: t(titleKey),
+          prompt: { model: '', type: 'password' },
+          cancel: true,
+          ok: t('blogVault.unlockVault')
+        }).onOk(value => resolve(String(value || ''))).onCancel(() => resolve(''))
+      })
+    },
+    /**
+     * Merge a same-account encrypted account backup when it decrypts with the
+     * current passphrase. Divergent keys are refused and never overwrite local.
+     */
+    async reconcileAccountBackup (vault, passphrase) {
+      const summary = parseVaultBackupSummary(this.account && this.account.posting_json_metadata, this.accountName)
+      if (!summary || !summary.hasEnvelope) return vault
+      try {
+        const restored = await restoreVaultBackup({
+          metadata: this.account && this.account.posting_json_metadata,
+          blog: this.accountName,
+          passphrase,
+          save: false
+        })
+        const merged = mergeCreatorVaults(vault, restored.vault)
+        if (!merged.ok) {
+          if (merged.conflict) this.backupError = merged.error || t('blogVault.backupRestoreFailed')
+          return vault
+        }
+        return merged.vault
+      } catch {
+        // A backup encrypted with another passphrase stays untouched until the
+        // author restores it deliberately.
+        return vault
+      }
+    },
+    async adoptVault (vault, passphrase) {
+      this.sessionPassphrase = passphrase
+      const merged = await this.reconcileAccountBackup(vault, passphrase)
+      const prepared = prepareVaultPeriods(merged)
+      if (prepared.changed || merged !== vault) {
+        await saveCreatorVault(this.accountName, prepared.vault, passphrase)
+      }
+      this.vault = setCreatorVaultSession(this.accountName, prepared.vault) || prepared.vault
+      this.refreshPasskeyState()
+    },
+    async unlockWithPasskey () {
+      this.unlockError = ''
+      this.passkeyError = ''
+      if (!this.passkeySlots.length) {
+        this.unlockError = t('blogVault.passkeysUnavailable')
+        return
+      }
+      this.busy = 'unlock'
+      try {
+        const result = await unlockCreatorVaultWithPasskey({ account: this.accountName })
+        await this.adoptVault(result.vault, result.passphrase)
+        this.passphrase = ''
+        this.actionNotice = t('blogVault.vaultUnlockedNotice')
+        this.startAutoIssue()
+        this.catchUpRelay()
+      } catch (error) {
+        this.unlockError = error && error.message ? error.message : t('blogVault.passkeyUnlockFailed')
+      } finally {
+        this.busy = ''
+      }
+    },
+    async enrollPasskey () {
+      this.passkeyError = ''
+      this.passkeyNotice = ''
+      if (!this.vault) return
+      this.passkeyBusy = true
+      try {
+        const passphrase = await this.requireVaultPassphrase('blogVault.enterPassphraseForPasskey')
+        if (!passphrase) return
+        const result = await enrollCreatorPasskey({
+          account: this.accountName,
+          passphrase,
+          label: this.passkeyLabel
+        })
+        this.passkeySlots = result.slots
+        this.passkeyLabel = ''
+        this.passkeyNotice = t('blogVault.passkeyAddedNotice')
+      } catch (error) {
+        this.passkeyError = error && error.message ? error.message : t('blogVault.passkeyEnrollFailed')
+      } finally {
+        this.passkeyBusy = false
+      }
+    },
+    async removePasskey (slot) {
+      this.passkeyError = ''
+      this.passkeyNotice = ''
+      if (!slot || !slot.credentialId) return
+      const confirmed = await new Promise(resolve => {
+        this.$q.dialog({
+          title: t('blogVault.removePasskey'),
+          message: t('blogVault.removePasskeyConfirm', { label: slot.label || 'Passkey' }),
+          cancel: true,
+          ok: t('blogVault.remove'),
+          persistent: true
+        }).onOk(() => resolve(true)).onCancel(() => resolve(false))
+      })
+      if (!confirmed) return
+      this.passkeyBusy = true
+      try {
+        const result = await removeCreatorPasskeySlot({
+          account: this.accountName,
+          credentialId: slot.credentialId
+        })
+        this.passkeySlots = result.slots
+        this.passkeyNotice = t('blogVault.passkeyRemovedNotice')
+      } catch (error) {
+        this.passkeyError = error && error.message ? error.message : t('blogVault.passkeyRemoveFailed')
+      } finally {
+        this.passkeyBusy = false
+      }
+    },
+    async backupVaultToAccount () {
+      this.backupError = ''
+      this.backupNotice = ''
+      if (!this.vault) return
+      this.backupBusy = true
+      try {
+        const passphrase = await this.requireVaultPassphrase('blogVault.enterPassphraseForBackup')
+        if (!passphrase) return
+        const fresh = await fetchAccount(this.accountName, { force: true })
+        const merged = await mergeVaultBackup({
+          account: this.accountName,
+          metadata: fresh && fresh.posting_json_metadata,
+          blog: this.accountName,
+          vault: this.vault,
+          passphrase
+        })
+        if (!merged.ok) {
+          this.backupError = merged.error || t('blogVault.backupFailed')
+          return
+        }
+        if (merged.changed && merged.operation) {
+          this.$hiveStore.addToQueue([this.accountName, 'posting', merged.operation])
+          if (this.account) this.account = { ...this.account, posting_json_metadata: merged.text }
+          this.vaultBackup = parseVaultBackupSummary(merged.metadata, this.accountName)
+          this.backupNotice = t('blogVault.backupSavedNotice')
+        } else {
+          this.backupNotice = t('blogVault.backupCurrentNotice')
+        }
+      } catch (error) {
+        this.backupError = error && error.message ? error.message : t('blogVault.backupFailed')
+      } finally {
+        this.backupBusy = false
+      }
+    },
+    async restoreFromAccountBackup () {
+      this.backupError = ''
+      this.backupNotice = ''
+      if (!this.backupSummary || !this.backupSummary.hasEnvelope) {
+        this.backupError = t('blogVault.backupMissing')
+        return
+      }
+      if (this.vault) {
+        const confirmed = await new Promise(resolve => {
+          this.$q.dialog({
+            title: t('blogVault.replaceVaultTitle'),
+            message: t('blogVault.replaceVaultMessage', { account: this.accountName }),
+            cancel: true,
+            ok: t('blogVault.importWord'),
+            persistent: true
+          }).onOk(() => resolve(true)).onCancel(() => resolve(false))
+        })
+        if (!confirmed) return
+      }
+      this.backupBusy = true
+      try {
+        const passphrase = this.passphrase || await this.requireVaultPassphrase('blogVault.enterPassphraseForBackup')
+        if (!passphrase) return
+        const fresh = await fetchAccount(this.accountName, { force: true })
+        const restored = await restoreVaultBackup({
+          metadata: fresh && fresh.posting_json_metadata,
+          blog: this.accountName,
+          passphrase,
+          save: false
+        })
+        clearCreatorPasskey(this.accountName)
+        const prepared = prepareVaultPeriods(restored.vault)
+        await saveCreatorVault(this.accountName, prepared.vault, passphrase)
+        this.sessionPassphrase = passphrase
+        this.vault = setCreatorVaultSession(this.accountName, prepared.vault)
+        this.passphrase = ''
+        this.refreshPasskeyState()
+        this.backupNotice = t('blogVault.vaultImportedNotice')
+        this.actionNotice = this.backupNotice
+        this.startAutoIssue()
+        this.catchUpRelay()
+      } catch (error) {
+        this.backupError = error && error.message ? error.message : t('blogVault.backupRestoreFailed')
+      } finally {
+        this.backupBusy = false
+      }
+    },
+    async removeAccountBackup () {
+      this.backupError = ''
+      this.backupNotice = ''
+      const confirmed = await new Promise(resolve => {
+        this.$q.dialog({
+          title: t('blogVault.removeBackup'),
+          message: t('blogVault.removeBackupConfirm'),
+          cancel: true,
+          ok: t('blogVault.remove'),
+          persistent: true
+        }).onOk(() => resolve(true)).onCancel(() => resolve(false))
+      })
+      if (!confirmed) return
+      this.backupBusy = true
+      try {
+        const fresh = await fetchAccount(this.accountName, { force: true })
+        const removed = removeVaultBackup({
+          account: this.accountName,
+          metadata: fresh && fresh.posting_json_metadata,
+          blog: this.accountName
+        })
+        if (!removed.ok) {
+          this.backupError = removed.error || t('blogVault.backupFailed')
+          return
+        }
+        if (removed.changed && removed.operation) {
+          this.$hiveStore.addToQueue([this.accountName, 'posting', removed.operation])
+          if (this.account) this.account = { ...this.account, posting_json_metadata: removed.text }
+        }
+        this.vaultBackup = null
+        this.backupNotice = t('blogVault.backupRemovedNotice')
+      } catch (error) {
+        this.backupError = error && error.message ? error.message : t('blogVault.backupFailed')
+      } finally {
+        this.backupBusy = false
+      }
+    },
     lockVault () {
       lockCreatorVault()
       this.vault = null
       this.passphrase = ''
+      this.sessionPassphrase = ''
       this.actionNotice = t('blogVault.vaultLockedNotice')
       this.stopAutoIssue()
     },
@@ -3775,10 +4183,33 @@ export default {
     },
     async vaultRingId () {
       if (!this.vault) return ''
+      const ring = periodRingFor(this.vault, this.period)
+      if (ring) {
+        if (typeof ring.ringId === 'string' && ring.ringId) return ring.ringId
+        return sha256Hex(ring.ringKey)
+      }
       if (typeof this.vault.ringId === 'string' && this.vault.ringId) return this.vault.ringId
       // Older vaults have no stored id. A hash of the 256-bit random ring key is
       // a safe, stable identifier and rotates with the key.
       return sha256Hex(this.vault.ringKey)
+    },
+    bulletinTierKeySets () {
+      if (!this.vault || !this.vault.tierKeys) return null
+      const tierKeyrings = {}
+      for (const [tier, set] of Object.entries(this.vault.tierKeys)) {
+        const material = keySetMaterialForPeriod(set, this.period)
+        if (material) tierKeyrings[tier] = material
+      }
+      return Object.keys(tierKeyrings).length ? tierKeyrings : null
+    },
+    bulletinMaterial () {
+      if (!this.vault) throw new Error(t('blogVault.unlockBeforeIssuing'))
+      const ring = periodRingFor(this.vault, this.period)
+      const material = keySetMaterialForPeriod(this.vault, this.period)
+      if (!ring || !material) {
+        throw new Error(t('blogVault.missingPeriodKeys', { period: this.period }))
+      }
+      return { ring, material }
     },
     async buildShardedBulletin ({ entries, shardCount, seq } = {}) {
       const existingCount = this.currentBulletin && this.currentBulletin.v === 2
@@ -3823,15 +4254,14 @@ export default {
           promptUnlock: this.promptSmartlockUnlock
         })
       }
+      const { ring, material } = this.bulletinMaterial()
       const bulletin = await buildVaultShardedBulletin({
         blog: this.accountName,
         period: this.period,
         seq,
-        keyring: this.vault.keyring,
-        ringKey: this.vault.ringKey,
-        tierKeyrings: this.vault.tierKeys && Object.keys(this.vault.tierKeys).length
-          ? this.vault.tierKeys
-          : null,
+        keyring: material.keyring,
+        ringKey: ring.ringKey,
+        tierKeyrings: this.bulletinTierKeySets(),
         shardCount,
         shards: plan.descriptors,
         shardAlg: plan.shardAlg,
@@ -3911,22 +4341,21 @@ export default {
           currentIsV2 ||
           (!useShards && this.currentBulletin && this.currentBulletin.period === this.period)
         )
-        const tierKeyrings = this.vault.tierKeys && Object.keys(this.vault.tierKeys).length
-          ? this.vault.tierKeys
-          : null
+        const tierKeyrings = this.bulletinTierKeySets()
         const entries = []
         const seenEntries = new Set()
         for (const [tier, readers] of readersByTier) {
           const keySet = tier === 'member'
             ? this.vault
             : (this.vault.tierKeys && this.vault.tierKeys[tier])
-          if (!keySet || !keySet.ringKey) {
+          const material = keySet ? keySetMaterialForPeriod(keySet, this.period) : null
+          if (!material || !material.ringKey) {
             throw new Error(t('blogVault.missingTierKeys', { tier }))
           }
           const tierEntries = await buildBulletinEntries({
             blog: this.accountName,
             period: this.period,
-            ringKey: keySet.ringKey,
+            ringKey: material.ringKey,
             readers,
             now: Date.now(),
             tier,
@@ -4001,12 +4430,13 @@ export default {
           shardOperations = sharded.operations
           currentShards = sharded.shards
         } else {
+          const { ring, material } = this.bulletinMaterial()
           const bundle = await buildVaultBulletinBundle({
             blog: this.accountName,
             period: this.period,
             seq,
-            keyring: this.vault.keyring,
-            ringKey: this.vault.ringKey,
+            keyring: material.keyring,
+            ringKey: ring.ringKey,
             tierKeyrings,
             entries: entriesForIssue,
             signer: this.accountName,
@@ -4274,7 +4704,7 @@ export default {
         await this.maybeRenewRelayCertificate()
         const state = readRelayState(this.accountName)
         this.relayState = state
-        if (!state.selfHosted && relayNeedsBundle({ state, vault: this.vault })) {
+        if (!state.selfHosted && relayNeedsBundle({ state, vault: this.vault, now: this.clockNow })) {
           await this.syncRelay({ quiet: true })
         }
       } catch {
@@ -4324,6 +4754,8 @@ export default {
       this.relayLatest = null
       this.relayState = writeRelayState(this.accountName, {
         uploadedPeriod: '',
+        uploadedPreissuePeriod: '',
+        bundleEncryption: '',
         uploadedAt: '',
         pendingUpload: false,
         lastClaim: '',
@@ -4332,20 +4764,24 @@ export default {
       this.relayNotice = t('blogVault.relayOffNotice')
     },
     async relayBundleFile (passphrase) {
+      const period = String(this.vault.ringKid || this.vault.kid || '')
+      const ring = periodRingFor(this.vault, period)
+      if (!ring) throw new Error(t('blogVault.missingPeriodKeys', { period }))
       const bundle = await createRelayBundle({
         blog: this.accountName,
         relayAccount: this.relaySettings.delegate_account,
         keyring: this.vault.keyring,
-        ringKid: this.vault.ringKid,
-        ringKey: this.vault.ringKey,
-        period: this.vault.ringKid,
+        ringKid: period,
+        ringKey: ring.ringKey,
+        period,
         ringId: await this.vaultRingId(),
+        periodRings: this.vault.periodRings,
         tierKeys: this.vault.tierKeys,
         passphrase
       })
       return {
         bundle,
-        name: 'banksia-relay-' + this.accountName + '-' + this.vault.ringKid + '.json'
+        name: 'banksia-relay-' + this.accountName + '-' + period + '.json'
       }
     },
     async exportRelayBundle () {
@@ -4400,19 +4836,22 @@ export default {
       const relayAccount = this.relaySettings.delegate_account
       const state = this.relayState || readRelayState(this.accountName)
       let portalUrl = normalizePortalUrl(state.portalUrl)
-      if (!portalUrl) {
-        portalUrl = normalizePortalUrl(this.relayUploadUrl)
-        // A custom provider publishes its own portal. Prefer it over the
-        // default host so a bundle is never posted to the wrong relay.
-        if (!portalUrl || portalUrl === VAULT_RELAY_DEFAULT_PORTAL) {
-          try {
-            const status = parseRelayAccountStatus(await fetchAccount(relayAccount, { force: true }))
-            if (status && status.portal) portalUrl = normalizePortalUrl(status.portal) || portalUrl
-          } catch {
-            // Fall back to the typed URL.
+      let relayPublicKey = null
+      try {
+        const status = parseRelayAccountStatus(await fetchAccount(relayAccount, { force: true }))
+        if (status) {
+          relayPublicKey = status.bundleKey || null
+          const statusPortal = normalizePortalUrl(status.portal)
+          // A custom provider publishes its own portal. Prefer it over the
+          // default host so a bundle is never posted to the wrong relay.
+          if (statusPortal && (!portalUrl || portalUrl === VAULT_RELAY_DEFAULT_PORTAL)) {
+            portalUrl = statusPortal
           }
         }
+      } catch {
+        // Fall back to the typed URL and passphrase upload when offline.
       }
+      if (!portalUrl) portalUrl = normalizePortalUrl(this.relayUploadUrl)
       if (!portalUrl) {
         this.relayError = t('blogVault.addRelayUploadUrl')
         return false
@@ -4425,7 +4864,8 @@ export default {
           relayAccount,
           vault: this.vault,
           portalUrl,
-          ringId: await this.vaultRingId()
+          ringId: await this.vaultRingId(),
+          relayPublicKey
         })
         if (!result.ok) {
           this.relayState = writeRelayState(this.accountName, {
@@ -4445,6 +4885,8 @@ export default {
           relayAccount,
           portalUrl,
           uploadedPeriod: result.period,
+          uploadedPreissuePeriod: result.preissuedPeriod || '',
+          bundleEncryption: result.encryption || '',
           uploadedAt: result.uploadedAt,
           certExpiresAt: this.relayCertStatus.expiresAt,
           pendingUpload: false,
@@ -4514,13 +4956,18 @@ export default {
       }
       this.busy = 'rotate'
       try {
-        const next = rotatePeriod(this.vault)
+        const rotated = rotatePeriod(this.vault)
+        const next = prepareVaultPeriods(rotated).vault
         await saveCreatorVault(this.accountName, next, this.rotatePassphrase)
         setCreatorVaultSession(this.accountName, next)
         this.vault = next
+        this.sessionPassphrase = this.rotatePassphrase
+        clearCreatorPasskey(this.accountName)
+        this.refreshPasskeyState()
         this.rotatePassphrase = ''
         this.rotateConfirm = ''
-        this.actionNotice = t('blogVault.rotatedTo', { period: next.ringKid })
+        this.actionNotice = t('blogVault.rotatedTo', { period: next.ringKid }) + ' ' +
+          t('blogVault.passkeyRemovedOnRotation')
         if (this.relaySettings && !this.relaySelfHosted) {
           // The managed relay should never wait for a separate upload click.
           this.actionNotice += ' ' + t('blogVault.rotatedRefreshing')
@@ -4587,16 +5034,21 @@ export default {
       this.busy = 'import'
       try {
         const text = await this.importFile.text()
-        const vault = await importCreatorVault(text, this.importPassphrase)
-        if (vault.account !== this.accountName) {
-          throw new Error(t('blogVault.backupOwnerMismatch', { backupAccount: vault.account, account: this.accountName }))
+        const imported = await importCreatorVault(text, this.importPassphrase)
+        if (imported.account !== this.accountName) {
+          throw new Error(t('blogVault.backupOwnerMismatch', { backupAccount: imported.account, account: this.accountName }))
         }
-        await saveCreatorVault(this.accountName, vault, this.importPassphrase)
-        setCreatorVaultSession(this.accountName, vault)
-        this.vault = vault
+        clearCreatorPasskey(this.accountName)
+        const prepared = prepareVaultPeriods(imported)
+        await saveCreatorVault(this.accountName, prepared.vault, this.importPassphrase)
+        setCreatorVaultSession(this.accountName, prepared.vault)
+        this.vault = prepared.vault
+        this.sessionPassphrase = this.importPassphrase
+        this.refreshPasskeyState()
         this.importFile = null
         this.importPassphrase = ''
         this.actionNotice = t('blogVault.vaultImportedNotice')
+        this.catchUpRelay()
       } catch (error) {
         this.keyError = error && error.message ? error.message : t('blogVault.vaultImportFailed')
       } finally {

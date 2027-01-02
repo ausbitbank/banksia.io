@@ -99,7 +99,10 @@ docker run --rm --user 0 -v "$PWD:/app/t" --entrypoint chown \
 This writes:
 
 - `relay.config.json` (v2, `relays: []`, `portal` set)
-- `data/secrets.env` containing the relay WIF and admin token
+- `data/secrets.env` containing the relay WIF and admin token. For v2
+  public-key uploads, also add `RELAY_BUNDLE_PRIVATE_KEY` to this file (a
+  base64url 32-byte P-256 private scalar, or `RELAY_BUNDLE_PRIVATE_KEY` in the
+  worker environment) and keep it readable only by UID 10001.
 
 The portal URL is required. `run` refuses to start without it and `doctor`
 reports `relay-portal` as a failed check. Set `PORTAL_URL` to use a different
@@ -221,10 +224,33 @@ The dashboard then:
 - the portal scans the provider's recent payment history for the configured
   product and minimum amount,
 - returns a 24-hour upload token,
-- the dashboard encrypts the current period bundle and posts it with the token.
+- the dashboard encrypts the current period bundle to the relay's public bundle
+  key and posts the v2 envelope with the token.
 
 The worker writes the tenant files and restarts the relay. The creator does not
 download a file, paste a passphrase, or wait for a human.
+
+### Bundle formats
+
+Managed uploads use the v2 public-key envelope (`banksia.vault.relay@2`):
+P-256 ECDH with an ephemeral key, HKDF-SHA256 and AES-256-GCM. The portal
+validates the envelope and writes it to the inbox without needing the private
+key or a passphrase. The worker decrypts it with `RELAY_BUNDLE_PRIVATE_KEY`
+(read from the process environment or the suite `RELAY_SECRET_FILE`,
+`data/secrets.env`). For v2 tenants the per-tenant secret file contains only
+`RELAY_POSTING_WIF`; no passphrase is written.
+
+Legacy v1 passphrase envelopes (`banksia.vault.relay@1`) remain accepted. They
+still require a passphrase at upload and retain `RELAY_BUNDLE_PASSPHRASE` in the
+tenant secret file. The portal never stores or logs key material.
+
+A v2 payload may include preissued `periodRings` (`{[YYYY-MM]: {ringKey,
+ringId}}`) at the top level and inside each `tierKeys[tier]` set. The worker
+stores the decrypted payload's `period` (not an envelope field) and records the
+current `ringKid` plus whether preissued periods exist in the tenant state.
+Managed dashboards can therefore ship the current period together with future
+period rings, letting the relay rotate lazily instead of requiring a fresh
+upload exactly at each UTC month boundary.
 
 The portal's own page is a fallback for self-hosters and for creators whose
 payment is outside the portal history window. They can open
@@ -449,7 +475,8 @@ The worker audits tenants every six hours (`AUDIT_MS`):
 - Inside `PORTAL_GRACE_HOURS` (default 72) the tenant is reported `overdue` but
   stays active.
 - After the grace window the tenant is removed from the relay config and the
-  relay restarts. The bundle and passphrase stay on disk.
+  relay restarts. The bundle and per-tenant secret stay on disk (the
+  passphrase only for legacy v1 tenants).
 - A fresh payment restores the tenant automatically from the stored bundle, so
   the creator does not upload again.
 - The same derived capacity gates new claims, so a full relay asks the creator
@@ -504,11 +531,14 @@ cp data/secrets.env /secure/relay-secrets-$(date -u +%Y%m%d).env
 
 ## Security boundaries
 
-- The portal has no relay WIF and no relay config write access.
-- The worker has the WIF and config write access; it is a separate container.
+- The portal has no relay WIF, no relay bundle private key and no relay config
+  write access.
+- The worker has the WIF, the relay bundle private key (for v2 uploads) and
+  config write access; it is a separate container.
 - Tokens are 32-byte random, one-time and expire.
-- Bundle/passphrase data is written to `data/inbox` at mode 0600 and removed
-  after processing. Failed requests move to `data/inbox/failed` for inspection.
+- Bundle data (and the passphrase for legacy v1 envelopes) is written to
+  `data/inbox` at mode 0600 and removed after processing. Failed requests move
+  to `data/inbox/failed` for inspection. A v2 tenant secret has no passphrase.
 - The relay admin port is loopback-only and GET-only.
 - The relay still holds content-key custody. A compromised relay can leak the
   archive or issue free grants, but cannot post as the creator or move funds.
@@ -525,13 +555,22 @@ Issue a fresh token; the old link is one-time.
 **Worker logs “RELAY_POSTING_WIF is missing”.**
 Check `data/secrets.env` still has the WIF and is readable by UID 10001.
 
+**Uploads fail with a bundle private key error.**
+Set `RELAY_BUNDLE_PRIVATE_KEY` in `data/secrets.env` (or the worker
+environment) to the base64url 32-byte P-256 scalar matching the relay public
+key used by the dashboard, and keep the file readable only by UID 10001. A v2
+upload fails closed when the key is absent; v1 passphrase uploads continue to
+work.
+
 **Upload succeeds but the relay still uses the old bundle.**
 Check the systemd path unit or restart `relay` manually.
 
 **Relay `/health` is false.**
-Check certificate expiry, bundle period, relay RC and the relay logs. The bundle
-period must match the current UTC month; export and upload a fresh bundle when
-the month rolls over.
+Check certificate expiry, bundle period, relay RC and the relay logs. A legacy
+v1 bundle without preissued `periodRings` must have a period matching the
+current UTC month; export and upload a fresh bundle when the month rolls over.
+Managed v2 bundles carry preissued `periodRings`, which the relay rotates into
+lazily; upload a fresh bundle before those periods are exhausted.
 
 **Provider listing shows the empty state.**
 The `vault-relay` tag does not exist until the first listing is published. Publish

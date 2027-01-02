@@ -224,7 +224,9 @@
                     <td>
                       {{ tenant.period || '—' }}
                       <span class="relay-ops-cell-sub">
-                        {{ tenant.periodCurrent ? 'Current' : (tenant.periodAgeDays ? tenant.periodAgeDays + ' days old' : 'Not reported') }}
+                        {{ tenant.periodCurrent ? 'Active now' : (tenant.periodAgeDays ? tenant.periodAgeDays + ' days old' : 'Not reported') }}
+                        <template v-if="tenant.storedPeriod && tenant.storedPeriod !== tenant.period"> · stored {{ tenant.storedPeriod }}</template>
+                        <template v-if="tenant.preissuedPeriods.length"> · ready {{ tenant.preissuedPeriods.join(', ') }}</template>
                       </span>
                     </td>
                     <td>

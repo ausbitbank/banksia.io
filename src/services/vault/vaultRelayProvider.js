@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 import { isValidHiveAccountName } from '../blog/blogHost'
 import { normalizeProduct } from '../hive/hiveMarket'
 import { formatVaultPrice, vaultPriceValue } from './vaultSettings'
+import { base64UrlDecode } from './vaultCrypto'
 import { vaultRecurrenceLabel, vaultRecurrencePhrase } from './vaultPayments'
 
 export const RELAY_PROVIDER_TAG = 'vault-relay'
@@ -266,6 +267,19 @@ export function buildRelayProviderProductOperation ({
  * metadata (`banksia.io.vault_relay`). The app never contacts the provider's
  * URL; the relay account is the source of truth.
  */
+function parseRelayBundleKey (value) {
+  if (!isPlainObject(value) || value.kty !== 'EC' || value.crv !== 'P-256' ||
+    typeof value.x !== 'string' || typeof value.y !== 'string') {
+    return null
+  }
+  try {
+    if (base64UrlDecode(value.x).length !== 32 || base64UrlDecode(value.y).length !== 32) return null
+  } catch {
+    return null
+  }
+  return { kty: 'EC', crv: 'P-256', x: value.x, y: value.y }
+}
+
 export function parseRelayAccountStatus (account) {
   if (!account || typeof account !== 'object') return null
   let metadata = account.posting_json_metadata
@@ -288,6 +302,7 @@ export function parseRelayAccountStatus (account) {
     v: 1,
     relayAccount: normalizeAccountName(status.relay_account),
     portal: typeof status.portal === 'string' ? status.portal : '',
+    bundleKey: parseRelayBundleKey(status.bundle_key),
     version: String(status.version || ''),
     startedAt: Number.isFinite(started) ? new Date(started).toISOString() : '',
     updatedAt: new Date(updated).toISOString(),

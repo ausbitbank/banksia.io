@@ -194,15 +194,19 @@ bundle cannot serve.
 - Relay card gains **Managed relay** with an upload URL prefilled from the
   provider listing.
 - The dashboard claims an upload token from the provider itself
-  (`POST /api/claim`), encrypts the current period bundle in the browser and
-  posts it to `/api/upload`. The creator never downloads a file or waits for an
+  (`POST /api/claim`), encrypts the bundle to the relay's published P-256
+  `bundle_key` in the browser and posts it to `/api/upload` without a
+  passphrase. Relays that have not published a key still fall back to the v1
+  passphrase envelope. The creator never downloads a file or waits for an
   operator.
 - Certificate lifetime defaults to 365 days; a managed relay can keep a creator
   -approved bundle across period boundaries with `bulletin.allowStaleBundle`,
   so routine rotation does not pause grants.
-- Automatic bundle refresh is shipped: a period rotation, the dashboard's
-  unlock catch-up, or a pending upload re-claims a portal token and uploads the
-  new bundle without a separate author action.
+- Automatic bundle refresh is shipped: period pre-issuance, a period rotation,
+  the dashboard's unlock catch-up, or a pending upload re-claims a portal token
+  and uploads the new bundle without a separate author action. Pre-issued
+  periods in `periodRings` let the relay roll into the next month without an
+  export or upload.
 - Remaining: dashboard status from the control plane (tenant state, pending
   grants, last bulletin) beyond the local On/Fix view and paid-through date.
 - Billing via a HBD recurrent transfer to the relay operator, or Stripe if the
@@ -249,10 +253,14 @@ Hosted-service additions:
 
 - Never accept a creator posting/active key; only the signed certificate.
 - Treat the bundle as creator-level secret material; encrypt at rest, restrict
-  access, delete after revocation.
+  access, delete after revocation. Prefer v2 public-key uploads so the portal
+  never receives a bundle passphrase; keep `RELAY_BUNDLE_PRIVATE_KEY` in the
+  relay worker secret file (`RELAY_SECRET_FILE`), rotate it with the relay's
+  `bundle-key` command, and retain v1 passphrase support only for older
+  relays/tenants.
 - Per-tenant tokens, rate limits and audit logs on every write.
-- Encrypt bundles with a control-plane key; never log passphrases or plaintext
-  keyrings.
+- Encrypt bundles with a control-plane key; never log passphrases, private
+  bundle keys or plaintext keyrings.
 - Back up tenant databases and test restores.
 - Publish a clear incident policy: revoke, rotate relay key, rotate bundle,
   notify affected creators, preserve logs.

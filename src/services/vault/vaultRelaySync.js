@@ -11,7 +11,8 @@
 import { normalizeAccountName } from 'src/utils/primitives'
 import { t } from '../../i18n'
 
-import { createRelayBundle, randomPassphrase } from './vaultRelay'
+import { createEncryptedRelayBundle, createRelayBundle, randomPassphrase } from './vaultRelay'
+import { keySetMaterialForPeriod, periodRingFor, vaultPreissuedPeriod } from './vaultKeys'
 import { ignoreError } from 'src/utils/bestEffort'
 
 export const RELAY_STATE_PREFIX = 'banksia_vault_relay:'
@@ -61,6 +62,8 @@ function defaultState () {
     providerHours: 0,
     selfHosted: false,
     pendingUpload: false,
+    uploadedPreissuePeriod: '',
+    bundleEncryption: '',
     lastClaim: '',
     lastError: ''
   }
@@ -73,6 +76,12 @@ function cleanState (value) {
   const portalUrl = normalizePortalUrl(value.portalUrl)
   const uploadedPeriod = PERIOD_RE.test(String(value.uploadedPeriod || ''))
     ? String(value.uploadedPeriod)
+    : ''
+  const uploadedPreissuePeriod = PERIOD_RE.test(String(value.uploadedPreissuePeriod || ''))
+    ? String(value.uploadedPreissuePeriod)
+    : ''
+  const bundleEncryption = ['public-key', 'passphrase'].includes(value.bundleEncryption)
+    ? value.bundleEncryption
     : ''
   const provider = PRODUCT_RE.test(String(value.provider || '').toLowerCase())
     ? String(value.provider).toLowerCase()
@@ -91,6 +100,8 @@ function cleanState (value) {
     providerHours: Math.min(8760, Math.round(positive(value.providerHours))),
     selfHosted: value.selfHosted === true,
     pendingUpload: value.pendingUpload === true,
+    uploadedPreissuePeriod,
+    bundleEncryption,
     lastClaim: ['paid', 'unpaid', 'unknown'].includes(value.lastClaim) ? value.lastClaim : '',
     lastError: typeof value.lastError === 'string' ? value.lastError.slice(0, 240) : ''
   }
@@ -159,12 +170,18 @@ export function clearRelayState (account, storage = null) {
  * bundle still covers the archive; it only misses content keys created by a
  * later period rotation.
  */
-export function relayNeedsBundle ({ state, vault } = {}) {
+export function relayNeedsBundle ({ state, vault, now = new Date() } = {}) {
   if (!vault || typeof vault !== 'object') return false
   const ringKid = String(vault.ringKid || vault.kid || '')
   if (!PERIOD_RE.test(ringKid)) return false
   const stored = state && typeof state === 'object' ? state : {}
-  return stored.pendingUpload === true || String(stored.uploadedPeriod || '') !== ringKid
+  if (stored.pendingUpload === true || String(stored.uploadedPeriod || '') !== ringKid) return true
+  const preissued = vaultPreissuedPeriod(vault, now)
+  if (preissued && stored.bundleEncryption !== 'passphrase' &&
+    String(stored.uploadedPreissuePeriod || '') !== preissued) {
+    return true
+  }
+  return false
 }
 
 /** True when a still-valid certificate is inside the renewal window. */
@@ -181,7 +198,7 @@ export function relayCertificateRenewalDue (certStatus, { now = Date.now(), days
  *
  * States: off, fix, payment, refresh, on. Only `on` needs no explanation.
  */
-export function relayServiceStatus ({ configured = false, certStatus = null, state = null, vault = null, selfHosted = false, payment = null } = {}) {
+export function relayServiceStatus ({ configured = false, certStatus = null, state = null, vault = null, selfHosted = false, payment = null, now = new Date() } = {}) {
   const stored = state && typeof state === 'object' ? state : {}
   if (!configured) {
     return {
@@ -226,7 +243,7 @@ export function relayServiceStatus ({ configured = false, certStatus = null, sta
       }
     }
   }
-  if (relayNeedsBundle({ state: stored, vault })) {
+  if (relayNeedsBundle({ state: stored, vault, now })) {
     const pending = stored.pendingUpload === true
     return {
       state: 'refresh',
@@ -322,7 +339,9 @@ export async function uploadRelayBundle ({
 } = {}) {
   const portal = normalizePortalUrl(portalUrl)
   const request = fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null)
-  if (!portal || typeof token !== 'string' || !token || !bundle || typeof passphrase !== 'string' || !passphrase) {
+  const publicKeyBundle = Boolean(bundle && typeof bundle === 'object' && bundle.v === 2)
+  if (!portal || typeof token !== 'string' || !token || !bundle ||
+    (!publicKeyBundle && (typeof passphrase !== 'string' || !passphrase))) {
     return { ok: false, reason: 'portal', message: t('vaultRelaySync.uploadMissing') }
   }
   if (!request) return { ok: false, reason: 'network', message: t('vaultRelaySync.browserCannotContact') }
@@ -330,7 +349,7 @@ export async function uploadRelayBundle ({
     const { response, body } = await requestJson(request, portal + '/api/upload', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token, bundle, passphrase })
+      body: JSON.stringify(publicKeyBundle ? { token, bundle } : { token, bundle, passphrase })
     }, timeoutMs)
     if (response.status === 409) {
       return {
@@ -372,6 +391,7 @@ export async function syncRelayBundle ({
   vault,
   portalUrl,
   ringId = '',
+  relayPublicKey = null,
   fetchImpl = null,
   now = new Date()
 } = {}) {
@@ -389,22 +409,54 @@ export async function syncRelayBundle ({
   if (!PERIOD_RE.test(period)) {
     return { ok: false, reason: 'vault', message: t('vaultRelaySync.noPeriod') }
   }
+  const preissuedPeriod = vaultPreissuedPeriod(vault, now)
+  const activeRing = periodRingFor(vault, period)
+  const activeMaterial = keySetMaterialForPeriod(vault, period)
+  if (!activeRing || !activeMaterial) {
+    return { ok: false, reason: 'vault', message: t('vaultRelaySync.noPeriod') }
+  }
+  const activeRingId = ringId || activeRing.ringId || ''
 
-  const passphrase = randomPassphrase()
+  const publicKeyUpload = Boolean(relayPublicKey)
+  let passphrase = ''
   let bundle
   try {
-    bundle = await createRelayBundle({
-      blog: owner,
-      relayAccount: relay,
-      keyring: vault.keyring,
-      ringKid: vault.ringKid || period,
-      ringKey: vault.ringKey,
-      period,
-      ringId,
-      tierKeys: vault.tierKeys,
-      passphrase,
-      now
-    })
+    if (publicKeyUpload) {
+      bundle = await createEncryptedRelayBundle({
+        blog: owner,
+        relayAccount: relay,
+        keyring: vault.keyring,
+        ringKid: vault.ringKid || period,
+        ringKey: activeRing.ringKey,
+        period,
+        ringId: activeRingId,
+        periodRings: vault.periodRings,
+        tierKeys: vault.tierKeys,
+        relayPublicKey,
+        now
+      })
+    } else {
+      passphrase = randomPassphrase()
+      const tierKeys = {}
+      if (vault.tierKeys && typeof vault.tierKeys === 'object') {
+        for (const [tier, set] of Object.entries(vault.tierKeys)) {
+          const material = keySetMaterialForPeriod(set, period)
+          if (material) tierKeys[tier] = material
+        }
+      }
+      bundle = await createRelayBundle({
+        blog: owner,
+        relayAccount: relay,
+        keyring: activeMaterial.keyring,
+        ringKid: period,
+        ringKey: activeRing.ringKey,
+        period,
+        ringId: activeRingId,
+        tierKeys: Object.keys(tierKeys).length ? tierKeys : undefined,
+        passphrase,
+        now
+      })
+    }
   } catch (error) {
     return {
       ok: false,
@@ -428,6 +480,8 @@ export async function syncRelayBundle ({
     period,
     relayAccount: relay,
     portalUrl: portal,
+    encryption: publicKeyUpload ? 'public-key' : 'passphrase',
+    preissuedPeriod: publicKeyUpload ? preissuedPeriod : '',
     uploadedAt: (now instanceof Date ? now : new Date(now)).toISOString()
   }
 }

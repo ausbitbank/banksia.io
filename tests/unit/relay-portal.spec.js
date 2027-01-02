@@ -1,24 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { webcrypto } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import {
   estimateCapacity,
   findRelayPayment,
   latestRelayPayments,
   mergeRelayConfig,
+  openEncryptedRelayBundle,
   openRelayBundle,
   paymentWindow,
   parseCompBlogs,
   removeRelayTenant,
   tenantRecord,
+  toPublicBundleKey,
   validateBundleEnvelope,
   writeConfigFile,
   writeFileAtomic
 } from '../../deploy/relay-portal/lib.mjs'
+import { canonicalJson } from '../../src/services/vault/vaultCrypto'
 import { createRelayBundle } from '../../src/services/vault/vaultRelay'
-import { auditTenants, processRequest } from '../../deploy/relay-portal/worker.mjs'
+import { auditTenants, processInbox, processRequest } from '../../deploy/relay-portal/worker.mjs'
 import { createPortalServer, ensurePortalDirs } from '../../deploy/relay-portal/server.mjs'
 
 const WIF = '5H' + '1'.repeat(49)
@@ -78,6 +82,158 @@ async function makeBundle ({
 }
 
 const BUNDLE = await makeBundle()
+
+const RELAY_V2_KEY = await (async () => {
+  const pair = await webcrypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true,
+    ['deriveBits']
+  )
+  const jwk = await webcrypto.subtle.exportKey('jwk', pair.privateKey)
+  return {
+    privateKey: jwk.d,
+    privateJwk: { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y, d: jwk.d },
+    publicJwk: { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y }
+  }
+})()
+
+function defaultPayload (overrides = {}) {
+  return {
+    keyring: { '2026-11': b64(webcrypto.getRandomValues(new Uint8Array(32))) },
+    ringKid: '2026-11',
+    ringKey: b64(webcrypto.getRandomValues(new Uint8Array(32))),
+    period: '2026-11',
+    createdAt: '2026-11-29T00:00:00.000Z',
+    ...overrides
+  }
+}
+
+function tierSet (overrides = {}) {
+  return {
+    kid: '2026-11',
+    ringKid: '2026-11',
+    ringKey: b64(webcrypto.getRandomValues(new Uint8Array(32))),
+    ringId: 'patron-ring',
+    keyring: { '2026-11': b64(webcrypto.getRandomValues(new Uint8Array(32))) },
+    ...overrides
+  }
+}
+
+async function makeV2Bundle ({
+  blog = 'alice',
+  relayAccount = 'ausbit-relay',
+  privateKey = RELAY_V2_KEY.privateKey,
+  payload = defaultPayload(),
+  comp = undefined
+} = {}) {
+  const relayPublic = toPublicBundleKey(privateKey)
+  const ephemeral = await webcrypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true,
+    ['deriveBits']
+  )
+  const epk = await webcrypto.subtle.exportKey('jwk', ephemeral.publicKey)
+  const peerKey = await webcrypto.subtle.importKey(
+    'jwk',
+    { kty: 'EC', crv: 'P-256', x: relayPublic.x, y: relayPublic.y },
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    []
+  )
+  const shared = await webcrypto.subtle.deriveBits(
+    { name: 'ECDH', public: peerKey },
+    ephemeral.privateKey,
+    256
+  )
+  const hkdfBase = await webcrypto.subtle.importKey(
+    'raw',
+    new Uint8Array(shared),
+    'HKDF',
+    false,
+    ['deriveKey']
+  )
+  const key = await webcrypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: new TextEncoder().encode('banksia.vault.relay.v2|' + blog + '|' + relayAccount),
+      info: new TextEncoder().encode('banksia.vault.relay.v2|key')
+    },
+    hkdfBase,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt']
+  )
+  const iv = webcrypto.getRandomValues(new Uint8Array(12))
+  const aad = new TextEncoder().encode(
+    'banksia.vault.relay.v2|' + blog + '|' + relayAccount + '|' + epk.x + '|' + epk.y
+  )
+  let bytes = new TextEncoder().encode(canonicalJson(payload))
+  let compression
+  if (comp === 'gzip') {
+    bytes = new Uint8Array(gzipSync(bytes))
+    compression = 'gzip'
+  }
+  const ct = await webcrypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: aad, tagLength: 128 },
+    key,
+    bytes
+  )
+  return {
+    v: 2,
+    type: 'banksia.vault.relay@2',
+    blog,
+    relay_account: relayAccount,
+    alg: 'P256-HKDF-SHA256-A256GCM',
+    epk: { kty: 'EC', crv: 'P-256', x: epk.x, y: epk.y },
+    iv: b64(iv),
+    ct: b64(new Uint8Array(ct)),
+    ...(compression ? { comp: compression } : {})
+  }
+}
+
+async function workerFixture () {
+  const root = await tempDir()
+  const dataDir = join(root, 'data')
+  const configPath = join(root, 'relay.config.json')
+  const reloadPath = join(dataDir, 'reload')
+  await mkdir(dataDir, { recursive: true })
+  await writeFile(configPath, JSON.stringify({
+    v: 2,
+    dataDir: 'data',
+    secretFile: 'data/secrets.env',
+    relays: []
+  }))
+  return { root, dataDir, configPath, reloadPath }
+}
+
+async function uploadPortalFixture () {
+  const root = await tempDir()
+  await ensurePortalDirs(root)
+  await writeFileAtomic(join(root, 'tokens', TOKEN + '.json'), JSON.stringify({
+    token: TOKEN,
+    blog: 'alice',
+    product: 'alice/membership',
+    container: 'members-area',
+    relayAccount: 'ausbit-relay',
+    createdAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    usedAt: null
+  }))
+  const server = createPortalServer({
+    dataDir: root,
+    relayAccount: 'ausbit-relay',
+    origin: 'https://relay.banksia.io',
+    logger: { info: vi.fn(), error: vi.fn() }
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  const url = 'http://127.0.0.1:' + server.address().port
+  return {
+    root,
+    url,
+    close: () => new Promise(resolve => server.close(resolve))
+  }
+}
 
 const dirs = []
 async function tempDir () {
@@ -289,6 +445,328 @@ describe('relay portal worker', () => {
       ok: true,
       blog: 'alice'
     })
+  })
+})
+
+describe('relay v2 public-key bundles', () => {
+  it('validates v2 envelopes and rejects malformed fields', async () => {
+    const bundle = await makeV2Bundle()
+    const target = { blog: 'alice', relayAccount: 'ausbit-relay' }
+    expect(validateBundleEnvelope(bundle, target)).toBe('')
+    expect(validateBundleEnvelope(bundle, { blog: 'bob', relayAccount: 'ausbit-relay' })).toContain('different blog')
+    expect(validateBundleEnvelope(bundle, { blog: 'alice', relayAccount: 'other-relay' })).toContain('different relay')
+    expect(validateBundleEnvelope({ ...bundle, v: 3 }, target)).toContain('Unsupported relay bundle version')
+    expect(validateBundleEnvelope({ ...bundle, type: 'banksia.vault.relay@1' }, target)).toContain('banksia.vault.relay@2')
+    expect(validateBundleEnvelope({ ...bundle, alg: 'PBKDF2-SHA256-A256GCM' }, target)).toContain('algorithm')
+    expect(validateBundleEnvelope({ ...bundle, comp: 'brotli' }, target)).toContain('compression')
+    expect(validateBundleEnvelope({ ...bundle, epk: { ...bundle.epk, crv: 'P-384' } }, target)).toContain('ephemeral key')
+    expect(validateBundleEnvelope({ ...bundle, epk: { ...bundle.epk, x: b64(new Uint8Array(31)) } }, target)).toContain('ephemeral key x')
+    expect(validateBundleEnvelope({ ...bundle, epk: { ...bundle.epk, y: b64(new Uint8Array(33)) } }, target)).toContain('ephemeral key y')
+    expect(validateBundleEnvelope({ ...bundle, epk: { ...bundle.epk, x: '+'.repeat(43) } }, target)).toContain('ephemeral key x')
+    expect(validateBundleEnvelope({ ...bundle, iv: b64(new Uint8Array(11)) }, target)).toContain('IV')
+    expect(validateBundleEnvelope({ ...bundle, ct: b64(new Uint8Array(15)) }, target)).toContain('ciphertext')
+  })
+
+  it('decrypts a gzip v2 bundle with a raw scalar or private JWK and validates preissued periods', async () => {
+    const periodRings = {
+      '2026-12': {
+        ringKey: b64(webcrypto.getRandomValues(new Uint8Array(32))),
+        ringId: 'top-ring'
+      }
+    }
+    const tierKeys = {
+      patron: tierSet({
+        periodRings: {
+          '2026-12': {
+            ringKey: b64(webcrypto.getRandomValues(new Uint8Array(32))),
+            ringId: 'patron-next-ring'
+          }
+        }
+      })
+    }
+    const payload = defaultPayload({ ringId: 'base-ring', periodRings, tierKeys })
+    const bundle = await makeV2Bundle({ payload, comp: 'gzip' })
+    expect(bundle.comp).toBe('gzip')
+
+    const scalarOpened = await openEncryptedRelayBundle(bundle, RELAY_V2_KEY.privateKey)
+    expect(scalarOpened).toEqual(payload)
+    const jwkOpened = await openEncryptedRelayBundle(bundle, RELAY_V2_KEY.privateJwk, {
+      blog: 'alice',
+      relayAccount: 'ausbit-relay'
+    })
+    expect(jwkOpened).toEqual(payload)
+    expect(toPublicBundleKey(RELAY_V2_KEY.privateKey)).toEqual(RELAY_V2_KEY.publicJwk)
+    expect(toPublicBundleKey(RELAY_V2_KEY.privateJwk)).toEqual(RELAY_V2_KEY.publicJwk)
+  })
+
+  it('rejects tampered, wrong-key, wrong-address and keyless v2 bundles', async () => {
+    const bundle = await makeV2Bundle()
+    const other = await webcrypto.subtle.generateKey(
+      { name: 'ECDH', namedCurve: 'P-256' },
+      true,
+      ['deriveBits']
+    )
+    const otherJwk = await webcrypto.subtle.exportKey('jwk', other.privateKey)
+    await expect(openEncryptedRelayBundle(bundle, otherJwk.d)).rejects.toThrow(/does not open/)
+    await expect(openEncryptedRelayBundle(bundle, RELAY_V2_KEY.privateKey, {
+      blog: 'bob',
+      relayAccount: 'ausbit-relay'
+    })).rejects.toThrow(/different blog/)
+    await expect(openEncryptedRelayBundle(bundle, RELAY_V2_KEY.privateKey, {
+      blog: 'alice',
+      relayAccount: 'other-relay'
+    })).rejects.toThrow(/different relay/)
+    const ct = bundle.ct.slice(0, -1) + (bundle.ct.endsWith('A') ? 'B' : 'A')
+    await expect(openEncryptedRelayBundle({ ...bundle, ct }, RELAY_V2_KEY.privateKey))
+      .rejects.toThrow(/does not open/)
+    await expect(openEncryptedRelayBundle(bundle, '')).rejects.toThrow(/private key is missing/)
+  })
+
+  it('rejects malformed preissued periodRings inside a valid v2 envelope', async () => {
+    const base = defaultPayload()
+    const malformed = [
+      { periodRings: { '2026-13': { ringKey: b64(new Uint8Array(32)), ringId: 'x' } } },
+      { periodRings: { '2026-12': { ringKey: b64(new Uint8Array(31)), ringId: 'x' } } },
+      { periodRings: { '2026-12': { ringKey: b64(new Uint8Array(32)), ringId: '' } } },
+      { tierKeys: { patron: tierSet({ periodRings: { bad: { ringKey: b64(new Uint8Array(32)), ringId: 'x' } } }) } }
+    ]
+    for (const bad of malformed) {
+      const bundle = await makeV2Bundle({ payload: { ...base, ...bad } })
+      await expect(openEncryptedRelayBundle(bundle, RELAY_V2_KEY.privateKey))
+        .rejects.toThrow(/periodRings|ringKey/)
+    }
+  })
+})
+
+describe('relay portal v2 uploads and worker', () => {
+  it('accepts a v2 upload without a passphrase and writes no passphrase to the inbox', async () => {
+    const portal = await uploadPortalFixture()
+    try {
+      const bundle = await makeV2Bundle()
+      const response = await fetch(portal.url + '/api/upload', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: TOKEN, bundle })
+      })
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ ok: true, blog: 'alice' })
+      const files = (await readdir(join(portal.root, 'inbox'))).filter(name => name.endsWith('.json'))
+      expect(files).toHaveLength(1)
+      const request = JSON.parse(await readFile(join(portal.root, 'inbox', files[0]), 'utf8'))
+      expect(request.bundle).toEqual(bundle)
+      expect(request).not.toHaveProperty('passphrase')
+      expect(request.container).toBe('members-area')
+    } finally {
+      await portal.close()
+    }
+  })
+
+  it('rejects a v2 upload for another blog or relay without burning the token', async () => {
+    const portal = await uploadPortalFixture()
+    try {
+      const wrongBlog = await makeV2Bundle({ blog: 'bob' })
+      const blogResponse = await fetch(portal.url + '/api/upload', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: TOKEN, bundle: wrongBlog })
+      })
+      expect(blogResponse.status).toBe(400)
+      expect((await blogResponse.json()).error).toContain('different blog')
+
+      const wrongRelay = await makeV2Bundle({ relayAccount: 'other-relay' })
+      const relayResponse = await fetch(portal.url + '/api/upload', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: TOKEN, bundle: wrongRelay })
+      })
+      expect(relayResponse.status).toBe(400)
+      expect((await relayResponse.json()).error).toContain('different relay')
+
+      const tokenRecord = JSON.parse(await readFile(join(portal.root, 'tokens', TOKEN + '.json'), 'utf8'))
+      expect(tokenRecord.usedAt).toBeNull()
+      expect((await readdir(join(portal.root, 'inbox'))).filter(name => name.endsWith('.json'))).toHaveLength(0)
+
+      const valid = await fetch(portal.url + '/api/upload', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: TOKEN, bundle: await makeV2Bundle() })
+      })
+      expect(valid.status).toBe(200)
+    } finally {
+      await portal.close()
+    }
+  })
+
+  it('still requires a passphrase for a v1 upload', async () => {
+    const portal = await uploadPortalFixture()
+    try {
+      const response = await fetch(portal.url + '/api/upload', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: TOKEN, bundle: BUNDLE })
+      })
+      expect(response.status).toBe(400)
+      expect((await response.json()).error).toMatch(/passphrase/i)
+      expect((await readdir(join(portal.root, 'inbox'))).filter(name => name.endsWith('.json'))).toHaveLength(0)
+    } finally {
+      await portal.close()
+    }
+  })
+
+  it('processes a v2 request using the private key, payload period and passphrase-free secret', async () => {
+    const { dataDir, configPath, reloadPath } = await workerFixture()
+    const payload = defaultPayload({
+      ringId: 'base-ring',
+      period: '2026-11',
+      periodRings: {
+        '2026-12': {
+          ringKey: b64(webcrypto.getRandomValues(new Uint8Array(32))),
+          ringId: 'dec-ring'
+        }
+      },
+      tierKeys: {
+        patron: tierSet({
+          periodRings: {
+            '2026-12': {
+              ringKey: b64(webcrypto.getRandomValues(new Uint8Array(32))),
+              ringId: 'patron-dec-ring'
+            }
+          }
+        })
+      }
+    })
+    const bundle = await makeV2Bundle({ payload })
+    const result = await processRequest({
+      request: {
+        blog: 'alice',
+        product: 'alice/membership',
+        container: 'members-area',
+        relayAccount: 'ausbit-relay',
+        bundle
+      },
+      dataDir,
+      configPath,
+      wif: WIF,
+      relayAccount: 'ausbit-relay',
+      reloadPath,
+      bundlePrivateKey: RELAY_V2_KEY.privateKey
+    })
+    expect(result).toEqual({ ok: true, blog: 'alice' })
+
+    const secret = await readFile(join(dataDir, 'secrets', 'alice.env'), 'utf8')
+    expect(secret).toContain('RELAY_POSTING_WIF=' + WIF)
+    expect(secret).not.toContain('RELAY_BUNDLE_PASSPHRASE')
+    expect(secret).not.toContain(RELAY_V2_KEY.privateKey)
+    expect(JSON.parse(await readFile(join(dataDir, 'relays', 'alice', 'bundle.json'), 'utf8'))).toEqual(bundle)
+    const state = JSON.parse(await readFile(join(dataDir, 'tenants', 'alice.json'), 'utf8'))
+    expect(state).toMatchObject({
+      status: 'active',
+      period: '2026-11',
+      ringKid: '2026-11',
+      preissued: true
+    })
+    expect(state.preissuedPeriods).toEqual(['2026-12'])
+    expect(JSON.parse(await readFile(join(dataDir, 'status', 'alice.json'), 'utf8'))).toMatchObject({
+      ok: true,
+      period: '2026-11',
+      ringKid: '2026-11'
+    })
+    expect(JSON.parse(await readFile(configPath, 'utf8')).relays[0]).toMatchObject({
+      blog: 'alice',
+      container: 'members-area'
+    })
+  })
+
+  it('fails closed for a v2 worker request when the bundle private key is missing', async () => {
+    const { dataDir, configPath, reloadPath } = await workerFixture()
+    const bundle = await makeV2Bundle()
+    await expect(processRequest({
+      request: {
+        blog: 'alice',
+        product: 'alice/membership',
+        relayAccount: 'ausbit-relay',
+        bundle
+      },
+      dataDir,
+      configPath,
+      wif: WIF,
+      relayAccount: 'ausbit-relay',
+      reloadPath
+    })).rejects.toThrow(/RELAY_BUNDLE_PRIVATE_KEY/)
+    expect(JSON.parse(await readFile(configPath, 'utf8')).relays).toEqual([])
+    await expect(readFile(join(dataDir, 'secrets', 'alice.env'), 'utf8')).rejects.toThrow()
+    await expect(readFile(reloadPath, 'utf8')).rejects.toThrow()
+  })
+
+  it('rejects a tampered v2 bundle during worker processing', async () => {
+    const { dataDir, configPath, reloadPath } = await workerFixture()
+    const bundle = await makeV2Bundle()
+    const tampered = {
+      ...bundle,
+      ct: bundle.ct.slice(0, -1) + (bundle.ct.endsWith('A') ? 'B' : 'A')
+    }
+    await expect(processRequest({
+      request: {
+        blog: 'alice',
+        product: 'alice/membership',
+        relayAccount: 'ausbit-relay',
+        bundle: tampered
+      },
+      dataDir,
+      configPath,
+      wif: WIF,
+      relayAccount: 'ausbit-relay',
+      reloadPath,
+      bundlePrivateKey: RELAY_V2_KEY.privateKey
+    })).rejects.toThrow(/does not open/)
+    expect(JSON.parse(await readFile(configPath, 'utf8')).relays).toEqual([])
+  })
+
+  it('still requires a passphrase for a v1 worker request', async () => {
+    const { dataDir, configPath, reloadPath } = await workerFixture()
+    await expect(processRequest({
+      request: {
+        blog: 'alice',
+        product: 'alice/membership',
+        relayAccount: 'ausbit-relay',
+        bundle: BUNDLE
+      },
+      dataDir,
+      configPath,
+      wif: WIF,
+      relayAccount: 'ausbit-relay',
+      reloadPath
+    })).rejects.toThrow(/passphrase/)
+  })
+
+  it('wires the bundle private key through processInbox to v2 requests', async () => {
+    const { dataDir, configPath, reloadPath } = await workerFixture()
+    await mkdir(join(dataDir, 'inbox'), { recursive: true })
+    const bundle = await makeV2Bundle({
+      payload: defaultPayload({ period: '2026-12', ringKid: '2026-12' })
+    })
+    await writeFile(join(dataDir, 'inbox', 'request.json'), JSON.stringify({
+      blog: 'alice',
+      product: 'alice/membership',
+      container: 'members-area',
+      relayAccount: 'ausbit-relay',
+      bundle,
+      receivedAt: new Date().toISOString()
+    }))
+    const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    const summary = await processInbox({
+      dataDir,
+      configPath,
+      wif: WIF,
+      relayAccount: 'ausbit-relay',
+      reloadPath,
+      bundlePrivateKey: RELAY_V2_KEY.privateKey,
+      logger
+    })
+    expect(summary).toEqual({ processed: 1, failed: 0 })
+    expect(logger.error).not.toHaveBeenCalled()
+    expect(JSON.parse(await readFile(join(dataDir, 'tenants', 'alice.json'), 'utf8')).period).toBe('2026-12')
+    await expect(readFile(join(dataDir, 'inbox', 'request.json'), 'utf8')).rejects.toThrow()
   })
 })
 

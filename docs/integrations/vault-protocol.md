@@ -926,14 +926,22 @@ paywall/self-signed path.
 The encrypted period bundle and the managed portal contract are specified in
 [`vault-relay.md`](vault-relay.md). Both the website and the relay validate the
 bundle plaintext (`period`/`ringKid` as `YYYY-MM`, 32-byte content/ring keys,
-optional non-empty `ringId`, and an optional `tierKeys` map whose named tiers
-match the creator vault's `tierKeys`) before sealing or importing it. A relay
-seals the member keyring as `keyring` and every named tier as `tierKeyrings`,
-using the same tier AAD as §9.3, then issues grants for its configured product
-tier. A missing tier key set fails closed. The relay repository recommends a
-90-day certificate; the dashboard issues 365 days by default because the
-certificate is revocable in one click and renewal is automatic. Either window
-verifies.
+optional non-empty `ringId`, optional `periodRings` per key set, and an optional
+`tierKeys` map whose named tiers match the creator vault's `tierKeys`) before
+sealing or importing it. `periodRings[period] = { ringKey, ringId }` lets a
+bundle carry the pre-issued next period: the relay selects the current UTC
+month when a key and ring exist for it (from `periodRings` or the top-level
+`ringKid`), otherwise falls back to the bundle `period`, and seals only
+keyring entries with `kid <= active period`. A relay seals the member keyring
+as `keyring` and every named tier as `tierKeyrings`, using the same tier AAD as
+§9.3, then issues grants for its configured product tier. A missing tier key
+set fails closed. Bundles are encrypted to the relay's published P-256
+`bundle_key` with `banksia.vault.relay@2` (ephemeral ECDH + HKDF-SHA256 +
+AES-256-GCM, AAD binding blog/relay/ephemeral key), with
+`banksia.vault.relay@1` retained for legacy relays. The relay repository
+recommends a 90-day certificate; the dashboard issues 365 days by default
+because the certificate is revocable in one click and renewal is automatic.
+Either window verifies.
 
 ### 7.7 Membership product post — HOM + Banksia extension
 
@@ -1032,9 +1040,12 @@ Plaintext:
   "keyring": { "2026-11": "base64url-32-byte-content-key" },
   "ringKey": "base64url-32-byte-ring-key",
   "ringKid": "2026-11",
-  "ringId": "base64url-32-byte-random-id"
+  "ringId": "base64url-32-byte-random-id",
+  "periodRings": {
+    "2026-11": { "ringKey": "base64url-32-byte-ring-key", "ringId": "base64url-32-byte-random-id" },
+    "2026-12": { "ringKey": "base64url-32-byte-next-ring-key", "ringId": "base64url-32-byte-next-random-id" }
+  }
 }
-```
 
 - KDF: PBKDF2-SHA256, 310,000 iterations, 256-bit AES-GCM key.
 - The store path generates a 16-byte salt on creation, then MAY reuse the stored
@@ -1047,7 +1058,24 @@ Plaintext:
 - AAD: `banksia.vault.store.v1|<account>`.
 - The `account` field is part of the envelope because it is needed to recompute
   the AAD at decrypt time. Copying a vault to another account fails closed.
-- `ringKid` identifies the period whose ring key is in `ringKey`.
+- `ringKid` identifies the active period whose ring key is in `ringKey`.
+  `periodRings` is optional/additive and stores per-period ring keys so the
+  vault can pre-issue the next period's `K_kid` and `K_ring` without changing
+  the active ring. On rollover the active period advances and older rings stay
+  available for archive bulletins. Content/ring keyrings sealed into bulletins
+  or bundles MUST be filtered to `kid <= active period`.
+- `periodRings` entries are validated like the top-level ring (`ringKey`
+  32-byte base64url, `ringId` non-empty); `tierKeys[tier]` may carry its own
+  `periodRings`. A missing current-period key or ring triggers preparation on
+  unlock/publish.
+- Optional creator passkey slots protect the passphrase at rest (never the
+  vault plaintext): the stored slot holds only public WebAuthn metadata plus
+  `wrappedPassphrase` sealed with a non-extractable AES-256-GCM key derived
+  from the passkey PRF output (HKDF-SHA256 info
+  `banksia.vault.creator.v1|kek`, AAD
+  `banksia.vault.creator.v1|<account>|<credentialId>`). The passphrase vault
+  remains usable without the passkey; rotating or changing the passphrase
+  clears slots.
 - Wrong passphrase and tag failure both surface as `VAULT_BAD_PASSPHRASE`.
 
 ### 8.2 Creator export
@@ -1057,6 +1085,34 @@ Plaintext:
 ```
 
 The passphrase is never included. Import accepts the object or its JSON text.
+
+### 8.2.1 Encrypted account backup
+
+The dashboard can store the same passphrase-encrypted creator vault envelope in
+Hive account metadata under
+`posting_json_metadata["banksia.io"].vault.backup.blogs.<blog>`:
+
+```json
+{
+  "v": 1,
+  "type": "banksia.vault.backup@1",
+  "blog": "alice",
+  "period": "2026-12",
+  "ringKid": "2026-12",
+  "ringId": "base64url-32-byte-random-id",
+  "preissuedPeriod": "2027-01",
+  "updatedAt": "2026-12-15T10:00:00.000Z",
+  "envelope": { "/* §8.1 envelope for the blog account */": "" }
+}
+```
+
+- The envelope is encrypted on the device; only the non-secret summary fields
+  are plaintext. Restoring requires the vault passphrase.
+- Merging a backup preserves unrelated account metadata and other blogs'
+  backups. The app refuses to merge two vaults whose same-period keyring
+  entries or ring keys diverge; metadata-only merges save the encrypted record.
+- Backups are optional and idempotent; a backup matching the local vault is not
+  rewritten.
 
 ### 8.3 Reader recovery
 

@@ -14,12 +14,23 @@ import {
   sha256Hex
 } from './vaultCrypto'
 import { openPassphraseEnvelope, sealPassphraseEnvelope } from './vaultEnvelope'
+import {
+  COMPRESSION_GZIP,
+  DEFAULT_DECOMPRESSED_LIMIT,
+  gunzipBytes,
+  maybeGzipBytes
+} from '../compression'
 import { buildBulletinSigningPayload, buildDelegationSigningPayload, signDelegation } from './vaultGrant'
 import { postingPublicKeys, verifyVaultPayloadForAccount } from './vaultSigning'
 
 export const RELAY_BUNDLE_TYPE = 'banksia.vault.relay@1'
+export const RELAY_BUNDLE_TYPE_V2 = 'banksia.vault.relay@2'
+export const RELAY_BUNDLE_ALG_V2 = 'P256-HKDF-SHA256-A256GCM'
 export const RELAY_CERT_ID = 'banksia.vault.delegate'
 export const RELAY_BUNDLE_AAD_PREFIX = 'banksia.vault.relay@1'
+export const RELAY_BUNDLE_AAD_PREFIX_V2 = 'banksia.vault.relay.v2'
+const RELAY_BUNDLE_HKDF_INFO_V2 = 'banksia.vault.relay.v2|key'
+const UTF8 = new TextEncoder()
 
 const HIVE_ACCOUNT_RE = /^[a-z][a-z0-9.-]{2,15}$/
 const STM_RE = /^STM[1-9A-HJ-NP-Za-km-z]{40,60}$/
@@ -62,6 +73,28 @@ function rawKeyBytes (value, label) {
  * grants with that tier's ring key. `member` stays in the top-level fields so
  * the bundle never has two sources of truth.
  */
+function normalizePeriodRings (value, label) {
+  if (value === undefined || value === null) return undefined
+  if (!isPlainObject(value)) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle ${label}periodRings must be an object.`)
+  }
+  const out = {}
+  for (const [period, ring] of Object.entries(value)) {
+    if (!PERIOD_RE.test(period)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle ${label}periodRings contains an invalid period.`)
+    }
+    if (!isPlainObject(ring)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle ${label}periodRings[${period}] must be an object.`)
+    }
+    rawKeyBytes(ring.ringKey, `${label}periodRings[${period}] ring key`)
+    if (typeof ring.ringId !== 'string' || !ring.ringId.trim()) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle ${label}periodRings[${period}] ringId is missing.`)
+    }
+    out[period] = { ringKey: ring.ringKey, ringId: ring.ringId.trim() }
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
 function normalizeTierKeySets (value) {
   if (value === undefined || value === null) return undefined
   if (!isPlainObject(value)) {
@@ -94,12 +127,14 @@ function normalizeTierKeySets (value) {
     if (set.ringId !== undefined && (typeof set.ringId !== 'string' || !set.ringId.trim())) {
       throw new VaultCryptoError('VAULT_BAD_INPUT', `The relay bundle tierKeys[${tier}] ringId must be a non-empty string when present.`)
     }
+    const periodRings = normalizePeriodRings(set.periodRings, `tierKeys[${tier}] `)
     out[tier] = {
       kid: set.kid,
       keyring: set.keyring,
       ringKid: set.ringKid,
       ringKey: set.ringKey,
-      ...(typeof set.ringId === 'string' && set.ringId.trim() ? { ringId: set.ringId.trim() } : {})
+      ...(typeof set.ringId === 'string' && set.ringId.trim() ? { ringId: set.ringId.trim() } : {}),
+      ...(periodRings ? { periodRings } : {})
     }
   }
   return Object.keys(out).length ? out : undefined
@@ -335,7 +370,7 @@ export function relayBundleAad (blog, relayAccount) {
  * passphrase is never included. `tierKeys` carries the creator vault's named
  * tiers so the relay can seal their keyrings and issue the product's tier.
  */
-export async function createRelayBundle ({
+function buildRelayBundlePlaintext ({
   blog,
   relayAccount,
   keyring,
@@ -344,10 +379,9 @@ export async function createRelayBundle ({
   period,
   ringId = '',
   tierKeys,
-  passphrase,
-  now = new Date(),
-  iterations = PBKDF2_ITERATIONS
-} = {}) {
+  periodRings,
+  now = new Date()
+}) {
   const owner = normalizeAccountName(blog)
   const relay = normalizeAccountName(relayAccount)
   if (!HIVE_ACCOUNT_RE.test(owner) || !HIVE_ACCOUNT_RE.test(relay)) {
@@ -385,22 +419,373 @@ export async function createRelayBundle ({
     if (error instanceof VaultCryptoError) throw error
     throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay bundle ring key must be 32 bytes.', { cause: error })
   }
-  if (typeof passphrase !== 'string' || passphrase.length < 12) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'Use a relay-bundle passphrase of at least 12 characters.')
-  }
   if (ringId !== undefined && ringId !== null && typeof ringId !== 'string') {
     throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle ringId must be a string.')
   }
   const tierSets = normalizeTierKeySets(tierKeys)
-  const plaintext = {
+  const rings = normalizePeriodRings(periodRings, '')
+  return {
     keyring,
     ringKid: ringKidValue,
     ringKey,
     period: ringPeriod,
     createdAt: (now instanceof Date ? now : new Date(now)).toISOString(),
     ...(typeof ringId === 'string' && ringId.trim() ? { ringId: ringId.trim() } : {}),
+    ...(rings ? { periodRings: rings } : {}),
     ...(tierSets ? { tierKeys: tierSets } : {})
   }
+}
+
+/**
+ * Encrypt a relay bundle to the relay's published P-256 key.
+ *
+ * This removes the shared passphrase from portal storage: the portal only
+ * relays ciphertext, and the relay decrypts with its local private key.
+ */
+export async function createEncryptedRelayBundle ({
+  blog,
+  relayAccount,
+  keyring,
+  ringKid,
+  ringKey,
+  period,
+  ringId = '',
+  tierKeys,
+  periodRings,
+  relayPublicKey,
+  now = new Date(),
+  compress = true
+} = {}) {
+  const owner = normalizeAccountName(blog)
+  const relay = normalizeAccountName(relayAccount)
+  const plaintext = buildRelayBundlePlaintext({
+    blog: owner,
+    relayAccount: relay,
+    keyring,
+    ringKid,
+    ringKey,
+    period,
+    ringId,
+    tierKeys,
+    periodRings,
+    now
+  })
+  const publicKey = await importRelayPublicKey(relayPublicKey)
+  const ephemeral = await subtle().generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
+  const shared = await subtle().deriveBits({ name: 'ECDH', public: publicKey }, ephemeral.privateKey, 256)
+  const key = await deriveRelayBundleKey(shared, owner, relay)
+  const epkJwk = await subtle().exportKey('jwk', ephemeral.publicKey)
+  const epk = normalizeEcJwk({ kty: 'EC', crv: 'P-256', x: epkJwk.x, y: epkJwk.y }, 'ephemeral public key')
+  const aad = UTF8.encode(relayBundleAadV2(owner, relay, epk.x, epk.y))
+  let bytes = UTF8.encode(canonicalJson(plaintext))
+  let comp = ''
+  if (compress) {
+    const packed = await maybeGzipBytes(bytes)
+    if (packed.comp) {
+      bytes = packed.bytes
+      comp = COMPRESSION_GZIP
+    }
+  }
+  const iv = randomBytes(12)
+  let ciphertext
+  try {
+    ciphertext = await subtle().encrypt(
+      { name: 'AES-GCM', iv, additionalData: aad, tagLength: 128 },
+      key,
+      bytes
+    )
+  } catch (error) {
+    throw new VaultCryptoError('VAULT_CRYPTO', 'The relay bundle could not be encrypted.', { cause: error })
+  }
+  return {
+    v: 2,
+    type: RELAY_BUNDLE_TYPE_V2,
+    blog: owner,
+    relay_account: relay,
+    alg: RELAY_BUNDLE_ALG_V2,
+    epk,
+    ...(comp ? { comp } : {}),
+    iv: base64UrlEncode(iv),
+    ct: base64UrlEncode(new Uint8Array(ciphertext))
+  }
+}
+
+function relayBundleAadV2 (blog, relayAccount, epkX, epkY) {
+  return [
+    RELAY_BUNDLE_AAD_PREFIX_V2,
+    normalizeAccountName(blog),
+    normalizeAccountName(relayAccount),
+    epkX,
+    epkY
+  ].join('|')
+}
+
+function requireSubtle () {
+  const api = globalThis.crypto && globalThis.crypto.subtle
+  if (!api) throw new VaultCryptoError('VAULT_UNAVAILABLE', 'WebCrypto is not available in this environment.')
+  return api
+}
+
+function subtle () {
+  return requireSubtle()
+}
+
+function normalizeEcJwk (value, label) {
+  if (!isPlainObject(value) || value.kty !== 'EC' || value.crv !== 'P-256' ||
+    typeof value.x !== 'string' || typeof value.y !== 'string') {
+    throw new VaultCryptoError('VAULT_BAD_KEY', `The ${label} must be a P-256 EC public key.`)
+  }
+  let x
+  let y
+  try {
+    x = base64UrlDecode(value.x)
+    y = base64UrlDecode(value.y)
+  } catch (error) {
+    throw new VaultCryptoError('VAULT_BAD_KEY', `The ${label} is not valid base64url.`, { cause: error })
+  }
+  if (x.length !== 32 || y.length !== 32) {
+    throw new VaultCryptoError('VAULT_BAD_KEY', `The ${label} must be a P-256 EC public key.`)
+  }
+  return { kty: 'EC', crv: 'P-256', x: value.x, y: value.y }
+}
+
+/** Parse and validate a relay account's `bundle_key` for encryption. */
+export async function importRelayPublicKey (value) {
+  const jwk = normalizeEcJwk(value, 'relay public key')
+  try {
+    return await subtle().importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+  } catch (error) {
+    throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay public key is not a valid P-256 point.', { cause: error })
+  }
+}
+
+async function deriveRelayBundleKey (sharedSecret, blog, relayAccount) {
+  const salt = UTF8.encode(`${RELAY_BUNDLE_AAD_PREFIX_V2}|${normalizeAccountName(blog)}|${normalizeAccountName(relayAccount)}`)
+  const material = await subtle().importKey('raw', sharedSecret, 'HKDF', false, ['deriveKey'])
+  return subtle().deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt,
+      info: UTF8.encode(RELAY_BUNDLE_HKDF_INFO_V2)
+    },
+    material,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  )
+}
+
+const P256_P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn
+const P256_A = P256_P - 3n
+const P256_G = {
+  x: 0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
+  y: 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n
+}
+
+function modP (value) {
+  const next = value % P256_P
+  return next >= 0n ? next : next + P256_P
+}
+
+function pointAdd (left, right) {
+  if (!left) return right
+  if (!right) return left
+  if (left.x === right.x && modP(left.y + right.y) === 0n) return null
+  const slope = left.x === right.x && left.y === right.y
+    ? modP((3n * left.x * left.x + P256_A) * modInverse(2n * left.y))
+    : modP((right.y - left.y) * modInverse(right.x - left.x))
+  const x = modP(slope * slope - left.x - right.x)
+  return { x, y: modP(slope * (left.x - x) - left.y) }
+}
+
+function modInverse (value) {
+  let base = modP(value)
+  let exponent = P256_P - 2n
+  let result = 1n
+  while (exponent > 0n) {
+    if (exponent & 1n) result = modP(result * base)
+    base = modP(base * base)
+    exponent >>= 1n
+  }
+  return result
+}
+
+function bigIntBytes (value) {
+  const hex = value.toString(16).padStart(64, '0')
+  return Uint8Array.from(hex.match(/../g).map(pair => parseInt(pair, 16)))
+}
+
+async function normalizeRelayPrivateJwk (value) {
+  if (typeof value === 'string') {
+    let d
+    try {
+      d = base64UrlDecode(value)
+    } catch (error) {
+      throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay private key is not valid base64url.', { cause: error })
+    }
+    if (d.length !== 32) {
+      throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay private key must be a 32-byte P-256 scalar.')
+    }
+    const scalar = BigInt('0x' + Array.from(d, byte => byte.toString(16).padStart(2, '0')).join(''))
+    let point = null
+    let addend = P256_G
+    let n = scalar
+    while (n > 0n) {
+      if (n & 1n) point = pointAdd(point, addend)
+      addend = pointAdd(addend, addend)
+      n >>= 1n
+    }
+    if (!point) throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay private key is invalid.')
+    return {
+      kty: 'EC',
+      crv: 'P-256',
+      x: base64UrlEncode(bigIntBytes(point.x)),
+      y: base64UrlEncode(bigIntBytes(point.y)),
+      d: value
+    }
+  }
+  if (!isPlainObject(value) || value.kty !== 'EC' || value.crv !== 'P-256' ||
+    typeof value.x !== 'string' || typeof value.y !== 'string' || typeof value.d !== 'string') {
+    throw new VaultCryptoError('VAULT_BAD_KEY', 'The relay private key must be an EC P-256 JWK or a 32-byte scalar.')
+  }
+  return { kty: 'EC', crv: 'P-256', x: value.x, y: value.y, d: value.d }
+}
+
+export function validateRelayBundlePayload (payload) {
+  if (!isPlainObject(payload) || !isPlainObject(payload.keyring) || !PERIOD_RE.test(String(payload.period || ''))) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle payload is invalid.')
+  }
+  for (const [kid, key] of Object.entries(payload.keyring)) {
+    if (!PERIOD_RE.test(kid)) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle keyring contains an invalid period.')
+    }
+    rawKeyBytes(key, 'content key')
+  }
+  rawKeyBytes(payload.ringKey, 'ring key')
+  const rings = normalizePeriodRings(payload.periodRings, '')
+  const tierSets = normalizeTierKeySets(payload.tierKeys)
+  const { tierKeys: _tierKeys, periodRings: _periodRings, ...rest } = payload
+  return {
+    ...rest,
+    ...(rings ? { periodRings: rings } : {}),
+    ...(tierSets ? { tierKeys: tierSets } : {})
+  }
+}
+
+/**
+ * Decrypt a v2 relay bundle. Used by operator tooling and tests; the relay
+ * itself opens it with the same envelope rules.
+ */
+export async function openEncryptedRelayBundle (bundleOrArgs, privateKeyArg, options = {}) {
+  const args = bundleOrArgs && !Array.isArray(bundleOrArgs) &&
+    typeof bundleOrArgs === 'object' && 'bundle' in bundleOrArgs
+    ? bundleOrArgs
+    : { bundle: bundleOrArgs, privateKey: privateKeyArg, ...options }
+  let value = args.bundle
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value) } catch {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle is not valid JSON.')
+    }
+  }
+  if (!isPlainObject(value) || value.v !== 2 || value.type !== RELAY_BUNDLE_TYPE_V2 ||
+    value.alg !== RELAY_BUNDLE_ALG_V2) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'This is not a banksia.vault.relay@2 bundle.')
+  }
+  const owner = normalizeAccountName(args.blog === undefined ? value.blog : args.blog)
+  const relay = normalizeAccountName(args.relayAccount === undefined ? value.relay_account : args.relayAccount)
+  if (value.blog !== owner || value.relay_account !== relay) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle belongs to a different blog or relay account.')
+  }
+  const epk = normalizeEcJwk(value.epk, 'ephemeral public key')
+  let iv
+  let ciphertext
+  try {
+    iv = base64UrlDecode(value.iv)
+    ciphertext = base64UrlDecode(value.ct)
+  } catch (error) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle ciphertext is malformed.', { cause: error })
+  }
+  if (iv.length !== 12 || ciphertext.length < 16) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle ciphertext is malformed.')
+  }
+  const privateJwk = await normalizeRelayPrivateJwk(args.privateKey)
+  const privateKey = await subtle().importKey(
+    'jwk',
+    privateJwk,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    ['deriveBits']
+  )
+  const epkKey = await subtle().importKey('jwk', epk, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+  const shared = await subtle().deriveBits({ name: 'ECDH', public: epkKey }, privateKey, 256)
+  const key = await deriveRelayBundleKey(shared, owner, relay)
+  let plaintext
+  try {
+    plaintext = await subtle().decrypt(
+      {
+        name: 'AES-GCM',
+        iv,
+        additionalData: UTF8.encode(relayBundleAadV2(owner, relay, epk.x, epk.y)),
+        tagLength: 128
+      },
+      key,
+      ciphertext
+    )
+  } catch (error) {
+    throw new VaultCryptoError('VAULT_DECRYPT', 'The relay bundle could not be decrypted with this relay key.', { cause: error })
+  }
+  let bytes = new Uint8Array(plaintext)
+  if (value.comp) {
+    if (value.comp !== COMPRESSION_GZIP) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle uses an unknown compression.')
+    }
+    try {
+      bytes = await gunzipBytes(bytes, { maxBytes: DEFAULT_DECOMPRESSED_LIMIT })
+    } catch (error) {
+      throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle could not be decompressed.', { cause: error })
+    }
+  }
+  let payload
+  try {
+    payload = JSON.parse(new TextDecoder().decode(bytes))
+  } catch (error) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle payload is not valid JSON.', { cause: error })
+  }
+  return validateRelayBundlePayload(payload)
+}
+
+export async function createRelayBundle ({
+  blog,
+  relayAccount,
+  keyring,
+  ringKid,
+  ringKey,
+  period,
+  ringId = '',
+  tierKeys,
+  periodRings,
+  passphrase,
+  now = new Date(),
+  iterations = PBKDF2_ITERATIONS
+} = {}) {
+  const owner = normalizeAccountName(blog)
+  const relay = normalizeAccountName(relayAccount)
+  if (typeof passphrase !== 'string' || passphrase.length < 12) {
+    throw new VaultCryptoError('VAULT_BAD_INPUT', 'Use a relay-bundle passphrase of at least 12 characters.')
+  }
+  const plaintext = buildRelayBundlePlaintext({
+    blog: owner,
+    relayAccount: relay,
+    keyring,
+    ringKid,
+    ringKey,
+    period,
+    ringId,
+    tierKeys,
+    periodRings,
+    now
+  })
   const sealed = await sealPassphraseEnvelope(plaintext, passphrase, relayBundleAad(owner, relay), {
     iterations
   })
@@ -435,12 +820,7 @@ export async function openRelayBundle ({ bundle, passphrase, blog, relayAccount 
     relayBundleAad(blog, relayAccount),
     { label: 'relay bundle' }
   )
-  if (!isPlainObject(payload) || !isPlainObject(payload.keyring) || !PERIOD_RE.test(String(payload.period || ''))) {
-    throw new VaultCryptoError('VAULT_BAD_INPUT', 'The relay bundle payload is invalid.')
-  }
-  const tierSets = normalizeTierKeySets(payload.tierKeys)
-  const { tierKeys: _tierKeys, ...rest } = payload
-  return tierSets ? { ...rest, tierKeys: tierSets } : rest
+  return validateRelayBundlePayload(payload)
 }
 
 /** Human status for the dashboard, without throwing on malformed input. */
