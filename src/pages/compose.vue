@@ -177,7 +177,7 @@
                 <q-icon name="code" size="16px" aria-hidden="true" />
                 <span>HTML source, edited visually. Switch back to Write to edit the raw source.</span>
               </div>
-              <markdown-toolbar v-if="!isHtmlMode || mode === 'visual'" :gallery-images="galleryCandidates" @action="applyAction" @upload="openImageUpload()">
+              <markdown-toolbar v-if="!isHtmlMode || mode === 'visual'" :gallery-images="galleryCandidates" :convert-hive-links="convertHiveLinks" @action="applyAction" @upload="openImageUpload()">
                 <template #end>
                   <template v-if="mode !== 'visual'">
                     <dictation-button
@@ -254,9 +254,11 @@
                 :model-value="draft.body"
                 :content-type="isHtmlMode ? 'html' : 'markdown'"
                 :draft-key="draft.id"
+                :convert-hive-links="convertHiveLinks"
                 @update:model-value="onVisualEditorUpdate"
                 @upload="openImageUpload('body', $event)"
                 @error="onVisualEditorError"
+                @hive-links-converted="notifyHiveLinkConversion"
               />
               <div v-else class="compose-editor-wrap" @dragover.prevent="onEditorDragOver" @dragleave="onEditorDragLeave" @drop="onEditorDrop">
                 <div
@@ -1462,7 +1464,7 @@
           </div>
 
           <p class="compose-hint">{{ uploadLimitLabel }}</p>
-          <q-toggle :model-value="optimizeImages" label="Optimize for web" aria-label="Optimize images for web" dense @update:model-value="setOptimizeImages" />
+          <q-toggle :model-value="optimizeImages" label="Optimize images" aria-label="Optimize images" dense @update:model-value="setOptimizeImages" />
           <p class="compose-hint compose-upload-optimize-hint">
             Auto-orients, resizes to fit 2048px, re-encodes without location/EXIF metadata and shows the size change.
             Animated, unsupported or larger results keep the original file.
@@ -1628,6 +1630,20 @@
               :options="sourceOptions"
               aria-label="Editor source mode"
             />
+          </div>
+          <div class="compose-setting-row">
+            <div>
+              <div class="compose-setting__label">Convert Hive links</div>
+              <div class="compose-setting__hint">Pasted links from Hive blog frontends such as peakd.com, ecency.com and hive.blog become frontend-agnostic relative paths like /@author/permlink.</div>
+            </div>
+            <q-toggle v-model="convertHiveLinks" aria-label="Convert Hive links" dense />
+          </div>
+          <div class="compose-setting-row">
+            <div>
+              <div class="compose-setting__label">Optimize images</div>
+              <div class="compose-setting__hint">Resize and re-encode JPEG, PNG, WebP and BMP uploads up to 2048px and strip EXIF data. Animated, unsupported or larger results keep the original file.</div>
+            </div>
+            <q-toggle :model-value="optimizeImages" aria-label="Optimize images" dense @update:model-value="setOptimizeImages" />
           </div>
           <div class="compose-setting-row">
             <div>
@@ -4936,6 +4952,7 @@ import { insertDictationSegment, resolveDictationAnchor } from 'src/services/dic
 import { grammarController } from 'src/services/grammar/controller'
 import { buildHighlightSegments, highlightKind } from 'src/services/grammar/highlight'
 import { applyMarkdownAction, byteLength, continueMarkdownList, markdownHeadings, shortcutMarkdownAction, wordCount } from 'src/utils/markdownEditor'
+import { convertHiveLinksInText, hiveRelativePath, markdownLinkDestinationRange } from 'src/utils/hiveLinks'
 import { altFromFileName, deriveDescription, extractBodyImages, imageFilesFromTransfer, markdownImage } from 'src/utils/media'
 import { detectEmbed } from 'src/services/embeds'
 import { fetchAccount, fetchAccountNameSearch, fetchCommunityInfoBatch } from 'src/services/chain/chainData'
@@ -5312,6 +5329,7 @@ export default {
       uploadRunCancelled: false,
       recentUploads: [],
       optimizeImages: LocalStorage.getItem('composeOptimizeImages') !== false,
+      convertHiveLinks: LocalStorage.getItem('composeConvertHiveLinks') !== false,
       imageHealth: null,
       imageProbeTimer: null,
       imageProbeRun: 0,
@@ -6334,6 +6352,9 @@ export default {
     },
     previewEmbeds (value) {
       LocalStorage.set('composePreviewEmbeds', value === true)
+    },
+    convertHiveLinks (value) {
+      LocalStorage.set('composeConvertHiveLinks', value === true)
     },
     topDownPreview (value) {
       LocalStorage.set('composeTopDownPreview', value === true)
@@ -7827,6 +7848,10 @@ export default {
       this.optimizeImages = value === true
       LocalStorage.set('composeOptimizeImages', this.optimizeImages)
     },
+    setConvertHiveLinks (value) {
+      this.convertHiveLinks = value === true
+      LocalStorage.set('composeConvertHiveLinks', this.convertHiveLinks)
+    },
     uploadBytesLabel (value) {
       const size = Number(value) || 0
       if (size <= 0) return '0 B'
@@ -8519,6 +8544,59 @@ export default {
         element.setSelectionRange(cursor, cursor)
       })
     },
+    applyHiveLinkConversion (event) {
+      if (!this.draft || !this.convertHiveLinks) return false
+      const text = String(event.clipboardData?.getData('text/plain') || '')
+      if (!text) return false
+      const element = this.$refs.body
+      const start = element ? element.selectionStart : this.draft.body.length
+      const end = element ? element.selectionEnd : start
+      const destination = markdownLinkDestinationRange(this.draft.body, start)
+      let converted
+      let replaceStart = start
+      let replaceEnd = end
+      if (destination) {
+        const relative = hiveRelativePath(text.trim())
+        if (!relative) return false
+        converted = relative
+        replaceStart = destination.start
+        replaceEnd = destination.end
+      } else {
+        converted = convertHiveLinksInText(text)
+        if (converted === text) return false
+      }
+      event.preventDefault()
+      this.replaceBody({
+        text: this.draft.body.slice(0, replaceStart) + converted + this.draft.body.slice(replaceEnd),
+        start: replaceStart + converted.length,
+        end: replaceStart + converted.length
+      })
+      this.notifyHiveLinkConversion()
+      return true
+    },
+    notifyHiveLinkConversion () {
+      if (LocalStorage.getItem('composeHiveLinkTipSeen') === true) return
+      LocalStorage.set('composeHiveLinkTipSeen', true)
+      this.$q.notify({
+        message: 'Automatically converts pasted links from Hive blog frontends to frontend-agnostic relative paths, so your post works on any Hive app',
+        multiLine: true,
+        timeout: 12000,
+        actions: [
+          {
+            label: 'Convert Hive links',
+            icon: this.convertHiveLinks ? 'check_box' : 'check_box_outline_blank',
+            color: 'white',
+            handler: () => this.setConvertHiveLinks(!this.convertHiveLinks)
+          },
+          {
+            label: 'Optimize images',
+            icon: this.optimizeImages ? 'check_box' : 'check_box_outline_blank',
+            color: 'white',
+            handler: () => this.setOptimizeImages(!this.optimizeImages)
+          }
+        ]
+      })
+    },
     onEditorPaste (event) {
       const files = imageFilesFromTransfer(event.clipboardData)
       if (files.length) {
@@ -8527,6 +8605,7 @@ export default {
         this.openImageUpload('body', files)
         return
       }
+      if (this.applyHiveLinkConversion(event)) return
       const text = String(event.clipboardData?.getData('text/plain') || '').trim()
       if (!text) return
       const element = this.$refs.body

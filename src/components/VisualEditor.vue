@@ -33,6 +33,7 @@ import { Placeholder } from '@tiptap/extension-placeholder'
 import { Markdown } from '@tiptap/markdown'
 import { galleryMarkdown } from 'src/utils/gallery'
 import { imageFilesFromTransfer } from 'src/utils/media'
+import { convertHiveLinksInHtml, convertHiveLinksInText, hiveRelativePath } from 'src/utils/hiveLinks'
 import {
   RawHtml,
   RawHtmlInline,
@@ -45,9 +46,12 @@ import {
 
 const EMIT_DELAY_MS = 180
 const LINK_RE = /^(https?:\/\/|mailto:)/i
+const CONTROL_CHARS_RE = /\p{Cc}/u
 
 function safeLink (value) {
   const href = String(value || '').trim()
+  if (!href || CONTROL_CHARS_RE.test(href)) return ''
+  if (/^\/(?![/\\])/.test(href)) return href
   return LINK_RE.test(href) ? href : ''
 }
 
@@ -56,9 +60,10 @@ export default {
   props: {
     modelValue: { type: String, default: '' },
     contentType: { type: String, default: 'markdown' },
-    draftKey: { type: [String, Number], default: '' }
+    draftKey: { type: [String, Number], default: '' },
+    convertHiveLinks: { type: Boolean, default: true }
   },
-  emits: ['update:modelValue', 'upload', 'ready', 'error'],
+  emits: ['update:modelValue', 'upload', 'ready', 'error', 'hive-links-converted'],
   data () {
     return {
       editor: null,
@@ -230,16 +235,57 @@ export default {
       if (canUndo !== this.canUndo) this.canUndo = canUndo
       if (canRedo !== this.canRedo) this.canRedo = canRedo
     },
+    insertPastedConversion (converted) {
+      const single = converted.match(/^\[([^\]]*)\]\(([^)]+)\)$/)
+      if (single && !single[1].includes('\n') && !single[2].includes('\n')) {
+        this.editor.chain().focus().insertContent({
+          type: 'text',
+          text: single[1],
+          marks: [{ type: 'link', attrs: { href: single[2] } }]
+        }).run()
+        this.scheduleEmit()
+        return
+      }
+      this.insertMarkdown(converted)
+    },
     handlePaste (event) {
       if (!event) return false
-      const files = imageFilesFromTransfer(event.clipboardData)
+      const clipboard = event.clipboardData
+      const files = imageFilesFromTransfer(clipboard)
       if (files.length) {
         event.preventDefault()
         this.$emit('upload', files)
         return true
       }
-      const html = event.clipboardData && event.clipboardData.getData('text/html')
-      if (!html || !this.editor) return false
+      if (!this.editor) return false
+      if (this.convertHiveLinks && clipboard) {
+        const text = clipboard.getData('text/plain') || ''
+        const trimmed = text.trim()
+        const relative = trimmed ? hiveRelativePath(trimmed) : ''
+        if (relative) {
+          const { from, to } = this.editor.state.selection
+          if (from !== to) {
+            event.preventDefault()
+            this.editor.chain().focus().extendMarkRange('link').setLink({ href: relative }).run()
+            this.scheduleEmit()
+            this.$emit('hive-links-converted')
+            return true
+          }
+        }
+        const html = clipboard.getData('text/html') || ''
+        if (!html && text) {
+          const converted = convertHiveLinksInText(text)
+          if (converted !== text) {
+            event.preventDefault()
+            this.insertPastedConversion(converted)
+            this.$emit('hive-links-converted')
+            return true
+          }
+        }
+      }
+      const rawHtml = clipboard && clipboard.getData('text/html')
+      if (!rawHtml) return false
+      const html = this.convertHiveLinks ? convertHiveLinksInHtml(rawHtml) : rawHtml
       try {
         event.preventDefault()
         const prepared = prepareHtmlForVisual(html)
@@ -249,6 +295,7 @@ export default {
         )
         this.editor.chain().focus().insertContent(json).run()
         this.scheduleEmit()
+        if (html !== rawHtml) this.$emit('hive-links-converted')
         return true
       } catch {
         return false

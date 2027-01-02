@@ -291,6 +291,7 @@
 import { defineAsyncComponent } from 'vue'
 import { gifSearchEnabled } from 'src/services/gifSearch'
 import { safeExternalUrl } from 'src/utils/safeUrl'
+import { hiveRelativePath } from 'src/utils/hiveLinks'
 import { detectEmbed } from 'src/services/embeds'
 
 const GalleryDialog = defineAsyncComponent(() => import('components/GalleryDialog.vue'))
@@ -300,7 +301,8 @@ export default {
   name: 'MarkdownToolbar',
   components: { GalleryDialog, GifPicker },
   props: {
-    galleryImages: { type: Array, default: () => [] }
+    galleryImages: { type: Array, default: () => [] },
+    convertHiveLinks: { type: Boolean, default: true }
   },
   emits: ['action', 'upload'],
   data () {
@@ -336,13 +338,16 @@ export default {
       this.linkOpen = true
     },
     insertLink () {
-      const url = safeExternalUrl(this.linkUrl, { allowMailto: true })
+      const raw = String(this.linkUrl || '').trim()
+      const relative = this.convertHiveLinks ? hiveRelativePath(raw) : ''
+      const url = relative || safeExternalUrl(raw, { allowMailto: true })
       if (!url) {
         this.linkError = 'Enter a valid http(s) or mailto link.'
         return
       }
       this.linkError = ''
-      this.$emit('action', { type: 'link', label: this.linkLabel || url, url })
+      const label = this.linkLabel || (relative === '/' ? raw : url)
+      this.$emit('action', { type: 'link', label, url })
       this.linkOpen = false
     },
     openImage () {
