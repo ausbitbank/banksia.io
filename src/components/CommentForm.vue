@@ -269,6 +269,7 @@
 </style>
 
 <script>
+import { LocalStorage } from 'quasar'
 import { defineAsyncComponent } from 'vue'
 import render from 'components/Render.vue'
 import ImageUploadButton from 'components/ImageUploadButton.vue'
@@ -276,6 +277,7 @@ import { commentPermlink, commentQueueItem } from 'src/services/comments'
 import { gifSearchEnabled } from 'src/services/gifSearch'
 import { hiveAvatarUrl } from 'src/utils/avatar'
 import { imageFilesFromTransfer, insertImageMarkdown } from 'src/utils/media'
+import { convertHiveLinksInText, hiveRelativePath, markdownLinkDestinationRange } from 'src/utils/hiveLinks'
 import { clearQuickDraft, quickDraftScope, readQuickDraft, writeQuickDraft } from 'src/services/quickDrafts'
 
 const GifPicker = defineAsyncComponent(() => import('components/GifPicker.vue'))
@@ -513,10 +515,42 @@ export default {
     },
     onImagePaste (event) {
       const files = imageFilesFromTransfer(event.clipboardData)
-      if (!files.length) return
+      if (files.length) {
+        event.preventDefault()
+        this.captureSelection()
+        this.$refs.imageUpload?.uploadFiles(files)
+        return
+      }
+      if (LocalStorage.getItem('composeConvertHiveLinks') === false) return
+      const text = String(event.clipboardData?.getData('text/plain') || '')
+      if (!text) return
+      const element = this.$refs.textarea
+      const start = element ? element.selectionStart : this.body.length
+      const end = element ? element.selectionEnd : start
+      const destination = markdownLinkDestinationRange(this.body, start)
+      let converted
+      let replaceStart = start
+      let replaceEnd = end
+      if (destination) {
+        const relative = hiveRelativePath(text.trim())
+        if (!relative) return
+        converted = relative
+        replaceStart = destination.start
+        replaceEnd = destination.end
+      } else {
+        converted = convertHiveLinksInText(text)
+        if (converted === text) return
+      }
       event.preventDefault()
-      this.captureSelection()
-      this.$refs.imageUpload?.uploadFiles(files)
+      this.body = this.body.slice(0, replaceStart) + converted + this.body.slice(replaceEnd)
+      const cursor = replaceStart + converted.length
+      this.savedSelection = { start: cursor, end: cursor }
+      this.$nextTick(() => {
+        const textarea = this.$refs.textarea
+        if (!textarea) return
+        textarea.focus()
+        textarea.setSelectionRange(cursor, cursor)
+      })
     },
     onImageDrop (event) {
       const files = imageFilesFromTransfer(event.dataTransfer)

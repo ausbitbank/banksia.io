@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, shallowMount } from '@vue/test-utils'
+import { LocalStorage } from 'quasar'
 import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
 import { useHiveStore } from '../../src/stores/hive'
@@ -122,6 +123,44 @@ describe('comment form', () => {
     expect(wrapper.vm.body).toBe('')
     expect(readQuickDraft(scope)).toBeNull()
     await flushPromises()
+    wrapper.unmount()
+  })
+
+  it('converts pasted Hive frontend links into relative Markdown links', async () => {
+    const wrapper = mountCreateForm(draftStore())
+    await wrapper.find('textarea').trigger('paste', {
+      clipboardData: {
+        getData: type => type === 'text/plain' ? 'Read https://peakd.com/@alice/post.' : ''
+      }
+    })
+    expect(wrapper.vm.body).toBe('Read [/@alice/post](/@alice/post).')
+    wrapper.unmount()
+  })
+
+  it('replaces an existing Markdown link destination when pasting a Hive URL', async () => {
+    const wrapper = mountCreateForm(draftStore())
+    wrapper.vm.body = '[Post](https://example.com/old)'
+    await wrapper.vm.$nextTick()
+    const textarea = wrapper.find('textarea')
+    textarea.element.setSelectionRange(10, 10)
+    await textarea.trigger('paste', {
+      clipboardData: {
+        getData: type => type === 'text/plain' ? 'https://ecency.com/@alice/new-post' : ''
+      }
+    })
+    expect(wrapper.vm.body).toBe('[Post](/@alice/new-post)')
+    wrapper.unmount()
+  })
+
+  it('leaves pasted links untouched when Hive link conversion is disabled', async () => {
+    LocalStorage.set('composeConvertHiveLinks', false)
+    const wrapper = mountCreateForm(draftStore())
+    await wrapper.find('textarea').trigger('paste', {
+      clipboardData: {
+        getData: type => type === 'text/plain' ? 'https://peakd.com/@alice/post' : ''
+      }
+    })
+    expect(wrapper.vm.body).toBe('')
     wrapper.unmount()
   })
 })
