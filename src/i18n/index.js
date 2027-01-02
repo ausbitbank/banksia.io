@@ -231,6 +231,7 @@ export function formatDate (value, options = {}) {
   return new Intl.DateTimeFormat(tag === 'en' ? 'en-GB' : tag, options).format(date)
 }
 
+/** @type {Array<[Intl.RelativeTimeFormatUnit, number]>} */
 const RELATIVE_UNITS = [
   ['year', 365 * 24 * 60 * 60],
   ['month', 30 * 24 * 60 * 60],
